@@ -55,7 +55,7 @@
   },
   "overrides": {
     "deepmerge-ts": "^8.0.2",
-    "effect": "^4.1.7"
+    "effect": "3.22.5"
   },
   "jest": {
     "moduleFileExtensions": [
