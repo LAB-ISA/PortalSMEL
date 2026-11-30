@@ -1,0 +1,157 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  ADMIN_SMELT
+  GESTOR_MODALIDADE
+}
+
+enum InscricaoStatus {
+  PENDENTE_DOCUMENTOS
+  PENDENTE_ANALISE
+  PENDENTE_CORRECAO
+  CONFIRMADA
+  LISTA_DE_ESPERA
+  CANCELADA
+}
+
+enum DocumentoTipo {
+  IDENTIDADE
+  COMPROVANTE_RESIDENCIA
+  TERMO_MENOR
+}
+
+enum DocumentoStatus {
+  PENDENTE
+  APROVADO
+  RECUSADO
+}
+
+model User {
+  id           String       @id @default(uuid())
+  nome         String       @db.VarChar(150)
+  email        String       @unique @db.VarChar(180)
+  passwordHash String       @map("password_hash") @db.VarChar(255)
+  role         UserRole     @default(GESTOR_MODALIDADE)
+  ativo        Boolean      @default(true)
+  createdAt    DateTime     @default(now()) @map("created_at")
+  updatedAt    DateTime     @updatedAt @map("updated_at")
+
+  modalidadesCoordenadas Modalidade[]
+
+  @@map("users")
+}
+
+model Modalidade {
+  id              String      @id @default(uuid())
+  nome            String      @unique @db.VarChar(120)
+  slug            String      @unique @db.VarChar(120)
+  descricao       String?     @db.Text
+  local           String      @db.VarChar(200)
+  dataResumo      String      @map("data_resumo") @db.VarChar(120)
+  horarioResumo   String      @map("horario_resumo") @db.VarChar(120)
+  contatoNome     String?     @map("contato_nome") @db.VarChar(120)
+  contatoWhatsapp String?     @map("contato_whatsapp") @db.VarChar(30)
+  ativa           Boolean     @default(true)
+  coordenadorId   String?     @map("coordenador_id")
+  createdAt       DateTime    @default(now()) @map("created_at")
+  updatedAt       DateTime    @updatedAt @map("updated_at")
+
+  coordenador     User?       @relation(fields: [coordenadorId], references: [id], onDelete: SetNull)
+  categorias      Categoria[]
+
+  @@index([coordenadorId])
+  @@map("modalidades")
+}
+
+model Categoria {
+  id                String      @id @default(uuid())
+  modalidadeId      String      @map("modalidade_id")
+  nome              String      @db.VarChar(150)
+  slug              String      @unique @db.VarChar(180)
+  tamanhoEquipe     Int         @default(1) @map("tamanho_equipe")
+  limiteVagas       Int         @map("limite_vagas")
+  idadeMinima       Int?        @map("idade_minima")
+  idadeMaxima       Int?        @map("idade_maxima")
+  dataHoraInicio    DateTime?   @map("data_hora_inicio")
+  inscricoesAbertas Boolean     @default(true) @map("inscricoes_abertas")
+  createdAt         DateTime    @default(now()) @map("created_at")
+  updatedAt         DateTime    @updatedAt @map("updated_at")
+
+  modalidade        Modalidade  @relation(fields: [modalidadeId], references: [id], onDelete: Cascade)
+  inscricoes        Inscricao[]
+
+  @@unique([modalidadeId, nome])
+  @@index([modalidadeId])
+  @@map("categorias")
+}
+
+model Inscricao {
+  id                String                @id @default(uuid())
+  protocolo         String                @unique @db.VarChar(30)
+  categoriaId       String                @map("categoria_id")
+  nomeEquipe        String?               @map("nome_equipe") @db.VarChar(150)
+  status            InscricaoStatus       @default(PENDENTE_DOCUMENTOS)
+  posicaoFilaEspera Int?                  @map("posicao_fila_espera")
+  checkInPresencial Boolean               @default(false) @map("check_in_presencial")
+  aceiteTermosLgpd  Boolean               @default(true) @map("aceite_termos_lgpd")
+  createdAt         DateTime              @default(now()) @map("created_at")
+  updatedAt         DateTime              @updatedAt @map("updated_at")
+
+  categoria         Categoria             @relation(fields: [categoriaId], references: [id], onDelete: Restrict)
+  integrantes       IntegranteInscricao[]
+
+  @@index([categoriaId, status, posicaoFilaEspera])
+  @@map("inscricoes")
+}
+
+model IntegranteInscricao {
+  id                  String                @id @default(uuid())
+  inscricaoId         String                @map("inscricao_id")
+  ordem               Int                   @default(1)
+  nomeCompleto        String                @map("nome_completo") @db.VarChar(150)
+  cpf                 String                @db.Char(11)
+  dataNascimento      DateTime              @map("data_nascimento") @db.Date
+  telefone            String                @db.VarChar(20)
+  isMenorIdade        Boolean               @default(false) @map("is_menor_idade")
+  responsavelNome     String?               @map("responsavel_nome") @db.VarChar(150)
+  responsavelCpf      String?               @map("responsavel_cpf") @db.Char(11)
+  responsavelTelefone String?               @map("responsavel_telefone") @db.VarChar(20)
+  createdAt           DateTime              @default(now()) @map("created_at")
+  updatedAt           DateTime              @updatedAt @map("updated_at")
+
+  inscricao           Inscricao             @relation(fields: [inscricaoId], references: [id], onDelete: Cascade)
+  documentos          DocumentoIntegrante[]
+
+  @@unique([inscricaoId, ordem])
+  @@unique([inscricaoId, cpf])
+  @@index([cpf, dataNascimento])
+  @@map("integrantes_inscricao")
+}
+
+model DocumentoIntegrante {
+  id             String              @id @default(uuid())
+  integranteId   String              @map("integrante_id")
+  tipo           DocumentoTipo
+  caminhoArquivo String              @map("caminho_arquivo") @db.VarChar(500)
+  mimeType       String              @map("mime_type") @db.VarChar(100)
+  tamanhoBytes   Int                 @map("tamanho_bytes")
+  status         DocumentoStatus     @default(PENDENTE)
+  motivoRecusa   String?             @map("motivo_recusa") @db.VarChar(300)
+  avaliadoPorId  String?             @map("avaliado_por_id") @db.VarChar(36)
+  avaliadoEm     DateTime?           @map("avaliado_em")
+  createdAt      DateTime            @default(now()) @map("created_at")
+  updatedAt      DateTime            @updatedAt @map("updated_at")
+
+  integrante     IntegranteInscricao @relation(fields: [integranteId], references: [id], onDelete: Cascade)
+
+  @@unique([integranteId, tipo])
+  @@index([status])
+  @@map("documentos_integrante")
+}
