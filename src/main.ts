@@ -1,10 +1,11 @@
-import { ValidationPipe } from '@nestjs/common';
+import { Logger, ValidationPipe } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import helmet from 'helmet';
 import { AppModule } from './app.module';
 
 async function bootstrap() {
+  const logger = new Logger('Bootstrap');
   const app = await NestFactory.create(AppModule);
 
   app.use(helmet());
@@ -25,7 +26,8 @@ async function bootstrap() {
     credentials: true,
   });
 
-  if (process.env.NODE_ENV !== 'production') {
+  const swaggerEnabled = process.env.NODE_ENV !== 'production';
+  if (swaggerEnabled) {
     const swaggerConfig = new DocumentBuilder()
       .setTitle('Festival de Verão de Saquarema — API')
       .setDescription(
@@ -41,6 +43,11 @@ async function bootstrap() {
 
   const port = Number(process.env.PORT) || 3333;
   await app.listen(port);
+
+  logger.log(`API Backend rodando em: http://localhost:${port}/api`);
+  if (swaggerEnabled) {
+    logger.log(`Swagger Docs disponível em: http://localhost:${port}/api/docs`);
+  }
 }
 
 void bootstrap();
