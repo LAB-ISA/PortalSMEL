@@ -28,7 +28,7 @@ export const MODALIDADES_INICIAIS: SeedModalidadeInput[] = [
     local: 'Praia de Itaúna - Casarão (Rua dos Robalos)',
     dataResumo: '10/01',
     horarioResumo: 'Início às 08:00h',
-    contatoNome: 'SMELT Saquarema',
+    contatoNome: 'Organização Festival de Verão',
     contatoWhatsapp: '5522999844441',
     categorias: [
       {
@@ -45,7 +45,7 @@ export const MODALIDADES_INICIAIS: SeedModalidadeInput[] = [
     local: 'Praia de Itaúna - Casarão (Rua dos Robalos)',
     dataResumo: '10/01',
     horarioResumo: 'Início às 10:00h',
-    contatoNome: 'SMELT Saquarema',
+    contatoNome: 'Organização Festival de Verão',
     contatoWhatsapp: '5522999844441',
     categorias: [
       {
@@ -68,7 +68,7 @@ export const MODALIDADES_INICIAIS: SeedModalidadeInput[] = [
     local: 'Praia de Itaúna - Casarão (Rua dos Robalos)',
     dataResumo: '11/01',
     horarioResumo: '08:00h (Escolinha e Feminino) / 10:00h (Open)',
-    contatoNome: 'SMELT Saquarema',
+    contatoNome: 'Organização Festival de Verão',
     contatoWhatsapp: '5522999844441',
     categorias: [
       {
@@ -97,7 +97,7 @@ export const MODALIDADES_INICIAIS: SeedModalidadeInput[] = [
     local: 'Praia de Itaúna - Casarão (Rua dos Robalos)',
     dataResumo: '17/01 e 18/01',
     horarioResumo: 'Início às 08:00h',
-    contatoNome: 'SMELT Saquarema',
+    contatoNome: 'Organização Festival de Verão',
     contatoWhatsapp: '5522999844441',
     categorias: [
       { nome: 'Dupla Masculina C', slug: 'bt-dupla-masculina-c', tamanhoEquipe: 2, limiteVagas: 16 },
@@ -114,7 +114,7 @@ export const MODALIDADES_INICIAIS: SeedModalidadeInput[] = [
     local: 'Praia de Itaúna - Casarão (Rua dos Robalos)',
     dataResumo: '24/01 (Master e Intermediário) e 25/01 (Escolinha e Open)',
     horarioResumo: '08:00h e 10:00h',
-    contatoNome: 'SMELT Saquarema',
+    contatoNome: 'Organização Festival de Verão',
     contatoWhatsapp: '5522999844441',
     categorias: [
       { nome: 'Dupla Masculina Open', slug: 'volei-dupla-masculina-open', tamanhoEquipe: 2, limiteVagas: 12 },
@@ -294,12 +294,12 @@ async function main() {
     const passwordHash = await bcrypt.hash(adminPassword, 12);
     await prisma.user.upsert({
       where: { email: adminEmail },
-      update: { passwordHash, role: UserRole.ADMIN_SMELT, ativo: true },
+      update: { passwordHash, role: UserRole.ADMIN, ativo: true },
       create: {
-        nome: 'Coordenação Geral SMELT',
+        nome: 'Administrador Festival de Verão',
         email: adminEmail,
         passwordHash,
-        role: UserRole.ADMIN_SMELT,
+        role: UserRole.ADMIN,
         ativo: true,
       },
     });

@@ -8,8 +8,7 @@ datasource db {
 }
 
 enum UserRole {
-  ADMIN_SMELT
-  GESTOR_MODALIDADE
+  ADMIN
 }
 
 enum InscricaoStatus {
@@ -34,16 +33,14 @@ enum DocumentoStatus {
 }
 
 model User {
-  id           String       @id @default(uuid())
-  nome         String       @db.VarChar(150)
-  email        String       @unique @db.VarChar(180)
-  passwordHash String       @map("password_hash") @db.VarChar(255)
-  role         UserRole     @default(GESTOR_MODALIDADE)
-  ativo        Boolean      @default(true)
-  createdAt    DateTime     @default(now()) @map("created_at")
-  updatedAt    DateTime     @updatedAt @map("updated_at")
-
-  modalidadesCoordenadas Modalidade[]
+  id           String   @id @default(uuid())
+  nome         String   @db.VarChar(150)
+  email        String   @unique @db.VarChar(180)
+  passwordHash String   @map("password_hash") @db.VarChar(255)
+  role         UserRole @default(ADMIN)
+  ativo        Boolean  @default(true)
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
 
   @@map("users")
 }
@@ -59,14 +56,11 @@ model Modalidade {
   contatoNome     String?     @map("contato_nome") @db.VarChar(120)
   contatoWhatsapp String?     @map("contato_whatsapp") @db.VarChar(30)
   ativa           Boolean     @default(true)
-  coordenadorId   String?     @map("coordenador_id")
   createdAt       DateTime    @default(now()) @map("created_at")
   updatedAt       DateTime    @updatedAt @map("updated_at")
 
-  coordenador     User?       @relation(fields: [coordenadorId], references: [id], onDelete: SetNull)
   categorias      Categoria[]
 
-  @@index([coordenadorId])
   @@map("modalidades")
 }
 

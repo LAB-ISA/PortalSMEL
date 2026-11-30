@@ -39,7 +39,7 @@ describe('ModalidadesService', () => {
         local: 'Praia de Itaúna',
         dataResumo: '24/01',
         horarioResumo: '08:00h',
-        contatoNome: 'SMELT',
+        contatoNome: 'Organização',
         contatoWhatsapp: '5522999844441',
         categorias: [
           {
