@@ -1,4 +1,4 @@
-import { PrismaClient, UserRole } from '@prisma/client';
+import { AdminRole, PrismaClient } from '@prisma/client';
 import * as bcrypt from 'bcryptjs';
 
 const prisma = new PrismaClient();
@@ -292,14 +292,14 @@ async function main() {
 
   if (adminPassword && adminPassword.length >= 8) {
     const passwordHash = await bcrypt.hash(adminPassword, 12);
-    await prisma.user.upsert({
+    await prisma.adminUser.upsert({
       where: { email: adminEmail },
-      update: { passwordHash, role: UserRole.ADMIN, ativo: true },
+      update: { passwordHash, role: AdminRole.ADMIN, ativo: true },
       create: {
         nome: 'Administrador Festival de Verão',
         email: adminEmail,
         passwordHash,
-        role: UserRole.ADMIN,
+        role: AdminRole.ADMIN,
         ativo: true,
       },
     });

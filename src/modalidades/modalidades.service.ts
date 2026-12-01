@@ -1,6 +1,10 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { InscricaoStatus } from '@prisma/client';
 import { STATUS_QUE_OCUPAM_VAGA } from '../common/constants/inscricao-vagas.constants';
+import {
+  categoriaExigeModoMenorPadrao,
+  estaComInscricoesEfetivamenteAbertas,
+} from '../common/utils/janela-inscricao.util';
 import { PrismaService } from '../prisma/prisma.service';
 
 export interface CategoriaDisponibilidadeDto {
@@ -15,7 +19,11 @@ export interface CategoriaDisponibilidadeDto {
   entraEmListaDeEspera: boolean;
   idadeMinima: number | null;
   idadeMaxima: number | null;
+  modoMenorPadrao: boolean;
+  exigeDeclaracaoCategoria: boolean;
   dataHoraInicio: Date | null;
+  inscricoesInicio: Date | null;
+  inscricoesFim: Date | null;
   inscricoesAbertas: boolean;
 }
 
@@ -59,7 +67,8 @@ export class ModalidadesService {
       },
     });
 
-    return modalidades.map((mod) => this.mapearModalidadePublica(mod));
+    const agora = new Date();
+    return modalidades.map((mod) => this.mapearModalidadePublica(mod, agora));
   }
 
   async buscarPublicaPorSlug(slug: string): Promise<ModalidadePublicaDto> {
@@ -91,32 +100,38 @@ export class ModalidadesService {
       throw new NotFoundException('Modalidade não encontrada.');
     }
 
-    return this.mapearModalidadePublica(modalidade);
+    return this.mapearModalidadePublica(modalidade, new Date());
   }
 
-  private mapearModalidadePublica(modalidade: {
-    id: string;
-    nome: string;
-    slug: string;
-    descricao: string | null;
-    local: string;
-    dataResumo: string;
-    horarioResumo: string;
-    contatoNome: string | null;
-    contatoWhatsapp: string | null;
-    categorias: Array<{
+  private mapearModalidadePublica(
+    modalidade: {
       id: string;
       nome: string;
       slug: string;
-      tamanhoEquipe: number;
-      limiteVagas: number;
-      idadeMinima: number | null;
-      idadeMaxima: number | null;
-      dataHoraInicio: Date | null;
-      inscricoesAbertas: boolean;
-      inscricoes: Array<{ status: InscricaoStatus }>;
-    }>;
-  }): ModalidadePublicaDto {
+      descricao: string | null;
+      local: string;
+      dataResumo: string;
+      horarioResumo: string;
+      contatoNome: string | null;
+      contatoWhatsapp: string | null;
+      categorias: Array<{
+        id: string;
+        nome: string;
+        slug: string;
+        tamanhoEquipe: number;
+        limiteVagas: number;
+        idadeMinima: number | null;
+        idadeMaxima: number | null;
+        exigeDeclaracaoCategoria: boolean;
+        dataHoraInicio: Date | null;
+        inscricoesInicio: Date | null;
+        inscricoesFim: Date | null;
+        inscricoesAbertas: boolean;
+        inscricoes: Array<{ status: InscricaoStatus }>;
+      }>;
+    },
+    agora: Date,
+  ): ModalidadePublicaDto {
     const statusOcupamSet = new Set<InscricaoStatus>(STATUS_QUE_OCUPAM_VAGA);
 
     const categorias = modalidade.categorias.map((cat) => {
@@ -132,6 +147,7 @@ export class ModalidadesService {
       }
 
       const vagasDisponiveis = Math.max(0, cat.limiteVagas - vagasOcupadas);
+      const abertasAgora = estaComInscricoesEfetivamenteAbertas(cat, agora);
 
       return {
         id: cat.id,
@@ -142,11 +158,15 @@ export class ModalidadesService {
         vagasOcupadas,
         vagasDisponiveis,
         totalListaEspera,
-        entraEmListaDeEspera: cat.inscricoesAbertas && vagasDisponiveis === 0,
+        entraEmListaDeEspera: abertasAgora && vagasDisponiveis === 0,
         idadeMinima: cat.idadeMinima,
         idadeMaxima: cat.idadeMaxima,
+        modoMenorPadrao: categoriaExigeModoMenorPadrao(cat.idadeMaxima),
+        exigeDeclaracaoCategoria: cat.exigeDeclaracaoCategoria,
         dataHoraInicio: cat.dataHoraInicio,
-        inscricoesAbertas: cat.inscricoesAbertas,
+        inscricoesInicio: cat.inscricoesInicio,
+        inscricoesFim: cat.inscricoesFim,
+        inscricoesAbertas: abertasAgora,
       };
     });
 

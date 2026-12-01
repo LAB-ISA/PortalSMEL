@@ -29,7 +29,7 @@ describe('ModalidadesService', () => {
     service = module.get<ModalidadesService>(ModalidadesService);
   });
 
-  it('deve calcular vagasOcupadas, vagasDisponiveis e totalListaEspera corretamente para categorias abertas', async () => {
+  it('deve calcular vagas, fila de espera e modoMenorPadrao corretamente para categorias abertas', async () => {
     mockPrisma.modalidade.findMany.mockResolvedValueOnce([
       {
         id: 'mod-1',
@@ -44,13 +44,16 @@ describe('ModalidadesService', () => {
         categorias: [
           {
             id: 'cat-1',
-            nome: 'Dupla Masculina Open',
-            slug: 'volei-dupla-masculina-open',
+            nome: 'Dupla Escolinha (8 a 15 anos)',
+            slug: 'volei-dupla-escolinha',
             tamanhoEquipe: 2,
             limiteVagas: 4,
-            idadeMinima: null,
-            idadeMaxima: null,
+            idadeMinima: 8,
+            idadeMaxima: 15,
+            exigeDeclaracaoCategoria: false,
             dataHoraInicio: null,
+            inscricoesInicio: null,
+            inscricoesFim: null,
             inscricoesAbertas: true,
             inscricoes: [
               { status: InscricaoStatus.PENDENTE_DOCUMENTOS },
@@ -66,7 +69,10 @@ describe('ModalidadesService', () => {
             limiteVagas: 2,
             idadeMinima: 40,
             idadeMaxima: null,
+            exigeDeclaracaoCategoria: true,
             dataHoraInicio: null,
+            inscricoesInicio: null,
+            inscricoesFim: null,
             inscricoesAbertas: true,
             inscricoes: [
               { status: InscricaoStatus.CONFIRMADA },
@@ -82,20 +88,23 @@ describe('ModalidadesService', () => {
     const result = await service.listarPublicas();
 
     expect(result).toHaveLength(1);
-    const [catOpen, catMaster] = result[0].categorias;
+    const [catEscolinha, catMaster] = result[0].categorias;
 
-    expect(catOpen.vagasOcupadas).toBe(3);
-    expect(catOpen.vagasDisponiveis).toBe(1);
-    expect(catOpen.totalListaEspera).toBe(0);
-    expect(catOpen.entraEmListaDeEspera).toBe(false);
+    expect(catEscolinha.vagasOcupadas).toBe(3);
+    expect(catEscolinha.vagasDisponiveis).toBe(1);
+    expect(catEscolinha.totalListaEspera).toBe(0);
+    expect(catEscolinha.entraEmListaDeEspera).toBe(false);
+    expect(catEscolinha.modoMenorPadrao).toBe(true);
 
     expect(catMaster.vagasOcupadas).toBe(2);
     expect(catMaster.vagasDisponiveis).toBe(0);
     expect(catMaster.totalListaEspera).toBe(2);
     expect(catMaster.entraEmListaDeEspera).toBe(true);
+    expect(catMaster.modoMenorPadrao).toBe(false);
+    expect(catMaster.exigeDeclaracaoCategoria).toBe(true);
   });
 
-  it('não deve marcar entraEmListaDeEspera quando inscricoesAbertas for false ou retornar vagas negativas', async () => {
+  it('deve fechar inscrições automaticamente quando inscricoesFim já passou', async () => {
     mockPrisma.modalidade.findFirst.mockResolvedValueOnce({
       id: 'mod-2',
       nome: 'Futmesa',
@@ -104,23 +113,23 @@ describe('ModalidadesService', () => {
       local: 'Praia de Itaúna',
       dataResumo: '10/01',
       horarioResumo: '10:00h',
-      contatoNome: 'SMELT',
+      contatoNome: 'Organização',
       contatoWhatsapp: '5522999844441',
       categorias: [
         {
-          id: 'cat-closed',
+          id: 'cat-expired',
           nome: 'Individual Masculino',
           slug: 'futmesa-ind',
           tamanhoEquipe: 1,
           limiteVagas: 1,
           idadeMinima: null,
           idadeMaxima: null,
+          exigeDeclaracaoCategoria: false,
           dataHoraInicio: null,
-          inscricoesAbertas: false,
-          inscricoes: [
-            { status: InscricaoStatus.CONFIRMADA },
-            { status: InscricaoStatus.CONFIRMADA },
-          ],
+          inscricoesInicio: null,
+          inscricoesFim: new Date('2020-01-01T00:00:00.000Z'),
+          inscricoesAbertas: true,
+          inscricoes: [{ status: InscricaoStatus.CONFIRMADA }],
         },
       ],
     });
@@ -128,8 +137,7 @@ describe('ModalidadesService', () => {
     const result = await service.buscarPublicaPorSlug('futmesa');
     const [cat] = result.categorias;
 
-    expect(cat.vagasOcupadas).toBe(2);
-    expect(cat.vagasDisponiveis).toBe(0);
+    expect(cat.inscricoesAbertas).toBe(false);
     expect(cat.entraEmListaDeEspera).toBe(false);
   });
 
