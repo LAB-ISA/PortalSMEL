@@ -1,0 +1,105 @@
+import { Logger } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import { Test, TestingModule } from '@nestjs/testing';
+import * as nodemailer from 'nodemailer';
+import { MailService } from './mail.service';
+
+jest.mock('nodemailer', () => ({
+  createTransport: jest.fn(),
+}));
+
+describe('MailService', () => {
+  let service: MailService;
+  const mockedCreateTransport = nodemailer.createTransport as jest.Mock;
+  const mockSendMail = jest.fn();
+
+  function buildConfigService(values: Record<string, string | undefined>) {
+    return {
+      get: jest.fn((key: string) => values[key]),
+    };
+  }
+
+  async function createService(values: Record<string, string | undefined>) {
+    const module: TestingModule = await Test.createTestingModule({
+      providers: [
+        MailService,
+        {
+          provide: ConfigService,
+          useValue: buildConfigService(values),
+        },
+      ],
+    }).compile();
+
+    return module.get<MailService>(MailService);
+  }
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockSendMail.mockResolvedValue({ messageId: 'msg-1' });
+    mockedCreateTransport.mockReturnValue({ sendMail: mockSendMail });
+  });
+
+  it('deve ignorar envio sem lançar erro e sem logar o token quando SMTP_HOST não estiver configurado', async () => {
+    service = await createService({ SMTP_HOST: '' });
+
+    const warnSpy = jest
+      .spyOn(Logger.prototype, 'warn')
+      .mockImplementation(() => undefined);
+    const logSpy = jest
+      .spyOn(Logger.prototype, 'log')
+      .mockImplementation(() => undefined);
+
+    const rawToken = 'segredo-super-sensivel-token-123456';
+
+    await expect(
+      service.enviarRecuperacaoSenha('atleta@saquarema.rj.gov.br', 'João', rawToken),
+    ).resolves.toBeUndefined();
+
+    expect(mockedCreateTransport).not.toHaveBeenCalled();
+    expect(mockSendMail).not.toHaveBeenCalled();
+    expect(warnSpy).toHaveBeenCalledTimes(1);
+    expect(warnSpy.mock.calls[0][0]).not.toContain(rawToken);
+    expect(logSpy).not.toHaveBeenCalled();
+
+    warnSpy.mockRestore();
+    logSpy.mockRestore();
+  });
+
+  it('deve enviar e-mail com link de redefinição e escapar HTML do nome quando SMTP_HOST estiver configurado', async () => {
+    service = await createService({
+      SMTP_HOST: 'smtp.saquarema.rj.gov.br',
+      SMTP_PORT: '587',
+      SMTP_SECURE: 'false',
+      SMTP_USER: 'mailer@saquarema.rj.gov.br',
+      SMTP_PASS: 'app-pass',
+      SMTP_FROM: 'Festival <no-reply@saquarema.rj.gov.br>',
+      FRONTEND_URL: 'https://festival.saquarema.rj.gov.br/',
+    });
+
+    await service.enviarRecuperacaoSenha(
+      'atleta@saquarema.rj.gov.br',
+      'Maria <script>alert(1)</script>',
+      'token_abc+123',
+    );
+
+    expect(mockedCreateTransport).toHaveBeenCalledWith({
+      host: 'smtp.saquarema.rj.gov.br',
+      port: 587,
+      secure: false,
+      auth: {
+        user: 'mailer@saquarema.rj.gov.br',
+        pass: 'app-pass',
+      },
+    });
+
+    expect(mockSendMail).toHaveBeenCalledTimes(1);
+    const payload = mockSendMail.mock.calls[0][0];
+    expect(payload.to).toBe('atleta@saquarema.rj.gov.br');
+    expect(payload.from).toBe('Festival <no-reply@saquarema.rj.gov.br>');
+    expect(payload.html).toContain(
+      'https://festival.saquarema.rj.gov.br/redefinir-senha?token=token_abc%2B123',
+    );
+    expect(payload.html).toContain('Maria &lt;script&gt;alert(1)&lt;/script&gt;');
+    expect(payload.html).not.toContain('<script>');
+  });
+});
