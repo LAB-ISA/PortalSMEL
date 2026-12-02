@@ -5,6 +5,7 @@ import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { StorageModule } from './common/storage/storage.module';
+import { InscricoesModule } from './inscricoes/inscricoes.module';
 import { MailModule } from './mail/mail.module';
 import { ModalidadesModule } from './modalidades/modalidades.module';
 import { PrismaModule } from './prisma/prisma.module';
@@ -26,6 +27,7 @@ import { UsersModule } from './users/users.module';
     MailModule,
     UsersModule,
     ModalidadesModule,
+    InscricoesModule,
   ],
   controllers: [AppController],
   providers: [
