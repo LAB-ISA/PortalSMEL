@@ -25,6 +25,19 @@ export function botao(variante: VarianteBotao = "principal", tamanho: "md" | "lg
   return cx(base, tamanhos[tamanho], variantes[variante]);
 }
 
+/** Botões no visual do Festival de Verão (arredondados, sombra dura, letra Lilita). Só na página do Festival. */
+export function botaoFestival(variante: "principal" | "chamada" | "secundario" = "principal", tamanho: "md" | "lg" = "md") {
+  const base =
+    "inline-flex items-center justify-center gap-2 rounded-full font-semibold transition-transform active:translate-y-0.5 select-none";
+  const tamanhos = { md: "min-h-12 px-5 text-[0.95rem]", lg: "min-h-14 px-7 text-lg titulo" };
+  const variantes = {
+    principal: "bg-pink-escuro text-white shadow-solida hover:bg-pink-profundo",
+    chamada: "bg-amarelo text-tinta shadow-solida hover:brightness-95",
+    secundario: "border-2 border-tinta bg-white text-tinta hover:bg-areia",
+  };
+  return cx(base, tamanhos[tamanho], variantes[variante]);
+}
+
 // Faixa de cor das ondas para cards de modalidade (texto sempre em tinta).
 // `borda`: a cor da modalidade como fio (cartões e listas do portal).
 export const corOnda: Record<CorOnda, { faixa: string; claro: string; texto: string; borda: string }> = {
