@@ -3,9 +3,18 @@
 import Image from "next/image";
 import { useEffect, useState, useSyncExternalStore } from "react";
 
-const logos = [
+type Logo = { src: string; largura: number; altura: number; classe: string };
+
+/** Para fundo claro (cabeçalho): Prefeitura colorida e Secretaria em marinho. */
+const logosClaros: Logo[] = [
   { src: "/marca/prefeitura-saquarema.png", largura: 1000, altura: 338, classe: "h-9 md:h-11" },
   { src: "/marca/secretaria-esporte-lazer.png", largura: 1704, altura: 428, classe: "h-10 md:h-12" },
+];
+
+/** Para fundo escuro (rodapé): as duas marcas em branco. */
+const logosEscuros: Logo[] = [
+  { src: "/marca/prefeitura-saquarema-branca.png", largura: 377, altura: 396, classe: "h-16" },
+  { src: "/marca/secretaria-esporte-lazer-branca.png", largura: 1704, altura: 428, classe: "h-14 sm:h-16" },
 ];
 
 const consultaMovimento = "(prefers-reduced-motion: reduce)";
@@ -21,7 +30,8 @@ function assinarMovimento(aviso: () => void) {
  * de Saquarema. Os dois ficam sempre carregados; só a opacidade muda (o que sai esmaece primeiro, o próximo
  * aparece logo depois), para a troca ser contínua e sem piscar.
  */
-export function LogosAlternados() {
+export function LogosAlternados({ escuro = false }: { escuro?: boolean }) {
+  const logos = escuro ? logosEscuros : logosClaros;
   const [atual, setAtual] = useState(0);
   const semMovimento = useSyncExternalStore(
     assinarMovimento,
@@ -30,12 +40,15 @@ export function LogosAlternados() {
   );
 
   useEffect(() => {
-    const intervalo = setInterval(() => setAtual((i) => (i + 1) % logos.length), 5000);
+    const intervalo = setInterval(() => setAtual((i) => (i + 1) % 2), 5000);
     return () => clearInterval(intervalo);
   }, []);
 
   return (
-    <span className="relative flex h-12 w-[160px] items-center md:w-[192px]" aria-hidden>
+    <span
+      className={escuro ? "relative flex h-16 w-[224px] items-center sm:w-[256px]" : "relative flex h-12 w-[160px] items-center md:w-[192px]"}
+      aria-hidden
+    >
       {logos.map((logo, i) => {
         const visivel = i === atual;
         return (
@@ -45,7 +58,7 @@ export function LogosAlternados() {
             alt=""
             width={logo.largura}
             height={logo.altura}
-            priority
+            priority={!escuro}
             className={`absolute left-0 w-auto max-w-full ${logo.classe}`}
             style={{
               opacity: visivel ? 1 : 0,

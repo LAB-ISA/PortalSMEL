@@ -1,5 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
+import { LogosAlternados } from "@/components/site/LogosAlternados";
 import { Icone } from "@/components/ui/Icone";
 import { FioBrasao } from "@/components/ui/Topo";
 
@@ -24,13 +25,9 @@ export function Rodape() {
       <FioBrasao />
       <div className="mx-auto grid max-w-6xl gap-8 px-4 py-10 sm:px-6 md:grid-cols-[1.4fr_1fr_1fr_auto]">
         <div className="flex flex-col gap-3">
-          <Image
-            src="/marca/secretaria-esporte-lazer-branca.png"
-            alt="Secretaria Municipal de Esporte e Lazer de Saquarema"
-            width={1704}
-            height={428}
-            className="h-auto w-72"
-          />
+          <span role="img" aria-label="Prefeitura de Saquarema e Secretaria Municipal de Esporte e Lazer">
+            <LogosAlternados escuro />
+          </span>
           <p className="max-w-sm text-sm text-white/75">
             Eventos, projetos e escolinhas esportivas da Prefeitura de Saquarema. Inscrições gratuitas pelo portal.
           </p>
@@ -64,10 +61,7 @@ export function Rodape() {
         </nav>
         <div className="flex flex-col items-start gap-2 md:items-end">
           <span className="text-xs font-semibold text-white/75">Realização</span>
-          {/* O logo tem cores próprias: fica sobre um fundo branco para não perder contraste. */}
-          <span className="rounded-md bg-white px-4 py-3">
-            <Image src="/marca/prefeitura-saquarema.png" alt="Prefeitura de Saquarema" width={1000} height={338} className="h-auto w-44" />
-          </span>
+          <Image src="/marca/prefeitura-saquarema-branca.png" alt="Prefeitura de Saquarema" width={377} height={396} className="h-20 w-auto" />
         </div>
       </div>
       <p className="border-t border-white/10 px-4 py-4 text-center text-xs text-white/60">
