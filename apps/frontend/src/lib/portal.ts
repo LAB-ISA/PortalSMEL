@@ -248,3 +248,10 @@ export function mesInicial(itens: ItemAgenda[], hojeISO: string): MesAno {
   const { ano, mes } = partesData(proxima?.dataISO ?? hojeISO);
   return { ano, mes };
 }
+
+/** Agrupa itens (ex.: inscrições) pelo evento, na ordem de `ordenarEventos`; itens de evento desconhecido ficam de fora. */
+export function agruparPorEvento<T>(itens: T[], eventoDe: (item: T) => string | undefined, eventos: Evento[]): { evento: Evento; itens: T[] }[] {
+  return ordenarEventos(eventos)
+    .map((evento) => ({ evento, itens: itens.filter((i) => eventoDe(i) === evento.slug) }))
+    .filter((g) => g.itens.length > 0);
+}
