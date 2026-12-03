@@ -1,5 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
+import { Foto } from "@/components/ui/Foto";
 import { Icone } from "@/components/ui/Icone";
 import { cx } from "@/lib/estilos";
 import type { Evento, SituacaoEvento } from "@/lib/tipos";
@@ -26,7 +27,10 @@ export function CardEvento({ evento }: { evento: Evento }) {
       href={`/eventos/${evento.slug}`}
       className="group flex flex-col overflow-hidden rounded-md border border-linha bg-white transition-colors hover:border-marinho"
     >
-      <div className={cx("flex min-h-28 items-center justify-between gap-3 px-5 py-4", faixa.className)} style={faixa.style}>
+      {evento.imagem && (
+        <Foto src={evento.imagem} sizes="(min-width: 1024px) 380px, (min-width: 640px) 50vw, 100vw" className="aspect-[16/9]" />
+      )}
+      <div className={cx("flex min-h-24 items-center justify-between gap-3 px-5 py-4", faixa.className)} style={faixa.style}>
         <span className="font-placar text-3xl font-bold leading-none">{evento.nome}</span>
         {evento.identidade?.logo && (
           <Image src={evento.identidade.logo} alt="" width={900} height={740} className="h-16 w-auto shrink-0" />

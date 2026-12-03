@@ -24,6 +24,7 @@ export default async function PaginaProjeto({ params }: PageProps<"/projetos/[pr
       <TopoPagina
         titulo={p.nome}
         subtitulo={p.publico}
+        imagem={p.imagem}
         trilha={[
           { href: "/", rotulo: "Início" },
           { href: "/projetos", rotulo: "Projetos e escolinhas" },

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { CardModalidade } from "@/components/site/CardModalidade";
+import { FotoDeFundo } from "@/components/ui/Foto";
 import { Icone } from "@/components/ui/Icone";
 import { cx } from "@/lib/estilos";
 import { resultadosDoEvento } from "@/lib/dados";
@@ -14,8 +15,9 @@ export function PaginaEvento({ evento }: { evento: Evento }) {
 
   return (
     <>
-      <section className={faixa.className} style={faixa.style}>
-        <div className="mx-auto flex max-w-6xl flex-col gap-3 px-4 py-8 sm:px-6 sm:py-10">
+      <section className={cx("relative isolate overflow-hidden", faixa.className)} style={evento.imagem ? undefined : faixa.style}>
+        {evento.imagem && <FotoDeFundo src={evento.imagem} priority />}
+        <div className="mx-auto flex max-w-6xl flex-col gap-3 px-4 py-10 sm:px-6 sm:py-16">
           <nav aria-label="Você está em" className="flex items-center gap-1 text-sm font-semibold opacity-90">
             <Link href="/eventos" className="flex items-center gap-1 hover:underline">
               <Icone nome="seta" tamanho={14} className="rotate-180" /> Eventos

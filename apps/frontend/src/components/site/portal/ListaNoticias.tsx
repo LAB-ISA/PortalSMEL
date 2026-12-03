@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Foto } from "@/components/ui/Foto";
 import { formatarData, nomesMeses } from "@/lib/portal";
 import type { Noticia } from "@/lib/tipos";
 
@@ -17,10 +18,16 @@ export function ListaNoticias({ noticias }: { noticias: Noticia[] }) {
 
   return (
     <div className="flex flex-col gap-6">
-      <Link href={`/noticias/${manchete.slug}`} className="group flex flex-col gap-3 rounded-md border border-linha bg-white p-6">
-        <span className="text-sm font-semibold text-verde-escuro">{formatarData(manchete.dataISO)}</span>
-        <span className="font-placar text-3xl font-bold leading-tight text-marinho group-hover:underline sm:text-4xl">{manchete.titulo}</span>
-        <span className="max-w-2xl text-tinta-2">{manchete.resumo}</span>
+      <Link
+        href={`/noticias/${manchete.slug}`}
+        className="group grid overflow-hidden rounded-md border border-linha bg-white md:grid-cols-[1.1fr_1fr]"
+      >
+        <Foto src={manchete.imagem} sizes="(min-width: 768px) 420px, 100vw" className="aspect-[16/10] md:aspect-auto md:h-full" />
+        <span className="flex flex-col gap-3 p-6">
+          <span className="text-sm font-semibold text-verde-escuro">{formatarData(manchete.dataISO)}</span>
+          <span className="font-placar text-3xl font-bold leading-tight text-marinho group-hover:underline sm:text-4xl">{manchete.titulo}</span>
+          <span className="text-tinta-2">{manchete.resumo}</span>
+        </span>
       </Link>
       {demais.length > 0 && (
         <ul className="divide-y divide-linha border-y border-linha">
@@ -28,7 +35,7 @@ export function ListaNoticias({ noticias }: { noticias: Noticia[] }) {
             const { dia, mes } = diaMes(n.dataISO);
             return (
               <li key={n.slug}>
-                <Link href={`/noticias/${n.slug}`} className="group grid grid-cols-[3.25rem_1fr] items-start gap-4 py-4">
+                <Link href={`/noticias/${n.slug}`} className="group grid grid-cols-[3.25rem_1fr] items-start gap-4 py-4 sm:grid-cols-[3.25rem_1fr_7.5rem]">
                   <span className="flex flex-col items-center rounded-sm border border-marinho/15 bg-white py-1 leading-none text-marinho">
                     <span className="font-placar text-2xl font-bold tabular-nums">{dia}</span>
                     <span className="text-xs">{mes}</span>
@@ -37,6 +44,7 @@ export function ListaNoticias({ noticias }: { noticias: Noticia[] }) {
                     <span className="font-semibold text-marinho group-hover:underline">{n.titulo}</span>
                     <span className="text-sm text-tinta-3">{n.resumo}</span>
                   </span>
+                  <Foto src={n.imagem} sizes="120px" className="hidden aspect-[4/3] rounded-sm sm:block" />
                 </Link>
               </li>
             );

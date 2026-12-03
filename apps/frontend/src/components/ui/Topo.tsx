@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { FotoDeFundo } from "./Foto";
 import { Icone } from "./Icone";
 import { LinhasQuadra } from "./LinhasQuadra";
 
@@ -18,17 +19,24 @@ export function TopoPagina({
   titulo,
   subtitulo,
   trilha,
+  imagem,
   children,
 }: {
   titulo: string;
   subtitulo?: React.ReactNode;
   trilha?: { href: string; rotulo: string }[];
+  /** Foto de fundo opcional (atrás do marinho). */
+  imagem?: string;
   children?: React.ReactNode;
 }) {
   return (
     <section className="relative isolate overflow-hidden bg-marinho text-white">
-      <LinhasQuadra className="absolute -right-32 top-1/2 -z-10 h-[34rem] w-[34rem] -translate-y-1/2 text-white/[0.07] sm:right-0" />
-      <div className="mx-auto flex max-w-6xl flex-col gap-3 px-4 pb-10 pt-6 sm:px-6 sm:pb-12 sm:pt-8">
+      {imagem ? (
+        <FotoDeFundo src={imagem} priority />
+      ) : (
+        <LinhasQuadra className="absolute -right-32 top-1/2 -z-10 h-[34rem] w-[34rem] -translate-y-1/2 text-white/[0.07] sm:right-0" />
+      )}
+      <div className={`mx-auto flex max-w-6xl flex-col gap-3 px-4 pb-10 pt-6 sm:px-6 ${imagem ? "sm:pb-20 sm:pt-12" : "sm:pb-12 sm:pt-8"}`}>
         {trilha && (
           <nav aria-label="Você está em" className="flex flex-wrap items-center gap-1 text-sm text-white/70">
             {trilha.map((t) => (

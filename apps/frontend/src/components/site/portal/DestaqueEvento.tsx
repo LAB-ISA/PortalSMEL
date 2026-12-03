@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { FotoDeFundo } from "@/components/ui/Foto";
 import { Icone } from "@/components/ui/Icone";
 import { LinhasQuadra } from "@/components/ui/LinhasQuadra";
 import { FioBrasao } from "@/components/ui/Topo";
@@ -21,7 +22,11 @@ export function DestaqueEvento({ evento }: { evento: Evento }) {
 
   return (
     <section aria-labelledby="titulo-destaque" className="relative isolate overflow-hidden bg-marinho text-white">
-      <LinhasQuadra desenhar className="absolute -left-40 top-1/2 -z-10 h-[52rem] w-[52rem] -translate-y-1/2 text-white/[0.06]" />
+      {evento.imagem ? (
+        <FotoDeFundo src={evento.imagem} priority />
+      ) : (
+        <LinhasQuadra desenhar className="absolute -left-40 top-1/2 -z-10 h-[52rem] w-[52rem] -translate-y-1/2 text-white/[0.06]" />
+      )}
       <div className="mx-auto grid max-w-6xl gap-10 px-4 py-12 sm:px-6 md:py-16 lg:grid-cols-[1.15fr_1fr] lg:items-center lg:gap-14">
         <div className="flex flex-col items-start gap-5">
           {aberto && (
@@ -61,7 +66,7 @@ export function DestaqueEvento({ evento }: { evento: Evento }) {
         </div>
 
         {provas.length > 0 && (
-          <div className="overflow-hidden rounded-md bg-marinho-2 ring-1 ring-white/10">
+          <div className="overflow-hidden rounded-md bg-marinho-2/90 ring-1 ring-white/10 backdrop-blur-sm">
             <h2 className="border-b border-white/10 px-5 py-3 text-xl font-semibold text-white/90">Próximas provas</h2>
             <ol>
               {provas.map((m) => {
