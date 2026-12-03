@@ -10,10 +10,9 @@ Monorepo com pnpm workspaces e Turborepo.
 
 ```
 apps/
-  backend/        API em NestJS (inscrições, vagas, lista de espera, documentos)
+  backend/        API em NestJS (inscrições, vagas, lista de espera, documentos) e Prisma (schema, migrations, seed em prisma/)
   frontend/       site e painel em Next.js (App Router) + Tailwind
 packages/
-  database/       Prisma (schema, migrations, seed) → @festival-de-verao/database
   shared-types/   tipos compartilhados entre back e front → @festival-de-verao/shared-types
 docs/             roadmap e documentação
 deploy/           exemplos de nginx, PM2 e backup
@@ -27,7 +26,6 @@ Precisa de Node.js 20+, pnpm 9 (`corepack enable`) e Docker (para o MySQL de des
 ```bash
 pnpm install
 cp .env.example apps/backend/.env
-cp .env.example packages/database/.env
 docker compose up -d --wait mysql
 pnpm db:migrate
 pnpm db:seed
@@ -63,9 +61,8 @@ Sports registration platform for the Saquarema Summer Festival: participant site
 
 pnpm workspaces + Turborepo monorepo.
 
-- `apps/backend`: NestJS API (registrations, slots, waiting list, documents)
+- `apps/backend`: NestJS API (registrations, slots, waiting list, documents) and Prisma (schema, migrations and seed in `prisma/`)
 - `apps/frontend`: Next.js (App Router) + Tailwind site and dashboard
-- `packages/database`: Prisma schema, migrations and seed (`@festival-de-verao/database`)
 - `packages/shared-types`: types shared by backend and frontend (`@festival-de-verao/shared-types`)
 - `docs/`, `deploy/`, `scripts/`: docs, deployment examples and dev scripts
 
@@ -76,7 +73,6 @@ Requires Node.js 20+, pnpm 9 (`corepack enable`) and Docker (for the development
 ```bash
 pnpm install
 cp .env.example apps/backend/.env
-cp .env.example packages/database/.env
 docker compose up -d --wait mysql
 pnpm db:migrate
 pnpm db:seed

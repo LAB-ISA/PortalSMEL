@@ -21,8 +21,8 @@
     "test": "turbo run test",
     "db:generate": "turbo run db:generate",
     "db:migrate": "turbo run db:migrate",
-    "db:studio": "pnpm --filter @festival-de-verao/database db:studio",
-    "db:seed": "pnpm --filter @festival-de-verao/database db:seed"
+    "db:studio": "pnpm --filter festival-verao-back db:studio",
+    "db:seed": "pnpm --filter festival-verao-back db:seed"
   },
   "devDependencies": {
     "turbo": "^2.3.3",

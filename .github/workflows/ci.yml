@@ -37,14 +37,14 @@ jobs:
         run: pnpm audit --prod
 
       - name: Validar schema do Prisma
-        run: pnpm --filter @festival-de-verao/database db:validate
+        run: pnpm --filter festival-verao-back db:validate
         env:
           DATABASE_URL: mysql://ci:ci@localhost:3306/ci
 
       - name: Lint
         run: pnpm lint
 
-      # O build gera o client do Prisma antes de compilar o backend (turbo.json: ^db:generate).
+      # O build gera o client do Prisma antes de compilar o backend (turbo.json: db:generate).
       - name: Build
         run: pnpm build
 

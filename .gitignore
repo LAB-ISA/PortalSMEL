@@ -70,7 +70,7 @@ blob-report/
 
 # ───────── Prisma ─────────
 # O client gerado sai de `prisma generate`; as migrations DEVEM continuar versionadas.
-packages/database/generated/
+apps/backend/generated/
 
 # ───────── Editor e sistema ─────────
 .DS_Store

@@ -6,7 +6,7 @@
   inscrições com controle automático de vagas, lista de espera, substituição de integrante, cancelamento e
   documentos obrigatórios.
 - Front-end: protótipo visual completo do site do participante e do painel da organização, com dados fictícios.
-- Monorepo (pnpm + Turborepo) juntando front e back, com Prisma em `packages/database`.
+- Monorepo (pnpm + Turborepo) juntando front e back, com Prisma em `apps/backend/prisma`.
 - Portal da Secretaria de Esporte e Lazer, fase 1 (redesign do front, ainda com dados de exemplo): identidade da
   Prefeitura, home mista (destaque, inscrições abertas, notícias e atalhos), eventos com o Festival dentro (mantendo a
   identidade própria), projetos e escolinhas, notícias, calendário e resultados. Rotas antigas `/modalidades/...`
