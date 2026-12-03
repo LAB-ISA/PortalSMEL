@@ -15,10 +15,9 @@ segredo: copie, troque os valores marcados com `TROQUE` e valide antes de usar.
 git clone https://github.com/LAB-ISA/FestivalDeVerao.git /var/www/festival-de-verao
 cd /var/www/festival-de-verao
 cp .env.example apps/backend/.env          # preencha com os valores de produção
-cp .env.example packages/database/.env     # DATABASE_URL (e ADMIN_INITIAL_* para o seed)
 pnpm install --frozen-lockfile
 pnpm build
-pnpm --filter @festival-de-verao/database db:deploy
+pnpm --filter festival-verao-back db:deploy
 pnpm db:seed                               # só na primeira vez
 ```
 
@@ -32,7 +31,7 @@ cd /var/www/festival-de-verao
 git pull
 pnpm install --frozen-lockfile
 pnpm build
-pnpm --filter @festival-de-verao/database db:deploy   # aplica as migrations novas
+pnpm --filter festival-verao-back db:deploy   # aplica as migrations novas
 pm2 restart ecosystem.config.cjs --update-env
 ```
 
