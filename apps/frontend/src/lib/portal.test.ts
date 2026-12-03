@@ -1,6 +1,10 @@
 import { describe, expect, test } from "vitest";
 import {
-  agruparAgendaPorMes,
+  deslocarMes,
+  lerMes,
+  mesInicial,
+  semanasDoMes,
+  diaDaSemana,
   agenda,
   buscarEvento,
   buscarModalidadeDoEvento,
@@ -173,6 +177,8 @@ describe("agenda", () => {
       local: "Praia da Vila",
       href: "/eventos/festival/volei",
       chave: "volei-de-praia",
+      horario: "",
+      cor: "#2f6fb3",
     });
   });
 
@@ -200,14 +206,52 @@ describe("notícias", () => {
   });
 });
 
-describe("agruparAgendaPorMes", () => {
-  const item = (dataISO: string) => ({ dataISO, titulo: "Surf", evento: "Festival", local: "Itaúna", href: `/x/${dataISO}`, chave: "surf" });
+describe("calendário", () => {
+  test("diaDaSemana calcula sem Date (0 = domingo)", () => {
+    expect(diaDaSemana("2027-01-09")).toBe(6); // sábado
+    expect(diaDaSemana("2027-01-31")).toBe(0); // domingo
+    expect(diaDaSemana("2026-10-03")).toBe(6); // sábado
+    expect(diaDaSemana("2024-02-29")).toBe(4); // quinta, ano bissexto
+  });
 
-  test("agrupa por mês na ordem recebida, com id sem espaços e título legível", () => {
-    const grupos = agruparAgendaPorMes([item("2027-01-09"), item("2027-01-30"), item("2027-03-02")]);
-    expect(grupos.map((g) => g.id)).toEqual(["mes-2027-01", "mes-2027-03"]);
-    expect(grupos.map((g) => g.titulo)).toEqual(["janeiro de 2027", "março de 2027"]);
-    expect(grupos[0].itens).toHaveLength(2);
-    for (const g of grupos) expect(g.id).not.toMatch(/\s/);
+});
+
+describe("grade do calendário", () => {
+  test("agenda usa a cor da identidade do evento, ou o azul da Prefeitura", () => {
+    const comCor = { ...festival, identidade: { corPrincipal: "#ec1270", corTexto: "#fff" } };
+    expect(agenda([comCor], {})[0].cor).toBe("#ec1270");
+    expect(agenda([corrida], {})[0].cor).toBe("#2f6fb3");
+  });
+
+  test("lerMes aceita AAAA-MM e recusa o resto", () => {
+    expect(lerMes("2027-01")).toEqual({ ano: 2027, mes: 1 });
+    expect(lerMes(["2026-12", "2027-01"])).toEqual({ ano: 2026, mes: 12 });
+    expect(lerMes("2027-13")).toBeUndefined();
+    expect(lerMes("1")).toBeUndefined();
+    expect(lerMes(undefined)).toBeUndefined();
+  });
+
+  test("deslocarMes vira o ano nas duas direções", () => {
+    expect(deslocarMes({ ano: 2026, mes: 12 }, 1)).toEqual({ ano: 2027, mes: 1 });
+    expect(deslocarMes({ ano: 2027, mes: 1 }, -1)).toEqual({ ano: 2026, mes: 12 });
+    expect(deslocarMes({ ano: 2027, mes: 5 }, 0)).toEqual({ ano: 2027, mes: 5 });
+  });
+
+  test("semanasDoMes completa com dias dos meses vizinhos, de domingo a sábado", () => {
+    const janeiro = semanasDoMes(2027, 1);
+    expect(janeiro).toHaveLength(6);
+    expect(janeiro[0][0]).toEqual({ iso: "2026-12-27", dia: 27, doMes: false });
+    expect(janeiro[0][5]).toEqual({ iso: "2027-01-01", dia: 1, doMes: true });
+    expect(janeiro[5][0]).toEqual({ iso: "2027-01-31", dia: 31, doMes: true });
+    expect(janeiro[5][6]).toEqual({ iso: "2027-02-06", dia: 6, doMes: false });
+    expect(semanasDoMes(2026, 2)).toHaveLength(4); // começa no domingo, 28 dias
+    expect(semanasDoMes(2024, 2).flat().filter((d) => d.doMes)).toHaveLength(29);
+  });
+
+  test("mesInicial abre no mês da próxima prova; sem próximas, no mês de hoje", () => {
+    const itens = agenda([corrida, festival], {});
+    expect(mesInicial(itens, "2026-12-03")).toEqual({ ano: 2027, mes: 1 });
+    expect(mesInicial(itens, "2027-02-10")).toEqual({ ano: 2027, mes: 3 });
+    expect(mesInicial(itens, "2027-06-01")).toEqual({ ano: 2027, mes: 6 });
   });
 });
