@@ -2,6 +2,7 @@ import type { Viewport } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { CardModalidade } from "@/components/site/CardModalidade";
+import { DivisoriaOnda } from "@/components/site/DivisoriaOnda";
 import { AberturaInicio } from "@/components/site/inicio/AberturaInicio";
 import { FaixaModalidades } from "@/components/site/inicio/FaixaModalidades";
 import { ParallaxInicio } from "@/components/site/inicio/ParallaxInicio";
@@ -25,7 +26,12 @@ export default function Inicio() {
       <AberturaInicio />
 
       <ParallaxInicio className="relative overflow-hidden bg-pink-claro">
-        <div className="mx-auto grid max-w-6xl items-center gap-3 px-4 pb-5 pt-6 sm:px-6 md:grid-cols-[1.2fr_0.8fr] md:gap-6 md:pt-11 lg:grid-cols-[1.3fr_0.7fr] lg:gap-12 lg:pb-6 lg:pt-14">
+        {/* Ondas de fundo, desfocadas, atrás do conteúdo. As bordas passam um pouco da tela para o desfoque não mostrar o corte. */}
+        <div className="ondas-balanco pointer-events-none absolute -inset-x-6 -bottom-6 z-0" aria-hidden>
+          <Image src="/marca/ondas.png" alt="" width={1600} height={554} sizes="100vw" priority className="parallax-ondas block h-auto w-full opacity-70 blur-[6px]" />
+        </div>
+        {/* No computador o topo ocupa a tela (menos o header) e o conteúdo fica no meio. No celular, sobra espaço embaixo para as ondas. */}
+        <div className="relative z-10 mx-auto grid max-w-6xl content-center items-center gap-3 px-4 pb-[24vw] pt-6 sm:px-6 md:min-h-[calc(100dvh-68px)] md:grid-cols-[1.2fr_0.8fr] md:gap-6 md:py-10 lg:min-h-[calc(100dvh-76px)] lg:grid-cols-[1.3fr_0.7fr] lg:gap-12">
           <div className="hero-entra order-2 flex flex-col items-center gap-4 text-center md:order-1 md:items-start md:gap-5 md:text-left">
             <span className="rounded-full bg-amarelo px-4 py-1.5 text-sm font-bold tracking-wide text-tinta ring-2 ring-tinta">
               A MELHOR VIBE É AQUI!
@@ -82,10 +88,6 @@ export default function Inicio() {
               />
             </div>
           </div>
-        </div>
-        {/* A faixa abaixo cobre a base das ondas; ao rolar, elas descem devagar por trás dela. */}
-        <div className="relative -mt-1 h-[24vw] max-h-[440px] overflow-hidden" aria-hidden>
-          <Image src="/marca/ondas.png" alt="" width={1600} height={554} sizes="100vw" priority className="parallax-ondas block h-auto w-full" />
         </div>
       </ParallaxInicio>
 
@@ -151,8 +153,9 @@ export default function Inicio() {
         </div>
       </section>
 
-      <section className="bg-areia-2">
-        <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
+      <DivisoriaOnda frente="fill-areia-2" />
+      <section className="-mt-px bg-areia-2">
+        <div className="mx-auto max-w-6xl px-4 pb-12 pt-6 sm:px-6">
           <h2 className="titulo mb-6 text-3xl text-roxo sm:text-4xl">Como funciona</h2>
           <ol className="grid gap-4 md:grid-cols-4">
             {[

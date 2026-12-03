@@ -151,6 +151,40 @@
   }
 }
 
+/* Ondas de fundo do topo: balanço lento de mar. Fica no contêiner, porque a imagem já usa transform no parallax. */
+.ondas-balanco {
+  transform-origin: 50% 100%;
+  animation: ondas-balanco 9s ease-in-out infinite;
+}
+
+@keyframes ondas-balanco {
+  0%,
+  100% {
+    transform: translate3d(-14px, 0, 0) rotate(-0.6deg);
+  }
+  50% {
+    transform: translate3d(14px, -10px, 0) rotate(0.6deg);
+  }
+}
+
+/* Camadas das divisórias em onda (DivisoriaOnda): deslizam meia largura e recomeçam, sem emenda. */
+.onda-desliza {
+  animation: onda-desliza var(--duracao, 20s) linear infinite;
+}
+
+.onda-desliza-reversa {
+  animation-direction: reverse;
+}
+
+@keyframes onda-desliza {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
 .pulso {
   animation: pulso 2s ease-out infinite;
 }
@@ -278,6 +312,8 @@
 
 @media (prefers-reduced-motion: reduce) {
   .flutua,
+  .ondas-balanco,
+  .onda-desliza,
   .pulso,
   .faixa-trilho,
   .abertura[data-ativa] ~ section .hero-entra {
