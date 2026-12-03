@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
 import { FormularioLoginAdmin } from "@/components/admin/FormularioLoginAdmin";
-import { MarcaSecretaria } from "@/components/admin/MarcaSecretaria";
 import { Icone } from "@/components/ui/Icone";
 import { LinhasQuadra } from "@/components/ui/LinhasQuadra";
 import type { NomeIcone } from "@/lib/tipos";
@@ -35,9 +35,14 @@ export default function PaginaLoginAdmin() {
         </Link>
 
         <div className="flex flex-1 flex-col justify-center gap-6">
-          <span className="entra-cima self-start rounded-2xl bg-white px-4 py-3 shadow-[0_12px_40px_rgba(0,0,0,0.25)] [--atraso:0.1s]">
-            <MarcaSecretaria grande />
-          </span>
+          <Image
+            src="/marca/secretaria-esporte-lazer-branca.png"
+            alt="Secretaria Municipal de Esporte e Lazer de Saquarema"
+            width={1704}
+            height={428}
+            priority
+            className="entra-cima h-14 w-auto self-start [--atraso:0.1s] lg:h-20"
+          />
           <div className="entra-cima flex flex-col gap-3 [--atraso:0.2s]">
             <span className="inline-flex items-center gap-2 self-start rounded-full bg-white/10 px-3 py-1 text-xs font-bold uppercase tracking-wider text-white/90 ring-1 ring-white/20">
               <span className="h-2 w-2 rounded-full bg-verde" /> Área da organização
