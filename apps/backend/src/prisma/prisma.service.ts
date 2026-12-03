@@ -1,5 +1,5 @@
 import { Injectable, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
-import { PrismaClient } from '@festival-de-verao/database';
+import { PrismaClient } from '@prisma/client';
 
 @Injectable()
 export class PrismaService

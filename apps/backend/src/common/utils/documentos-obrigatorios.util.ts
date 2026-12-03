@@ -2,7 +2,7 @@ import {
   DocumentoStatus,
   DocumentoTipo,
   InscricaoStatus,
-} from '@festival-de-verao/database';
+} from '@prisma/client';
 
 export const ALVO_REPRESENTANTE = 'REPRESENTANTE';
 
