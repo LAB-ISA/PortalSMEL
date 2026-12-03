@@ -20,7 +20,7 @@ export default function PaginaDocumentos() {
         <PainelDocumentos documentos={meusDocumentos} provas={provas} />
 
         <aside className="flex flex-col gap-4 lg:sticky lg:top-24 lg:self-start">
-          <div className="flex flex-col gap-3 rounded-3xl bg-areia p-5">
+          <div className="flex flex-col gap-3 rounded-md bg-nevoa p-5">
             <h2 className="text-lg font-bold">Antes de enviar</h2>
             <ul className="flex flex-col gap-2.5 text-sm">
               {[
@@ -30,16 +30,16 @@ export default function PaginaDocumentos() {
                 "Atestado com assinatura, carimbo e CRM do médico, emitido há menos de 6 meses.",
               ].map((t) => (
                 <li key={t} className="flex items-start gap-2">
-                  <Icone nome="check" tamanho={18} className="mt-0.5 shrink-0 text-turquesa-escuro" />
+                  <Icone nome="check" tamanho={18} className="mt-0.5 shrink-0 text-verde-escuro" />
                   {t}
                 </li>
               ))}
             </ul>
-            <a href="#" className="inline-flex min-h-11 items-center gap-2 font-bold text-pink-escuro hover:underline">
+            <a href="#" className="inline-flex min-h-11 items-center gap-2 font-bold text-azul hover:underline">
               <Icone nome="baixar" tamanho={18} /> Baixar modelo do termo
             </a>
           </div>
-          <div className="flex items-start gap-3 rounded-3xl border-2 border-laranja bg-laranja-claro p-5 text-sm text-laranja-profundo">
+          <div className="flex items-start gap-3 rounded-md border border-laranja bg-laranja-claro p-5 text-sm text-laranja-profundo">
             <Icone nome="escudo" className="mt-0.5 shrink-0" />
             <p>Menores de idade: a autorização do responsável chega por e-mail para ele e aparece aqui quando for assinada.</p>
           </div>

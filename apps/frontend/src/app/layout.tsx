@@ -1,12 +1,6 @@
 import type { Metadata, Viewport } from "next";
-import { Barlow_Condensed, Lilita_One, Public_Sans } from "next/font/google";
+import { Barlow_Condensed, Public_Sans } from "next/font/google";
 import "./globals.css";
-
-const lilita = Lilita_One({
-  variable: "--font-lilita",
-  weight: "400",
-  subsets: ["latin"],
-});
 
 // Texto do portal: Public Sans, feita para sites de governo (leitura longa, números claros).
 const publicSans = Public_Sans({
@@ -35,7 +29,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="pt-BR" className={`${lilita.variable} ${publicSans.variable} ${barlow.variable} h-full antialiased`}>
+    <html lang="pt-BR" className={`${publicSans.variable} ${barlow.variable} h-full antialiased`}>
       {/* Extensões do navegador (ex.: ColorZilla) injetam atributos no <body> antes da hidratação. */}
       <body className="min-h-full flex flex-col" suppressHydrationWarning>
         {children}

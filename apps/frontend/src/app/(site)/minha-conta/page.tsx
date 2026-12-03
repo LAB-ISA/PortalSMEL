@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { botaoTopo } from "@/components/site/eventos/CabecalhoEvento";
 import { Icone } from "@/components/ui/Icone";
 import { StatusSelo } from "@/components/ui/Selos";
 import { TopoPagina } from "@/components/ui/Topo";
-import { botao, corOnda, cx, textoFaixa } from "@/lib/estilos";
+import { botao, corOnda, cx } from "@/lib/estilos";
 import { buscarCategoria, meusDocumentos, minhasInscricoes, participante } from "@/lib/dados";
 import type { InscricaoParticipante, NomeIcone } from "@/lib/tipos";
 
@@ -46,13 +47,13 @@ export default function PaginaMinhaConta() {
 
   return (
     <>
-      <TopoPagina titulo="Minhas inscrições" subtitulo={`Olá, ${participante.primeiroNome}. Acompanhe aqui o andamento de cada prova.`}>
+      <TopoPagina titulo="Minha conta" subtitulo={`Olá, ${participante.primeiroNome}. Acompanhe aqui o andamento de cada inscrição.`}>
         <div className="flex flex-wrap gap-3 pt-2">
-          <Link href="/eventos" className={botao("chamada")}>
-            <Icone nome="mais" tamanho={18} /> Nova inscrição
+          <Link href="/eventos" className={botaoTopo.principal}>
+            Nova inscrição
           </Link>
-          <Link href="/minha-conta/documentos" className={cx(botao("secundario"), "border-white")}>
-            <Icone nome="documento" tamanho={18} /> Meus documentos
+          <Link href="/minha-conta/documentos" className={botaoTopo.secundario}>
+            Meus documentos
           </Link>
         </div>
       </TopoPagina>
@@ -60,15 +61,15 @@ export default function PaginaMinhaConta() {
       <div className="mx-auto grid max-w-6xl gap-8 px-4 py-8 sm:px-6 lg:grid-cols-[1fr_320px]">
         <div className="flex flex-col gap-6">
           {pendencias.length > 0 && (
-            <section aria-labelledby="titulo-pendencias" className="flex flex-col gap-3 rounded-3xl border-2 border-pink-escuro bg-pink-claro p-5">
-              <h2 id="titulo-pendencias" className="flex items-center gap-2 text-lg font-bold text-pink-profundo">
+            <section aria-labelledby="titulo-pendencias" className="flex flex-col gap-3 rounded-md border border-laranja bg-laranja-claro p-5">
+              <h2 id="titulo-pendencias" className="flex items-center gap-2 text-2xl font-bold text-laranja-profundo">
                 <Icone nome="sino" /> {pendencias.length} {pendencias.length === 1 ? "pendência precisa" : "pendências precisam"} de você
               </h2>
               <ul className="flex flex-col gap-2">
                 {pendencias.map((p) => (
                   <li key={p.texto}>
-                    <Link href={p.href} className="flex min-h-12 items-center gap-3 rounded-2xl bg-white px-4 py-2 text-sm font-semibold text-tinta hover:ring-2 hover:ring-pink-escuro">
-                      <Icone nome={p.icone} tamanho={20} className="shrink-0 text-pink-escuro" />
+                    <Link href={p.href} className="flex min-h-12 items-center gap-3 rounded-md bg-white px-4 py-2 text-sm font-semibold text-tinta ring-1 ring-laranja/30 hover:ring-laranja">
+                      <Icone nome={p.icone} tamanho={20} className="shrink-0 text-laranja-escuro" />
                       <span className="flex-1">{p.texto}</span>
                       <Icone nome="seta" tamanho={18} className="shrink-0" />
                     </Link>
@@ -80,8 +81,8 @@ export default function PaginaMinhaConta() {
 
           <section aria-labelledby="titulo-lista" className="flex flex-col gap-4">
             <div className="flex items-end justify-between gap-2">
-              <h2 id="titulo-lista" className="titulo text-3xl text-roxo">
-                Provas
+              <h2 id="titulo-lista" className="text-4xl font-bold text-marinho">
+                Minhas inscrições
               </h2>
               <span className="text-sm text-tinta-3">{minhasInscricoes.length} inscrições</span>
             </div>
@@ -96,17 +97,17 @@ export default function PaginaMinhaConta() {
                 const acao = acaoPrincipal(i);
                 return (
                   <li key={i.id}>
-                    <article className="flex flex-col overflow-hidden rounded-3xl border-2 border-tinta bg-white shadow-solida-sm sm:flex-row">
-                      <div className={cx("flex items-center justify-between gap-3 border-b-2 border-tinta p-4 sm:w-44 sm:flex-col sm:items-start sm:border-b-0 sm:border-r-2", corOnda[m.cor].faixa, textoFaixa[m.cor])}>
-                        <span className="titulo text-2xl leading-tight">{m.nome}</span>
-                        <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-white text-tinta ring-2 ring-tinta">
+                    <article className="flex flex-col overflow-hidden rounded-md border border-linha bg-white sm:flex-row">
+                      <div className={cx("flex items-center justify-between gap-3 border-b border-linha border-t-4 bg-nevoa p-4 sm:w-44 sm:flex-col sm:items-start sm:border-b-0 sm:border-r sm:border-t-0 sm:border-l-4", corOnda[m.cor].borda)}>
+                        <span className="titulo text-3xl leading-none text-marinho">{m.nome}</span>
+                        <span className="flex h-11 w-11 items-center justify-center rounded-md bg-white text-marinho ring-1 ring-linha">
                           <Icone nome={m.icone} tamanho={24} />
                         </span>
                       </div>
                       <div className="flex flex-1 flex-col gap-4 p-5">
                         <div className="flex flex-wrap items-start justify-between gap-2">
                           <div className="flex flex-col">
-                            <h3 className="text-lg font-bold">{c.nome}</h3>
+                            <h3 className="text-lg font-bold text-marinho">{c.nome}</h3>
                             <p className="text-sm text-tinta-3">
                               Protocolo <span className="font-semibold text-tinta-2">{i.protocolo}</span>
                               {i.equipe && <> · {i.equipe.nome}</>}
@@ -118,7 +119,7 @@ export default function PaginaMinhaConta() {
                         <div className="flex flex-col gap-2">
                           <div className="flex gap-1" aria-hidden>
                             {i.linhaDoTempo.map((e, k) => (
-                              <span key={k} className={cx("h-2 flex-1 rounded-full", e.feito ? "bg-turquesa" : "bg-[#efebe5]")} />
+                              <span key={k} className={cx("h-2 flex-1 rounded-full", e.feito ? "bg-verde" : "bg-nevoa")} />
                             ))}
                           </div>
                           <p className="text-xs font-semibold text-tinta-3">
@@ -127,8 +128,8 @@ export default function PaginaMinhaConta() {
                         </div>
 
                         {passo && (
-                          <div className="flex items-start gap-3 rounded-2xl bg-areia p-3 text-sm">
-                            <Icone nome={i.status === "confirmada" ? "check" : "relogio"} tamanho={20} className="mt-0.5 shrink-0 text-roxo" />
+                          <div className="flex items-start gap-3 rounded-md bg-nevoa p-3 text-sm">
+                            <Icone nome={i.status === "confirmada" ? "check" : "relogio"} tamanho={20} className="mt-0.5 shrink-0 text-marinho" />
                             <p>
                               <span className="font-bold">{i.status === "confirmada" ? passo.titulo : `Próximo passo: ${passo.titulo}`}</span>
                               {passo.descricao && <span className="block text-tinta-2">{passo.descricao}</span>}
@@ -157,11 +158,11 @@ export default function PaginaMinhaConta() {
         </div>
 
         <aside className="flex flex-col gap-4 lg:sticky lg:top-24 lg:self-start">
-          <div className="flex flex-col gap-4 rounded-3xl bg-areia p-5">
+          <div className="flex flex-col gap-4 rounded-md bg-nevoa p-5">
             <div className="flex items-center gap-3">
-              <span className="titulo flex h-14 w-14 items-center justify-center rounded-full bg-amarelo text-2xl ring-2 ring-tinta">M</span>
+              <span className="flex h-14 w-14 items-center justify-center rounded-full bg-marinho font-placar text-3xl font-bold text-white">{participante.primeiroNome.charAt(0)}</span>
               <div className="flex flex-col">
-                <span className="font-bold">{participante.nome}</span>
+                <span className="font-placar text-2xl font-bold leading-none text-marinho">{participante.nome}</span>
                 <span className="text-sm text-tinta-3">{participante.email}</span>
               </div>
             </div>
@@ -188,13 +189,13 @@ export default function PaginaMinhaConta() {
             </button>
           </div>
 
-          <Link href="/minha-conta/documentos" className="flex flex-col gap-3 rounded-3xl border-2 border-tinta bg-white p-5 hover:bg-areia-2">
+          <Link href="/minha-conta/documentos" className="flex flex-col gap-3 rounded-md border border-linha bg-white p-5 hover:bg-nevoa">
             <span className="flex items-center justify-between text-lg font-bold">
-              Documentos <Icone nome="seta" tamanho={18} />
+              <span className="font-placar text-2xl text-marinho">Documentos</span> <Icone nome="seta" tamanho={18} className="text-azul" />
             </span>
             <div className="flex gap-1" aria-hidden>
               {meusDocumentos.map((d) => (
-                <span key={d.id} className={cx("h-2 flex-1 rounded-full", d.status === "aprovado" ? "bg-turquesa" : d.status === "em_analise" ? "bg-roxo" : "bg-pink-escuro")} />
+                <span key={d.id} className={cx("h-2 flex-1 rounded-full", d.status === "aprovado" ? "bg-verde" : d.status === "em_analise" ? "bg-azul" : "bg-pink-escuro")} />
               ))}
             </div>
             <span className="text-sm text-tinta-2">
@@ -202,7 +203,7 @@ export default function PaginaMinhaConta() {
             </span>
           </Link>
 
-          <div className="flex items-start gap-3 rounded-3xl bg-turquesa-claro p-5 text-sm text-turquesa-profundo">
+          <div className="flex items-start gap-3 rounded-md border border-linha bg-white p-5 text-sm text-tinta-2">
             <Icone nome="email" className="mt-0.5 shrink-0" />
             <p>Cada mudança de status também chega no seu e-mail.</p>
           </div>
