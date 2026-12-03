@@ -1,0 +1,325 @@
+@import "tailwindcss";
+
+/*
+ * Identidade visual do Festival de Verão Saquarema.
+ * Cores tiradas do logo e das ondas da arte oficial (ver Obsidian: 03 - Identidade visual).
+ */
+@theme {
+  /* Base */
+  --color-pink: #fa2a65;
+  --color-pink-fundo: #ec1270;
+  --color-pink-escuro: #c70d5e;
+  --color-pink-profundo: #8f0a44;
+  --color-pink-claro: #fde3ee;
+  --color-magenta: #f00070;
+  --color-turquesa: #00b8cf;
+  --color-turquesa-escuro: #007c8c;
+  --color-turquesa-profundo: #00525c;
+  --color-turquesa-claro: #e0f8fb;
+  --color-ciano: #00aeef;
+  --color-amarelo: #ffd500;
+  --color-amarelo-profundo: #5c4600;
+  --color-amarelo-claro: #fff6c2;
+  --color-laranja: #ff7900;
+  --color-laranja-escuro: #b35500;
+  --color-laranja-profundo: #7a3300;
+  --color-laranja-claro: #fff1e5;
+  --color-roxo: #641078;
+  --color-roxo-claro: #efe3f3;
+
+  /* Neutros */
+  --color-tinta: #231f20;
+  --color-tinta-2: #3d383a;
+  --color-tinta-3: #5c5658;
+  --color-borda: #d6d0c8;
+  --color-linha: #e6e1da;
+  --color-areia: #f6f3ee;
+  --color-areia-2: #faf8f5;
+
+  /* Gráficos (validados para daltonismo e contraste sobre branco) */
+  --color-grafico-1: #c70d5e;
+  --color-grafico-2: #00a3b8;
+  --color-grade: #ece8e2;
+
+  /* Tipografia */
+  --font-sans: var(--font-poppins), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-lilita), var(--font-poppins), sans-serif;
+
+  --shadow-solida: 0 4px 0 #231f20;
+  --shadow-solida-sm: 0 3px 0 #231f20;
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    background: #ffffff;
+    color: var(--color-tinta);
+    font-family: var(--font-sans);
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--color-turquesa);
+    outline-offset: 2px;
+  }
+
+  input,
+  select,
+  textarea {
+    font: inherit;
+  }
+}
+
+@layer components {
+  .titulo {
+    font-family: var(--font-display);
+    font-weight: 400;
+    letter-spacing: 0.005em;
+  }
+
+  .campo {
+    width: 100%;
+    min-height: 3rem;
+    border-radius: 0.75rem;
+    border: 2px solid var(--color-borda);
+    background: #ffffff;
+    padding: 0 0.875rem;
+    font-size: 1rem;
+    color: var(--color-tinta);
+  }
+
+  .campo:focus {
+    outline: 3px solid var(--color-turquesa);
+    outline-offset: 1px;
+    border-color: var(--color-tinta);
+  }
+
+  textarea.campo {
+    padding: 0.75rem 0.875rem;
+    min-height: 6rem;
+  }
+
+  .rotulo {
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--color-tinta);
+  }
+
+  .ajuda {
+    font-size: 0.8125rem;
+    color: var(--color-tinta-3);
+  }
+}
+
+/*
+ * Página inicial: parallax, faixa de modalidades e abertura.
+ * Tudo em CSS; o JavaScript só lê a rolagem e liga a abertura.
+ * Quem pede menos movimento no aparelho vê tudo parado.
+ */
+.parallax-logo {
+  transform: translate3d(0, var(--y-logo, 0px), 0);
+}
+
+.parallax-halo {
+  transform: translate3d(0, var(--y-halo, 0px), 0);
+}
+
+.parallax-ondas {
+  transform: translate3d(0, var(--y-ondas, 0px), 0);
+}
+
+@media (max-width: 767px) {
+  .parallax-logo,
+  .parallax-halo {
+    transform: none;
+  }
+}
+
+.flutua {
+  animation: flutua 6s ease-in-out infinite;
+}
+
+@keyframes flutua {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+.pulso {
+  animation: pulso 2s ease-out infinite;
+}
+
+@keyframes pulso {
+  0% {
+    box-shadow: 0 0 0 0 rgb(0 124 140 / 0.45);
+  }
+  100% {
+    box-shadow: 0 0 0 8px rgb(0 124 140 / 0);
+  }
+}
+
+/* Faixa de modalidades: a lista se repete e o trilho anda metade do caminho, sem emenda. */
+.faixa-trilho {
+  animation: faixa 80s linear infinite;
+}
+
+.faixa:hover .faixa-trilho,
+.faixa:focus-within .faixa-trilho,
+.faixa:active .faixa-trilho {
+  animation-play-state: paused;
+}
+
+@media (max-width: 767px) {
+  .faixa-trilho {
+    animation-duration: 60s;
+  }
+}
+
+@keyframes faixa {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+/* Abertura: escondida por padrão; o script da página liga só na primeira entrada da sessão. */
+.abertura {
+  display: none;
+}
+
+.abertura[data-ativa] {
+  display: block;
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  overflow: hidden;
+  background: var(--color-roxo);
+  animation: abertura-sai 0.5s ease 1.5s forwards;
+}
+
+.abertura[data-fechada] {
+  animation: abertura-sai 0.25s ease forwards;
+}
+
+@keyframes abertura-sai {
+  to {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+
+.abertura-onda {
+  position: absolute;
+  bottom: 0;
+  width: max(108vw, 720px);
+  left: calc(50% - max(54vw, 360px));
+  animation: abertura-onda-entra 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) 0.05s both;
+}
+
+@keyframes abertura-onda-entra {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: none;
+  }
+}
+
+.abertura-onda-img {
+  animation: abertura-onda-balanca 1.4s ease-in-out 0.7s both;
+}
+
+@keyframes abertura-onda-balanca {
+  0% {
+    transform: translate(0, 0);
+  }
+  50% {
+    transform: translate(-1.5%, 6px);
+  }
+  100% {
+    transform: translate(-2.5%, 2px);
+  }
+}
+
+.abertura-logo {
+  animation: abertura-logo 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) 0.35s both;
+}
+
+@keyframes abertura-logo {
+  from {
+    opacity: 0;
+    transform: scale(0.86);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.abertura[data-ativa] ~ section .hero-entra {
+  animation: hero-entra 0.6s ease 1.55s both;
+}
+
+@keyframes hero-entra {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .flutua,
+  .pulso,
+  .faixa-trilho,
+  .abertura[data-ativa] ~ section .hero-entra {
+    animation: none;
+  }
+
+  .abertura[data-ativa] {
+    display: none;
+  }
+
+  .faixa {
+    overflow-x: auto;
+  }
+
+  .faixa-copia {
+    display: none;
+  }
+
+  .parallax-logo,
+  .parallax-halo,
+  .parallax-ondas {
+    transform: none;
+  }
+}
+
+.menu-desce {
+  animation: menu-desce 0.22s ease both;
+}
+
+@keyframes menu-desce {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .menu-desce {
+    animation: none;
+  }
+}
