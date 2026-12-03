@@ -368,3 +368,69 @@
     animation: none;
   }
 }
+
+/* Login do painel: entrada em sequência, brilhos que derivam e linhas de quadra desenhadas. */
+.entra-cima {
+  animation: entra-cima 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) var(--atraso, 0s) both;
+}
+
+@keyframes entra-cima {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.entra-cartao {
+  animation: entra-cartao 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) 0.25s both;
+}
+
+@keyframes entra-cartao {
+  from {
+    opacity: 0;
+    transform: translateY(24px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.deriva {
+  animation: deriva 14s ease-in-out infinite alternate;
+}
+
+@keyframes deriva {
+  to {
+    transform: translate3d(40px, -30px, 0) scale(1.1);
+  }
+}
+
+.linhas-desenha [pathLength] {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: linhas-desenha 1.8s ease 0.3s forwards;
+}
+
+@keyframes linhas-desenha {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .entra-cima,
+  .entra-cartao,
+  .deriva,
+  .linhas-desenha [pathLength] {
+    animation: none;
+  }
+
+  .linhas-desenha [pathLength] {
+    stroke-dashoffset: 0;
+  }
+}

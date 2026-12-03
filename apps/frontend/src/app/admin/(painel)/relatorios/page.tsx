@@ -16,7 +16,7 @@ export default function PaginaRelatorios() {
 
   return (
     <>
-      <CabecalhoAdmin titulo="Relatórios" descricao="Números das inscrições para acompanhar o festival e prestar contas." />
+      <CabecalhoAdmin titulo="Relatórios" descricao="Números das inscrições para acompanhar os eventos e prestar contas." />
 
       <div className="flex flex-wrap items-end gap-3">
         <div className="flex flex-col gap-1">

@@ -120,7 +120,7 @@ export default function PaginaPainel() {
               );
             })}
           </ul>
-          <Link href="/admin/inscricoes" className="mt-auto inline-flex min-h-11 items-center gap-1 text-sm font-bold text-pink-escuro hover:underline">
+          <Link href="/admin/inscricoes" className="mt-auto inline-flex min-h-11 items-center gap-1 text-sm font-bold text-azul hover:underline">
             Ver inscrições <Icone nome="seta" tamanho={16} />
           </Link>
         </section>
@@ -133,7 +133,7 @@ export default function PaginaPainel() {
               <h2 className="text-lg font-bold">Ocupação por modalidade</h2>
               <p className="text-sm text-tinta-3">Vagas preenchidas somando todas as categorias</p>
             </div>
-            <Link href="/admin/categorias" className="inline-flex min-h-11 items-center gap-1 text-sm font-bold text-pink-escuro hover:underline">
+            <Link href="/admin/categorias" className="inline-flex min-h-11 items-center gap-1 text-sm font-bold text-azul hover:underline">
               Ajustar vagas <Icone nome="seta" tamanho={16} />
             </Link>
           </div>
@@ -184,7 +184,7 @@ export default function PaginaPainel() {
             {pendencias.map((p) => (
               <li key={p.texto}>
                 <Link href={p.href} className="flex items-start gap-3 rounded-2xl bg-white p-3 hover:ring-2 hover:ring-tinta">
-                  <Icone nome={p.icone} tamanho={20} className="mt-0.5 shrink-0 text-pink-escuro" />
+                  <Icone nome={p.icone} tamanho={20} className="mt-0.5 shrink-0 text-azul" />
                   <span className="flex flex-1 flex-col">
                     <span className="text-sm font-bold">{p.texto}</span>
                     <span className="text-xs text-tinta-3">{p.detalhe}</span>
@@ -200,7 +200,7 @@ export default function PaginaPainel() {
       <section className="flex flex-col gap-4 rounded-3xl border border-linha bg-white p-5">
         <div className="flex flex-wrap items-end justify-between gap-2">
           <h2 className="text-lg font-bold">Últimas inscrições</h2>
-          <Link href="/admin/inscricoes" className="inline-flex min-h-11 items-center gap-1 text-sm font-bold text-pink-escuro hover:underline">
+          <Link href="/admin/inscricoes" className="inline-flex min-h-11 items-center gap-1 text-sm font-bold text-azul hover:underline">
             Ver todas <Icone nome="seta" tamanho={16} />
           </Link>
         </div>

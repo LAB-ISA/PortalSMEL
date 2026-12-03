@@ -3,7 +3,7 @@ export function CabecalhoAdmin({ titulo, descricao, acoes }: { titulo: string; d
   return (
     <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
       <div className="flex flex-col gap-1">
-        <h1 className="titulo text-4xl leading-tight text-roxo">{titulo}</h1>
+        <h1 className="text-3xl font-bold leading-tight text-azul-escuro sm:text-4xl">{titulo}</h1>
         {descricao && <p className="max-w-2xl text-tinta-2">{descricao}</p>}
       </div>
       {acoes && <div className="flex flex-wrap gap-2">{acoes}</div>}

@@ -1,9 +1,9 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
+import { MarcaSecretaria } from "@/components/admin/MarcaSecretaria";
 import { Icone } from "@/components/ui/Icone";
 import { cx } from "@/lib/estilos";
 import type { NomeIcone } from "@/lib/tipos";
@@ -63,7 +63,7 @@ export function BarraLateral({ usuario, contadores }: Props) {
                 aria-current={sel ? "page" : undefined}
                 className={cx(
                   "flex min-h-11 items-center gap-3 rounded-xl px-3 text-[0.95rem] font-semibold transition-colors",
-                  sel ? "bg-pink-escuro text-white" : "text-white/85 hover:bg-white/10 hover:text-white",
+                  sel ? "bg-azul text-white" : "text-white/85 hover:bg-white/10 hover:text-white",
                 )}
               >
                 <Icone nome={it.icone} tamanho={20} />
@@ -98,31 +98,24 @@ export function BarraLateral({ usuario, contadores }: Props) {
   );
 
   const marca = (
-    <Link href="/admin" className="flex items-center gap-3 bg-pink-fundo px-5 py-4">
-      <Image src="/marca/logo-festival.png" alt="" width={900} height={740} className="h-12 w-auto" />
-      <span className="flex flex-col leading-tight text-white">
-        <span className="titulo text-lg">Painel</span>
-        <span className="text-xs font-semibold text-white/85">Organização</span>
-      </span>
+    <Link href="/admin" aria-label="Painel da Secretaria de Esporte e Lazer" className="flex items-center bg-white px-4 py-4">
+      <MarcaSecretaria complemento="Painel" />
     </Link>
   );
 
   return (
     <>
       {/* Desktop: barra fixa */}
-      <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col bg-tinta lg:flex">
+      <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col bg-azul-escuro lg:flex">
         {marca}
         {navegacao}
         {rodape}
       </aside>
 
       {/* Celular e tablet: barra superior + gaveta */}
-      <div className="sticky top-0 z-40 flex h-16 items-center justify-between gap-3 bg-tinta px-4 lg:hidden">
-        <Link href="/admin" className="flex items-center gap-2 text-white">
-          <span className="flex h-11 items-center rounded-xl bg-pink-fundo px-2">
-            <Image src="/marca/logo-festival.png" alt="" width={900} height={740} className="h-9 w-auto" />
-          </span>
-          <span className="titulo text-lg">Painel</span>
+      <div className="sticky top-0 z-40 flex h-16 items-center justify-between gap-3 bg-azul-escuro px-4 lg:hidden">
+        <Link href="/admin" aria-label="Painel da Secretaria de Esporte e Lazer" className="flex h-12 items-center rounded-xl bg-white px-3">
+          <MarcaSecretaria />
         </Link>
         <button
           type="button"
@@ -138,10 +131,10 @@ export function BarraLateral({ usuario, contadores }: Props) {
       {aberto && (
         <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-label="Menu da administração">
           <button type="button" aria-label="Fechar menu" onClick={() => setAberto(false)} className="absolute inset-0 bg-tinta/60" />
-          <div id="gaveta-admin" className="absolute inset-y-0 left-0 flex w-[min(20rem,85vw)] flex-col bg-tinta shadow-2xl">
-            <div className="flex items-center justify-between bg-pink-fundo pr-3">
+          <div id="gaveta-admin" className="absolute inset-y-0 left-0 flex w-[min(20rem,85vw)] flex-col bg-azul-escuro shadow-2xl">
+            <div className="flex items-center justify-between bg-white pr-3">
               {marca}
-              <button type="button" onClick={() => setAberto(false)} aria-label="Fechar menu" className="flex h-11 w-11 items-center justify-center rounded-xl text-white hover:bg-white/15">
+              <button type="button" onClick={() => setAberto(false)} aria-label="Fechar menu" className="flex h-11 w-11 items-center justify-center rounded-xl text-azul-escuro hover:bg-azul-claro">
                 <Icone nome="fechar" tamanho={22} />
               </button>
             </div>
