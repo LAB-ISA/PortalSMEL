@@ -1,0 +1,200 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+enum AdminRole {
+  ADMIN
+  GESTOR_MODALIDADE
+}
+
+enum InscricaoStatus {
+  PENDENTE_DOCUMENTOS
+  PENDENTE_ANALISE
+  PENDENTE_CORRECAO
+  CONFIRMADA
+  LISTA_DE_ESPERA
+  CANCELADA
+}
+
+enum PresencaStatus {
+  PENDENTE
+  PRESENTE
+  FALTOU
+}
+
+enum DocumentoTipo {
+  IDENTIDADE
+  COMPROVANTE_RESIDENCIA
+  TERMO_MENOR
+  DOC_RESPONSAVEL
+  DECLARACAO_CATEGORIA
+}
+
+enum DocumentoStatus {
+  PENDENTE
+  APROVADO
+  RECUSADO
+}
+
+model AdminUser {
+  id           String    @id @default(uuid())
+  nome         String    @db.VarChar(150)
+  email        String    @unique @db.VarChar(180)
+  passwordHash String    @map("password_hash") @db.VarChar(255)
+  role         AdminRole @default(GESTOR_MODALIDADE)
+  ativo        Boolean   @default(true)
+  createdAt    DateTime  @default(now()) @map("created_at")
+  updatedAt    DateTime  @updatedAt @map("updated_at")
+
+  modalidadesCoordenadas Modalidade[]
+  documentosAvaliados    DocumentoInscricao[]
+
+  @@map("admin_users")
+}
+
+model User {
+  id                     String    @id @default(uuid())
+  nomeCompleto           String    @map("nome_completo") @db.VarChar(150)
+  email                  String    @unique @db.VarChar(180)
+  passwordHash           String    @map("password_hash") @db.VarChar(255)
+  dataNascimento         DateTime  @map("data_nascimento") @db.Date
+  resetPasswordTokenHash String?   @unique @map("reset_password_token_hash") @db.VarChar(64)
+  resetPasswordExpiresAt DateTime? @map("reset_password_expires_at")
+  ativo                  Boolean   @default(true)
+  createdAt              DateTime  @default(now()) @map("created_at")
+  updatedAt              DateTime  @updatedAt @map("updated_at")
+
+  inscricoes Inscricao[]
+
+  @@map("users")
+}
+
+model Modalidade {
+  id              String      @id @default(uuid())
+  nome            String      @unique @db.VarChar(120)
+  slug            String      @unique @db.VarChar(120)
+  descricao       String?     @db.Text
+  local           String      @db.VarChar(200)
+  dataResumo      String      @map("data_resumo") @db.VarChar(120)
+  horarioResumo   String      @map("horario_resumo") @db.VarChar(120)
+  contatoNome     String?     @map("contato_nome") @db.VarChar(120)
+  contatoWhatsapp String?     @map("contato_whatsapp") @db.VarChar(30)
+  ativa           Boolean     @default(true)
+  coordenadorId   String?     @map("coordenador_id")
+  createdAt       DateTime    @default(now()) @map("created_at")
+  updatedAt       DateTime    @updatedAt @map("updated_at")
+
+  coordenador AdminUser?  @relation(fields: [coordenadorId], references: [id], onDelete: SetNull)
+  categorias  Categoria[]
+
+  @@index([coordenadorId])
+  @@map("modalidades")
+}
+
+model Categoria {
+  id                       String      @id @default(uuid())
+  modalidadeId             String      @map("modalidade_id")
+  nome                     String      @db.VarChar(150)
+  slug                     String      @unique @db.VarChar(180)
+  tamanhoEquipe            Int         @default(1) @map("tamanho_equipe")
+  limiteVagas              Int         @map("limite_vagas")
+  idadeMinima              Int?        @map("idade_minima")
+  idadeMaxima              Int?        @map("idade_maxima")
+  exigeDeclaracaoCategoria Boolean     @default(false) @map("exige_declaracao_categoria")
+  dataHoraInicio           DateTime?   @map("data_hora_inicio")
+  inscricoesInicio         DateTime?   @map("inscricoes_inicio")
+  inscricoesFim            DateTime?   @map("inscricoes_fim")
+  inscricoesAbertas        Boolean     @default(true) @map("inscricoes_abertas")
+  createdAt                DateTime    @default(now()) @map("created_at")
+  updatedAt                DateTime    @updatedAt @map("updated_at")
+
+  modalidade Modalidade  @relation(fields: [modalidadeId], references: [id], onDelete: Cascade)
+  inscricoes Inscricao[]
+
+  @@unique([modalidadeId, nome])
+  @@index([modalidadeId])
+  @@map("categorias")
+}
+
+model Inscricao {
+  id                    String                @id @default(uuid())
+  protocolo             String                @unique @db.VarChar(30)
+  userId                String                @map("user_id")
+  categoriaId           String                @map("categoria_id")
+  representanteNaEquipe Boolean               @default(true) @map("representante_na_equipe")
+  representanteCpf      String                @map("representante_cpf") @db.Char(11)
+  representanteTelefone String                @map("representante_telefone") @db.VarChar(20)
+  nomeEquipe            String?               @map("nome_equipe") @db.VarChar(150)
+  status                InscricaoStatus       @default(PENDENTE_DOCUMENTOS)
+  motivoCancelamento    String?               @map("motivo_cancelamento") @db.VarChar(300)
+  canceladaEm           DateTime?             @map("cancelada_em")
+  presencaDia           PresencaStatus        @default(PENDENTE) @map("presenca_dia")
+  aceiteTermosLgpd      Boolean               @default(true) @map("aceite_termos_lgpd")
+  createdAt             DateTime              @default(now()) @map("created_at")
+  updatedAt             DateTime              @updatedAt @map("updated_at")
+
+  user        User                  @relation(fields: [userId], references: [id], onDelete: Restrict)
+  categoria   Categoria             @relation(fields: [categoriaId], references: [id], onDelete: Restrict)
+  integrantes IntegranteInscricao[]
+  documentos  DocumentoInscricao[]
+
+  @@index([userId])
+  @@index([categoriaId, status, createdAt])
+  @@map("inscricoes")
+}
+
+model IntegranteInscricao {
+  id              String   @id @default(uuid())
+  inscricaoId     String   @map("inscricao_id")
+  ordem           Int      @default(1)
+  nomeCompleto    String   @map("nome_completo") @db.VarChar(150)
+  cpf             String   @db.Char(11)
+  dataNascimento  DateTime @map("data_nascimento") @db.Date
+  telefoneContato String   @map("telefone_contato") @db.VarChar(20)
+  emailContato    String   @map("email_contato") @db.VarChar(180)
+  isMenorIdade    Boolean  @default(false) @map("is_menor_idade")
+  responsavelNome String?  @map("responsavel_nome") @db.VarChar(150)
+  responsavelCpf  String?  @map("responsavel_cpf") @db.Char(11)
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+
+  inscricao  Inscricao            @relation(fields: [inscricaoId], references: [id], onDelete: Cascade)
+  documentos DocumentoInscricao[]
+
+  @@unique([inscricaoId, ordem])
+  @@unique([inscricaoId, cpf])
+  @@index([cpf])
+  @@map("integrantes_inscricao")
+}
+
+model DocumentoInscricao {
+  id             String          @id @default(uuid())
+  inscricaoId    String          @map("inscricao_id")
+  integranteId   String?         @map("integrante_id")
+  // Evita colisão falha de NULL em chave UNIQUE no MySQL ("REPRESENTANTE" ou integranteId)
+  alvoChave      String          @map("alvo_chave") @db.VarChar(50)
+  tipo           DocumentoTipo
+  caminhoArquivo String          @map("caminho_arquivo") @db.VarChar(500)
+  mimeType       String          @map("mime_type") @db.VarChar(100)
+  tamanhoBytes   Int             @map("tamanho_bytes")
+  status         DocumentoStatus @default(PENDENTE)
+  motivoRecusa   String?         @map("motivo_recusa") @db.VarChar(300)
+  avaliadoPorId  String?         @map("avaliado_por_id")
+  avaliadoEm     DateTime?       @map("avaliado_em")
+  createdAt      DateTime        @default(now()) @map("created_at")
+  updatedAt      DateTime        @updatedAt @map("updated_at")
+
+  inscricao   Inscricao            @relation(fields: [inscricaoId], references: [id], onDelete: Cascade)
+  integrante  IntegranteInscricao? @relation(fields: [integranteId], references: [id], onDelete: Cascade)
+  avaliadoPor AdminUser?           @relation(fields: [avaliadoPorId], references: [id], onDelete: SetNull)
+
+  @@unique([inscricaoId, alvoChave, tipo])
+  @@index([status])
+  @@index([avaliadoPorId])
+  @@map("documentos_inscricao")
+}
