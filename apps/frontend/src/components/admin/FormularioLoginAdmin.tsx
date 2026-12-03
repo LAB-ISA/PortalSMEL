@@ -20,11 +20,11 @@ export function FormularioLoginAdmin() {
       }}
     >
       <div className="flex flex-col gap-1">
-        <span className="inline-flex items-center gap-2 self-start rounded-full bg-roxo-claro px-3 py-1 text-xs font-bold text-roxo">
+        <span className="inline-flex items-center gap-2 self-start rounded-full bg-azul-claro px-3 py-1 text-xs font-bold text-azul-escuro">
           <Icone nome="escudo" tamanho={14} /> Acesso restrito
         </span>
-        <h2 className="titulo mt-2 text-4xl text-roxo">Entrar no painel</h2>
-        <p className="text-sm text-tinta-2">Use o e-mail cadastrado pela coordenação do festival.</p>
+        <h2 className="mt-2 text-3xl font-bold text-azul-escuro">Entrar no painel</h2>
+        <p className="text-sm text-tinta-2">Use o e-mail cadastrado pela Secretaria de Esporte e Lazer.</p>
       </div>
 
       <div className="flex flex-col gap-1.5">
@@ -57,9 +57,9 @@ export function FormularioLoginAdmin() {
       </div>
       <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
         <label className="flex min-h-11 items-center gap-2">
-          <input type="checkbox" className="h-5 w-5 accent-pink-escuro" defaultChecked /> Manter conectado
+          <input type="checkbox" className="h-5 w-5 accent-azul" defaultChecked /> Manter conectado
         </label>
-        <a href="#" className="font-semibold text-pink-escuro hover:underline">
+        <a href="#" className="font-semibold text-azul hover:underline">
           Esqueci a senha
         </a>
       </div>

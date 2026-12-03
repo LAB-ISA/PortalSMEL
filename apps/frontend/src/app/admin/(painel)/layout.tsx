@@ -3,7 +3,7 @@ import { BarraLateral } from "@/components/admin/BarraLateral";
 import { administrador, documentosAnalise, listaEspera } from "@/lib/dados";
 
 export const metadata: Metadata = {
-  title: { template: "%s · Painel do Festival de Verão", default: "Painel do Festival de Verão" },
+  title: { template: "%s · Painel da Secretaria de Esporte e Lazer", default: "Painel da Secretaria de Esporte e Lazer" },
 };
 
 export default function LayoutPainel({ children }: { children: React.ReactNode }) {
