@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Icone } from "@/components/ui/Icone";
 import type { Modalidade } from "@/lib/tipos";
+import { hrefModalidade } from "@/lib/portal";
 
 // Quantas vezes a lista se repete no trilho. O trilho anda metade do caminho por volta,
 // então metade das cópias precisa cobrir a tela mais larga sem sobrar espaço vazio.
@@ -16,7 +17,7 @@ export function FaixaModalidades({ modalidades }: { modalidades: Modalidade[] })
             {modalidades.map((m) => (
               <li key={m.id}>
                 <Link
-                  href={`/modalidades/${m.slug}`}
+                  href={hrefModalidade(m)}
                   className="group titulo inline-flex items-center gap-2.5 whitespace-nowrap rounded-lg px-[18px] text-[1.375rem] leading-tight text-white transition-colors duration-200 hover:text-amarelo focus-visible:outline-amarelo md:gap-3.5 md:px-7 md:text-[1.875rem]"
                 >
                   <Icone nome={m.icone} tamanho={26} traco={2} className="shrink-0 text-amarelo" />

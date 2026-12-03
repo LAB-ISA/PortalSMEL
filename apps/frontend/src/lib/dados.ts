@@ -9,21 +9,18 @@ import type {
   InscricaoAdmin,
   InscricaoParticipante,
   Modalidade,
+  Noticia,
   PessoaEspera,
+  Projeto,
+  Resultado,
   StatusInscricao,
 } from "./tipos";
 
-export const evento: Evento = {
-  nome: "Festival de Verão Saquarema",
-  edicao: "2027",
-  periodo: "9 a 31 de janeiro de 2027",
-  local: "Praias de Saquarema, RJ",
-  inscricoesAte: "20 de dezembro de 2026",
-};
+const FESTIVAL_SLUG = "festival-de-verao-2027";
 
 const docsPadrao = ["Documento de identidade (RG ou CNH)", "Atestado médico", "Termo de responsabilidade assinado"];
 
-export const modalidades: Modalidade[] = [
+const modalidadesFestival: Modalidade[] = [
   {
     id: "m1",
     slug: "surf",
@@ -34,7 +31,7 @@ export const modalidades: Modalidade[] = [
     descricao:
       "Baterias de 20 minutos na Praia de Itaúna, com julgamento pelas regras da federação estadual. Prancha própria.",
     local: "Praia de Itaúna",
-    data: "16 e 17 de janeiro",
+    data: "30 de janeiro",
     horario: "7h às 13h",
     idadeMinima: 12,
     cor: "turquesa",
@@ -42,6 +39,8 @@ export const modalidades: Modalidade[] = [
     situacao: "aberta",
     documentos: docsPadrao,
     responsavel: "Carla Menezes",
+    eventoSlug: FESTIVAL_SLUG,
+    dataISO: "2027-01-30",
     categorias: [
       { id: "surf-open-m", nome: "Open Masculino", descricao: "A partir de 18 anos", faixaEtaria: "18+", genero: "masculino", vagas: 40, inscritos: 34, listaEspera: 0 },
       { id: "surf-open-f", nome: "Open Feminino", descricao: "A partir de 18 anos", faixaEtaria: "18+", genero: "feminino", vagas: 24, inscritos: 24, listaEspera: 5 },
@@ -58,7 +57,7 @@ export const modalidades: Modalidade[] = [
     atletasMax: 2,
     descricao: "Torneio em duplas na arena da Praia da Vila, fase de grupos e mata-mata. Jogos de um set de 18 pontos.",
     local: "Arena da Praia da Vila",
-    data: "9 a 11 de janeiro",
+    data: "9 de janeiro",
     horario: "8h às 18h",
     idadeMinima: 14,
     cor: "amarelo",
@@ -66,6 +65,8 @@ export const modalidades: Modalidade[] = [
     situacao: "aberta",
     documentos: docsPadrao,
     responsavel: "Rodrigo Alves",
+    eventoSlug: FESTIVAL_SLUG,
+    dataISO: "2027-01-09",
     categorias: [
       { id: "fute-m", nome: "Masculino", descricao: "Duplas masculinas", faixaEtaria: "16+", genero: "masculino", vagas: 24, inscritos: 20, listaEspera: 0 },
       { id: "fute-f", nome: "Feminino", descricao: "Duplas femininas", faixaEtaria: "16+", genero: "feminino", vagas: 16, inscritos: 16, listaEspera: 3 },
@@ -81,7 +82,7 @@ export const modalidades: Modalidade[] = [
     atletasMax: 6,
     descricao: "Equipes de 4 jogadores em quadra, com até 2 reservas. Fase classificatória em grupos e finais no último dia.",
     local: "Arena da Praia da Vila",
-    data: "23 a 25 de janeiro",
+    data: "16 e 17 de janeiro",
     horario: "8h às 17h",
     idadeMinima: 15,
     cor: "laranja",
@@ -89,6 +90,8 @@ export const modalidades: Modalidade[] = [
     situacao: "aberta",
     documentos: docsPadrao,
     responsavel: "Rodrigo Alves",
+    eventoSlug: FESTIVAL_SLUG,
+    dataISO: "2027-01-16",
     categorias: [
       { id: "volei-m", nome: "Masculino", descricao: "Equipes masculinas", faixaEtaria: "15+", genero: "masculino", vagas: 12, inscritos: 9, listaEspera: 0 },
       { id: "volei-f", nome: "Feminino", descricao: "Equipes femininas", faixaEtaria: "15+", genero: "feminino", vagas: 12, inscritos: 5, listaEspera: 0 },
@@ -104,7 +107,7 @@ export const modalidades: Modalidade[] = [
     atletasMax: 7,
     descricao: "Canoa havaiana de seis lugares em mar aberto, percurso de 12 km. Equipes de 6 remadores e 1 reserva.",
     local: "Lagoa e Praia da Vila",
-    data: "30 de janeiro",
+    data: "31 de janeiro",
     horario: "7h às 11h",
     idadeMinima: 14,
     cor: "magenta",
@@ -112,6 +115,8 @@ export const modalidades: Modalidade[] = [
     situacao: "aberta",
     documentos: [...docsPadrao, "Comprovante de habilidade em natação"],
     responsavel: "Fernanda Rocha",
+    eventoSlug: FESTIVAL_SLUG,
+    dataISO: "2027-01-31",
     categorias: [
       { id: "oc6-m", nome: "Masculino", descricao: "6 homens", faixaEtaria: "14+", genero: "masculino", vagas: 8, inscritos: 6, listaEspera: 0 },
       { id: "oc6-f", nome: "Feminino", descricao: "6 mulheres", faixaEtaria: "14+", genero: "feminino", vagas: 8, inscritos: 3, listaEspera: 0 },
@@ -127,7 +132,7 @@ export const modalidades: Modalidade[] = [
     atletasMax: 2,
     descricao: "Chaves por nível técnico, com jogos de um set até 6 games. Raquete e bolas por conta das duplas.",
     local: "Praia de Itaúna",
-    data: "19 a 21 de janeiro",
+    data: "22 a 24 de janeiro",
     horario: "8h às 18h",
     idadeMinima: 12,
     cor: "roxo",
@@ -135,6 +140,8 @@ export const modalidades: Modalidade[] = [
     situacao: "aberta",
     documentos: docsPadrao.slice(0, 2),
     responsavel: "Carla Menezes",
+    eventoSlug: FESTIVAL_SLUG,
+    dataISO: "2027-01-22",
     categorias: [
       { id: "bt-ini", nome: "Iniciante", descricao: "Até 1 ano de prática", faixaEtaria: "12+", genero: "livre", vagas: 32, inscritos: 30, listaEspera: 0 },
       { id: "bt-int", nome: "Intermediário", descricao: "De 1 a 3 anos de prática", faixaEtaria: "12+", genero: "livre", vagas: 32, inscritos: 18, listaEspera: 0 },
@@ -150,7 +157,7 @@ export const modalidades: Modalidade[] = [
     atletasMax: 1,
     descricao: "Duas distâncias na Lagoa de Saquarema. Prancha e remo próprios, colete obrigatório.",
     local: "Lagoa de Saquarema",
-    data: "26 de janeiro",
+    data: "23 de janeiro",
     horario: "7h às 10h",
     idadeMinima: 14,
     cor: "ciano",
@@ -158,6 +165,8 @@ export const modalidades: Modalidade[] = [
     situacao: "aberta",
     documentos: docsPadrao,
     responsavel: "Fernanda Rocha",
+    eventoSlug: FESTIVAL_SLUG,
+    dataISO: "2027-01-23",
     categorias: [
       { id: "sup-race", nome: "Race 8 km", descricao: "Prova competitiva", faixaEtaria: "16+", genero: "livre", vagas: 40, inscritos: 15, listaEspera: 0 },
       { id: "sup-fun", nome: "Fun 3 km", descricao: "Participativa, sem cronometragem", faixaEtaria: "14+", genero: "livre", vagas: 60, inscritos: 44, listaEspera: 0 },
@@ -172,7 +181,7 @@ export const modalidades: Modalidade[] = [
     atletasMax: 10,
     descricao: "Futebol de areia com equipes de 5 jogadores em campo e até 5 reservas.",
     local: "Arena da Praia da Vila",
-    data: "27 a 29 de janeiro",
+    data: "24 de janeiro",
     horario: "15h às 21h",
     idadeMinima: 16,
     cor: "laranja",
@@ -180,12 +189,270 @@ export const modalidades: Modalidade[] = [
     situacao: "em_breve",
     documentos: docsPadrao,
     responsavel: "Rodrigo Alves",
+    eventoSlug: FESTIVAL_SLUG,
+    dataISO: "2027-01-24",
     categorias: [
       { id: "bs-m", nome: "Masculino", descricao: "Equipes masculinas", faixaEtaria: "16+", genero: "masculino", vagas: 10, inscritos: 0, listaEspera: 0 },
       { id: "bs-f", nome: "Feminino", descricao: "Equipes femininas", faixaEtaria: "16+", genero: "feminino", vagas: 8, inscritos: 0, listaEspera: 0 },
     ],
   },
 ];
+
+export const festival: Evento = {
+  id: "e1",
+  slug: FESTIVAL_SLUG,
+  nome: "Festival de Verão Saquarema",
+  edicao: "2027",
+  resumo: "Provas de praia e de água em janeiro, com inscrição gratuita em todas as modalidades.",
+  periodo: "9 a 31 de janeiro de 2027",
+  local: "Praias de Saquarema, RJ",
+  inscricoesAte: "20 de dezembro de 2026",
+  dataInicio: "2027-01-09",
+  dataFim: "2027-01-31",
+  situacao: "aberto",
+  destaque: true,
+  identidade: { corPrincipal: "#ec1270", corTexto: "#ffffff", logo: "/marca/logo-festival.png" },
+  modalidades: modalidadesFestival,
+};
+
+/** Modalidades do Festival, mantidas com este nome para as telas que ainda são só do Festival. */
+export const modalidades = festival.modalidades;
+
+const corrida: Evento = {
+  id: "e2",
+  slug: "corrida-de-saquarema-2027",
+  nome: "Corrida de Saquarema",
+  edicao: "2027",
+  resumo: "Corrida de rua pela orla, com percursos de 5 km e 10 km e caminhada.",
+  periodo: "14 de março de 2027",
+  local: "Orla de Itaúna",
+  inscricoesAte: "28 de fevereiro de 2027",
+  dataInicio: "2027-03-14",
+  dataFim: "2027-03-14",
+  situacao: "em_breve",
+  modalidades: [
+    {
+      id: "c1",
+      slug: "corrida-10k",
+      nome: "Corrida 10 km",
+      formato: "individual",
+      atletasMin: 1,
+      atletasMax: 1,
+      descricao: "Percurso de 10 km pela orla, com largada e chegada no Casarão.",
+      local: "Orla de Itaúna",
+      data: "14 de março",
+      horario: "6h30",
+      idadeMinima: 16,
+      cor: "laranja",
+      icone: "pessoas",
+      situacao: "em_breve",
+      documentos: ["Documento de identidade (RG ou CNH)", "Termo de responsabilidade assinado"],
+      responsavel: "Equipe de corridas",
+      eventoSlug: "corrida-de-saquarema-2027",
+      dataISO: "2027-03-14",
+      categorias: [
+        { id: "10k-m", nome: "Geral Masculino", descricao: "A partir de 16 anos", faixaEtaria: "16+", genero: "masculino", vagas: 300, inscritos: 0, listaEspera: 0 },
+        { id: "10k-f", nome: "Geral Feminino", descricao: "A partir de 16 anos", faixaEtaria: "16+", genero: "feminino", vagas: 300, inscritos: 0, listaEspera: 0 },
+      ],
+    },
+    {
+      id: "c2",
+      slug: "corrida-5k",
+      nome: "Corrida 5 km",
+      formato: "individual",
+      atletasMin: 1,
+      atletasMax: 1,
+      descricao: "Percurso de 5 km, aberto a iniciantes.",
+      local: "Orla de Itaúna",
+      data: "14 de março",
+      horario: "7h",
+      idadeMinima: 12,
+      cor: "amarelo",
+      icone: "pessoas",
+      situacao: "em_breve",
+      documentos: ["Documento de identidade (RG ou CNH)", "Termo de responsabilidade assinado"],
+      responsavel: "Equipe de corridas",
+      eventoSlug: "corrida-de-saquarema-2027",
+      dataISO: "2027-03-14",
+      categorias: [
+        { id: "5k-livre", nome: "Livre", descricao: "A partir de 12 anos", faixaEtaria: "12+", genero: "livre", vagas: 400, inscritos: 0, listaEspera: 0 },
+      ],
+    },
+  ],
+};
+
+const copaFutsal: Evento = {
+  id: "e3",
+  slug: "copa-de-futsal-2026",
+  nome: "Copa Saquarema de Futsal",
+  edicao: "2026",
+  resumo: "Campeonato municipal de futsal com equipes dos bairros.",
+  periodo: "3 a 25 de outubro de 2026",
+  local: "Ginásio Poliesportivo de Bacaxá",
+  inscricoesAte: "20 de setembro de 2026",
+  dataInicio: "2026-10-03",
+  dataFim: "2026-10-25",
+  situacao: "encerrado",
+  modalidades: [
+    {
+      id: "f1",
+      slug: "futsal",
+      nome: "Futsal",
+      formato: "equipe",
+      atletasMin: 8,
+      atletasMax: 12,
+      descricao: "Equipes de 8 a 12 atletas, fase de grupos e mata-mata.",
+      local: "Ginásio Poliesportivo de Bacaxá",
+      data: "3 a 25 de outubro",
+      horario: "19h às 23h",
+      idadeMinima: 15,
+      cor: "roxo",
+      icone: "bola",
+      situacao: "encerrada",
+      documentos: ["Documento de identidade (RG ou CNH)", "Atestado médico"],
+      responsavel: "Coordenação de futsal",
+      eventoSlug: "copa-de-futsal-2026",
+      dataISO: "2026-10-03",
+      categorias: [
+        { id: "futsal-adulto", nome: "Adulto Masculino", descricao: "A partir de 18 anos", faixaEtaria: "18+", genero: "masculino", vagas: 16, inscritos: 16, listaEspera: 0 },
+        { id: "futsal-sub17", nome: "Sub-17", descricao: "De 15 a 17 anos", faixaEtaria: "15 a 17", genero: "livre", vagas: 12, inscritos: 12, listaEspera: 0 },
+      ],
+    },
+  ],
+};
+
+export const eventos: Evento[] = [festival, corrida, copaFutsal];
+
+export const resultados: Resultado[] = [
+  {
+    eventoSlug: "copa-de-futsal-2026",
+    modalidadeSlug: "futsal",
+    categoria: "Adulto Masculino",
+    classificacao: [
+      { posicao: 1, nome: "Bacaxá FC" },
+      { posicao: 2, nome: "Unidos de Itaúna" },
+      { posicao: 3, nome: "Jaconé Futsal" },
+      { posicao: 4, nome: "Vilatur EC" },
+    ],
+  },
+  {
+    eventoSlug: "copa-de-futsal-2026",
+    modalidadeSlug: "futsal",
+    categoria: "Sub-17",
+    classificacao: [
+      { posicao: 1, nome: "Escolinha Saquá" },
+      { posicao: 2, nome: "Sampaio Correia Jovem" },
+      { posicao: 3, nome: "Porto da Roça" },
+    ],
+  },
+];
+
+export const projetos: Projeto[] = [
+  {
+    id: "p1",
+    slug: "escolinha-de-surf",
+    nome: "Escolinha de Surf",
+    resumo: "Aulas de surf para crianças e adolescentes, com prancha e lycra fornecidas.",
+    descricao:
+      "A escolinha ensina desde a entrada no mar e a segurança na água até as primeiras manobras. As aulas acontecem pela manhã, com professores e guarda-vidas.",
+    publico: "Crianças e adolescentes de 7 a 17 anos",
+    responsavel: "Prof. André Lima",
+    contatoWhatsapp: "5522999990001",
+    icone: "ondas",
+    turmas: [
+      { id: "surf-t1", nome: "Iniciantes (7 a 11 anos)", diasSemana: ["terça", "quinta"], horario: "8h às 9h30", local: "Praia de Itaúna", faixaEtaria: "7 a 11 anos", vagas: 20, inscritos: 20, listaEspera: 6, matriculasAbertas: true },
+      { id: "surf-t2", nome: "Iniciantes (12 a 17 anos)", diasSemana: ["quarta", "sexta"], horario: "8h às 9h30", local: "Praia de Itaúna", faixaEtaria: "12 a 17 anos", vagas: 20, inscritos: 12, listaEspera: 0, matriculasAbertas: true },
+    ],
+  },
+  {
+    id: "p2",
+    slug: "volei-de-praia-infantil",
+    nome: "Vôlei de Praia Infantil",
+    resumo: "Treinos de fundamentos e jogos para crianças, na areia da Praia da Vila.",
+    descricao: "Turmas por idade, com foco em coordenação, trabalho em equipe e fundamentos do vôlei de praia.",
+    publico: "Crianças de 8 a 14 anos",
+    responsavel: "Profª Juliana Rocha",
+    contatoWhatsapp: "5522999990002",
+    icone: "bola",
+    turmas: [
+      { id: "volei-t1", nome: "8 a 10 anos", diasSemana: ["segunda", "quarta"], horario: "16h às 17h", local: "Praia da Vila", faixaEtaria: "8 a 10 anos", vagas: 24, inscritos: 15, listaEspera: 0, matriculasAbertas: true },
+      { id: "volei-t2", nome: "11 a 14 anos", diasSemana: ["terça", "quinta"], horario: "16h às 17h30", local: "Praia da Vila", faixaEtaria: "11 a 14 anos", vagas: 24, inscritos: 24, listaEspera: 3, matriculasAbertas: false },
+    ],
+  },
+  {
+    id: "p3",
+    slug: "ginastica-melhor-idade",
+    nome: "Ginástica na Melhor Idade",
+    resumo: "Alongamento, fortalecimento e caminhada orientada para pessoas a partir de 60 anos.",
+    descricao: "Atividade física leve e acompanhada por profissionais de educação física, em praças e orlas da cidade.",
+    publico: "Pessoas a partir de 60 anos",
+    responsavel: "Prof. Roberto Alves",
+    contatoWhatsapp: "5522999990003",
+    icone: "joinha",
+    turmas: [
+      { id: "gin-t1", nome: "Orla de Itaúna", diasSemana: ["segunda", "quarta", "sexta"], horario: "7h às 8h", local: "Orla de Itaúna", faixaEtaria: "60+", vagas: 40, inscritos: 31, listaEspera: 0, matriculasAbertas: true },
+      { id: "gin-t2", nome: "Praça de Bacaxá", diasSemana: ["terça", "quinta"], horario: "7h às 8h", local: "Praça de Bacaxá", faixaEtaria: "60+", vagas: 40, inscritos: 18, listaEspera: 0, matriculasAbertas: true },
+    ],
+  },
+];
+
+export const noticias: Noticia[] = [
+  {
+    slug: "inscricoes-festival-de-verao-2027",
+    titulo: "Abertas as inscrições para o Festival de Verão 2027",
+    dataISO: "2026-12-01",
+    resumo: "Surf, futevôlei, vôlei de praia, beach tennis e outras provas, de 9 a 31 de janeiro. Inscrição gratuita.",
+    paragrafos: [
+      "A Secretaria de Esporte e Lazer abriu as inscrições para o Festival de Verão Saquarema 2027, com provas de 9 a 31 de janeiro nas praias da cidade.",
+      "As inscrições são gratuitas e vão até 20 de dezembro. Cada modalidade tem vagas limitadas; quando a categoria lota, a inscrição entra na lista de espera.",
+    ],
+    eventoSlug: FESTIVAL_SLUG,
+  },
+  {
+    slug: "resultado-copa-de-futsal-2026",
+    titulo: "Bacaxá FC é campeão da Copa Saquarema de Futsal",
+    dataISO: "2026-10-26",
+    resumo: "A final no Ginásio de Bacaxá reuniu mais de 800 torcedores. Veja a classificação completa.",
+    paragrafos: [
+      "O Bacaxá FC venceu a Unidos de Itaúna na final da Copa Saquarema de Futsal 2026, disputada no Ginásio Poliesportivo de Bacaxá.",
+      "Na categoria Sub-17, o título ficou com a Escolinha Saquá. A classificação completa está na página de resultados.",
+    ],
+    eventoSlug: "copa-de-futsal-2026",
+  },
+  {
+    slug: "novas-turmas-escolinha-de-surf",
+    titulo: "Escolinha de Surf abre nova turma para adolescentes",
+    dataISO: "2026-11-18",
+    resumo: "A nova turma, para jovens de 12 a 17 anos, tem aulas às quartas e sextas na Praia de Itaúna.",
+    paragrafos: [
+      "A Escolinha de Surf ganhou uma turma para adolescentes de 12 a 17 anos, com aulas às quartas e sextas, das 8h às 9h30.",
+      "As pranchas e lycras são fornecidas pela Secretaria. As matrículas são feitas pelo portal.",
+    ],
+  },
+  {
+    slug: "corrida-de-saquarema-2027",
+    titulo: "Corrida de Saquarema volta em março de 2027",
+    dataISO: "2026-11-05",
+    resumo: "A prova terá percursos de 5 km e 10 km pela orla de Itaúna. Inscrições a partir de fevereiro.",
+    paragrafos: [
+      "A Corrida de Saquarema acontece em 14 de março de 2027, com largada e chegada no Casarão, na orla de Itaúna.",
+      "As inscrições abrem em fevereiro, aqui no portal.",
+    ],
+    eventoSlug: "corrida-de-saquarema-2027",
+  },
+];
+
+export function buscarProjeto(slug: string) {
+  return projetos.find((p) => p.slug === slug);
+}
+
+export function buscarNoticia(slug: string) {
+  return noticias.find((n) => n.slug === slug);
+}
+
+export function resultadosDoEvento(eventoSlug: string) {
+  return resultados.filter((r) => r.eventoSlug === eventoSlug);
+}
 
 // ---------- consultas ----------
 

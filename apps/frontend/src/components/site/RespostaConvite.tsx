@@ -46,7 +46,7 @@ export function RespostaConvite({ capitao, equipe, prova, data, local, confirmad
             </Link>
           </div>
         ) : (
-          <Link href="/modalidades" className={botao("secundario")}>
+          <Link href="/eventos" className={botao("secundario")}>
             Ver outras modalidades
           </Link>
         )}

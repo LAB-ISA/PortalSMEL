@@ -6,6 +6,7 @@ import { Icone } from "@/components/ui/Icone";
 import { DocumentoSelo, FormatoSelo } from "@/components/ui/Selos";
 import { botao, corOnda, cx } from "@/lib/estilos";
 import type { Categoria, Modalidade } from "@/lib/tipos";
+import { hrefModalidade } from "@/lib/portal";
 
 type Etapa = "dados" | "responsavel" | "time" | "documentos" | "termo" | "revisao";
 
@@ -391,7 +392,7 @@ export function FormularioInscricao({ modalidade: m, categoria: c, participante:
                 Voltar
               </button>
             ) : (
-              <Link href={`/modalidades/${m.slug}`} className={botao("fantasma")}>
+              <Link href={hrefModalidade(m)} className={botao("fantasma")}>
                 Cancelar
               </Link>
             )}

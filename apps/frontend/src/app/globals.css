@@ -27,6 +27,15 @@
   --color-roxo: #641078;
   --color-roxo-claro: #efe3f3;
 
+  /* Prefeitura de Saquarema / Secretaria de Esporte e Lazer (cores do logo da Prefeitura).
+     Texto branco só sobre azul, azul-escuro e verde-escuro (contraste AA). */
+  --color-azul: #2f6fb3;
+  --color-azul-escuro: #1f4f86;
+  --color-azul-claro: #e6f0fa;
+  --color-verde: #2eaa5c;
+  --color-verde-escuro: #1d7a42;
+  --color-verde-claro: #e5f6ec;
+
   /* Neutros */
   --color-tinta: #231f20;
   --color-tinta-2: #3d383a;

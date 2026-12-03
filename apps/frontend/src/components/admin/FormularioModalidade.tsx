@@ -91,6 +91,9 @@ export function FormularioModalidade({ inicial }: { inicial?: Modalidade }) {
     situacao: f.situacao,
     documentos: docs,
     responsavel: f.responsavel,
+    // O painel ainda é só do Festival (fase 4 do portal leva o admin para todos os eventos).
+    eventoSlug: inicial?.eventoSlug ?? "festival-de-verao-2027",
+    dataISO: inicial?.dataISO ?? "2027-01-09",
     categorias: inicial?.categorias ?? [
       { id: "a", nome: "Categoria A", descricao: "", faixaEtaria: "18+", genero: "livre", vagas: 20, inscritos: 0, listaEspera: 0 },
       { id: "b", nome: "Categoria B", descricao: "", faixaEtaria: "18+", genero: "livre", vagas: 20, inscritos: 0, listaEspera: 0 },

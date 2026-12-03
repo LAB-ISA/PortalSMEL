@@ -6,12 +6,31 @@ export type CorOnda = "turquesa" | "amarelo" | "laranja" | "magenta" | "roxo" | 
 
 export type SituacaoModalidade = "aberta" | "em_breve" | "encerrada";
 
+export type SituacaoEvento = "aberto" | "em_breve" | "encerrado";
+
+/** Cores e logo próprios de um evento (ex.: o Festival). Sem identidade, a página usa as cores da Prefeitura. */
+export interface IdentidadeVisual {
+  corPrincipal: string;
+  corTexto: string;
+  logo?: string;
+}
+
 export interface Evento {
+  id: string;
+  slug: string;
   nome: string;
   edicao: string;
+  resumo: string;
   periodo: string;
   local: string;
   inscricoesAte: string;
+  /** Datas em ISO (AAAA-MM-DD). */
+  dataInicio: string;
+  dataFim: string;
+  situacao: SituacaoEvento;
+  destaque?: boolean;
+  identidade?: IdentidadeVisual;
+  modalidades: Modalidade[];
 }
 
 export interface Categoria {
@@ -43,6 +62,53 @@ export interface Modalidade {
   documentos: string[];
   categorias: Categoria[];
   responsavel: string;
+  /** Slug do evento ao qual a modalidade pertence. */
+  eventoSlug: string;
+  /** Dia da prova em ISO (AAAA-MM-DD); usado no calendário. */
+  dataISO: string;
+}
+
+/** Turma de um projeto ou escolinha (matrícula contínua). */
+export interface Turma {
+  id: string;
+  nome: string;
+  diasSemana: string[];
+  horario: string;
+  local: string;
+  faixaEtaria: string;
+  vagas: number;
+  inscritos: number;
+  listaEspera: number;
+  matriculasAbertas: boolean;
+}
+
+export interface Projeto {
+  id: string;
+  slug: string;
+  nome: string;
+  resumo: string;
+  descricao: string;
+  publico: string;
+  responsavel: string;
+  contatoWhatsapp: string;
+  icone: NomeIcone;
+  turmas: Turma[];
+}
+
+export interface Noticia {
+  slug: string;
+  titulo: string;
+  dataISO: string;
+  resumo: string;
+  paragrafos: string[];
+  eventoSlug?: string;
+}
+
+export interface Resultado {
+  eventoSlug: string;
+  modalidadeSlug: string;
+  categoria: string;
+  classificacao: { posicao: number; nome: string }[];
 }
 
 export type StatusInscricao =
