@@ -7,7 +7,7 @@ import { StatusSelo } from "@/components/ui/Selos";
 import { botao, corOnda, cx } from "@/lib/estilos";
 import {
   documentosAnalise,
-  evento,
+  festival,
   inscricoesAdmin,
   inscricoesPorDia,
   listaEspera,
@@ -42,7 +42,7 @@ export default function PaginaPainel() {
     <>
       <CabecalhoAdmin
         titulo="Painel"
-        descricao={`${evento.nome} ${evento.edicao} · inscrições até ${evento.inscricoesAte}.`}
+        descricao={`${festival.nome} ${festival.edicao} · inscrições até ${festival.inscricoesAte}.`}
         acoes={
           <>
             <Link href="/admin/relatorios" className={botao("secundario", "sm")}>

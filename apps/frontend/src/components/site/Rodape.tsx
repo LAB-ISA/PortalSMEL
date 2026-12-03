@@ -2,7 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { DivisoriaOnda } from "@/components/site/DivisoriaOnda";
 import { Icone } from "@/components/ui/Icone";
-import { evento } from "@/lib/dados";
+import { festival } from "@/lib/dados";
 
 export function Rodape() {
   return (
@@ -25,10 +25,10 @@ export function Rodape() {
         <div className="mx-auto grid max-w-6xl gap-8 px-4 py-10 sm:px-6 md:grid-cols-[1.2fr_1fr_1fr]">
           <div className="flex flex-col gap-3">
             <span className="titulo text-2xl text-roxo">
-              {evento.nome} {evento.edicao}
+              {festival.nome} {festival.edicao}
             </span>
             <p className="text-sm text-tinta-2">
-              {evento.periodo} · {evento.local}. Inscrições gratuitas até {evento.inscricoesAte}.
+              {festival.periodo} · {festival.local}. Inscrições gratuitas até {festival.inscricoesAte}.
             </p>
             <div className="flex gap-2">
               <a href="#" aria-label="Instagram do festival" className="flex h-11 w-11 items-center justify-center rounded-full bg-white text-tinta ring-1 ring-linha">

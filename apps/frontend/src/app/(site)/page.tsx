@@ -9,7 +9,7 @@ import { ParallaxInicio } from "@/components/site/inicio/ParallaxInicio";
 import { Icone } from "@/components/ui/Icone";
 import { StatusSelo } from "@/components/ui/Selos";
 import { botao } from "@/lib/estilos";
-import { evento, minhasInscricoes, modalidades, participante, totaisModalidade } from "@/lib/dados";
+import { festival, minhasInscricoes, modalidades, participante, totaisModalidade } from "@/lib/dados";
 
 // O header da página inicial é branco; a barra do navegador no celular acompanha.
 export const viewport: Viewport = {
@@ -42,8 +42,8 @@ export default function Inicio() {
             <p className="max-w-lg text-base text-tinta-2 sm:text-lg">Escolha a prova, veja as categorias e garanta sua vaga.</p>
             <ul className="mt-1 grid w-full max-w-[40rem] divide-y divide-linha rounded-[1.25rem] border border-linha bg-white text-left lg:grid-cols-3 lg:divide-x lg:divide-y-0">
               {[
-                { icone: "calendario" as const, rotulo: "Quando", valor: evento.periodo },
-                { icone: "pino" as const, rotulo: "Onde", valor: evento.local },
+                { icone: "calendario" as const, rotulo: "Quando", valor: festival.periodo },
+                { icone: "pino" as const, rotulo: "Onde", valor: festival.local },
                 { icone: "joinha" as const, rotulo: "Quanto custa", valor: "em todas as modalidades", destaque: "Grátis" },
               ].map((info) => (
                 <li key={info.rotulo} className="flex items-center gap-3 px-4 py-3 lg:px-[18px] lg:py-3.5">
@@ -70,7 +70,7 @@ export default function Inicio() {
             </div>
             <p className="flex items-center gap-2.5 text-sm font-medium text-tinta-2">
               <span className="pulso h-2 w-2 shrink-0 rounded-full bg-turquesa-escuro" aria-hidden />
-              Inscrições abertas até {evento.inscricoesAte}
+              Inscrições abertas até {festival.inscricoesAte}
             </p>
           </div>
           <div className="order-1 flex justify-center md:order-2">
