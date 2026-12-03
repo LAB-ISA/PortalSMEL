@@ -61,7 +61,15 @@ export function Rodape() {
         </nav>
         <div className="flex flex-col items-start gap-2 md:items-end">
           <span className="text-xs font-semibold text-white/75">Realização</span>
-          <Image src="/marca/prefeitura-saquarema-branca.png" alt="Prefeitura de Saquarema" width={377} height={396} className="h-20 w-auto" />
+          <a
+            href="https://www.saquarema.rj.gov.br/"
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="Site da Prefeitura de Saquarema (abre em nova aba)"
+            className="rounded-md transition-opacity hover:opacity-80"
+          >
+            <Image src="/marca/prefeitura-saquarema-branca.png" alt="" width={377} height={396} className="h-20 w-auto" />
+          </a>
         </div>
       </div>
       <p className="border-t border-white/10 px-4 py-4 text-center text-xs text-white/60">
