@@ -82,3 +82,6 @@ Thumbs.db
 *.swo
 # ───────── Next.js ─────────
 next-env.d.ts
+
+# Rascunhos de execução de planos (Superpowers)
+.superpowers/
