@@ -1,19 +1,26 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { connection } from "next/server";
 import { Suspense } from "react";
-import { FiltrosCalendario } from "@/components/site/calendario/FiltrosCalendario";
+import { SeletorModalidade } from "@/components/site/calendario/FiltrosCalendario";
 import { Icone } from "@/components/ui/Icone";
 import { TopoPagina } from "@/components/ui/Topo";
+import { cx } from "@/lib/estilos";
 import { eventos } from "@/lib/dados";
 import {
   agenda,
-  agruparAgendaPorMes,
   chaveModalidade,
+  deslocarMes,
   diaDaSemana,
   diasDaSemanaCurtos,
+  type ItemAgenda,
   lerFiltroAgenda,
+  lerMes,
+  type MesAno,
+  mesInicial,
   nomesMeses,
-  provasPorMes,
+  semanasDoMes,
+  textoMes,
 } from "@/lib/portal";
 
 export const metadata: Metadata = { title: "Calendário" };
@@ -23,76 +30,191 @@ const opcoesModalidade = [
   ...new Map(eventos.flatMap((e) => e.modalidades).map((m) => [chaveModalidade(m.nome), m.nome])).entries(),
 ].sort((a, b) => a[1].localeCompare(b[1], "pt-BR"));
 
-async function Agenda({ searchParams }: Pick<PageProps<"/calendario">, "searchParams">) {
-  const filtro = lerFiltroAgenda(await searchParams, opcoesModalidade.map(([chave]) => chave));
-  const itens = agenda(eventos, filtro);
-  const grupos = agruparAgendaPorMes(itens);
-  const contagem = provasPorMes(eventos, filtro.modalidade);
+const MAX_POR_DIA = 3;
 
-  // No seletor, cada mês mostra quantas provas tem; assim ninguém escolhe um mês vazio sem saber.
-  const meses = nomesMeses.map((nome, i) => ({
-    valor: i + 1,
-    rotulo: contagem[i + 1] > 0 ? `${nome} (${contagem[i + 1]})` : nome,
-  }));
+/** Data de hoje em Saquarema (AAAA-MM-DD), calculada no servidor a cada pedido (chamar depois de `connection()`). */
+function hojeEmSaquarema() {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(new Date());
+}
+
+function hrefCalendario(mes: MesAno, modalidade?: string) {
+  const busca = new URLSearchParams({ mes: textoMes(mes) });
+  if (modalidade) busca.set("modalidade", modalidade);
+  return `/calendario?${busca}`;
+}
+
+/** Como no Google Agenda: só o horário de início antes do nome (ex.: "7h Surf"). */
+function rotuloProva(item: ItemAgenda) {
+  const inicio = item.horario.split(" às ")[0].trim();
+  return inicio ? `${inicio} ${item.titulo}` : item.titulo;
+}
+
+async function Calendario({ searchParams }: Pick<PageProps<"/calendario">, "searchParams">) {
+  const busca = await searchParams;
+  await connection();
+  const { modalidade } = lerFiltroAgenda(busca, opcoesModalidade.map(([chave]) => chave));
+  const hoje = hojeEmSaquarema();
+  const todas = agenda(eventos, { modalidade });
+  const atual = lerMes(busca.mes) ?? mesInicial(todas, hoje);
+  const prefixo = `${textoMes(atual)}-`;
+
+  // Provas por dia (inclui os dias dos meses vizinhos que aparecem na grade).
+  const porDia = new Map<string, ItemAgenda[]>();
+  for (const item of todas) porDia.set(item.dataISO, [...(porDia.get(item.dataISO) ?? []), item]);
+  const doMes = todas.filter((i) => i.dataISO.startsWith(prefixo));
+  const legenda = [...new Map(doMes.map((i) => [i.evento, i.cor])).entries()];
+  const mesDeHoje = { ano: Number(hoje.slice(0, 4)), mes: Number(hoje.slice(5, 7)) };
 
   return (
-    <div className="flex flex-col gap-10">
-      <div className="flex flex-col gap-4 border-b border-linha pb-6 sm:flex-row sm:items-end sm:justify-between">
-        <FiltrosCalendario
-          key={`${filtro.mes ?? ""}-${filtro.modalidade ?? ""}`}
-          mes={filtro.mes}
-          modalidade={filtro.modalidade}
-          meses={meses}
-          modalidades={opcoesModalidade.map(([valor, rotulo]) => ({ valor, rotulo }))}
-        />
-        <p className="text-sm text-tinta-3" aria-live="polite">
-          {itens.length} {itens.length === 1 ? "prova" : "provas"}
-        </p>
-      </div>
-
-      {itens.length === 0 ? (
-        <div className="flex flex-col items-start gap-2 py-6">
-          <p className="font-placar text-3xl font-bold text-marinho">
-            {filtro.mes && !filtro.modalidade ? `Nenhuma prova em ${nomesMeses[filtro.mes - 1]}.` : "Nenhuma prova para esse filtro."}
-          </p>
-          <Link href="/calendario" className="inline-flex min-h-11 items-center font-semibold text-azul hover:underline">
-            Ver o calendário completo
+    <div className="flex flex-col gap-4">
+      {/* Barra de navegação, como no Google Agenda */}
+      <div className="flex flex-wrap items-center gap-3">
+        <Link
+          href={hrefCalendario(mesDeHoje, modalidade)}
+          className="inline-flex min-h-10 items-center rounded-md border border-linha bg-white px-4 text-sm font-semibold text-tinta hover:bg-nevoa"
+        >
+          Hoje
+        </Link>
+        <div className="flex items-center">
+          <Link
+            href={hrefCalendario(deslocarMes(atual, -1), modalidade)}
+            aria-label="Mês anterior"
+            className="flex h-10 w-10 items-center justify-center rounded-full text-tinta-2 hover:bg-nevoa"
+          >
+            <Icone nome="seta" tamanho={20} className="rotate-180" />
+          </Link>
+          <Link
+            href={hrefCalendario(deslocarMes(atual, 1), modalidade)}
+            aria-label="Próximo mês"
+            className="flex h-10 w-10 items-center justify-center rounded-full text-tinta-2 hover:bg-nevoa"
+          >
+            <Icone nome="seta" tamanho={20} />
           </Link>
         </div>
-      ) : (
-        grupos.map((grupo) => {
-          const [nomeMes, ano] = grupo.titulo.split(" de ");
-          return (
-            <section key={grupo.id} aria-labelledby={grupo.id} className="flex flex-col">
-              <h2 id={grupo.id} className="mb-2 text-3xl font-bold capitalize text-marinho">
-                {nomeMes} <span className="font-semibold text-tinta-3">{ano}</span>
-              </h2>
-              <ol className="divide-y divide-linha border-t border-linha">
-                {grupo.itens.map((item) => {
-                  const dia = Number(item.dataISO.split("-")[2]);
+        <h2 className="mr-auto text-3xl font-bold capitalize text-marinho" aria-live="polite">
+          {nomesMeses[atual.mes - 1]} de {atual.ano}
+        </h2>
+        <SeletorModalidade
+          key={`${textoMes(atual)}-${modalidade ?? ""}`}
+          mes={textoMes(atual)}
+          modalidade={modalidade}
+          opcoes={opcoesModalidade.map(([valor, rotulo]) => ({ valor, rotulo }))}
+        />
+      </div>
+
+      {/* Grade do mês */}
+      <div className="overflow-hidden rounded-md border border-linha bg-white">
+        <table className="w-full table-fixed border-collapse">
+          <caption className="sr-only">
+            Provas de {nomesMeses[atual.mes - 1]} de {atual.ano}
+          </caption>
+          <thead>
+            <tr>
+              {diasDaSemanaCurtos.map((d) => (
+                <th key={d} scope="col" className="border-b border-linha py-2 text-[0.7rem] font-semibold uppercase text-tinta-3">
+                  {d}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {semanasDoMes(atual.ano, atual.mes).map((semana) => (
+              <tr key={semana[0].iso}>
+                {semana.map((d, i) => {
+                  const provas = porDia.get(d.iso) ?? [];
+                  const ehHoje = d.iso === hoje;
                   return (
-                    <li key={item.href}>
-                      <Link href={item.href} className="group flex items-center gap-6 py-5">
-                        <span className="flex w-12 shrink-0 flex-col items-center leading-none">
-                          <span className="font-placar text-4xl font-bold tabular-nums text-marinho">{dia}</span>
-                          <span className="mt-1 text-xs capitalize text-tinta-3">{diasDaSemanaCurtos[diaDaSemana(item.dataISO)]}</span>
+                    <td
+                      key={d.iso}
+                      className={cx(
+                        "h-16 border-b border-linha p-1 align-top sm:h-28 sm:p-1.5",
+                        i > 0 && "border-l",
+                        !d.doMes && "bg-nevoa/50",
+                      )}
+                    >
+                      <div className="flex justify-center">
+                        <span
+                          className={cx(
+                            "flex h-7 w-7 items-center justify-center rounded-full text-xs font-semibold",
+                            ehHoje ? "bg-azul text-white" : d.doMes ? "text-tinta" : "text-tinta-3",
+                          )}
+                          aria-current={ehHoje ? "date" : undefined}
+                        >
+                          {d.dia}
                         </span>
-                        <span className="flex min-w-0 flex-1 flex-col gap-1">
-                          <span className="text-lg font-semibold text-tinta group-hover:text-marinho group-hover:underline">{item.titulo}</span>
-                          <span className="text-sm text-tinta-3">
-                            {item.evento}, {item.local}
-                          </span>
-                        </span>
-                        <Icone nome="seta" tamanho={18} className="shrink-0 text-linha transition-colors group-hover:text-marinho" />
-                      </Link>
-                    </li>
+                      </div>
+                      {/* Celular: só um ponto por prova. */}
+                      {provas.length > 0 && (
+                        <div className="mt-1 flex flex-wrap justify-center gap-1 sm:hidden" aria-hidden>
+                          {provas.map((p) => (
+                            <span key={p.href} className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: p.cor }} />
+                          ))}
+                        </div>
+                      )}
+                      {/* Computador: etiquetas coloridas, como os eventos do Google Agenda. */}
+                      <ul className="mt-1 hidden flex-col gap-0.5 sm:flex">
+                        {provas.slice(0, MAX_POR_DIA).map((p) => (
+                          <li key={p.href}>
+                            <Link
+                              href={p.href}
+                              title={`${rotuloProva(p)}, ${p.evento}, ${p.local}`}
+                              className={cx("block truncate rounded px-1.5 py-0.5 text-xs font-semibold text-white hover:brightness-110", !d.doMes && "opacity-60")}
+                              style={{ backgroundColor: p.cor }}
+                            >
+                              {rotuloProva(p)}
+                            </Link>
+                          </li>
+                        ))}
+                        {provas.length > MAX_POR_DIA && (
+                          <li className="px-1.5 text-xs font-semibold text-tinta-2">+{provas.length - MAX_POR_DIA} mais</li>
+                        )}
+                      </ul>
+                    </td>
                   );
                 })}
-              </ol>
-            </section>
-          );
-        })
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      {legenda.length > 0 && (
+        <ul className="flex flex-wrap gap-x-5 gap-y-2 text-sm text-tinta-2" aria-label="Legenda">
+          {legenda.map(([evento, cor]) => (
+            <li key={evento} className="flex items-center gap-2">
+              <span className="h-3 w-3 rounded-sm" style={{ backgroundColor: cor }} aria-hidden />
+              {evento}
+            </li>
+          ))}
+        </ul>
       )}
+
+      {/* Lista do mês, só no celular, onde a grade mostra apenas pontos. */}
+      <section aria-label={`Provas de ${nomesMeses[atual.mes - 1]}`} className="mt-4 sm:hidden">
+        {doMes.length === 0 ? (
+          <p className="text-sm text-tinta-3">Nenhuma prova neste mês. Use as setas para ver os outros meses.</p>
+        ) : (
+          <ol className="divide-y divide-linha border-y border-linha">
+            {doMes.map((item) => (
+              <li key={item.href}>
+                <Link href={item.href} className="flex items-center gap-4 py-3">
+                  <span className="flex w-10 shrink-0 flex-col items-center leading-none">
+                    <span className="font-placar text-2xl font-bold text-marinho">{Number(item.dataISO.slice(8))}</span>
+                    <span className="text-xs text-tinta-3">{diasDaSemanaCurtos[diaDaSemana(item.dataISO)]}</span>
+                  </span>
+                  <span className="h-8 w-1 shrink-0 rounded-full" style={{ backgroundColor: item.cor }} aria-hidden />
+                  <span className="flex min-w-0 flex-col">
+                    <span className="font-semibold text-tinta">{rotuloProva(item)}</span>
+                    <span className="truncate text-sm text-tinta-3">
+                      {item.evento}, {item.local}
+                    </span>
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ol>
+        )}
+      </section>
     </div>
   );
 }
@@ -100,14 +222,10 @@ async function Agenda({ searchParams }: Pick<PageProps<"/calendario">, "searchPa
 export default function PaginaCalendario(props: PageProps<"/calendario">) {
   return (
     <>
-      <TopoPagina
-        titulo="Calendário"
-        subtitulo="Todas as provas e eventos da Secretaria, por data."
-        trilha={[{ href: "/", rotulo: "Início" }]}
-      />
-      <div className="mx-auto w-full max-w-4xl px-4 py-10 sm:px-6">
+      <TopoPagina titulo="Calendário" subtitulo="Todas as provas e eventos da Secretaria." trilha={[{ href: "/", rotulo: "Início" }]} />
+      <div className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6">
         <Suspense fallback={<p className="text-tinta-3">Carregando o calendário…</p>}>
-          <Agenda searchParams={props.searchParams} />
+          <Calendario searchParams={props.searchParams} />
         </Suspense>
       </div>
     </>

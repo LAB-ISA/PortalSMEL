@@ -146,7 +146,13 @@ export interface ItemAgenda {
   local: string;
   href: string;
   chave: string;
+  /** Horário da prova como cadastrado (pode vir vazio). */
+  horario: string;
+  /** Cor do evento no calendário: a da identidade dele, ou o azul da Prefeitura. */
+  cor: string;
 }
+
+const corPadraoAgenda = "#2f6fb3";
 
 export function agenda(eventos: Evento[], filtro: FiltroAgenda): ItemAgenda[] {
   return eventos
@@ -158,6 +164,8 @@ export function agenda(eventos: Evento[], filtro: FiltroAgenda): ItemAgenda[] {
         local: m.local,
         href: hrefModalidade(m),
         chave: chaveModalidade(m.nome),
+        horario: m.horario,
+        cor: e.identidade?.corPrincipal ?? corPadraoAgenda,
       })),
     )
     .filter((item) => (filtro.mes ? partesData(item.dataISO).mes === filtro.mes : true))
@@ -167,26 +175,6 @@ export function agenda(eventos: Evento[], filtro: FiltroAgenda): ItemAgenda[] {
 
 export function noticiasRecentes(noticias: Noticia[], quantidade: number): Noticia[] {
   return [...noticias].sort((a, b) => b.dataISO.localeCompare(a.dataISO)).slice(0, quantidade);
-}
-
-export interface GrupoAgenda {
-  /** Sem espaços, para servir de id no HTML (ex.: "mes-2027-01"). */
-  id: string;
-  titulo: string;
-  itens: ItemAgenda[];
-}
-
-/** Agrupa a agenda por mês e ano, mantendo a ordem em que os itens chegam. */
-export function agruparAgendaPorMes(itens: ItemAgenda[]): GrupoAgenda[] {
-  const grupos = new Map<string, GrupoAgenda>();
-  for (const item of itens) {
-    const [ano, mes] = item.dataISO.split("-");
-    const id = `mes-${ano}-${mes}`;
-    const grupo = grupos.get(id) ?? { id, titulo: `${nomesMeses[Number(mes) - 1]} de ${ano}`, itens: [] };
-    grupo.itens.push(item);
-    grupos.set(id, grupo);
-  }
-  return [...grupos.values()];
 }
 
 export const diasDaSemanaCurtos = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"] as const;
@@ -199,9 +187,64 @@ export function diaDaSemana(iso: string): number {
   return (a + Math.floor(a / 4) - Math.floor(a / 100) + Math.floor(a / 400) + t[mes - 1] + dia) % 7;
 }
 
-/** Quantas provas cada mês tem (índices 1 a 12), juntando os anos; respeita o filtro de modalidade. */
-export function provasPorMes(eventos: Evento[], modalidade?: string): number[] {
-  const contagem = Array<number>(13).fill(0);
-  for (const item of agenda(eventos, { modalidade })) contagem[partesData(item.dataISO).mes]++;
-  return contagem;
+export interface MesAno {
+  ano: number;
+  mes: number;
+}
+
+export interface DiaGrade {
+  iso: string;
+  dia: number;
+  /** Falso nos dias dos meses vizinhos que completam a primeira e a última semana. */
+  doMes: boolean;
+}
+
+const isoDe = (ano: number, mes: number, dia: number) => `${ano}-${String(mes).padStart(2, "0")}-${String(dia).padStart(2, "0")}`;
+
+function diasNoMes(ano: number, mes: number) {
+  const bissexto = (ano % 4 === 0 && ano % 100 !== 0) || ano % 400 === 0;
+  return [31, bissexto ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][mes - 1];
+}
+
+/** Lê o mês da URL no formato AAAA-MM; qualquer outra coisa é ignorada. */
+export function lerMes(valor: string | string[] | undefined): MesAno | undefined {
+  const texto = primeiro(valor);
+  const achado = texto?.match(/^(\d{4})-(\d{2})$/);
+  if (!achado) return undefined;
+  const mes = Number(achado[2]);
+  return mes >= 1 && mes <= 12 ? { ano: Number(achado[1]), mes } : undefined;
+}
+
+export function deslocarMes({ ano, mes }: MesAno, delta: number): MesAno {
+  const total = ano * 12 + (mes - 1) + delta;
+  return { ano: Math.floor(total / 12), mes: (total % 12) + 1 };
+}
+
+export const textoMes = ({ ano, mes }: MesAno) => `${ano}-${String(mes).padStart(2, "0")}`;
+
+/** Semanas do mês (domingo a sábado), completadas com os dias dos meses vizinhos, como no Google Agenda. */
+export function semanasDoMes(ano: number, mes: number): DiaGrade[][] {
+  const inicio = diaDaSemana(isoDe(ano, mes, 1));
+  const anterior = deslocarMes({ ano, mes }, -1);
+  const seguinte = deslocarMes({ ano, mes }, 1);
+  const diasAnterior = diasNoMes(anterior.ano, anterior.mes);
+
+  const dias: DiaGrade[] = [];
+  for (let i = inicio - 1; i >= 0; i--) {
+    const dia = diasAnterior - i;
+    dias.push({ iso: isoDe(anterior.ano, anterior.mes, dia), dia, doMes: false });
+  }
+  for (let dia = 1; dia <= diasNoMes(ano, mes); dia++) dias.push({ iso: isoDe(ano, mes, dia), dia, doMes: true });
+  for (let dia = 1; dias.length % 7 !== 0; dia++) dias.push({ iso: isoDe(seguinte.ano, seguinte.mes, dia), dia, doMes: false });
+
+  const semanas: DiaGrade[][] = [];
+  for (let i = 0; i < dias.length; i += 7) semanas.push(dias.slice(i, i + 7));
+  return semanas;
+}
+
+/** Mês em que o calendário abre: o da próxima prova a partir de hoje; sem próximas, o mês de hoje. */
+export function mesInicial(itens: ItemAgenda[], hojeISO: string): MesAno {
+  const proxima = itens.find((i) => i.dataISO >= hojeISO);
+  const { ano, mes } = partesData(proxima?.dataISO ?? hojeISO);
+  return { ano, mes };
 }
