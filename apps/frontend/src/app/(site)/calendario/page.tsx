@@ -5,7 +5,7 @@ import { Icone } from "@/components/ui/Icone";
 import { TopoPagina } from "@/components/ui/Topo";
 import { cx } from "@/lib/estilos";
 import { eventos } from "@/lib/dados";
-import { agenda, chaveModalidade, type FiltroAgenda, formatarData, lerFiltroAgenda, nomesMeses } from "@/lib/portal";
+import { agenda, agruparAgendaPorMes, chaveModalidade, type FiltroAgenda, formatarData, lerFiltroAgenda, nomesMeses } from "@/lib/portal";
 
 export const metadata: Metadata = { title: "Calendário" };
 
@@ -41,13 +41,7 @@ async function Agenda({ searchParams }: Pick<PageProps<"/calendario">, "searchPa
   const filtro = lerFiltroAgenda(await searchParams, opcoesModalidade.map(([chave]) => chave));
   const itens = agenda(eventos, filtro);
 
-  // Agrupa por mês e ano, na ordem em que os itens já vêm (por data).
-  const grupos = new Map<string, typeof itens>();
-  for (const item of itens) {
-    const [ano, mes] = item.dataISO.split("-");
-    const chave = `${nomesMeses[Number(mes) - 1]} de ${ano}`;
-    grupos.set(chave, [...(grupos.get(chave) ?? []), item]);
-  }
+  const grupos = agruparAgendaPorMes(itens);
 
   return (
     <div className="flex flex-col gap-8">
@@ -88,13 +82,13 @@ async function Agenda({ searchParams }: Pick<PageProps<"/calendario">, "searchPa
           </Link>
         </div>
       ) : (
-        [...grupos.entries()].map(([mes, lista]) => (
-          <section key={mes} aria-labelledby={`mes-${mes}`} className="flex flex-col gap-3">
-            <h2 id={`mes-${mes}`} className="text-xl font-bold capitalize text-azul-escuro">
-              {mes}
+        grupos.map((grupo) => (
+          <section key={grupo.id} aria-labelledby={grupo.id} className="flex flex-col gap-3">
+            <h2 id={grupo.id} className="text-xl font-bold capitalize text-azul-escuro">
+              {grupo.titulo}
             </h2>
             <ul className="flex flex-col overflow-hidden rounded-2xl border border-linha bg-white">
-              {lista.map((item) => (
+              {grupo.itens.map((item) => (
                 <li key={item.href} className="border-b border-linha last:border-b-0">
                   <Link href={item.href} className="flex flex-col gap-1 px-5 py-4 hover:bg-azul-claro/50 sm:flex-row sm:items-center sm:gap-6">
                     <span className="w-48 shrink-0 text-sm font-bold text-verde-escuro">{formatarData(item.dataISO)}</span>

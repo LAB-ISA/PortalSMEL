@@ -168,3 +168,23 @@ export function agenda(eventos: Evento[], filtro: FiltroAgenda): ItemAgenda[] {
 export function noticiasRecentes(noticias: Noticia[], quantidade: number): Noticia[] {
   return [...noticias].sort((a, b) => b.dataISO.localeCompare(a.dataISO)).slice(0, quantidade);
 }
+
+export interface GrupoAgenda {
+  /** Sem espaços, para servir de id no HTML (ex.: "mes-2027-01"). */
+  id: string;
+  titulo: string;
+  itens: ItemAgenda[];
+}
+
+/** Agrupa a agenda por mês e ano, mantendo a ordem em que os itens chegam. */
+export function agruparAgendaPorMes(itens: ItemAgenda[]): GrupoAgenda[] {
+  const grupos = new Map<string, GrupoAgenda>();
+  for (const item of itens) {
+    const [ano, mes] = item.dataISO.split("-");
+    const id = `mes-${ano}-${mes}`;
+    const grupo = grupos.get(id) ?? { id, titulo: `${nomesMeses[Number(mes) - 1]} de ${ano}`, itens: [] };
+    grupo.itens.push(item);
+    grupos.set(id, grupo);
+  }
+  return [...grupos.values()];
+}

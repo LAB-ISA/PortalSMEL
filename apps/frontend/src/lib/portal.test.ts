@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vitest";
 import {
+  agruparAgendaPorMes,
   agenda,
   buscarEvento,
   buscarModalidadeDoEvento,
@@ -196,5 +197,17 @@ describe("notícias", () => {
   test("noticiasRecentes ordena da mais nova e corta na quantidade", () => {
     const lista = [noticia("a", "2026-11-02"), noticia("b", "2026-12-01"), noticia("c", "2026-11-20")];
     expect(noticiasRecentes(lista, 2).map((n) => n.slug)).toEqual(["b", "c"]);
+  });
+});
+
+describe("agruparAgendaPorMes", () => {
+  const item = (dataISO: string) => ({ dataISO, titulo: "Surf", evento: "Festival", local: "Itaúna", href: `/x/${dataISO}`, chave: "surf" });
+
+  test("agrupa por mês na ordem recebida, com id sem espaços e título legível", () => {
+    const grupos = agruparAgendaPorMes([item("2027-01-09"), item("2027-01-30"), item("2027-03-02")]);
+    expect(grupos.map((g) => g.id)).toEqual(["mes-2027-01", "mes-2027-03"]);
+    expect(grupos.map((g) => g.titulo)).toEqual(["janeiro de 2027", "março de 2027"]);
+    expect(grupos[0].itens).toHaveLength(2);
+    for (const g of grupos) expect(g.id).not.toMatch(/\s/);
   });
 });
