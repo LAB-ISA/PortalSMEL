@@ -6,6 +6,8 @@ const prisma = new PrismaClient();
 export interface SeedModalidadeInput {
   nome: string;
   slug: string;
+  /** Só vale na criação; depois quem decide é a organização (o seed não sobrescreve). */
+  ativa?: boolean;
   local: string;
   dataResumo: string;
   horarioResumo: string;
@@ -23,9 +25,20 @@ export interface SeedModalidadeInput {
 
 export const MODALIDADES_INICIAIS: SeedModalidadeInput[] = [
   {
+    nome: 'Natação',
+    slug: 'natacao',
+    local: 'Praia da Vila',
+    dataResumo: '09/01 (data reserva: 16/01)',
+    horarioResumo: 'Início às 08:00h',
+    contatoNome: 'Organização Festival de Verão',
+    contatoWhatsapp: '5522999844441',
+    // Categorias ainda não definidas pela organização.
+    categorias: [],
+  },
+  {
     nome: 'Altinha',
     slug: 'altinha',
-    local: 'Praia de Itaúna - Casarão (Rua dos Robalos)',
+    local: 'Praia da Barrinha',
     dataResumo: '10/01',
     horarioResumo: 'Início às 08:00h',
     contatoNome: 'Organização Festival de Verão',
@@ -42,7 +55,7 @@ export const MODALIDADES_INICIAIS: SeedModalidadeInput[] = [
   {
     nome: 'Futmesa',
     slug: 'futmesa',
-    local: 'Praia de Itaúna - Casarão (Rua dos Robalos)',
+    local: 'Praia da Barrinha',
     dataResumo: '10/01',
     horarioResumo: 'Início às 10:00h',
     contatoNome: 'Organização Festival de Verão',
@@ -65,8 +78,8 @@ export const MODALIDADES_INICIAIS: SeedModalidadeInput[] = [
   {
     nome: 'Futevôlei',
     slug: 'futevolei',
-    local: 'Praia de Itaúna - Casarão (Rua dos Robalos)',
-    dataResumo: '11/01',
+    local: 'Praia da Barrinha',
+    dataResumo: '09/01',
     horarioResumo: '08:00h (Escolinha e Feminino) / 10:00h (Open)',
     contatoNome: 'Organização Festival de Verão',
     contatoWhatsapp: '5522999844441',
@@ -94,8 +107,8 @@ export const MODALIDADES_INICIAIS: SeedModalidadeInput[] = [
   {
     nome: 'Beach Tennis',
     slug: 'beach-tennis',
-    local: 'Praia de Itaúna - Casarão (Rua dos Robalos)',
-    dataResumo: '17/01 e 18/01',
+    local: 'Praia da Barrinha',
+    dataResumo: '22/01, 23/01 e 24/01',
     horarioResumo: 'Início às 08:00h',
     contatoNome: 'Organização Festival de Verão',
     contatoWhatsapp: '5522999844441',
@@ -111,8 +124,8 @@ export const MODALIDADES_INICIAIS: SeedModalidadeInput[] = [
   {
     nome: 'Vôlei de Praia',
     slug: 'volei-de-praia',
-    local: 'Praia de Itaúna - Casarão (Rua dos Robalos)',
-    dataResumo: '24/01 (Master e Intermediário) e 25/01 (Escolinha e Open)',
+    local: 'Praia da Barrinha',
+    dataResumo: '16/01 e 17/01',
     horarioResumo: '08:00h e 10:00h',
     contatoNome: 'Organização Festival de Verão',
     contatoWhatsapp: '5522999844441',
@@ -166,7 +179,7 @@ export const MODALIDADES_INICIAIS: SeedModalidadeInput[] = [
   {
     nome: 'Bodyboard',
     slug: 'bodyboard',
-    local: 'Praia de Itaúna - Casarão (Rua dos Robalos)',
+    local: 'Praia da Vila',
     dataResumo: '31/01',
     horarioResumo: 'Início às 08:00h',
     contatoNome: 'Adonai',
@@ -183,8 +196,8 @@ export const MODALIDADES_INICIAIS: SeedModalidadeInput[] = [
   {
     nome: 'Surf',
     slug: 'surf',
-    local: 'Praia de Itaúna - Casarão (Rua dos Robalos)',
-    dataResumo: '01/02',
+    local: 'Praia da Vila',
+    dataResumo: '30/01',
     horarioResumo: 'Início às 07:30h',
     contatoNome: 'Eduarda',
     contatoWhatsapp: '5522999795311',
@@ -204,8 +217,8 @@ export const MODALIDADES_INICIAIS: SeedModalidadeInput[] = [
   {
     nome: 'Skimboard',
     slug: 'skimboard',
-    local: 'Praia de Itaúna - Casarão (Rua dos Robalos)',
-    dataResumo: '07/02',
+    local: 'Praia da Vila',
+    dataResumo: '23/01',
     horarioResumo: 'Início às 08:00h',
     contatoNome: 'Théo',
     contatoWhatsapp: '5522998998222',
@@ -215,10 +228,10 @@ export const MODALIDADES_INICIAIS: SeedModalidadeInput[] = [
     ],
   },
   {
-    nome: 'Canoa OC6',
+    nome: 'Canoa Havaiana (OC6)',
     slug: 'canoa-oc6',
-    local: 'Areal - Orla da Lagoa de Saquarema',
-    dataResumo: '07/02',
+    local: 'Orla do Boqueirão (Lagoa de Saquarema)',
+    dataResumo: '31/01',
     horarioResumo: 'Início às 07:00h',
     contatoNome: 'Ernane',
     contatoWhatsapp: '5521980955488',
@@ -235,6 +248,8 @@ export const MODALIDADES_INICIAIS: SeedModalidadeInput[] = [
   {
     nome: 'SUP',
     slug: 'sup',
+    // Fora do calendário 2027: fica no banco, mas não aparece no site.
+    ativa: false,
     local: 'Areal - Orla da Lagoa de Saquarema',
     dataResumo: '07/02',
     horarioResumo: 'Início às 07:00h',
@@ -255,6 +270,8 @@ export const MODALIDADES_INICIAIS: SeedModalidadeInput[] = [
   {
     nome: 'Canoagem de Velocidade',
     slug: 'canoagem-de-velocidade',
+    // Fora do calendário 2027: fica no banco, mas não aparece no site.
+    ativa: false,
     local: 'Areal - Orla da Lagoa de Saquarema',
     dataResumo: '07/02',
     horarioResumo: 'Início às 07:00h',
@@ -270,8 +287,8 @@ export const MODALIDADES_INICIAIS: SeedModalidadeInput[] = [
   {
     nome: 'Bodysurf',
     slug: 'bodysurf',
-    local: 'Praia de Itaúna - Casarão (Rua dos Robalos)',
-    dataResumo: '08/02',
+    local: 'Praia da Vila',
+    dataResumo: '17/01',
     horarioResumo: 'Início às 08:00h',
     contatoNome: 'Vinícius',
     contatoWhatsapp: '5522999577535',
@@ -319,6 +336,7 @@ async function main() {
       create: {
         nome: mod.nome,
         slug: mod.slug,
+        ativa: mod.ativa ?? true,
         local: mod.local,
         dataResumo: mod.dataResumo,
         horarioResumo: mod.horarioResumo,
