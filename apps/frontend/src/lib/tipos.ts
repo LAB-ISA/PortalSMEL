@@ -29,6 +29,8 @@ export interface Evento {
   dataFim: string;
   situacao: SituacaoEvento;
   destaque?: boolean;
+  /** Foto de capa (URL). Por enquanto fictícia; trocar pelas fotos da Secretaria. */
+  imagem?: string;
   identidade?: IdentidadeVisual;
   modalidades: Modalidade[];
 }
@@ -92,6 +94,8 @@ export interface Projeto {
   responsavel: string;
   contatoWhatsapp: string;
   icone: NomeIcone;
+  /** Foto de capa (URL). */
+  imagem?: string;
   turmas: Turma[];
 }
 
@@ -101,6 +105,8 @@ export interface Noticia {
   dataISO: string;
   resumo: string;
   paragrafos: string[];
+  /** Foto da notícia (URL). */
+  imagem?: string;
   eventoSlug?: string;
 }
 

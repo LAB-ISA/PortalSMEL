@@ -29,7 +29,7 @@ export default function PaginaEventos() {
           if (lista.length === 0) return null;
           return (
             <section key={g.situacao} aria-labelledby={`grupo-${g.situacao}`} className="flex flex-col gap-4">
-              <h2 id={`grupo-${g.situacao}`} className="text-2xl font-bold text-azul-escuro">
+              <h2 id={`grupo-${g.situacao}`} className="text-3xl font-bold text-marinho">
                 {g.titulo}
               </h2>
               <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">

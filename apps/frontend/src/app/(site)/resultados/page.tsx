@@ -16,9 +16,9 @@ export default function PaginaResultados() {
       <TopoPagina titulo="Resultados" subtitulo="Classificação dos eventos já realizados." trilha={[{ href: "/", rotulo: "Início" }]} />
       <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6">
         {comResultados.length === 0 ? (
-          <p className="rounded-2xl bg-areia p-5 text-sm text-tinta-2">Ainda não há resultados publicados.</p>
+          <p className="rounded-md bg-nevoa p-5 text-sm text-tinta-2">Ainda não há resultados publicados.</p>
         ) : (
-          <ul className="flex flex-col overflow-hidden rounded-2xl border border-linha bg-white">
+          <ul className="flex flex-col overflow-hidden rounded-md border border-linha bg-white">
             {comResultados.map((e) => (
               <li key={e.slug} className="border-b border-linha last:border-b-0">
                 <Link href={`/resultados/${e.slug}`} className="flex items-center justify-between gap-3 px-5 py-4 hover:bg-azul-claro/50">

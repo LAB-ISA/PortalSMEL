@@ -45,9 +45,19 @@ export function Cabecalho() {
   }, [aberto]);
 
   return (
+    <>
+    {/* Faixa institucional, como nos sites de governo: diz de quem é o portal antes de tudo. */}
+    <div className="bg-marinho text-white/85">
+      <div className="mx-auto flex h-8 max-w-6xl items-center justify-between gap-4 px-4 text-xs sm:px-6">
+        <span className="font-semibold text-white">Prefeitura Municipal de Saquarema</span>
+        <a href="https://www.saquarema.rj.gov.br/" className="hidden hover:text-white hover:underline sm:inline">
+          Site da Prefeitura
+        </a>
+      </div>
+    </div>
     <header
       className={cx(
-        "sticky top-0 z-40 border-b border-linha bg-white/95 backdrop-blur-md transition-shadow duration-300",
+        "sticky top-0 z-40 border-b border-linha bg-white transition-shadow duration-300",
         (rolou || aberto) && "shadow-[0_6px_24px_rgba(31,79,134,0.10)]",
       )}
     >
@@ -60,12 +70,12 @@ export function Cabecalho() {
           <Image src="/marca/prefeitura-saquarema.png" alt="" width={1000} height={338} priority className="h-8 w-auto md:h-10" />
           <span className="h-8 w-px shrink-0 bg-linha md:h-10" aria-hidden />
           <span className="flex flex-col leading-tight">
-            <span className="text-[0.7rem] font-semibold uppercase tracking-wider text-tinta-3">Secretaria de</span>
-            <span className="text-base font-bold text-azul-escuro md:text-lg">Esporte e Lazer</span>
+            <span className="text-xs font-medium text-tinta-3">Secretaria de</span>
+            <span className="font-placar text-xl font-bold leading-none text-marinho md:text-2xl">Esporte e Lazer</span>
           </span>
         </Link>
 
-        <nav aria-label="Principal" className="mx-auto hidden items-center gap-0.5 lg:flex">
+        <nav aria-label="Principal" className="mx-auto hidden h-full items-stretch gap-1 lg:flex">
           {links.map((l) => {
             const atual = ativo(pathname, l.href);
             return (
@@ -74,10 +84,8 @@ export function Cabecalho() {
                 href={l.href}
                 aria-current={atual ? "page" : undefined}
                 className={cx(
-                  "relative inline-flex h-[42px] items-center rounded-full px-3.5 text-[0.95rem] font-semibold transition-colors duration-200 hover:bg-azul-claro hover:text-azul-escuro",
-                  atual
-                    ? "text-azul-escuro after:absolute after:bottom-1 after:left-1/2 after:h-[3px] after:w-[18px] after:-translate-x-1/2 after:rounded-full after:bg-verde"
-                    : "text-tinta-2",
+                  "relative inline-flex items-center px-3 text-[0.95rem] font-semibold transition-colors duration-200 after:absolute after:inset-x-3 after:-bottom-px after:h-[3px] after:transition-colors hover:text-marinho",
+                  atual ? "text-marinho after:bg-verde" : "text-tinta-2 hover:after:bg-linha",
                 )}
               >
                 {l.rotulo}
@@ -90,9 +98,9 @@ export function Cabecalho() {
           <Link
             href="/minha-conta"
             aria-label={`Minha conta, ${participante.primeiroNome}`}
-            className="flex h-11 min-w-11 items-center justify-center gap-2 rounded-full bg-azul text-sm font-semibold text-white transition-colors duration-200 hover:bg-azul-escuro sm:pl-1 sm:pr-4"
+            className="flex h-11 min-w-11 items-center justify-center gap-2 rounded-md border border-marinho/20 text-sm font-semibold text-marinho transition-colors duration-200 hover:border-marinho hover:bg-nevoa sm:pl-1.5 sm:pr-3.5"
           >
-            <span className="flex h-9 w-9 items-center justify-center rounded-full bg-white/20 text-base font-bold">
+            <span className="flex h-8 w-8 items-center justify-center rounded-full bg-marinho text-sm font-bold text-white">
               {participante.primeiroNome.charAt(0)}
             </span>
             <span className="hidden sm:inline">Minha conta</span>
@@ -103,7 +111,7 @@ export function Cabecalho() {
             aria-expanded={aberto}
             aria-controls="menu-portal"
             aria-label={aberto ? "Fechar menu" : "Abrir menu"}
-            className="flex h-11 w-11 items-center justify-center rounded-xl border border-linha bg-white text-tinta transition-colors duration-200 hover:bg-azul-claro lg:hidden"
+            className="flex h-11 w-11 items-center justify-center rounded-md border border-linha bg-white text-tinta transition-colors duration-200 hover:bg-azul-claro lg:hidden"
           >
             <Icone nome={aberto ? "fechar" : "menu"} tamanho={22} traco={2.4} />
           </button>
@@ -154,5 +162,6 @@ export function Cabecalho() {
         </>
       )}
     </header>
+    </>
   );
 }

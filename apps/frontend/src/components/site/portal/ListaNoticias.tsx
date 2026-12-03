@@ -1,27 +1,56 @@
 import Link from "next/link";
-import { Icone } from "@/components/ui/Icone";
-import { formatarDataCurta } from "@/lib/portal";
+import { Foto } from "@/components/ui/Foto";
+import { formatarData, nomesMeses } from "@/lib/portal";
 import type { Noticia } from "@/lib/tipos";
 
-/** Lista de notícias no estilo do site da Prefeitura: data em destaque e título. */
+function diaMes(iso: string) {
+  const [, mes, dia] = iso.split("-");
+  return { dia: String(Number(dia)), mes: nomesMeses[Number(mes) - 1].slice(0, 3) };
+}
+
+/** Notícias com a data em bloco, como num quadro de avisos; a primeira vem como manchete. */
 export function ListaNoticias({ noticias }: { noticias: Noticia[] }) {
   if (noticias.length === 0) {
-    return <p className="rounded-2xl bg-areia p-5 text-sm text-tinta-2">Nenhuma notícia publicada ainda.</p>;
+    return <p className="rounded-md bg-white p-5 text-sm text-tinta-2">Nenhuma notícia publicada ainda.</p>;
   }
 
+  const [manchete, ...demais] = noticias;
+
   return (
-    <ul className="flex flex-col overflow-hidden rounded-2xl border border-linha bg-white">
-      {noticias.map((n) => (
-        <li key={n.slug} className="border-b border-linha last:border-b-0">
-          <Link href={`/noticias/${n.slug}`} className="flex flex-col gap-1 px-5 py-4 hover:bg-azul-claro/50">
-            <span className="flex items-center gap-1.5 text-sm font-bold text-verde-escuro">
-              <Icone nome="calendario" tamanho={15} /> {formatarDataCurta(n.dataISO)}
-            </span>
-            <span className="font-semibold text-tinta">{n.titulo}</span>
-            <span className="text-sm text-tinta-3">{n.resumo}</span>
-          </Link>
-        </li>
-      ))}
-    </ul>
+    <div className="flex flex-col gap-6">
+      <Link
+        href={`/noticias/${manchete.slug}`}
+        className="group grid overflow-hidden rounded-md border border-linha bg-white md:grid-cols-[1.1fr_1fr]"
+      >
+        <Foto src={manchete.imagem} sizes="(min-width: 768px) 420px, 100vw" className="aspect-[16/10] md:aspect-auto md:h-full" />
+        <span className="flex flex-col gap-3 p-6">
+          <span className="text-sm font-semibold text-verde-escuro">{formatarData(manchete.dataISO)}</span>
+          <span className="font-placar text-3xl font-bold leading-tight text-marinho group-hover:underline sm:text-4xl">{manchete.titulo}</span>
+          <span className="text-tinta-2">{manchete.resumo}</span>
+        </span>
+      </Link>
+      {demais.length > 0 && (
+        <ul className="divide-y divide-linha border-y border-linha">
+          {demais.map((n) => {
+            const { dia, mes } = diaMes(n.dataISO);
+            return (
+              <li key={n.slug}>
+                <Link href={`/noticias/${n.slug}`} className="group grid grid-cols-[3.25rem_1fr] items-start gap-4 py-4 sm:grid-cols-[3.25rem_1fr_7.5rem]">
+                  <span className="flex flex-col items-center rounded-sm border border-marinho/15 bg-white py-1 leading-none text-marinho">
+                    <span className="font-placar text-2xl font-bold tabular-nums">{dia}</span>
+                    <span className="text-xs">{mes}</span>
+                  </span>
+                  <span className="flex flex-col gap-1">
+                    <span className="font-semibold text-marinho group-hover:underline">{n.titulo}</span>
+                    <span className="text-sm text-tinta-3">{n.resumo}</span>
+                  </span>
+                  <Foto src={n.imagem} sizes="120px" className="hidden aspect-[4/3] rounded-sm sm:block" />
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </div>
   );
 }

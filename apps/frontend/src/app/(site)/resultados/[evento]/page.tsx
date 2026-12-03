@@ -35,8 +35,8 @@ export default async function PaginaResultadosEvento({ params }: PageProps<"/res
       />
       <div className="mx-auto grid max-w-6xl gap-6 px-4 py-10 sm:px-6 md:grid-cols-2">
         {resultados.map((r) => (
-          <section key={`${r.modalidadeSlug}-${r.categoria}`} className="flex flex-col gap-3 rounded-2xl border border-linha bg-white p-5">
-            <h2 className="text-lg font-bold text-azul-escuro">
+          <section key={`${r.modalidadeSlug}-${r.categoria}`} className="flex flex-col gap-3 rounded-md border border-linha bg-white p-5">
+            <h2 className="text-2xl font-bold text-marinho">
               {buscarModalidadeDoEvento(evento, r.modalidadeSlug)?.nome} · {r.categoria}
             </h2>
             <ol className="flex flex-col gap-2">

@@ -16,6 +16,14 @@ import type {
   StatusInscricao,
 } from "./tipos";
 
+/**
+ * Foto de exemplo (picsum.photos, banco livre): a mesma semente dá sempre a mesma foto.
+ * Fictícia: trocar pelas fotos reais da Secretaria antes de publicar.
+ */
+function fotoFicticia(semente: string, largura = 1600, altura = 1000) {
+  return `https://picsum.photos/seed/saquarema-${semente}/${largura}/${altura}`;
+}
+
 const FESTIVAL_SLUG = "festival-de-verao-2027";
 
 const docsPadrao = ["Documento de identidade (RG ou CNH)", "Atestado médico", "Termo de responsabilidade assinado"];
@@ -201,6 +209,7 @@ const modalidadesFestival: Modalidade[] = [
 export const festival: Evento = {
   id: "e1",
   slug: FESTIVAL_SLUG,
+  imagem: fotoFicticia("festival-praia"),
   nome: "Festival de Verão Saquarema",
   edicao: "2027",
   resumo: "Provas de praia e de água em janeiro, com inscrição gratuita em todas as modalidades.",
@@ -221,6 +230,7 @@ export const modalidades = festival.modalidades;
 const corrida: Evento = {
   id: "e2",
   slug: "corrida-de-saquarema-2027",
+  imagem: fotoFicticia("corrida-rua"),
   nome: "Corrida de Saquarema",
   edicao: "2027",
   resumo: "Corrida de rua pela orla, com percursos de 5 km e 10 km e caminhada.",
@@ -284,6 +294,7 @@ const corrida: Evento = {
 const copaFutsal: Evento = {
   id: "e3",
   slug: "copa-de-futsal-2026",
+  imagem: fotoFicticia("futsal-quadra"),
   nome: "Copa Saquarema de Futsal",
   edicao: "2026",
   resumo: "Campeonato municipal de futsal com equipes dos bairros.",
@@ -351,6 +362,7 @@ export const projetos: Projeto[] = [
   {
     id: "p1",
     slug: "escolinha-de-surf",
+    imagem: fotoFicticia("escolinha-surf"),
     nome: "Escolinha de Surf",
     resumo: "Aulas de surf para crianças e adolescentes, com prancha e lycra fornecidas.",
     descricao:
@@ -367,6 +379,7 @@ export const projetos: Projeto[] = [
   {
     id: "p2",
     slug: "volei-de-praia-infantil",
+    imagem: fotoFicticia("volei-infantil"),
     nome: "Vôlei de Praia Infantil",
     resumo: "Treinos de fundamentos e jogos para crianças, na areia da Praia da Vila.",
     descricao: "Turmas por idade, com foco em coordenação, trabalho em equipe e fundamentos do vôlei de praia.",
@@ -382,6 +395,7 @@ export const projetos: Projeto[] = [
   {
     id: "p3",
     slug: "ginastica-melhor-idade",
+    imagem: fotoFicticia("ginastica"),
     nome: "Ginástica na Melhor Idade",
     resumo: "Alongamento, fortalecimento e caminhada orientada para pessoas a partir de 60 anos.",
     descricao: "Atividade física leve e acompanhada por profissionais de educação física, em praças e orlas da cidade.",
@@ -399,6 +413,7 @@ export const projetos: Projeto[] = [
 export const noticias: Noticia[] = [
   {
     slug: "inscricoes-festival-de-verao-2027",
+    imagem: fotoFicticia("noticia-festival"),
     titulo: "Abertas as inscrições para o Festival de Verão 2027",
     dataISO: "2026-12-01",
     resumo: "Surf, futevôlei, vôlei de praia, beach tennis e outras provas, de 9 a 31 de janeiro. Inscrição gratuita.",
@@ -410,6 +425,7 @@ export const noticias: Noticia[] = [
   },
   {
     slug: "resultado-copa-de-futsal-2026",
+    imagem: fotoFicticia("noticia-futsal"),
     titulo: "Bacaxá FC é campeão da Copa Saquarema de Futsal",
     dataISO: "2026-10-26",
     resumo: "A final no Ginásio de Bacaxá reuniu mais de 800 torcedores. Veja a classificação completa.",
@@ -421,6 +437,7 @@ export const noticias: Noticia[] = [
   },
   {
     slug: "novas-turmas-escolinha-de-surf",
+    imagem: fotoFicticia("noticia-surf"),
     titulo: "Escolinha de Surf abre nova turma para adolescentes",
     dataISO: "2026-11-18",
     resumo: "A nova turma, para jovens de 12 a 17 anos, tem aulas às quartas e sextas na Praia de Itaúna.",
@@ -431,6 +448,7 @@ export const noticias: Noticia[] = [
   },
   {
     slug: "corrida-de-saquarema-2027",
+    imagem: fotoFicticia("noticia-corrida"),
     titulo: "Corrida de Saquarema volta em março de 2027",
     dataISO: "2026-11-05",
     resumo: "A prova terá percursos de 5 km e 10 km pela orla de Itaúna. Inscrições a partir de fevereiro.",

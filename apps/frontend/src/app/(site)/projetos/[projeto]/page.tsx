@@ -24,6 +24,7 @@ export default async function PaginaProjeto({ params }: PageProps<"/projetos/[pr
       <TopoPagina
         titulo={p.nome}
         subtitulo={p.publico}
+        imagem={p.imagem}
         trilha={[
           { href: "/", rotulo: "Início" },
           { href: "/projetos", rotulo: "Projetos e escolinhas" },
@@ -33,7 +34,7 @@ export default async function PaginaProjeto({ params }: PageProps<"/projetos/[pr
         <div className="flex flex-col gap-6">
           <p className="text-base text-tinta-2">{p.descricao}</p>
           <section aria-labelledby="titulo-turmas" className="flex flex-col gap-4">
-            <h2 id="titulo-turmas" className="text-2xl font-bold text-azul-escuro">
+            <h2 id="titulo-turmas" className="text-3xl font-bold text-marinho">
               Turmas
             </h2>
             <ul className="grid gap-4 md:grid-cols-2">
@@ -41,7 +42,7 @@ export default async function PaginaProjeto({ params }: PageProps<"/projetos/[pr
                 const restantes = Math.max(0, t.vagas - t.inscritos);
                 const lotada = restantes === 0;
                 return (
-                  <li key={t.id} className="flex flex-col gap-3 rounded-2xl border border-linha bg-white p-5">
+                  <li key={t.id} className="flex flex-col gap-3 rounded-md border border-linha bg-white p-5">
                     <span className="text-lg font-bold text-tinta">{t.nome}</span>
                     <dl className="grid gap-1.5 text-sm text-tinta-2">
                       <div className="flex items-center gap-2">
@@ -80,7 +81,7 @@ export default async function PaginaProjeto({ params }: PageProps<"/projetos/[pr
             </ul>
           </section>
         </div>
-        <aside className="flex flex-col gap-3 self-start rounded-2xl bg-azul-claro p-5 text-sm text-azul-escuro lg:sticky lg:top-24">
+        <aside className="flex flex-col gap-3 self-start rounded-md bg-azul-claro p-5 text-sm text-azul-escuro lg:sticky lg:top-24">
           <h2 className="text-lg font-bold">Contato</h2>
           <p>{p.responsavel}</p>
           <a
