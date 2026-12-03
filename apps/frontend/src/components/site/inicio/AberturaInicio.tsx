@@ -1,18 +1,24 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
-const CHAVE = "festival-abertura-vista";
+const pedeMenosMovimento = () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
 
-// Roda enquanto o navegador lê o HTML, antes da primeira pintura: liga a abertura só na
-// primeira entrada da sessão e nunca para quem pede menos movimento. Sem JavaScript, nada aparece.
-const ligarAbertura = `(function(){try{var e=document.getElementById("abertura");if(!e||sessionStorage.getItem("${CHAVE}"))return;sessionStorage.setItem("${CHAVE}","1");if(window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches)return;e.setAttribute("data-ativa","")}catch(_){}})()`;
+// Carregando a página do zero: roda enquanto o navegador lê o HTML, antes da primeira pintura, e liga a abertura
+// (nunca para quem pede menos movimento). Sem JavaScript, nada aparece.
+const ligarAbertura = `(function(){try{var e=document.getElementById("abertura");if(!e)return;if(window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches)return;e.setAttribute("data-ativa","")}catch(_){}})()`;
 
-/** Abertura curta da página inicial: fundo roxo, a onda original sobe e a logo do Festival aparece. */
+/** Abertura curta da página do Festival: fundo roxo, a onda original sobe e a logo do Festival aparece. Toca a cada entrada. */
 export function AberturaInicio() {
   const ref = useRef<HTMLDivElement>(null);
   const [fechada, setFechada] = useState(false);
+
+  // Entrando por um link do portal (navegação sem recarregar), o script acima não roda: liga aqui, antes da pintura.
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (el && !el.hasAttribute("data-ativa") && !pedeMenosMovimento()) el.setAttribute("data-ativa", "");
+  }, []);
 
   useEffect(() => {
     const el = ref.current;
