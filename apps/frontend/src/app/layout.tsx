@@ -17,15 +17,14 @@ const poppins = Poppins({
 
 export const metadata: Metadata = {
   title: {
-    default: "Festival de Verão Saquarema · Inscrições",
-    template: "%s · Festival de Verão Saquarema",
+    default: "Esporte e Lazer Saquarema",
+    template: "%s | Esporte e Lazer Saquarema",
   },
-  description:
-    "Inscrições gratuitas para as modalidades esportivas do Festival de Verão de Saquarema.",
+  description: "Portal da Secretaria de Esporte e Lazer de Saquarema: eventos, projetos, escolinhas e inscrições.",
 };
 
 export const viewport: Viewport = {
-  themeColor: "#ec1270",
+  themeColor: "#ffffff",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
