@@ -2,7 +2,6 @@ import { describe, expect, test } from "vitest";
 import {
   agruparAgendaPorMes,
   diaDaSemana,
-  gradeDoMes,
   provasPorMes,
   agenda,
   buscarEvento,
@@ -221,17 +220,6 @@ describe("calendário", () => {
     expect(diaDaSemana("2027-01-31")).toBe(0); // domingo
     expect(diaDaSemana("2026-10-03")).toBe(6); // sábado
     expect(diaDaSemana("2024-02-29")).toBe(4); // quinta, ano bissexto
-  });
-
-  test("gradeDoMes monta semanas de domingo a sábado com vazios nas pontas", () => {
-    const janeiro = gradeDoMes(2027, 1);
-    expect(janeiro).toHaveLength(6);
-    expect(janeiro[0]).toEqual([null, null, null, null, null, 1, 2]);
-    expect(janeiro[5]).toEqual([31, null, null, null, null, null, null]);
-    const fevereiro = gradeDoMes(2026, 2); // começa no domingo, 28 dias
-    expect(fevereiro).toHaveLength(4);
-    expect(fevereiro[3]).toEqual([22, 23, 24, 25, 26, 27, 28]);
-    expect(gradeDoMes(2024, 2).flat().filter(Boolean)).toHaveLength(29);
   });
 
   test("provasPorMes conta as provas de cada mês (1 a 12)", () => {

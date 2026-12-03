@@ -199,22 +199,6 @@ export function diaDaSemana(iso: string): number {
   return (a + Math.floor(a / 4) - Math.floor(a / 100) + Math.floor(a / 400) + t[mes - 1] + dia) % 7;
 }
 
-function diasNoMes(ano: number, mes: number) {
-  const bissexto = (ano % 4 === 0 && ano % 100 !== 0) || ano % 400 === 0;
-  return [31, bissexto ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][mes - 1];
-}
-
-/** Semanas do mês, de domingo a sábado; `null` nos dias que são de outro mês. */
-export function gradeDoMes(ano: number, mes: number): (number | null)[][] {
-  const inicio = diaDaSemana(`${ano}-${String(mes).padStart(2, "0")}-01`);
-  const dias: (number | null)[] = [...Array<null>(inicio).fill(null)];
-  for (let d = 1; d <= diasNoMes(ano, mes); d++) dias.push(d);
-  while (dias.length % 7 !== 0) dias.push(null);
-  const semanas: (number | null)[][] = [];
-  for (let i = 0; i < dias.length; i += 7) semanas.push(dias.slice(i, i + 7));
-  return semanas;
-}
-
 /** Quantas provas cada mês tem (índices 1 a 12), juntando os anos; respeita o filtro de modalidade. */
 export function provasPorMes(eventos: Evento[], modalidade?: string): number[] {
   const contagem = Array<number>(13).fill(0);
