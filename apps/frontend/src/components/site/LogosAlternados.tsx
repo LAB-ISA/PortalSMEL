@@ -14,18 +14,29 @@ const logos = [
  */
 export function LogosAlternados() {
   const [troca, setTroca] = useState(0);
+  // O logo que sai só fica na página enquanto a animação de saída roda; depois é removido.
+  const [saindo, setSaindo] = useState(false);
 
   useEffect(() => {
-    const intervalo = setInterval(() => setTroca((t) => t + 1), 5000);
+    const intervalo = setInterval(() => {
+      setTroca((t) => t + 1);
+      setSaindo(true);
+    }, 5000);
     return () => clearInterval(intervalo);
   }, []);
+
+  useEffect(() => {
+    if (!saindo) return;
+    const fim = setTimeout(() => setSaindo(false), 500);
+    return () => clearTimeout(fim);
+  }, [saindo, troca]);
 
   const atual = troca % logos.length;
   const anterior = (troca - 1 + logos.length) % logos.length;
 
   return (
     <span className="relative flex h-12 w-[160px] items-center overflow-hidden md:w-[192px]" aria-hidden>
-      {troca > 0 && <Logo key={`sai-${troca}`} indice={anterior} classe="logo-sai" />}
+      {saindo && <Logo key={`sai-${troca}`} indice={anterior} classe="logo-sai" />}
       <Logo key={`entra-${troca}`} indice={atual} classe={troca > 0 ? "logo-entra" : ""} prioridade={troca === 0} />
     </span>
   );
