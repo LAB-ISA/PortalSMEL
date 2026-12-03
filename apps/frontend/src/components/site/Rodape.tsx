@@ -1,13 +1,27 @@
 import Image from "next/image";
 import Link from "next/link";
+import { DivisoriaOnda } from "@/components/site/DivisoriaOnda";
 import { Icone } from "@/components/ui/Icone";
 import { evento } from "@/lib/dados";
 
 export function Rodape() {
   return (
-    <footer className="mt-auto">
-      <Image src="/marca/ondas.png" alt="" width={1600} height={554} className="block h-auto w-full" />
-      <div className="bg-areia">
+    <footer className="relative mt-auto overflow-hidden bg-linear-to-b from-areia-2 to-areia">
+      {/* O fundo começa no tom da seção de cima (areia-2, quase branco) e escurece para areia: sem linha de corte. */}
+      {/* Ondas de fundo, desfocadas e balançando, atrás do conteúdo (mesmo efeito do topo da página inicial).
+          A máscara fica no contêiner do tamanho do rodapé, para as ondas surgirem aos poucos a partir do topo. */}
+      <div className="pointer-events-none absolute inset-0 z-0 overflow-hidden [mask-image:linear-gradient(to_bottom,transparent,black_55%)]" aria-hidden>
+        <div className="ondas-balanco absolute -inset-x-6 -bottom-6">
+          <Image src="/marca/ondas.png" alt="" width={1600} height={554} sizes="100vw" className="block h-auto w-full opacity-70 blur-[6px]" />
+        </div>
+      </div>
+      {/* Véu claro na parte de baixo, para o texto do rodapé continuar legível sobre as cores das ondas. */}
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 z-0 h-72 bg-linear-to-b from-areia/0 via-areia/75 to-areia/90" aria-hidden />
+      {/* Borda de cima do rodapé: a divisória em ondas de ponta-cabeça, com a frente no tom da seção de cima. */}
+      <div className="pointer-events-none absolute inset-x-0 top-0 z-10 -scale-y-100">
+        <DivisoriaOnda frente="fill-areia-2" />
+      </div>
+      <div className="relative z-10 pt-12 md:pt-20">
         <div className="mx-auto grid max-w-6xl gap-8 px-4 py-10 sm:px-6 md:grid-cols-[1.2fr_1fr_1fr]">
           <div className="flex flex-col gap-3">
             <span className="titulo text-2xl text-roxo">
