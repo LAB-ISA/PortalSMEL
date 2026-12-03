@@ -5,7 +5,8 @@ import { Icone } from "@/components/ui/Icone";
 import { StatusSelo } from "@/components/ui/Selos";
 import { TopoPagina } from "@/components/ui/Topo";
 import { botao, corOnda, cx } from "@/lib/estilos";
-import { buscarCategoria, meusDocumentos, minhasInscricoes, participante } from "@/lib/dados";
+import { buscarCategoria, eventos, meusDocumentos, minhasInscricoes, participante } from "@/lib/dados";
+import { agruparPorEvento } from "@/lib/portal";
 import type { InscricaoParticipante, NomeIcone } from "@/lib/tipos";
 
 export const metadata: Metadata = { title: "Minhas inscrições" };
@@ -44,6 +45,8 @@ export default function PaginaMinhaConta() {
   ];
 
   const docsOk = meusDocumentos.filter((d) => d.status === "aprovado").length;
+  // Inscrições separadas por evento (Festival, Corrida...), na mesma ordem da página de eventos.
+  const grupos = agruparPorEvento(minhasInscricoes, (i) => buscarCategoria(i.modalidadeSlug, i.categoriaId)?.modalidade.eventoSlug, eventos);
 
   return (
     <>
@@ -87,8 +90,24 @@ export default function PaginaMinhaConta() {
               <span className="text-sm text-tinta-3">{minhasInscricoes.length} inscrições</span>
             </div>
 
+            {grupos.map(({ evento, itens }) => (
+              <section key={evento.slug} aria-labelledby={`evento-${evento.slug}`} className="flex flex-col gap-3 pt-2">
+                <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b border-linha pb-2">
+                  <div className="flex items-center gap-3">
+                    <span aria-hidden className="h-6 w-1.5 rounded-full" style={{ backgroundColor: evento.identidade?.corPrincipal ?? "var(--color-azul)" }} />
+                    <h3 id={`evento-${evento.slug}`} className="font-placar text-2xl font-bold leading-none text-marinho">
+                      {evento.nome} {evento.edicao}
+                    </h3>
+                    <span className="text-sm text-tinta-3">
+                      {itens.length} {itens.length === 1 ? "inscrição" : "inscrições"}
+                    </span>
+                  </div>
+                  <Link href={`/eventos/${evento.slug}`} className="text-sm font-semibold text-azul hover:underline">
+                    Ver evento
+                  </Link>
+                </div>
             <ul className="flex flex-col gap-4">
-              {minhasInscricoes.map((i) => {
+              {itens.map((i) => {
                 const achado = buscarCategoria(i.modalidadeSlug, i.categoriaId);
                 if (!achado) return null;
                 const { modalidade: m, categoria: c } = achado;
@@ -107,7 +126,7 @@ export default function PaginaMinhaConta() {
                       <div className="flex flex-1 flex-col gap-4 p-5">
                         <div className="flex flex-wrap items-start justify-between gap-2">
                           <div className="flex flex-col">
-                            <h3 className="text-lg font-bold text-marinho">{c.nome}</h3>
+                            <h4 className="text-lg font-bold text-marinho">{c.nome}</h4>
                             <p className="text-sm text-tinta-3">
                               Protocolo <span className="font-semibold text-tinta-2">{i.protocolo}</span>
                               {i.equipe && <> · {i.equipe.nome}</>}
@@ -154,6 +173,8 @@ export default function PaginaMinhaConta() {
                 );
               })}
             </ul>
+              </section>
+            ))}
           </section>
         </div>
 

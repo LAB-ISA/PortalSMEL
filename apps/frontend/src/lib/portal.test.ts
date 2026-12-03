@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vitest";
 import {
+  agruparPorEvento,
   deslocarMes,
   lerMes,
   mesInicial,
@@ -253,5 +254,20 @@ describe("grade do calendário", () => {
     expect(mesInicial(itens, "2026-12-03")).toEqual({ ano: 2027, mes: 1 });
     expect(mesInicial(itens, "2027-02-10")).toEqual({ ano: 2027, mes: 3 });
     expect(mesInicial(itens, "2027-06-01")).toEqual({ ano: 2027, mes: 6 });
+  });
+});
+
+describe("inscrições por evento", () => {
+  test("agruparPorEvento junta por evento, na ordem dos eventos (abertos primeiro) e ignora evento desconhecido", () => {
+    const inscricoes = [
+      { id: "a", evento: "corrida" },
+      { id: "b", evento: "festival" },
+      { id: "c", evento: "festival" },
+      { id: "d", evento: "nao-existe" },
+    ];
+    const grupos = agruparPorEvento(inscricoes, (i) => i.evento, [corrida, festival]);
+    expect(grupos.map((g) => g.evento.slug)).toEqual(["festival", "corrida"]);
+    expect(grupos[0].itens.map((i) => i.id)).toEqual(["b", "c"]);
+    expect(grupos[1].itens.map((i) => i.id)).toEqual(["a"]);
   });
 });
