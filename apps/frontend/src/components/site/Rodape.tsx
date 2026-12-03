@@ -24,7 +24,13 @@ export function Rodape() {
       <FioBrasao />
       <div className="mx-auto grid max-w-6xl gap-8 px-4 py-10 sm:px-6 md:grid-cols-[1.4fr_1fr_1fr_auto]">
         <div className="flex flex-col gap-3">
-          <span className="font-placar text-3xl font-bold leading-none">Secretaria de Esporte e Lazer</span>
+          <Image
+            src="/marca/secretaria-esporte-lazer-branca.png"
+            alt="Secretaria Municipal de Esporte e Lazer de Saquarema"
+            width={1704}
+            height={428}
+            className="h-auto w-72"
+          />
           <p className="max-w-sm text-sm text-white/75">
             Eventos, projetos e escolinhas esportivas da Prefeitura de Saquarema. Inscrições gratuitas pelo portal.
           </p>

@@ -67,12 +67,7 @@ export function Cabecalho() {
           className="flex shrink-0 items-center gap-3 rounded-lg"
           aria-label="Secretaria de Esporte e Lazer de Saquarema, página inicial"
         >
-          <Image src="/marca/prefeitura-saquarema.png" alt="" width={1000} height={338} priority className="h-8 w-auto md:h-10" />
-          <span className="h-8 w-px shrink-0 bg-linha md:h-10" aria-hidden />
-          <span className="flex flex-col leading-tight">
-            <span className="text-xs font-medium text-tinta-3">Secretaria de</span>
-            <span className="font-placar text-xl font-bold leading-none text-marinho md:text-2xl">Esporte e Lazer</span>
-          </span>
+          <Image src="/marca/secretaria-esporte-lazer.png" alt="" width={1704} height={428} priority className="h-10 w-auto md:h-12" />
         </Link>
 
         <nav aria-label="Principal" className="mx-auto hidden h-full items-stretch gap-1 lg:flex">
