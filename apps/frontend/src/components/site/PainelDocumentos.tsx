@@ -31,7 +31,7 @@ export function PainelDocumentos({ documentos, provas }: { documentos: Documento
         {contagem.map(({ status, total }) => {
           const s = statusDocumento[status];
           return (
-            <div key={status} className={cx("flex flex-col gap-1 rounded-2xl p-4 ring-1 ring-inset", s.classe)}>
+            <div key={status} className={cx("flex flex-col gap-1 rounded-md p-4 ring-1 ring-inset", s.classe)}>
               <dt className="flex items-center gap-1.5 text-xs font-bold">
                 <Icone nome={s.icone} tamanho={15} traco={2.2} /> {s.rotulo}
               </dt>
@@ -43,7 +43,7 @@ export function PainelDocumentos({ documentos, provas }: { documentos: Documento
 
       <div aria-live="polite">
         {aviso ? (
-          <p className="flex items-start gap-3 rounded-2xl border-2 border-turquesa bg-turquesa-claro p-4 text-sm font-semibold text-turquesa-profundo">
+          <p className="flex items-start gap-3 rounded-md border border-verde bg-verde-claro p-4 text-sm font-semibold text-verde-escuro">
             <Icone nome="check" className="mt-0.5 shrink-0" />
             <span className="flex-1">{aviso}</span>
             <button type="button" onClick={() => setAviso(null)} aria-label="Fechar aviso" className="-m-2 flex h-10 w-10 items-center justify-center rounded-full hover:bg-white/60">
@@ -51,7 +51,7 @@ export function PainelDocumentos({ documentos, provas }: { documentos: Documento
             </button>
           </p>
         ) : atencao > 0 ? (
-          <p className="flex items-start gap-3 rounded-2xl border-2 border-pink-escuro bg-pink-claro p-4 text-sm font-semibold text-pink-profundo">
+          <p className="flex items-start gap-3 rounded-md border border-pink-escuro bg-pink-claro p-4 text-sm font-semibold text-pink-profundo">
             <Icone nome="alerta" className="mt-0.5 shrink-0" />
             {atencao} {atencao === 1 ? "documento precisa" : "documentos precisam"} de envio para suas inscrições seguirem.
           </p>
@@ -63,10 +63,10 @@ export function PainelDocumentos({ documentos, provas }: { documentos: Documento
           const precisa = d.status === "recusado" || d.status === "pendente";
           return (
             <li key={d.id}>
-              <article className={cx("flex flex-col gap-4 rounded-3xl border-2 bg-white p-5", precisa ? "border-tinta shadow-solida-sm" : "border-linha")}>
+              <article className={cx("flex flex-col gap-4 rounded-md border-2 bg-white p-5", precisa ? "border-tinta" : "border-linha")}>
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="flex items-start gap-3">
-                    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-areia text-tinta-2">
+                    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md bg-nevoa text-tinta-2">
                       <Icone nome="documento" />
                     </span>
                     <div className="flex flex-col">
@@ -86,7 +86,7 @@ export function PainelDocumentos({ documentos, provas }: { documentos: Documento
                 </div>
 
                 {d.status === "recusado" && d.motivo && (
-                  <p className="flex items-start gap-2 rounded-2xl bg-pink-claro p-3 text-sm text-pink-profundo">
+                  <p className="flex items-start gap-2 rounded-md bg-pink-claro p-3 text-sm text-pink-profundo">
                     <Icone nome="alerta" tamanho={18} className="mt-0.5 shrink-0" />
                     <span>
                       <strong>Motivo da recusa:</strong> {d.motivo}
@@ -98,7 +98,7 @@ export function PainelDocumentos({ documentos, provas }: { documentos: Documento
                   <div className="flex flex-wrap items-center gap-1.5 text-xs">
                     <span className="font-semibold text-tinta-3">Usado em:</span>
                     {d.inscricoes.map((id) => (
-                      <span key={id} className="rounded-full bg-areia px-2 py-1 font-semibold text-tinta-2">
+                      <span key={id} className="rounded-full bg-nevoa px-2 py-1 font-semibold text-tinta-2">
                         {provas[id]}
                       </span>
                     ))}
@@ -113,7 +113,7 @@ export function PainelDocumentos({ documentos, provas }: { documentos: Documento
                       <label
                         className={cx(
                           botao(precisa ? "principal" : "secundario", "sm"),
-                          "cursor-pointer has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-turquesa",
+                          "cursor-pointer has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-azul",
                         )}
                       >
                         <input

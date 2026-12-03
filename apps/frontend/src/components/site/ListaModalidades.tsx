@@ -30,7 +30,7 @@ export function ListaModalidades({ modalidades }: { modalidades: Modalidade[] })
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-col gap-3 rounded-2xl bg-areia p-3 sm:p-4 lg:flex-row lg:items-center lg:justify-between">
+      <div className="flex flex-col gap-3 rounded-md bg-nevoa p-3 sm:p-4 lg:flex-row lg:items-center lg:justify-between">
         <div role="group" aria-label="Filtrar por formato" className="flex flex-wrap gap-2">
           {filtros.map((f) => (
             <button
@@ -39,8 +39,8 @@ export function ListaModalidades({ modalidades }: { modalidades: Modalidade[] })
               onClick={() => setFormato(f.id)}
               aria-pressed={formato === f.id}
               className={cx(
-                "min-h-11 rounded-full border-2 border-tinta px-4 text-sm font-bold",
-                formato === f.id ? "bg-tinta text-white" : "bg-white text-tinta hover:bg-areia-2",
+                "min-h-11 rounded-md border px-4 text-sm font-semibold transition-colors",
+                formato === f.id ? "border-marinho bg-marinho text-white" : "border-linha bg-white text-tinta-2 hover:border-marinho hover:text-marinho",
               )}
             >
               {f.rotulo}
@@ -49,7 +49,7 @@ export function ListaModalidades({ modalidades }: { modalidades: Modalidade[] })
         </div>
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
           <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm font-semibold">
-            <input type="checkbox" checked={soComVagas} onChange={(e) => setSoComVagas(e.target.checked)} className="h-5 w-5 accent-pink-escuro" />
+            <input type="checkbox" checked={soComVagas} onChange={(e) => setSoComVagas(e.target.checked)} className="h-5 w-5 accent-azul" />
             Só com vagas
           </label>
           <div className="relative sm:w-72">
@@ -80,7 +80,7 @@ export function ListaModalidades({ modalidades }: { modalidades: Modalidade[] })
           ))}
         </div>
       ) : (
-        <div className="flex flex-col items-center gap-3 rounded-3xl border-2 border-dashed border-borda p-10 text-center">
+        <div className="flex flex-col items-center gap-3 rounded-md border-2 border-dashed border-linha p-10 text-center">
           <Icone nome="busca" tamanho={32} className="text-tinta-3" />
           <p className="font-bold">Nenhuma modalidade com esses filtros.</p>
           <button
@@ -90,7 +90,7 @@ export function ListaModalidades({ modalidades }: { modalidades: Modalidade[] })
               setBusca("");
               setSoComVagas(false);
             }}
-            className="font-bold text-pink-escuro underline"
+            className="font-bold text-azul underline"
           >
             Limpar filtros
           </button>

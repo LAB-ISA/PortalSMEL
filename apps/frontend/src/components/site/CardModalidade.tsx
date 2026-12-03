@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Icone } from "@/components/ui/Icone";
 import { FormatoSelo } from "@/components/ui/Selos";
-import { corOnda, cx, textoFaixa } from "@/lib/estilos";
+import { corOnda, cx } from "@/lib/estilos";
 import { totaisModalidade, unidadeVaga } from "@/lib/dados";
 import type { Modalidade } from "@/lib/tipos";
 import { hrefModalidade } from "@/lib/portal";
@@ -15,16 +15,15 @@ export function CardModalidade({ modalidade: m }: { modalidade: Modalidade }) {
   return (
     <Link
       href={hrefModalidade(m)}
-      className="group flex flex-col overflow-hidden rounded-3xl border-2 border-tinta bg-white shadow-solida transition-transform hover:-translate-y-1"
+      className="group flex flex-col overflow-hidden rounded-md border border-linha bg-white transition-colors hover:border-marinho"
     >
-      <div className={cx("relative flex items-start justify-between gap-3 border-b-2 border-tinta px-5 pb-5 pt-4", cor.faixa, textoFaixa[m.cor])}>
+      <span aria-hidden className={cx("h-1.5", cor.faixa)} />
+      <div className="flex items-start justify-between gap-3 px-5 pt-5">
         <div className="flex flex-col gap-1">
-          <span className="titulo text-[1.75rem] leading-tight">{m.nome}</span>
-          <span className="flex items-center gap-1.5 text-sm font-semibold">
-            <Icone nome="calendario" tamanho={16} /> {m.data}
-          </span>
+          <span className="font-placar text-3xl font-bold leading-none text-marinho group-hover:underline">{m.nome}</span>
+          <span className="text-sm font-semibold text-tinta-2">{m.data}</span>
         </div>
-        <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white text-tinta ring-2 ring-tinta">
+        <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-md bg-nevoa text-marinho">
           <Icone nome={m.icone} tamanho={26} />
         </span>
       </div>
@@ -36,28 +35,25 @@ export function CardModalidade({ modalidade: m }: { modalidade: Modalidade }) {
           </span>
         </div>
         <p className="text-sm text-tinta-2">
-          {m.categorias.length} categorias · {m.local}
+          {m.categorias.length} categorias, {m.local}
         </p>
-        <div className="mt-auto flex flex-col gap-1.5">
+        <div className="mt-auto flex flex-col gap-1.5 border-t border-linha pt-4">
           {emBreve ? (
-            <span className="text-sm font-bold text-roxo">Inscrições abrem em 15/12</span>
+            <span className="text-sm font-bold text-azul-escuro">Inscrições abrem em 15/12</span>
           ) : (
             <>
               <div className="flex items-baseline justify-between text-sm">
-                <span className={cx("font-bold", t.restantes === 0 ? "text-tinta-2" : "text-turquesa-escuro")}>
+                <span className={cx("font-bold", t.restantes === 0 ? "text-tinta-2" : "text-verde-escuro")}>
                   {t.restantes === 0 ? "Esgotada" : `${t.restantes} ${unidadeVaga(m, t.restantes)} livres`}
                 </span>
                 <span className="tabular-nums text-tinta-3">{ocupacao}% ocupado</span>
               </div>
-              <div className="h-2.5 overflow-hidden rounded-full bg-[#efebe5]" aria-hidden>
-                <div className={cx("h-full rounded-full", ocupacao >= 80 ? "bg-laranja" : "bg-turquesa")} style={{ width: `${ocupacao}%` }} />
+              <div className="h-1.5 overflow-hidden rounded-full bg-nevoa" aria-hidden>
+                <div className={cx("h-full rounded-full", ocupacao >= 80 ? "bg-laranja" : "bg-verde")} style={{ width: `${ocupacao}%` }} />
               </div>
             </>
           )}
         </div>
-        <span className="flex items-center gap-1 text-sm font-bold text-pink-escuro group-hover:underline">
-          Ver categorias <Icone nome="seta" tamanho={16} />
-        </span>
       </div>
     </Link>
   );

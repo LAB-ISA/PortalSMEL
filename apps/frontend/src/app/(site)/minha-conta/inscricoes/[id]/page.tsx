@@ -23,7 +23,7 @@ export async function generateMetadata({ params }: PageProps<"/minha-conta/inscr
 const explicacao: Partial<Record<StatusInscricao, { texto: string; classe: string }>> = {
   confirmada: {
     texto: "Sua vaga está garantida. No dia da prova, mostre o QR code e um documento com foto na tenda de check-in.",
-    classe: "border-turquesa bg-turquesa-claro text-turquesa-profundo",
+    classe: "border-verde bg-verde-claro text-verde-escuro",
   },
   pendente_documentos: {
     texto: "Um documento foi recusado. Envie um novo arquivo para a inscrição voltar para a análise.",
@@ -35,12 +35,12 @@ const explicacao: Partial<Record<StatusInscricao, { texto: string; classe: strin
   },
   lista_espera: {
     texto: "A categoria está lotada. Se uma vaga abrir, você recebe um e-mail e tem 48 horas para confirmar.",
-    classe: "border-borda bg-areia text-tinta-2",
+    classe: "border-borda bg-nevoa text-tinta-2",
   },
 };
 
 const situacaoMembro: Record<MembroEquipe["situacao"], { rotulo: string; classe: string; icone: "check" | "email" | "escudo" }> = {
-  confirmado: { rotulo: "Confirmou", classe: "bg-turquesa-claro text-turquesa-profundo", icone: "check" },
+  confirmado: { rotulo: "Confirmou", classe: "bg-verde-claro text-verde-escuro", icone: "check" },
   convite_enviado: { rotulo: "Convite enviado", classe: "bg-amarelo-claro text-amarelo-profundo", icone: "email" },
   falta_autorizacao: { rotulo: "Falta autorização do responsável", classe: "bg-laranja-claro text-laranja-profundo", icone: "escudo" },
 };
@@ -60,7 +60,7 @@ export default async function PaginaInscricaoDetalhe({ params }: PageProps<"/min
     <>
       <TopoPagina
         titulo={`${m.nome} · ${c.nome}`}
-        trilha={[{ href: "/minha-conta", rotulo: "Minhas inscrições" }]}
+        trilha={[{ href: "/minha-conta", rotulo: "Minha conta" }]}
         subtitulo={
           <span className="flex flex-wrap items-center gap-3">
             <StatusSelo status={i.status} />
@@ -74,14 +74,14 @@ export default async function PaginaInscricaoDetalhe({ params }: PageProps<"/min
       <div className="mx-auto grid max-w-6xl gap-8 px-4 py-8 sm:px-6 lg:grid-cols-[1fr_340px]">
         <div className="flex flex-col gap-8">
           {info && (
-            <p className={cx("flex items-start gap-3 rounded-3xl border-2 p-5 text-sm font-semibold", info.classe)}>
+            <p className={cx("flex items-start gap-3 rounded-md border p-5 text-sm font-semibold", info.classe)}>
               <Icone nome={confirmada ? "check" : "alerta"} className="mt-0.5 shrink-0" />
               {info.texto}
             </p>
           )}
 
           <section aria-labelledby="titulo-andamento" className="flex flex-col gap-4">
-            <h2 id="titulo-andamento" className="titulo text-3xl text-roxo">
+            <h2 id="titulo-andamento" className="text-4xl font-bold text-marinho">
               Andamento
             </h2>
             <ol className="relative flex flex-col gap-0">
@@ -90,18 +90,18 @@ export default async function PaginaInscricaoDetalhe({ params }: PageProps<"/min
                 return (
                   <li key={k} className="relative flex gap-4 pb-6 last:pb-0">
                     {!ultimo && (
-                      <span aria-hidden className={cx("absolute left-[15px] top-8 h-[calc(100%-2rem)] w-0.5", e.feito ? "bg-turquesa" : "bg-borda")} />
+                      <span aria-hidden className={cx("absolute left-[15px] top-8 h-[calc(100%-2rem)] w-0.5", e.feito ? "bg-verde" : "bg-borda")} />
                     )}
                     <span
                       className={cx(
-                        "relative z-10 flex h-8 w-8 shrink-0 items-center justify-center rounded-full ring-2",
-                        e.feito ? "bg-turquesa text-tinta ring-tinta" : "bg-white text-tinta-3 ring-borda",
+                        "relative z-10 flex h-8 w-8 shrink-0 items-center justify-center rounded-full ring-1",
+                        e.feito ? "bg-verde text-white ring-verde" : "bg-white text-tinta-3 ring-linha",
                       )}
                     >
                       {e.feito ? <Icone nome="check" tamanho={16} traco={2.6} /> : <span className="h-2 w-2 rounded-full bg-borda" />}
                     </span>
                     <div className="flex flex-col pt-1">
-                      <span className={cx("font-bold", !e.feito && "text-tinta-3")}>{e.titulo}</span>
+                      <span className={cx("font-bold", e.feito ? "text-marinho" : "text-tinta-3")}>{e.titulo}</span>
                       {e.descricao && <span className="text-sm text-tinta-2">{e.descricao}</span>}
                       <span className="text-xs font-semibold text-tinta-3">{e.feito ? e.data : "A fazer"}</span>
                     </div>
@@ -114,33 +114,33 @@ export default async function PaginaInscricaoDetalhe({ params }: PageProps<"/min
           {i.equipe && (
             <section aria-labelledby="titulo-equipe" className="flex flex-col gap-4">
               <div className="flex flex-wrap items-end justify-between gap-2">
-                <h2 id="titulo-equipe" className="titulo text-3xl text-roxo">
+                <h2 id="titulo-equipe" className="text-4xl font-bold text-marinho">
                   {m.formato === "dupla" ? "Dupla" : "Equipe"}
                 </h2>
                 <span className="text-sm text-tinta-3">
                   {i.equipe.nome} · {i.equipe.membros.filter((x) => x.situacao === "confirmado").length} de {i.equipe.membros.length} já confirmaram
                 </span>
               </div>
-              <ul className="flex flex-col divide-y divide-linha overflow-hidden rounded-3xl border-2 border-tinta bg-white">
+              <ul className="flex flex-col divide-y divide-linha overflow-hidden rounded-md border border-linha bg-white">
                 {i.equipe.membros.map((p) => {
                   const s = situacaoMembro[p.situacao];
                   const soEmail = p.nome === p.email;
                   return (
                     <li key={p.email} className="flex flex-col gap-2 p-4 sm:flex-row sm:items-center sm:gap-3">
                       <div className="flex min-w-0 flex-1 items-center gap-3">
-                        <span className={cx("titulo flex h-10 w-10 shrink-0 items-center justify-center rounded-full ring-2 ring-tinta", soEmail ? "bg-areia text-tinta-3" : "bg-amarelo")}>
+                        <span className={cx("titulo flex h-10 w-10 shrink-0 items-center justify-center rounded-full ring-1 ring-linha", soEmail ? "bg-nevoa text-tinta-3" : "bg-marinho text-white")}>
                           {soEmail ? <Icone nome="email" tamanho={18} /> : p.nome[0]}
                         </span>
                         <div className="flex min-w-0 flex-1 flex-col">
                           <span className="flex flex-wrap items-center gap-2 font-bold">
                             {soEmail ? "Aguardando cadastro" : p.nome}
-                            {p.capitao && <span className="rounded-full bg-roxo px-2 py-0.5 text-xs font-bold text-white">{m.formato === "dupla" ? "Responsável" : c.genero === "feminino" ? "Capitã" : "Capitão"}</span>}
+                            {p.capitao && <span className="rounded-sm bg-marinho px-2 py-0.5 text-xs font-bold text-white">{m.formato === "dupla" ? "Responsável" : c.genero === "feminino" ? "Capitã" : "Capitão"}</span>}
                           </span>
                           <span className="truncate text-sm text-tinta-3">{p.email}</span>
                         </div>
                       </div>
                       <div className="flex flex-wrap items-center gap-2 pl-[52px] sm:pl-0">
-                        <span className={cx("inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-bold", s.classe)}>
+                        <span className={cx("inline-flex items-center gap-1.5 rounded-sm px-2 py-0.5 text-xs font-bold", s.classe)}>
                           <Icone nome={s.icone} tamanho={14} traco={2.2} /> {s.rotulo}
                         </span>
                         {p.situacao === "convite_enviado" && (
@@ -168,16 +168,16 @@ export default async function PaginaInscricaoDetalhe({ params }: PageProps<"/min
 
           <section aria-labelledby="titulo-docs" className="flex flex-col gap-4">
             <div className="flex flex-wrap items-end justify-between gap-2">
-              <h2 id="titulo-docs" className="titulo text-3xl text-roxo">
+              <h2 id="titulo-docs" className="text-4xl font-bold text-marinho">
                 Documentos desta inscrição
               </h2>
-              <Link href="/minha-conta/documentos" className="inline-flex min-h-11 items-center gap-1 text-sm font-bold text-pink-escuro hover:underline">
+              <Link href="/minha-conta/documentos" className="inline-flex min-h-11 items-center gap-1 text-sm font-bold text-azul hover:underline">
                 Gerenciar documentos <Icone nome="seta" tamanho={16} />
               </Link>
             </div>
             <ul className="flex flex-col gap-2">
               {docs.map((d) => (
-                <li key={d.id} className="flex flex-wrap items-center gap-3 rounded-2xl bg-areia p-4">
+                <li key={d.id} className="flex flex-wrap items-center gap-3 rounded-md bg-nevoa p-4">
                   <Icone nome="documento" className="shrink-0 text-tinta-3" />
                   <span className="flex-1 font-semibold">{d.tipo}</span>
                   <DocumentoSelo status={d.status} />
@@ -188,8 +188,8 @@ export default async function PaginaInscricaoDetalhe({ params }: PageProps<"/min
         </div>
 
         <aside className="flex flex-col gap-4 lg:sticky lg:top-24 lg:self-start">
-          <div className="flex flex-col items-center gap-3 rounded-3xl border-2 border-tinta bg-white p-5 text-center shadow-solida-sm">
-            <h2 className="text-lg font-bold">QR code de check-in</h2>
+          <div className="flex flex-col items-center gap-3 rounded-md border border-linha bg-white p-5 text-center">
+            <h2 className="text-2xl font-bold text-marinho">QR code de check-in</h2>
             {confirmada ? (
               <>
                 <QrFicticio texto={i.protocolo} tamanho={184} />
@@ -207,7 +207,7 @@ export default async function PaginaInscricaoDetalhe({ params }: PageProps<"/min
               </>
             ) : (
               <>
-                <div className="flex h-[184px] w-[184px] flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-borda bg-areia-2 text-tinta-3">
+                <div className="flex h-[184px] w-[184px] flex-col items-center justify-center gap-2 rounded-md border border-dashed border-linha bg-nevoa text-tinta-3">
                   <Icone nome="cracha" tamanho={36} />
                   <span className="px-4 text-xs font-semibold">Liberado quando a inscrição for confirmada</span>
                 </div>
@@ -215,14 +215,14 @@ export default async function PaginaInscricaoDetalhe({ params }: PageProps<"/min
             )}
           </div>
 
-          <dl className="flex flex-col gap-3 rounded-3xl bg-areia p-5 text-sm">
+          <dl className="flex flex-col gap-3 rounded-md bg-nevoa p-5 text-sm">
             {[
               { icone: "calendario" as const, rotulo: "Data", valor: m.data },
               { icone: "relogio" as const, rotulo: "Horário", valor: m.horario },
               { icone: "pino" as const, rotulo: "Local", valor: m.local },
             ].map((d) => (
               <div key={d.rotulo} className="flex items-start gap-3">
-                <Icone nome={d.icone} tamanho={18} className="mt-0.5 shrink-0 text-pink-escuro" />
+                <Icone nome={d.icone} tamanho={18} className="mt-0.5 shrink-0 text-azul" />
                 <div>
                   <dt className="text-tinta-3">{d.rotulo}</dt>
                   <dd className="font-semibold">{d.valor}</dd>
