@@ -35,6 +35,11 @@
   --color-verde: #2eaa5c;
   --color-verde-escuro: #1d7a42;
   --color-verde-claro: #e5f6ec;
+  /* Marinho: fundo das faixas de título, do destaque e do rodapé (o mar de Saquarema ao fim da tarde). */
+  --color-marinho: #0f2f57;
+  --color-marinho-2: #163d6e;
+  /* Névoa: faixas alternadas do conteúdo, fria para combinar com o azul (sem bege). */
+  --color-nevoa: #eef3f8;
 
   /* Neutros */
   --color-tinta: #231f20;
@@ -51,8 +56,9 @@
   --color-grade: #ece8e2;
 
   /* Tipografia */
-  --font-sans: var(--font-poppins), ui-sans-serif, system-ui, sans-serif;
-  --font-display: var(--font-lilita), var(--font-poppins), sans-serif;
+  --font-sans: var(--font-public-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-placar: var(--font-barlow), var(--font-public-sans), sans-serif;
+  --font-display: var(--font-lilita), var(--font-public-sans), sans-serif;
 
   --shadow-solida: 0 4px 0 #231f20;
   --shadow-solida-sm: 0 3px 0 #231f20;
@@ -78,6 +84,13 @@
   select,
   textarea {
     font: inherit;
+  }
+
+  /* Títulos de página e de seção na letra de placar; a classe .titulo (Festival) continua por cima. */
+  h1,
+  h2 {
+    font-family: var(--font-placar);
+    letter-spacing: 0.005em;
   }
 }
 

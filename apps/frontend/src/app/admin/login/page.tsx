@@ -3,6 +3,7 @@ import Link from "next/link";
 import { FormularioLoginAdmin } from "@/components/admin/FormularioLoginAdmin";
 import { MarcaSecretaria } from "@/components/admin/MarcaSecretaria";
 import { Icone } from "@/components/ui/Icone";
+import { LinhasQuadra } from "@/components/ui/LinhasQuadra";
 import type { NomeIcone } from "@/lib/tipos";
 
 export const metadata: Metadata = { title: "Acesso da organização" };
@@ -14,25 +15,6 @@ const recursos: { icone: NomeIcone; texto: string }[] = [
   { icone: "grafico", texto: "Relatórios para prestar contas" },
 ];
 
-/** Linhas de quadra e pista ao fundo, desenhadas na entrada. */
-function LinhasQuadra() {
-  return (
-    <svg
-      viewBox="0 0 600 600"
-      fill="none"
-      aria-hidden
-      className="linhas-desenha pointer-events-none absolute -right-40 top-1/2 h-[46rem] w-[46rem] -translate-y-1/2 text-white/10 lg:-right-24"
-    >
-      <rect x="60" y="120" width="480" height="360" rx="8" stroke="currentColor" strokeWidth="2" pathLength={1} />
-      <line x1="300" y1="120" x2="300" y2="480" stroke="currentColor" strokeWidth="2" pathLength={1} />
-      <circle cx="300" cy="300" r="60" stroke="currentColor" strokeWidth="2" pathLength={1} />
-      <path d="M60 220h70v160H60M540 220h-70v160h70" stroke="currentColor" strokeWidth="2" pathLength={1} />
-      <circle cx="300" cy="300" r="250" stroke="currentColor" strokeWidth="1.5" strokeDasharray="4 10" />
-      <circle cx="300" cy="300" r="290" stroke="currentColor" strokeWidth="1.5" strokeDasharray="4 10" />
-    </svg>
-  );
-}
-
 export default function PaginaLoginAdmin() {
   return (
     <div className="grid min-h-dvh bg-areia-2 lg:grid-cols-[1.1fr_1fr]">
@@ -40,7 +22,10 @@ export default function PaginaLoginAdmin() {
         {/* Brilhos suaves de fundo */}
         <span aria-hidden className="deriva absolute -left-24 -top-24 -z-10 h-80 w-80 rounded-full bg-verde/30 blur-3xl" />
         <span aria-hidden className="deriva absolute -bottom-32 right-10 -z-10 h-96 w-96 rounded-full bg-azul-claro/20 blur-3xl [animation-delay:-7s]" />
-        <LinhasQuadra />
+        <LinhasQuadra
+          desenhar
+          className="absolute -right-40 top-1/2 h-[46rem] w-[46rem] -translate-y-1/2 text-white/10 lg:-right-24"
+        />
 
         <Link
           href="/"

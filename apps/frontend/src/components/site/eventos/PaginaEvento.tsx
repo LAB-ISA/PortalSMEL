@@ -21,8 +21,8 @@ export function PaginaEvento({ evento }: { evento: Evento }) {
               <Icone nome="seta" tamanho={14} className="rotate-180" /> Eventos
             </Link>
           </nav>
-          <span className={cx("self-start rounded-full px-2.5 py-1 text-xs font-bold", situacao.classe)}>{situacao.rotulo}</span>
-          <h1 className="text-4xl font-bold leading-tight sm:text-5xl">
+          <span className={cx("self-start rounded-sm px-2 py-0.5 text-xs font-bold", situacao.classe)}>{situacao.rotulo}</span>
+          <h1 className="text-5xl font-bold leading-[0.95] sm:text-6xl">
             {evento.nome} {evento.edicao}
           </h1>
           <p className="max-w-2xl text-base opacity-90">{evento.resumo}</p>
@@ -46,7 +46,7 @@ export function PaginaEvento({ evento }: { evento: Evento }) {
         {temResultados && (
           <Link
             href={`/resultados/${evento.slug}`}
-            className="flex items-center justify-between gap-3 rounded-2xl bg-verde-claro p-4 font-bold text-verde-escuro hover:underline"
+            className="flex items-center justify-between gap-3 rounded-md bg-verde-claro p-4 font-bold text-verde-escuro hover:underline"
           >
             <span className="flex items-center gap-2">
               <Icone nome="grafico" /> Veja os resultados deste evento
@@ -54,7 +54,7 @@ export function PaginaEvento({ evento }: { evento: Evento }) {
             <Icone nome="seta" />
           </Link>
         )}
-        <h2 className="text-2xl font-bold text-azul-escuro sm:text-3xl">Modalidades</h2>
+        <h2 className="text-3xl font-bold text-marinho sm:text-4xl">Modalidades</h2>
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {evento.modalidades.map((m) => (
             <CardModalidade key={m.id} modalidade={m} />

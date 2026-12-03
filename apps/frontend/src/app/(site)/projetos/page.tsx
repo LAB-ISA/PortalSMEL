@@ -21,19 +21,19 @@ export default function PaginaProjetos() {
             <Link
               key={p.slug}
               href={`/projetos/${p.slug}`}
-              className="group flex flex-col gap-3 rounded-2xl border border-linha bg-white p-5 transition-shadow hover:shadow-[0_10px_30px_rgba(31,79,134,0.14)]"
+              className="group flex flex-col gap-3 rounded-md border border-linha bg-white p-5 transition-shadow hover:shadow-[0_10px_30px_rgba(31,79,134,0.14)]"
             >
-              <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-verde-claro text-verde-escuro">
+              <span className="flex h-12 w-12 items-center justify-center rounded-md bg-verde-claro text-verde-escuro">
                 <Icone nome={p.icone} tamanho={26} />
               </span>
               <span className="text-xl font-bold text-tinta">{p.nome}</span>
               <span className="text-sm font-semibold text-azul-escuro">{p.publico}</span>
               <span className="text-sm text-tinta-2">{p.resumo}</span>
               <span className="mt-auto flex flex-wrap items-center gap-2 pt-1 text-sm">
-                <span className="rounded-full bg-areia px-2.5 py-1 font-semibold text-tinta-2">
+                <span className="rounded-sm bg-nevoa px-2 py-0.5 font-semibold text-tinta-2">
                   {p.turmas.length} {p.turmas.length === 1 ? "turma" : "turmas"}
                 </span>
-                {abertas && <span className="rounded-full bg-verde-claro px-2.5 py-1 font-bold text-verde-escuro">Matrículas abertas</span>}
+                {abertas && <span className="rounded-sm bg-verde-claro px-2 py-0.5 font-bold text-verde-escuro">Matrículas abertas</span>}
               </span>
             </Link>
           );

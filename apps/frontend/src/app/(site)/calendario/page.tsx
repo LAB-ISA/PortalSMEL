@@ -28,8 +28,8 @@ function Filtro({ href, ativo, children }: { href: string; ativo: boolean; child
       href={href}
       aria-current={ativo ? "true" : undefined}
       className={cx(
-        "inline-flex min-h-10 items-center rounded-full border px-3.5 text-sm font-semibold capitalize transition-colors",
-        ativo ? "border-azul bg-azul text-white" : "border-linha bg-white text-tinta-2 hover:border-azul hover:text-azul-escuro",
+        "inline-flex min-h-10 items-center rounded-md border px-3.5 text-sm font-semibold capitalize transition-colors",
+        ativo ? "border-marinho bg-marinho text-white" : "border-linha bg-white text-tinta-2 hover:border-marinho hover:text-marinho",
       )}
     >
       {children}
@@ -73,7 +73,7 @@ async function Agenda({ searchParams }: Pick<PageProps<"/calendario">, "searchPa
       </nav>
 
       {itens.length === 0 ? (
-        <div className="flex flex-col items-start gap-2 rounded-2xl bg-areia p-6">
+        <div className="flex flex-col items-start gap-2 rounded-md bg-nevoa p-6">
           <p className="font-semibold text-tinta">
             {filtro.mes && !filtro.modalidade ? `Nenhum evento em ${nomesMeses[filtro.mes - 1]}.` : "Nenhum evento para esse filtro."}
           </p>
@@ -87,7 +87,7 @@ async function Agenda({ searchParams }: Pick<PageProps<"/calendario">, "searchPa
             <h2 id={grupo.id} className="text-xl font-bold capitalize text-azul-escuro">
               {grupo.titulo}
             </h2>
-            <ul className="flex flex-col overflow-hidden rounded-2xl border border-linha bg-white">
+            <ul className="flex flex-col overflow-hidden rounded-md border border-linha bg-white">
               {grupo.itens.map((item) => (
                 <li key={item.href} className="border-b border-linha last:border-b-0">
                   <Link href={item.href} className="flex flex-col gap-1 px-5 py-4 hover:bg-azul-claro/50 sm:flex-row sm:items-center sm:gap-6">
