@@ -1,4 +1,4 @@
-import { InscricaoStatus } from '@festival-de-verao/database';
+import { InscricaoStatus } from '@prisma/client';
 
 // Fonte única da verdade para contagem de vagas: evita divergência entre vitrine e transação de inscrição
 export const STATUS_QUE_OCUPAM_VAGA: InscricaoStatus[] = [
