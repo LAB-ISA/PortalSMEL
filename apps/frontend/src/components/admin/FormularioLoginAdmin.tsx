@@ -3,7 +3,6 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Icone } from "@/components/ui/Icone";
-import { botao, cx } from "@/lib/estilos";
 
 export function FormularioLoginAdmin() {
   const router = useRouter();
@@ -63,7 +62,7 @@ export function FormularioLoginAdmin() {
           Esqueci a senha
         </a>
       </div>
-      <button type="submit" disabled={entrando} className={cx(botao("principal", "lg"))}>
+      <button type="submit" disabled={entrando} className="inline-flex min-h-14 select-none items-center justify-center gap-2 rounded-full bg-azul px-7 text-lg font-bold text-white shadow-[0_8px_20px_rgba(47,111,179,0.35)] transition hover:bg-azul-escuro active:translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-60">
         {entrando ? "Entrando…" : "Entrar"}
       </button>
       <p className="ajuda text-center">Protótipo: qualquer e-mail e senha entram.</p>
