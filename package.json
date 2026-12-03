@@ -1,0 +1,31 @@
+{
+  "name": "festival-de-verao",
+  "private": true,
+  "version": "0.0.1",
+  "engines": {
+    "node": ">=20"
+  },
+  "packageManager": "pnpm@9.15.0",
+  "pnpm": {
+    "overrides": {
+      "deepmerge-ts": "^8.0.2",
+      "effect": "3.22.5"
+    }
+  },
+  "scripts": {
+    "build": "turbo run build",
+    "dev": "node scripts/dev-services.mjs && turbo run dev",
+    "dev:apps": "turbo run dev",
+    "test:scripts": "node --test scripts/dev-services.test.mjs",
+    "lint": "turbo run lint",
+    "test": "turbo run test",
+    "db:generate": "turbo run db:generate",
+    "db:migrate": "turbo run db:migrate",
+    "db:studio": "pnpm --filter @festival-de-verao/database db:studio",
+    "db:seed": "pnpm --filter @festival-de-verao/database db:seed"
+  },
+  "devDependencies": {
+    "turbo": "^2.3.3",
+    "typescript": "^5.8.3"
+  }
+}

@@ -6,22 +6,23 @@ Esta etapa mostra só a cara do produto: **não tem back-end, banco de dados, au
 
 ## Como rodar
 
-Precisa do Node.js 20 ou mais novo.
+Precisa do Node.js 20 ou mais novo e do pnpm. Este app faz parte do monorepo: rode os comandos a partir da raiz
+(veja o README principal) ou só o front com:
 
 ```bash
-npm install
-npm run dev
+pnpm install
+pnpm --filter frontend dev
 ```
 
 Depois abra http://localhost:3000.
 
 Outros comandos:
 
-| Comando         | O que faz                         |
-| --------------- | --------------------------------- |
-| `npm run build` | Gera a versão de produção         |
-| `npm start`     | Sobe a versão de produção gerada  |
-| `npm run lint`  | Confere o código com o ESLint     |
+| Comando | O que faz |
+| --- | --- |
+| `pnpm --filter frontend build` | Gera a versão de produção |
+| `pnpm --filter frontend start` | Sobe a versão de produção gerada |
+| `pnpm --filter frontend lint` | Confere o código com o ESLint |
 
 ## Tecnologias
 

@@ -80,3 +80,5 @@ Thumbs.db
 !.vscode/extensions.json
 *.swp
 *.swo
+# ───────── Next.js ─────────
+next-env.d.ts

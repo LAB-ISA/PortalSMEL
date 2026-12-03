@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { InscricaoStatus, Prisma } from '@prisma/client';
+import { InscricaoStatus, Prisma } from '@festival-de-verao/database';
 import {
   calcularProximoStatusInscricaoOcupandoVaga,
   listarDocumentosObrigatoriosInscricao,

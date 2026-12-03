@@ -1,6 +1,6 @@
 import { NotFoundException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
-import { InscricaoStatus } from '@prisma/client';
+import { InscricaoStatus } from '@festival-de-verao/database';
 import { PrismaService } from '../prisma/prisma.service';
 import { ModalidadesService } from './modalidades.service';
 

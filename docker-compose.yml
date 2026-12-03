@@ -1,0 +1,20 @@
+services:
+  mysql:
+    image: mysql:8.4
+    container_name: festival-verao-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: festival_dev
+      MYSQL_DATABASE: festival_verao
+    ports:
+      - "127.0.0.1:3306:3306"
+    volumes:
+      - festival_verao_mysql:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-pfestival_dev"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  festival_verao_mysql:

@@ -4,7 +4,7 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
-import { Prisma } from '@prisma/client';
+import { Prisma } from '@festival-de-verao/database';
 import * as bcrypt from 'bcryptjs';
 import * as crypto from 'crypto';
 import { calcularIdadeExataEmData } from '../common/utils/idade.util';

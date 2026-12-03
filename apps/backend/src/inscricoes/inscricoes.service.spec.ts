@@ -9,7 +9,7 @@ import {
   DocumentoTipo,
   InscricaoStatus,
   PresencaStatus,
-} from '@prisma/client';
+} from '@festival-de-verao/database';
 import { Test, TestingModule } from '@nestjs/testing';
 import { StorageService } from '../common/storage/storage.service';
 import { PrismaService } from '../prisma/prisma.service';

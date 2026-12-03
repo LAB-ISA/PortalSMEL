@@ -2,7 +2,7 @@ import {
   DocumentoStatus,
   DocumentoTipo,
   InscricaoStatus,
-} from '@prisma/client';
+} from '@festival-de-verao/database';
 import {
   ALVO_REPRESENTANTE,
   calcularProximoStatusInscricaoOcupandoVaga,

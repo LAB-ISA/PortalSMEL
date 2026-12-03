@@ -12,7 +12,7 @@ import {
   InscricaoStatus,
   PresencaStatus,
   Prisma,
-} from '@prisma/client';
+} from '@festival-de-verao/database';
 import * as crypto from 'crypto';
 import { STATUS_QUE_OCUPAM_VAGA } from '../common/constants/inscricao-vagas.constants';
 import { StorageService } from '../common/storage/storage.service';

@@ -3,7 +3,7 @@ import {
   DocumentoTipo,
   InscricaoStatus,
   Prisma,
-} from '@prisma/client';
+} from '@festival-de-verao/database';
 import { FilaEsperaService } from './fila-espera.service';
 
 describe('FilaEsperaService', () => {

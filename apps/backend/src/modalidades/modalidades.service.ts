@@ -1,5 +1,5 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { InscricaoStatus } from '@prisma/client';
+import { InscricaoStatus } from '@festival-de-verao/database';
 import { STATUS_QUE_OCUPAM_VAGA } from '../common/constants/inscricao-vagas.constants';
 import {
   categoriaExigeModoMenorPadrao,
