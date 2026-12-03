@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { FormularioInscricao } from "@/components/site/FormularioInscricao";
 import { TopoPagina } from "@/components/ui/Topo";
 import { buscarCategoria, meusDocumentos, modalidades, participante } from "@/lib/dados";
+import { hrefModalidade } from "@/lib/portal";
 
 export function generateStaticParams() {
   return modalidades.filter((m) => m.situacao === "aberta").flatMap((m) => m.categorias.map((c) => ({ slug: m.slug, categoria: c.id })));
@@ -23,8 +24,9 @@ export default async function PaginaInscricao({ params }: PageProps<"/inscricao/
         titulo={cat.inscritos >= cat.vagas ? "Lista de espera" : "Inscrição"}
         subtitulo={`${modalidade.nome} · ${cat.nome}`}
         trilha={[
-          { href: "/modalidades", rotulo: "Modalidades" },
-          { href: `/modalidades/${modalidade.slug}`, rotulo: modalidade.nome },
+          { href: "/eventos", rotulo: "Eventos" },
+          { href: `/eventos/${modalidade.eventoSlug}`, rotulo: "Festival de Verão" },
+          { href: hrefModalidade(modalidade), rotulo: modalidade.nome },
         ]}
       />
       <FormularioInscricao modalidade={modalidade} categoria={cat} participante={participante} documentosAprovados={aprovados} />

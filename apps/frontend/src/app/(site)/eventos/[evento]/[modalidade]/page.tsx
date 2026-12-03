@@ -4,21 +4,29 @@ import { notFound } from "next/navigation";
 import { Icone } from "@/components/ui/Icone";
 import { FormatoSelo, IndicadorVagas } from "@/components/ui/Selos";
 import { botao, corOnda, cx, textoFaixa } from "@/lib/estilos";
-import { buscarModalidade, modalidades, totaisModalidade, unidadeVaga, vagasRestantes } from "@/lib/dados";
+import { eventos, totaisModalidade, unidadeVaga, vagasRestantes } from "@/lib/dados";
+import { buscarEvento, buscarModalidadeDoEvento } from "@/lib/portal";
 
 export function generateStaticParams() {
-  return modalidades.map((m) => ({ slug: m.slug }));
+  return eventos.flatMap((e) => e.modalidades.map((m) => ({ evento: e.slug, modalidade: m.slug })));
 }
 
-export async function generateMetadata({ params }: PageProps<"/modalidades/[slug]">): Promise<Metadata> {
-  const { slug } = await params;
-  return { title: buscarModalidade(slug)?.nome ?? "Modalidade" };
+async function carregar(params: PageProps<"/eventos/[evento]/[modalidade]">["params"]) {
+  const { evento: eventoSlug, modalidade: modalidadeSlug } = await params;
+  const evento = buscarEvento(eventos, eventoSlug);
+  const m = evento && buscarModalidadeDoEvento(evento, modalidadeSlug);
+  return evento && m ? { evento, m } : undefined;
 }
 
-export default async function PaginaModalidade({ params }: PageProps<"/modalidades/[slug]">) {
-  const { slug } = await params;
-  const m = buscarModalidade(slug);
-  if (!m) notFound();
+export async function generateMetadata({ params }: PageProps<"/eventos/[evento]/[modalidade]">): Promise<Metadata> {
+  const achado = await carregar(params);
+  return { title: achado ? `${achado.m.nome} · ${achado.evento.nome}` : "Modalidade" };
+}
+
+export default async function PaginaModalidade({ params }: PageProps<"/eventos/[evento]/[modalidade]">) {
+  const achado = await carregar(params);
+  if (!achado) notFound();
+  const { evento, m } = achado;
 
   const t = totaisModalidade(m);
   const cor = corOnda[m.cor];
@@ -29,10 +37,16 @@ export default async function PaginaModalidade({ params }: PageProps<"/modalidad
     <>
       <section className={cx("border-b-2 border-tinta", cor.faixa, textoFaixa[m.cor])}>
         <div className="mx-auto flex max-w-6xl flex-col gap-4 px-4 py-8 sm:px-6 sm:py-10">
-          <nav aria-label="Você está em" className="flex items-center gap-1 text-sm font-bold">
-            <Link href="/modalidades" className="flex items-center gap-1 hover:underline">
-              <Icone nome="seta" tamanho={14} className="rotate-180" /> Modalidades
+          <nav aria-label="Você está em" className="flex flex-wrap items-center gap-1 text-sm font-bold">
+            <Link href="/eventos" className="hover:underline">
+              Eventos
             </Link>
+            <Icone nome="seta" tamanho={14} />
+            <Link href={`/eventos/${evento.slug}`} className="hover:underline">
+              {evento.nome}
+            </Link>
+            <Icone nome="seta" tamanho={14} />
+            <span aria-current="page">{m.nome}</span>
           </nav>
           <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
             <div className="flex flex-col gap-3">

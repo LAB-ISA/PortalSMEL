@@ -8,6 +8,7 @@ import { TopoPagina } from "@/components/ui/Topo";
 import { botao, cx } from "@/lib/estilos";
 import { buscarCategoria, documentosDaInscricao, inscricaoPorId, minhasInscricoes } from "@/lib/dados";
 import type { MembroEquipe, StatusInscricao } from "@/lib/tipos";
+import { hrefModalidade } from "@/lib/portal";
 
 export function generateStaticParams() {
   return minhasInscricoes.map((i) => ({ id: i.id }));
@@ -230,7 +231,7 @@ export default async function PaginaInscricaoDetalhe({ params }: PageProps<"/min
             ))}
           </dl>
 
-          <Link href={`/modalidades/${m.slug}`} className={botao("secundario", "sm")}>
+          <Link href={hrefModalidade(m)} className={botao("secundario", "sm")}>
             Ver regulamento e categorias
           </Link>
           <button type="button" className={botao("perigo", "sm")}>

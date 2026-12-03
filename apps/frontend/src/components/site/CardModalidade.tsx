@@ -4,6 +4,7 @@ import { FormatoSelo } from "@/components/ui/Selos";
 import { corOnda, cx, textoFaixa } from "@/lib/estilos";
 import { totaisModalidade, unidadeVaga } from "@/lib/dados";
 import type { Modalidade } from "@/lib/tipos";
+import { hrefModalidade } from "@/lib/portal";
 
 export function CardModalidade({ modalidade: m }: { modalidade: Modalidade }) {
   const t = totaisModalidade(m);
@@ -13,7 +14,7 @@ export function CardModalidade({ modalidade: m }: { modalidade: Modalidade }) {
 
   return (
     <Link
-      href={`/modalidades/${m.slug}`}
+      href={hrefModalidade(m)}
       className="group flex flex-col overflow-hidden rounded-3xl border-2 border-tinta bg-white shadow-solida transition-transform hover:-translate-y-1"
     >
       <div className={cx("relative flex items-start justify-between gap-3 border-b-2 border-tinta px-5 pb-5 pt-4", cor.faixa, textoFaixa[m.cor])}>

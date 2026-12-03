@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Icone } from "./Icone";
 
-/** Faixa de título das páginas internas do site do participante. */
+/** Faixa de título das páginas internas do portal (identidade da Prefeitura). */
 export function TopoPagina({
   titulo,
   subtitulo,
@@ -14,7 +14,7 @@ export function TopoPagina({
   children?: React.ReactNode;
 }) {
   return (
-    <section className="border-b-2 border-tinta bg-roxo text-white">
+    <section className="bg-azul-escuro text-white">
       <div className="mx-auto flex max-w-6xl flex-col gap-3 px-4 py-8 sm:px-6 sm:py-10">
         {trilha && (
           <nav aria-label="Você está em" className="flex flex-wrap items-center gap-1 text-sm font-semibold text-white/85">
@@ -31,7 +31,7 @@ export function TopoPagina({
             </span>
           </nav>
         )}
-        <h1 className="titulo text-4xl leading-tight sm:text-5xl">{titulo}</h1>
+        <h1 className="text-4xl font-bold leading-tight sm:text-5xl">{titulo}</h1>
         {subtitulo && <div className="max-w-2xl text-base text-white/90">{subtitulo}</div>}
         {children}
       </div>

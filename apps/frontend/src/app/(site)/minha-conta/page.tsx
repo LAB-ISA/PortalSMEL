@@ -48,7 +48,7 @@ export default function PaginaMinhaConta() {
     <>
       <TopoPagina titulo="Minhas inscrições" subtitulo={`Olá, ${participante.primeiroNome}. Acompanhe aqui o andamento de cada prova.`}>
         <div className="flex flex-wrap gap-3 pt-2">
-          <Link href="/modalidades" className={botao("chamada")}>
+          <Link href="/eventos" className={botao("chamada")}>
             <Icone nome="mais" tamanho={18} /> Nova inscrição
           </Link>
           <Link href="/minha-conta/documentos" className={cx(botao("secundario"), "border-white")}>
