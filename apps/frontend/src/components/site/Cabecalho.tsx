@@ -28,7 +28,7 @@ const ROLAGEM_SOLIDO = 64;
 /**
  * Cabeçalho único do portal da Secretaria de Esporte e Lazer, com a identidade da Prefeitura.
  * Na home ele fica fixo e transparente sobre a foto do topo (texto e marcas em branco); depois de
- * ROLAGEM_SOLIDO px, ou com o menu aberto, volta ao branco de sempre e a faixa da Prefeitura sobe.
+ * ROLAGEM_SOLIDO px, ou com o menu aberto, volta ao branco de sempre.
  * Nas outras páginas nada muda.
  */
 export function Cabecalho() {
@@ -62,22 +62,10 @@ export function Cabecalho() {
     <div
       className={
         home
-          ? cx(
-              "fixed inset-x-0 top-0 z-40 transition-transform duration-300 motion-reduce:transition-none",
-              (passouTopo || aberto) && "-translate-y-8",
-            )
+          ? "fixed inset-x-0 top-0 z-40"
           : "contents"
       }
     >
-    {/* Faixa institucional, como nos sites de governo: diz de quem é o portal antes de tudo. */}
-    <div className={cx("text-white/85", home ? "border-b border-white/15 bg-marinho/40 backdrop-blur-[2px]" : "bg-marinho")}>
-      <div className="flex h-8 w-full items-center justify-between gap-4 px-4 text-xs sm:px-6 lg:px-8">
-        <span className="font-semibold text-white">Prefeitura Municipal de Saquarema</span>
-        <a href="https://www.saquarema.rj.gov.br/" className="hidden hover:text-white hover:underline sm:inline">
-          Site da Prefeitura
-        </a>
-      </div>
-    </div>
     <header
       className={cx(
         "z-40 border-b transition-[background-color,border-color,box-shadow] duration-300 motion-reduce:transition-none",
