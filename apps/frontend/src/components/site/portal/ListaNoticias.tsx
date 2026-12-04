@@ -20,7 +20,7 @@ export function ListaNoticias({ noticias }: { noticias: Noticia[] }) {
     <div className="flex flex-col gap-6">
       <Link
         href={`/noticias/${manchete.slug}`}
-        className="group grid overflow-hidden rounded-md border border-linha bg-white md:grid-cols-[1.1fr_1fr]"
+        className="group grid overflow-hidden rounded-2xl border border-marinho/5 bg-white shadow-[0_1px_2px_rgb(15_47_87/0.08),0_8px_24px_-6px_rgb(15_47_87/0.16)] transition-[transform,box-shadow] duration-300 hover:-translate-y-1 hover:shadow-[0_2px_4px_rgb(15_47_87/0.10),0_20px_40px_-10px_rgb(15_47_87/0.28)] focus-visible:-translate-y-1 motion-reduce:transition-none motion-reduce:hover:translate-y-0 motion-reduce:focus-visible:translate-y-0 md:grid-cols-[1.1fr_1fr]"
       >
         <Foto src={manchete.imagem} sizes="(min-width: 768px) 420px, 100vw" className="aspect-[16/10] md:aspect-auto md:h-full" />
         <span className="flex flex-col gap-3 p-6">
