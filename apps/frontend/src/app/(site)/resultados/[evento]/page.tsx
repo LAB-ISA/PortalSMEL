@@ -2,7 +2,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AcompanheEvento } from "@/components/site/resultados/AcompanheEvento";
+import { ChaveMataMata } from "@/components/site/resultados/ChaveMataMata";
+import { JogosPorRodada } from "@/components/site/resultados/JogosPorRodada";
 import { Podio } from "@/components/site/resultados/Podio";
+import { LegendaTabela, TabelaClassificacao } from "@/components/site/resultados/TabelaClassificacao";
 import { Icone } from "@/components/ui/Icone";
 import { TopoPagina } from "@/components/ui/Topo";
 import { corOnda, cx } from "@/lib/estilos";
@@ -68,6 +71,29 @@ export default async function PaginaResultadosEvento({ params }: PageProps<"/res
                     </li>
                   ))}
                 </ol>
+              )}
+
+              {r.grupos && r.grupos.length > 0 && (
+                <div className="mt-10 grid gap-8 lg:grid-cols-[minmax(0,1fr)_340px]">
+                  <div className="flex min-w-0 flex-col gap-4">
+                    <h3 className="font-placar text-3xl font-bold text-marinho">Classificação</h3>
+                    {r.grupos.map((g) => (
+                      <TabelaClassificacao key={g.nome} grupo={g} mostrarNome={r.grupos!.length > 1} />
+                    ))}
+                    <LegendaTabela />
+                  </div>
+                  <div className="flex min-w-0 flex-col gap-4">
+                    <h3 className="font-placar text-3xl font-bold text-marinho">Jogos</h3>
+                    <JogosPorRodada grupos={r.grupos} />
+                  </div>
+                </div>
+              )}
+
+              {r.mataMata && r.mataMata.length > 0 && (
+                <div className="mt-10 flex flex-col gap-4">
+                  <h3 className="font-placar text-3xl font-bold text-marinho">Mata-mata</h3>
+                  <ChaveMataMata fases={r.mataMata} />
+                </div>
               )}
             </section>
           );

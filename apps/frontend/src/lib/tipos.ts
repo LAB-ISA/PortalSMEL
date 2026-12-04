@@ -110,11 +110,43 @@ export interface Noticia {
   eventoSlug?: string;
 }
 
+/** Jogo de um campeonato. Sem placar, o jogo ainda não aconteceu (não conta na tabela). */
+export interface Jogo {
+  id: string;
+  rodada: number;
+  /** Data em ISO (AAAA-MM-DD). */
+  dataISO: string;
+  horario: string;
+  local: string;
+  mandante: string;
+  visitante: string;
+  golsMandante?: number;
+  golsVisitante?: number;
+  penaltis?: { mandante: number; visitante: number };
+}
+
+/** Grupo da fase de grupos: todos jogam contra todos; os `classificados` primeiros seguem para o mata-mata. */
+export interface Grupo {
+  nome: string;
+  equipes: string[];
+  classificados: number;
+  jogos: Jogo[];
+}
+
+export interface FaseMataMata {
+  nome: string;
+  jogos: Jogo[];
+}
+
 export interface Resultado {
   eventoSlug: string;
   modalidadeSlug: string;
   categoria: string;
+  /** Classificação final (pódio e demais colocados). */
   classificacao: { posicao: number; nome: string }[];
+  /** Fase de grupos (só em modalidades com jogos, como o futsal). */
+  grupos?: Grupo[];
+  mataMata?: FaseMataMata[];
 }
 
 export type StatusInscricao =

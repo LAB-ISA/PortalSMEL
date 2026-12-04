@@ -20,7 +20,7 @@ test.describe("resultados", () => {
     await expect(podio.nth(0)).toContainText("1º lugar:Bacaxá FC");
     await expect(podio.nth(1)).toContainText("2º lugar:Unidos de Itaúna");
     await expect(podio.nth(2)).toContainText("3º lugar:Jaconé Futsal");
-    await expect(categoria.getByText("Vilatur EC")).toBeVisible();
+    await expect(categoria.locator("ol[start='4']")).toContainText("4ºVilatur EC");
   });
 
   test("acompanhe o evento: Instagram, compartilhar no WhatsApp, copiar link e notícias", async ({ page, context }) => {
@@ -44,5 +44,30 @@ test.describe("resultados", () => {
     await secao.getByRole("button", { name: "Copiar link" }).click();
     await expect(secao.getByRole("status")).toHaveText("Link copiado.");
     await expect(secao.getByRole("link", { name: /Bacaxá FC é campeão/ })).toBeVisible();
+  });
+
+  test("tabela completa: classificação por grupo, jogos por rodada e mata-mata", async ({ page }) => {
+    await page.goto("/resultados/copa-de-futsal-2026");
+    const categoria = page.getByRole("region", { name: /Adulto Masculino/ });
+
+    const grupoA = categoria.getByRole("table", { name: /Grupo A/ });
+    const lider = grupoA.getByRole("row").nth(1);
+    await expect(lider.getByRole("rowheader")).toContainText("Bacaxá FC");
+    await expect(lider.getByRole("cell").first()).toHaveText("7");
+
+    await expect(categoria.getByText("3ª rodada")).toBeVisible();
+    await categoria.getByRole("button", { name: "Rodada anterior" }).click();
+    await expect(categoria.getByText("2ª rodada")).toBeVisible();
+    await expect(categoria.getByText("Raia Futsal").first()).toBeVisible();
+
+    await expect(categoria.getByRole("heading", { name: "Final", exact: true })).toBeVisible();
+    await expect(page.getByText("Decidido nos pênaltis: 4 a 3")).toBeVisible();
+  });
+
+  test("a tabela rola dentro dela no celular, sem empurrar a página para o lado", async ({ page }) => {
+    await page.goto("/resultados/copa-de-futsal-2026");
+    const larguraPagina = await page.evaluate(() => document.documentElement.scrollWidth);
+    const larguraTela = await page.evaluate(() => window.innerWidth);
+    expect(larguraPagina).toBeLessThanOrEqual(larguraTela);
   });
 });
