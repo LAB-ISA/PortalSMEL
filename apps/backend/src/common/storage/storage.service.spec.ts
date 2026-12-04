@@ -106,7 +106,40 @@ describe('StorageService', () => {
     maiorQueUmMb[2] = 0xff;
 
     await expect(service.salvarArquivo(maiorQueUmMb)).rejects.toThrow(
-      PayloadTooLargeException,
+      new PayloadTooLargeException(
+        'O arquivo excede o limite máximo permitido de 1 MB.',
+      ),
+    );
+    expect(service.getMaxUploadBytes()).toBe(1_048_576);
+  });
+
+  it('deve formatar dinamicamente o limite configurado em MAX_UPLOAD_SIZE_BYTES', async () => {
+    const customConfig = {
+      get: jest.fn((key: string) => {
+        if (key === 'PRIVATE_STORAGE_PATH') return tempDir;
+        if (key === 'MAX_UPLOAD_SIZE_BYTES') return '2097152';
+        return undefined;
+      }),
+    };
+    const module: TestingModule = await Test.createTestingModule({
+      providers: [
+        StorageService,
+        { provide: ConfigService, useValue: customConfig },
+      ],
+    }).compile();
+
+    const customService = module.get<StorageService>(StorageService);
+    expect(customService.getMaxUploadBytes()).toBe(2_097_152);
+
+    const maiorQue2Mb = Buffer.alloc(2_097_153, 0xff);
+    maiorQue2Mb[0] = 0xff;
+    maiorQue2Mb[1] = 0xd8;
+    maiorQue2Mb[2] = 0xff;
+
+    await expect(customService.salvarArquivo(maiorQue2Mb)).rejects.toThrow(
+      new PayloadTooLargeException(
+        'O arquivo excede o limite máximo permitido de 2 MB.',
+      ),
     );
   });
 
