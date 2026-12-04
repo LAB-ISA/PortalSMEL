@@ -21,6 +21,18 @@ test.describe("Festival de Verão", () => {
     await contexto.close();
   });
 
+  test("modalidade do Festival tem abertura própria ao entrar", async ({ browser }) => {
+    const contexto = await browser.newContext({ reducedMotion: "no-preference" });
+    const page = await contexto.newPage();
+    await page.goto(`${FESTIVAL}/surf`);
+    const abertura = page.locator("#abertura");
+    await expect(abertura).toHaveAttribute("data-ativa", "");
+    await expect(abertura.getByText("Surf")).toBeVisible();
+    // Some sozinha depois de pouco mais de 2 segundos.
+    await expect(abertura).not.toHaveAttribute("data-ativa", "", { timeout: 4000 });
+    await contexto.close();
+  });
+
   test("modalidade do Festival usa o topo do Festival", async ({ page }) => {
     await page.goto(`${FESTIVAL}/surf`);
     await expect(page.locator(".tema-festival")).toBeVisible();

@@ -2,10 +2,11 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { TopoFestival } from "@/components/site/eventos/TopoFestival";
+import { AberturaInicio } from "@/components/site/inicio/AberturaInicio";
 import { Icone } from "@/components/ui/Icone";
 import { LinhasQuadra } from "@/components/ui/LinhasQuadra";
 import { IndicadorVagas } from "@/components/ui/Selos";
-import { botao, botaoFestival, corOnda, cx, nomeFormato } from "@/lib/estilos";
+import { botao, botaoFestival, corOnda, cx, nomeFormato, textoFaixa } from "@/lib/estilos";
 import { eventos, festival, totaisModalidade, unidadeVaga, vagasRestantes } from "@/lib/dados";
 import { buscarEvento, buscarModalidadeDoEvento } from "@/lib/portal";
 
@@ -39,6 +40,17 @@ export default async function PaginaModalidade({ params }: PageProps<"/eventos/[
 
   return (
     <div className={doFestival ? "tema-festival" : undefined}>
+      {doFestival && (
+        // Mesma abertura da página do Festival, na cor e com o ícone da modalidade.
+        <AberturaInicio cor={`var(--color-${m.cor})`} classeTexto={textoFaixa[m.cor]}>
+          <span className="abertura-logo flex flex-col items-center gap-4 text-center">
+            <span className="flex size-32 items-center justify-center rounded-full border-[3px] border-tinta bg-white text-tinta shadow-solida sm:size-40">
+              <Icone nome={m.icone} tamanho={72} />
+            </span>
+            <span className="titulo text-5xl leading-none sm:text-7xl">{m.nome}</span>
+          </span>
+        </AberturaInicio>
+      )}
       {doFestival ? (
         <TopoFestival
           trilha={[

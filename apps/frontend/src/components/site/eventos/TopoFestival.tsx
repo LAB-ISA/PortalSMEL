@@ -23,7 +23,7 @@ export function TopoFestival({
         <Image src="/marca/ondas.png" alt="" width={1600} height={554} sizes="100vw" className="block h-auto w-full opacity-60 blur-[6px]" />
       </div>
       <div className="mx-auto grid max-w-6xl gap-6 px-4 pb-16 pt-6 sm:px-6 sm:pb-24 sm:pt-8 md:grid-cols-[1fr_auto] md:items-center">
-        <div className="flex flex-col items-start gap-4">
+        <div className="hero-entra flex flex-col items-start gap-4">
           <nav aria-label="Você está em" className="flex flex-wrap items-center gap-1 text-sm text-tinta-2">
             {trilha.map((t) => (
               <span key={t.href} className="flex items-center gap-1">
