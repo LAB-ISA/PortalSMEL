@@ -158,8 +158,8 @@ async function Calendario({ searchParams }: Pick<PageProps<"/calendario">, "sear
                             <Link
                               href={p.href}
                               title={`${rotuloProva(p)}, ${p.evento}, ${p.local}`}
-                              className={cx("block truncate rounded px-1.5 py-0.5 text-xs font-semibold text-white hover:brightness-110", !d.doMes && "opacity-60")}
-                              style={{ backgroundColor: p.cor }}
+                              className="block truncate rounded px-1.5 py-0.5 text-xs font-semibold text-white hover:brightness-110"
+                              style={{ backgroundColor: `color-mix(in srgb, ${p.cor} 85%, black)` }}
                             >
                               {rotuloProva(p)}
                             </Link>

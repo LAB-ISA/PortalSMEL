@@ -1,9 +1,9 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
+import { LogosAlternados } from "@/components/site/LogosAlternados";
 import { Icone } from "@/components/ui/Icone";
 import { cx } from "@/lib/estilos";
 import { participante } from "@/lib/dados";
@@ -67,12 +67,7 @@ export function Cabecalho() {
           className="flex shrink-0 items-center gap-3 rounded-lg"
           aria-label="Secretaria de Esporte e Lazer de Saquarema, página inicial"
         >
-          <Image src="/marca/prefeitura-saquarema.png" alt="" width={1000} height={338} priority className="h-8 w-auto md:h-10" />
-          <span className="h-8 w-px shrink-0 bg-linha md:h-10" aria-hidden />
-          <span className="flex flex-col leading-tight">
-            <span className="text-xs font-medium text-tinta-3">Secretaria de</span>
-            <span className="font-placar text-xl font-bold leading-none text-marinho md:text-2xl">Esporte e Lazer</span>
-          </span>
+          <LogosAlternados />
         </Link>
 
         <nav aria-label="Principal" className="mx-auto hidden h-full items-stretch gap-1 lg:flex">
@@ -97,13 +92,12 @@ export function Cabecalho() {
         <div className="ml-auto flex items-center gap-2 lg:ml-0">
           <Link
             href="/minha-conta"
-            aria-label={`Minha conta, ${participante.primeiroNome}`}
             className="flex h-11 min-w-11 items-center justify-center gap-2 rounded-md border border-marinho/20 text-sm font-semibold text-marinho transition-colors duration-200 hover:border-marinho hover:bg-nevoa sm:pl-1.5 sm:pr-3.5"
           >
-            <span className="flex h-8 w-8 items-center justify-center rounded-full bg-marinho text-sm font-bold text-white">
+            <span aria-hidden className="flex h-8 w-8 items-center justify-center rounded-full bg-marinho text-sm font-bold text-white">
               {participante.primeiroNome.charAt(0)}
             </span>
-            <span className="hidden sm:inline">Minha conta</span>
+            <span className="sr-only sm:not-sr-only">Minha conta</span>
           </Link>
           <button
             type="button"

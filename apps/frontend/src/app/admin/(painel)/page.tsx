@@ -204,7 +204,7 @@ export default function PaginaPainel() {
             Ver todas <Icone nome="seta" tamanho={16} />
           </Link>
         </div>
-        <div className="-mx-5 overflow-x-auto px-5">
+        <div tabIndex={0} role="region" aria-label="Últimas inscrições (role para o lado)" className="-mx-5 overflow-x-auto px-5">
           <table className="w-full min-w-[640px] text-sm">
             <thead>
               <tr className="border-b border-linha text-left text-tinta-3">

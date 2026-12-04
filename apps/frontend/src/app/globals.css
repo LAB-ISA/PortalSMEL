@@ -244,7 +244,7 @@
   }
 }
 
-/* Abertura: escondida por padrão; o script da página liga só na primeira entrada da sessão. */
+/* Abertura do Festival: escondida por padrão; a página liga a cada entrada (menos para quem pede menos movimento). */
 .abertura {
   display: none;
 }
@@ -447,4 +447,15 @@
   .linhas-desenha [pathLength] {
     stroke-dashoffset: 0;
   }
+}
+
+/* Página do Festival de Verão: identidade própria (letra Lilita e sombras duras), isolada do resto do portal. */
+.tema-festival {
+  --shadow-solida: 0 4px 0 #231f20;
+  --shadow-solida-sm: 0 3px 0 #231f20;
+}
+
+.tema-festival .titulo {
+  font-family: var(--font-lilita), var(--font-public-sans), sans-serif;
+  font-weight: 400;
 }

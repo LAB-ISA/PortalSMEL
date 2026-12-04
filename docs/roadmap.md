@@ -28,7 +28,10 @@ Geral:
 - Integrar o front com a API: trocar `apps/frontend/src/lib/dados.ts` por chamadas à API e mover para
   `packages/shared-types` os tipos de `apps/frontend/src/lib/tipos.ts` que os dois lados usam.
 - Rotas do painel administrativo no back-end (login de admin, análise de documentos, relatórios).
-- Testes no front-end: Vitest já cobre `src/lib`; faltam componentes e Playwright para e2e.
+- Testes no front-end: Vitest cobre `src/lib`; Playwright + axe cobrem os fluxos principais e a acessibilidade
+  (`pnpm --filter frontend test:e2e`). Falta rodar no CI.
+- Fotos do site: a página `/admin/fotos` já valida e mostra a prévia; falta a API de upload no back e trocar as fotos
+  fictícias (picsum) pelas reais da Secretaria.
 - ESLint no back-end.
 - Trazer a branch `fix/conformidade-regras-globais` do repositório antigo do back (lockout progressivo no login e
   isolamento de falhas de SMTP), que não estava na `main` na migração.
