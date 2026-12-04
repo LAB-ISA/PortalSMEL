@@ -19,6 +19,10 @@ import {
   nomesMeses,
   noticiasRecentes,
   ordenarEventos,
+  normalizarBusca,
+  buscarNoticias,
+  locaisDosProjetos,
+  filtrarProjetos,
 } from "./portal";
 import type { Categoria, Evento, Modalidade, Noticia, Projeto, Turma } from "./tipos";
 
@@ -269,5 +273,50 @@ describe("inscrições por evento", () => {
     expect(grupos.map((g) => g.evento.slug)).toEqual(["festival", "corrida"]);
     expect(grupos[0].itens.map((i) => i.id)).toEqual(["b", "c"]);
     expect(grupos[1].itens.map((i) => i.id)).toEqual(["a"]);
+  });
+});
+
+describe("busca e filtros", () => {
+  const noticia = (slug: string, titulo: string, resumo: string) =>
+    ({ slug, titulo, resumo, dataISO: "2026-12-01", paragrafos: [] }) as Noticia;
+  const lista = [
+    noticia("a", "Inscrições do Futevôlei abertas", "Vagas para duplas"),
+    noticia("b", "Escolinha de natação", "Matrículas na Lagoa"),
+  ];
+
+  test("normalizarBusca ignora acento, maiúscula e espaços nas pontas", () => {
+    expect(normalizarBusca("  Futevôlei ÁGUA ")).toBe("futevolei agua");
+  });
+
+  test("buscarNoticias procura no título e no resumo, sem acento", () => {
+    expect(buscarNoticias(lista, "futevolei").map((n) => n.slug)).toEqual(["a"]);
+    expect(buscarNoticias(lista, "LAGOA").map((n) => n.slug)).toEqual(["b"]);
+  });
+
+  test("buscarNoticias com termo vazio devolve tudo", () => {
+    expect(buscarNoticias(lista, "  ")).toHaveLength(2);
+  });
+
+  const turma = (local: string, matriculasAbertas: boolean) => ({ local, matriculasAbertas }) as Turma;
+  const projeto = (slug: string, nome: string, publico: string, turmas: Turma[]) =>
+    ({ slug, nome, publico, resumo: "", turmas }) as unknown as Projeto;
+  const projetosTeste = [
+    projeto("surf", "Surf na Escola", "Crianças de 8 a 14 anos", [turma("Praia de Itaúna", true)]),
+    projeto("ativa", "Saquarema Ativa", "Pessoas a partir de 60 anos", [turma("Lagoa", false), turma("Praia de Itaúna", false)]),
+  ];
+
+  test("locaisDosProjetos lista os locais das turmas, sem repetir e em ordem", () => {
+    expect(locaisDosProjetos(projetosTeste)).toEqual(["Lagoa", "Praia de Itaúna"]);
+  });
+
+  test("filtrarProjetos por texto no nome ou público", () => {
+    expect(filtrarProjetos(projetosTeste, { termo: "60 anos" }).map((p) => p.slug)).toEqual(["ativa"]);
+    expect(filtrarProjetos(projetosTeste, { termo: "surf" }).map((p) => p.slug)).toEqual(["surf"]);
+  });
+
+  test("filtrarProjetos por local e por matrícula aberta", () => {
+    expect(filtrarProjetos(projetosTeste, { local: "Lagoa" }).map((p) => p.slug)).toEqual(["ativa"]);
+    expect(filtrarProjetos(projetosTeste, { soAbertas: true }).map((p) => p.slug)).toEqual(["surf"]);
+    expect(filtrarProjetos(projetosTeste, {})).toHaveLength(2);
   });
 });
