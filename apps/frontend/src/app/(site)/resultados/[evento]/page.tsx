@@ -4,13 +4,13 @@ import { notFound } from "next/navigation";
 import { AcompanheEvento } from "@/components/site/resultados/AcompanheEvento";
 import { ChaveMataMata } from "@/components/site/resultados/ChaveMataMata";
 import { JogosPorRodada } from "@/components/site/resultados/JogosPorRodada";
-import { Podio } from "@/components/site/resultados/Podio";
+import { ClassificacaoFinal } from "@/components/site/resultados/ClassificacaoFinal";
 import { LegendaTabela, TabelaClassificacao } from "@/components/site/resultados/TabelaClassificacao";
 import { Icone } from "@/components/ui/Icone";
 import { TopoPagina } from "@/components/ui/Topo";
 import { corOnda, cx } from "@/lib/estilos";
 import { eventos, noticias, resultadosDoEvento } from "@/lib/dados";
-import { buscarEvento, buscarModalidadeDoEvento, noticiasDoEvento, separarPodio, textoCompartilharResultado } from "@/lib/portal";
+import { buscarEvento, buscarModalidadeDoEvento, noticiasDoEvento, textoCompartilharResultado } from "@/lib/portal";
 
 export function generateStaticParams() {
   return eventos.filter((e) => resultadosDoEvento(e.slug).length > 0).map((e) => ({ evento: e.slug }));
@@ -44,7 +44,6 @@ export default async function PaginaResultadosEvento({ params }: PageProps<"/res
         {resultados.map((r) => {
           const modalidade = buscarModalidadeDoEvento(evento, r.modalidadeSlug);
           const cores = modalidade ? corOnda[modalidade.cor] : undefined;
-          const { podio, demais } = separarPodio(r.classificacao);
           const id = `categoria-${r.modalidadeSlug}-${r.categoria}`.toLowerCase().replace(/[^a-z0-9]+/g, "-");
           return (
             <section key={id} aria-labelledby={id}>
@@ -60,21 +59,8 @@ export default async function PaginaResultadosEvento({ params }: PageProps<"/res
                 </h2>
               </div>
 
-              <Podio podio={podio} />
-
-              {demais.length > 0 && (
-                <ol className="mt-6 divide-y divide-linha border-y border-linha" start={4}>
-                  {demais.map((c) => (
-                    <li key={c.posicao} className="flex items-center gap-4 px-1 py-3">
-                      <span className="w-10 shrink-0 font-placar text-xl font-bold tabular-nums text-tinta-3">{c.posicao}º</span>
-                      <span className="font-semibold text-tinta">{c.nome}</span>
-                    </li>
-                  ))}
-                </ol>
-              )}
-
-              {r.grupos && r.grupos.length > 0 && (
-                <div className="mt-10 grid gap-8 lg:grid-cols-[minmax(0,1fr)_340px]">
+              {r.grupos && r.grupos.length > 0 ? (
+                <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_340px]">
                   <div className="flex min-w-0 flex-col gap-4">
                     <h3 className="font-placar text-3xl font-bold text-marinho">Classificação</h3>
                     {r.grupos.map((g) => (
@@ -87,6 +73,8 @@ export default async function PaginaResultadosEvento({ params }: PageProps<"/res
                     <JogosPorRodada grupos={r.grupos} />
                   </div>
                 </div>
+              ) : (
+                <ClassificacaoFinal classificacao={r.classificacao} />
               )}
 
               {r.mataMata && r.mataMata.length > 0 && (

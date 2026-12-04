@@ -521,41 +521,6 @@
   }
 }
 
-/*
- * Pódio dos resultados: os degraus sobem do chão (3º, 2º e por último o 1º) e a medalha e o nome aparecem depois.
- * Um único momento de movimento na página; quem pede menos movimento vê o pódio pronto.
- */
-.podio-degrau {
-  transform-origin: bottom;
-  animation: podio-sobe 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both;
-  animation-delay: var(--atraso, 0s);
-}
-
-.podio-topo {
-  animation: podio-aparece 0.5s ease both;
-  animation-delay: calc(var(--atraso, 0s) + 0.45s);
-}
-
-@keyframes podio-sobe {
-  from {
-    transform: scaleY(0);
-  }
-}
-
-@keyframes podio-aparece {
-  from {
-    opacity: 0;
-    transform: translateY(8px);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .podio-degrau,
-  .podio-topo {
-    animation: none;
-  }
-}
-
 /* Página do Festival de Verão: identidade própria (letra Lilita e sombras duras), isolada do resto do portal. */
 .tema-festival {
   --shadow-solida: 0 4px 0 #231f20;

@@ -34,4 +34,19 @@ Modalidades sem jogos (surf, corrida) continuam só com o pódio: os campos novo
 ## Fora do escopo
 
 - Artilharia, cartões e súmulas.
-- Cadastro de jogos pelo painel (depende da API).
+- Gravar os resultados no servidor (depende da API; o painel já edita e confere, ver abaixo).
+
+## Atualização: sem pódio e com gestão pelo painel
+
+- A página pública deixa de mostrar o pódio e a lista do 4º lugar em diante. Categorias com jogos mostram
+  classificação, jogos e mata-mata; categorias sem jogos mostram uma tabela simples com a classificação final.
+- **Painel** (`/admin/resultados` e `/admin/resultados/[evento]`): a organização escolhe o evento e a categoria e
+  edita a classificação final, os grupos (nome, equipes, quantas se classificam), os jogos de cada grupo (rodada,
+  data, horário, local, mandante, visitante, placar e pênaltis) e as fases do mata-mata. Categoria sem resultado pode
+  ganhar um. A tabela calculada aparece em prévia enquanto edita.
+- Validação por função pura testada (`src/lib/resultados.ts`, `validarResultado`), com mensagens em português:
+  nomes obrigatórios e sem repetição, grupo com ao menos 2 equipes, classificados entre 1 e o total, jogo com equipes
+  diferentes e do próprio grupo, rodada inteira a partir de 1, data válida, placar com os dois lados (inteiros de 0 a
+  99) ou nenhum, pênaltis só em empate e sem empate nos pênaltis.
+- Sem API ainda: salvar confere tudo e marca como pronto para publicar (protótipo, como as fotos). O ponto de envio
+  fica marcado no código. A checagem definitiva precisa ser repetida no back quando a API existir.

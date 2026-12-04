@@ -12,15 +12,10 @@ test.describe("resultados", () => {
     await expect(page.getByRole("heading", { level: 1, name: "Copa Saquarema de Futsal 2026" })).toBeVisible();
   });
 
-  test("pódio lê na ordem 1º, 2º e 3º e o restante segue abaixo", async ({ page }) => {
+  test("a página do evento não tem mais pódio: mostra a tabela", async ({ page }) => {
     await page.goto("/resultados/copa-de-futsal-2026");
-    const categoria = page.getByRole("region", { name: /Adulto Masculino/ });
-    const podio = categoria.getByRole("list").first().getByRole("listitem");
-    await expect(podio).toHaveCount(3);
-    await expect(podio.nth(0)).toContainText("1º lugar:Bacaxá FC");
-    await expect(podio.nth(1)).toContainText("2º lugar:Unidos de Itaúna");
-    await expect(podio.nth(2)).toContainText("3º lugar:Jaconé Futsal");
-    await expect(categoria.locator("ol[start='4']")).toContainText("4ºVilatur EC");
+    await expect(page.getByText("Campeão", { exact: true })).toHaveCount(0);
+    await expect(page.getByRole("heading", { name: "Classificação", exact: true }).first()).toBeVisible();
   });
 
   test("acompanhe o evento: Instagram, compartilhar no WhatsApp, copiar link e notícias", async ({ page, context }) => {
