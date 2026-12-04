@@ -1,4 +1,6 @@
+import Image from "next/image";
 import Link from "next/link";
+import { OndaSaquarema } from "@/components/site/inicio/OndaSaquarema";
 import { FotoDeFundo } from "./Foto";
 import { Icone } from "./Icone";
 import { LinhasQuadra } from "./LinhasQuadra";
@@ -20,6 +22,7 @@ export function TopoPagina({
   subtitulo,
   trilha,
   imagem,
+  onda = false,
   children,
 }: {
   titulo: string;
@@ -27,16 +30,24 @@ export function TopoPagina({
   trilha?: { href: string; rotulo: string }[];
   /** Foto de fundo opcional (atrás do marinho). */
   imagem?: string;
+  /** Fecha a faixa com a onda de transição (a mesma da home) no lugar do fio tricolor. */
+  onda?: boolean;
   children?: React.ReactNode;
 }) {
   return (
     <section className="relative isolate overflow-hidden bg-marinho text-white">
-      {imagem ? (
+      {imagem && onda ? (
+        <>
+          {/* Com a onda, a foto aparece mais (véu mais leve), como no topo da home. */}
+          <Image src={imagem} alt="" fill sizes="100vw" priority className="-z-20 object-cover" />
+          <span aria-hidden className="absolute inset-0 -z-10 bg-linear-to-r from-marinho/90 via-marinho/60 to-marinho/25" />
+        </>
+      ) : imagem ? (
         <FotoDeFundo src={imagem} priority />
       ) : (
         <LinhasQuadra className="absolute -right-32 top-1/2 -z-10 h-[34rem] w-[34rem] -translate-y-1/2 text-white/[0.07] sm:right-0" />
       )}
-      <div className={`mx-auto flex max-w-6xl flex-col gap-3 px-4 pb-10 pt-6 sm:px-6 ${imagem ? "sm:pb-20 sm:pt-12" : "sm:pb-12 sm:pt-8"}`}>
+      <div className={`mx-auto flex max-w-6xl flex-col gap-3 px-4 pt-6 sm:px-6 ${onda ? "pb-20 sm:pb-28 sm:pt-12" : imagem ? "pb-10 sm:pb-20 sm:pt-12" : "pb-10 sm:pb-12 sm:pt-8"}`}>
         {trilha && (
           <nav aria-label="Você está em" className="flex flex-wrap items-center gap-1 text-sm text-white/70">
             {trilha.map((t) => (
@@ -53,10 +64,10 @@ export function TopoPagina({
           </nav>
         )}
         <h1 className="mt-2 max-w-4xl text-5xl font-bold leading-[0.95] sm:text-6xl">{titulo}</h1>
-        {subtitulo && <div className="max-w-2xl text-base text-white/80 sm:text-lg">{subtitulo}</div>}
+        {subtitulo && <div className={`max-w-2xl text-base sm:text-lg ${onda ? "text-white" : "text-white/80"}`}>{subtitulo}</div>}
         {children}
       </div>
-      <FioBrasao />
+      {onda ? <OndaSaquarema /> : <FioBrasao />}
     </section>
   );
 }
