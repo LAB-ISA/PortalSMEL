@@ -23,7 +23,10 @@ export function FiltroProjetos({ projetos }: { projetos: Projeto[] }) {
   };
 
   return (
-    <div className="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-10 sm:px-6">
+    <section aria-labelledby="titulo-projetos" className="mx-auto flex max-w-6xl flex-col gap-6 px-4 pb-16 pt-4 sm:px-6">
+      <h2 id="titulo-projetos" className="mb-2 border-b-2 border-marinho pb-3 text-3xl font-bold text-marinho">
+        Todos os projetos
+      </h2>
       <div role="search" className="grid gap-4 rounded-md border border-linha bg-white p-4 sm:grid-cols-[1.4fr_1fr_auto] sm:items-end">
         <div className="flex flex-col gap-2">
           <label htmlFor="filtro-texto" className="text-sm font-semibold text-marinho">
@@ -72,14 +75,14 @@ export function FiltroProjetos({ projetos }: { projetos: Projeto[] }) {
           </button>
         </div>
       ) : (
-        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3 lg:gap-8">
           {achados.map((p) => {
             const abertas = p.turmas.some((t) => t.matriculasAbertas);
             return (
               <Link
                 key={p.slug}
                 href={`/projetos/${p.slug}`}
-                className="group flex flex-col overflow-hidden rounded-md border border-linha bg-white transition-colors hover:border-marinho"
+                className="group flex flex-col overflow-hidden rounded-2xl border border-marinho/5 bg-white shadow-[0_1px_2px_rgb(15_47_87/0.08),0_8px_24px_-6px_rgb(15_47_87/0.16)] transition-[transform,box-shadow] duration-300 hover:-translate-y-1 hover:shadow-[0_2px_4px_rgb(15_47_87/0.10),0_20px_40px_-10px_rgb(15_47_87/0.28)] focus-visible:-translate-y-1 focus-visible:shadow-[0_2px_4px_rgb(15_47_87/0.10),0_20px_40px_-10px_rgb(15_47_87/0.28)] motion-reduce:transition-none motion-reduce:hover:translate-y-0 motion-reduce:focus-visible:translate-y-0"
               >
                 <span className="relative">
                   <Foto src={p.imagem} sizes="(min-width: 1024px) 380px, (min-width: 640px) 50vw, 100vw" className="aspect-[16/10]" />
@@ -103,6 +106,6 @@ export function FiltroProjetos({ projetos }: { projetos: Projeto[] }) {
           })}
         </div>
       )}
-    </div>
+    </section>
   );
 }
