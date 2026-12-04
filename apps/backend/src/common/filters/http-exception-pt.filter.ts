@@ -53,7 +53,8 @@ function normalizarMensagemPt(
 
   if (
     status === HttpStatus.PAYLOAD_TOO_LARGE &&
-    (!texto || /request entity too large|Payload Too Large/i.test(texto))
+    (!texto ||
+      /request entity too large|Payload Too Large|File too large/i.test(texto))
   ) {
     return 'Os dados enviados excedem o tamanho máximo permitido.';
   }

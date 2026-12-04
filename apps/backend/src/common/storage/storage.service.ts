@@ -27,6 +27,20 @@ const PNG_SIGNATURE = Buffer.from([
   0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a,
 ]);
 
+function formatarLimiteBytes(bytes: number): string {
+  if (bytes >= 1_048_576) {
+    const mb = bytes / 1_048_576;
+    const texto = Number.isInteger(mb)
+      ? String(mb)
+      : mb.toFixed(1).replace('.', ',');
+    return `${texto} MB`;
+  }
+  if (bytes >= 1024) {
+    return `${Math.round(bytes / 1024)} KB`;
+  }
+  return `${bytes} bytes`;
+}
+
 @Injectable()
 export class StorageService {
   private readonly logger = new Logger(StorageService.name);
@@ -47,6 +61,10 @@ export class StorageService {
       Number.isFinite(rawMax) && rawMax > 0 ? rawMax : DEFAULT_MAX_BYTES;
   }
 
+  getMaxUploadBytes(): number {
+    return this.maxUploadBytes;
+  }
+
   async salvarArquivo(buffer: Buffer): Promise<ArquivoSalvo> {
     if (!buffer || buffer.length === 0) {
       throw new BadRequestException('Arquivo vazio.');
@@ -54,7 +72,7 @@ export class StorageService {
 
     if (buffer.length > this.maxUploadBytes) {
       throw new PayloadTooLargeException(
-        'O arquivo excede o limite máximo permitido de 1 MB.',
+        `O arquivo excede o limite máximo permitido de ${formatarLimiteBytes(this.maxUploadBytes)}.`,
       );
     }
 
