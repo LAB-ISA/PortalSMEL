@@ -3,12 +3,27 @@
 import Image from "next/image";
 import { useEffect, useState, useSyncExternalStore } from "react";
 
-type Logo = { src: string; largura: number; altura: number; classe: string };
+type Logo = { src: string; largura: number; altura: number; classe: string; branco?: Omit<Logo, "branco"> };
 
-/** Para fundo claro (cabeçalho): Prefeitura colorida e Secretaria em marinho. */
+/**
+ * Para fundo claro (cabeçalho): Prefeitura colorida e Secretaria em marinho. Cada uma traz a versão
+ * branca oficial, usada quando o cabeçalho está sobre a foto do topo da home.
+ */
 const logosClaros: Logo[] = [
-  { src: "/marca/prefeitura-saquarema.png", largura: 1000, altura: 338, classe: "h-9 md:h-11" },
-  { src: "/marca/secretaria-esporte-lazer.png", largura: 1704, altura: 428, classe: "h-10 md:h-12" },
+  {
+    src: "/marca/prefeitura-saquarema.png",
+    largura: 1000,
+    altura: 338,
+    classe: "h-9 md:h-11",
+    branco: { src: "/marca/prefeitura-saquarema-branca.png", largura: 377, altura: 396, classe: "h-11 md:h-12" },
+  },
+  {
+    src: "/marca/secretaria-esporte-lazer.png",
+    largura: 1704,
+    altura: 428,
+    classe: "h-10 md:h-12",
+    branco: { src: "/marca/secretaria-esporte-lazer-branca.png", largura: 1704, altura: 428, classe: "h-10 md:h-12" },
+  },
 ];
 
 /** Para fundo escuro (rodapé): as duas marcas em branco. */
@@ -30,7 +45,7 @@ function assinarMovimento(aviso: () => void) {
  * de Saquarema. Os dois ficam sempre carregados; só a opacidade muda (o que sai esmaece primeiro, o próximo
  * aparece logo depois), para a troca ser contínua e sem piscar.
  */
-export function LogosAlternados({ escuro = false }: { escuro?: boolean }) {
+export function LogosAlternados({ escuro = false, sobreFoto = false }: { escuro?: boolean; sobreFoto?: boolean }) {
   const logos = escuro ? logosEscuros : logosClaros;
   const [atual, setAtual] = useState(0);
   const semMovimento = useSyncExternalStore(
@@ -51,15 +66,17 @@ export function LogosAlternados({ escuro = false }: { escuro?: boolean }) {
     >
       {logos.map((logo, i) => {
         const visivel = i === atual;
+        // Sobre a foto, a versão branca toma o lugar da colorida (troca rápida, junto com o fundo do cabeçalho).
+        const versoes = logo.branco
+          ? [
+              { ...logo, mostrar: !sobreFoto },
+              { ...logo.branco, mostrar: sobreFoto },
+            ]
+          : [{ ...logo, mostrar: true }];
         return (
-          <Image
+          <span
             key={logo.src}
-            src={logo.src}
-            alt=""
-            width={logo.largura}
-            height={logo.altura}
-            priority={!escuro}
-            className={`absolute left-0 w-auto max-w-full ${logo.classe}`}
+            className="absolute inset-0 flex items-center"
             style={{
               opacity: visivel ? 1 : 0,
               transform: visivel || semMovimento ? "none" : "translateY(6px)",
@@ -67,7 +84,20 @@ export function LogosAlternados({ escuro = false }: { escuro?: boolean }) {
                 ? "none"
                 : `opacity 900ms ease-in-out ${visivel ? "450ms" : "0ms"}, transform 1100ms ease-out ${visivel ? "450ms" : "0ms"}`,
             }}
-          />
+          >
+            {versoes.map((v) => (
+              <Image
+                key={v.src}
+                src={v.src}
+                alt=""
+                width={v.largura}
+                height={v.altura}
+                priority={!escuro}
+                className={`absolute left-0 w-auto max-w-full ${v.classe}`}
+                style={{ opacity: v.mostrar ? 1 : 0, transition: semMovimento ? "none" : "opacity 300ms ease-out" }}
+              />
+            ))}
+          </span>
         );
       })}
     </span>

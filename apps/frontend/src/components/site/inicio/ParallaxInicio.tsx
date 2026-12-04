@@ -4,9 +4,18 @@ import { useEffect, useRef } from "react";
 
 /**
  * Topo da página inicial com parallax discreto. Lê a rolagem só enquanto o topo está na tela
- * e passa as distâncias por variáveis CSS (--y-logo, --y-halo, --y-ondas), usadas no globals.css.
+ * e passa as distâncias por variáveis CSS (--y-logo, --y-halo, --y-ondas e a rolagem bruta em --y), usadas no globals.css.
  */
-export function ParallaxInicio({ children, className }: { children: React.ReactNode; className?: string }) {
+export function ParallaxInicio({
+  children,
+  className,
+  rotulo,
+}: {
+  children: React.ReactNode;
+  className?: string;
+  /** id do título da seção (aria-labelledby). */
+  rotulo?: string;
+}) {
   const ref = useRef<HTMLElement>(null);
 
   useEffect(() => {
@@ -19,6 +28,7 @@ export function ParallaxInicio({ children, className }: { children: React.ReactN
     const aplicar = () => {
       quadro = 0;
       const y = menosMovimento.matches ? 0 : Math.max(0, window.scrollY);
+      el.style.setProperty("--y", String(Math.round(y)));
       el.style.setProperty("--y-logo", `${Math.round(y * 0.12)}px`);
       el.style.setProperty("--y-halo", `${Math.round(y * 0.14)}px`);
       // As ondas descem no máximo 4% da largura da tela (cerca de 56 px no computador), para nunca sumirem atrás da faixa.
@@ -45,7 +55,7 @@ export function ParallaxInicio({ children, className }: { children: React.ReactN
   }, []);
 
   return (
-    <section ref={ref} className={className}>
+    <section ref={ref} className={className} aria-labelledby={rotulo}>
       {children}
     </section>
   );

@@ -1,24 +1,25 @@
 import type { Metadata, Viewport } from "next";
-import { Barlow_Condensed, Lilita_One, Public_Sans } from "next/font/google";
+import { Lilita_One } from "next/font/google";
+import localFont from "next/font/local";
 import "./globals.css";
 
-// Texto do portal: Public Sans, feita para sites de governo (leitura longa, números claros).
-const publicSans = Public_Sans({
-  variable: "--font-public-sans",
-  subsets: ["latin"],
+// Texto e títulos do portal: Gilroy, a fonte oficial da Prefeitura de Saquarema (lâmina 9 do manual; licenciada pela Prefeitura).
+const gilroy = localFont({
+  variable: "--font-gilroy",
+  display: "swap",
+  src: [
+    { path: "./fonts/gilroy/gilroy-light.woff2", weight: "300", style: "normal" },
+    { path: "./fonts/gilroy/gilroy-regular.woff2", weight: "400", style: "normal" },
+    { path: "./fonts/gilroy/gilroy-medium.woff2", weight: "500", style: "normal" },
+    { path: "./fonts/gilroy/gilroy-bold.woff2", weight: "700", style: "normal" },
+    { path: "./fonts/gilroy/gilroy-heavy.woff2", weight: "800", style: "normal" },
+  ],
 });
 
 // Letra do Festival de Verão: só na página dele (.tema-festival).
 const lilita = Lilita_One({
   variable: "--font-lilita",
   weight: "400",
-  subsets: ["latin"],
-});
-
-// Títulos: Barlow Condensed, a letra condensada de placar, uniforme e sinalização esportiva.
-const barlow = Barlow_Condensed({
-  variable: "--font-barlow",
-  weight: ["500", "600", "700"],
   subsets: ["latin"],
 });
 
@@ -36,7 +37,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="pt-BR" className={`${publicSans.variable} ${barlow.variable} ${lilita.variable} h-full antialiased`}>
+    <html lang="pt-BR" className={`${gilroy.variable} ${lilita.variable} h-full antialiased`}>
       {/* Extensões do navegador (ex.: ColorZilla) injetam atributos no <body> antes da hidratação. */}
       <body className="min-h-full flex flex-col" suppressHydrationWarning>
         {children}

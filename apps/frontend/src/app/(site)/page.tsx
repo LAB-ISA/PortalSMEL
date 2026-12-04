@@ -20,6 +20,9 @@ function CabecaSecao({ id, titulo, href, rotuloLink }: { id: string; titulo: str
   );
 }
 
+/** Foto do topo da home: Igreja de Nossa Senhora de Nazareth vista de Itaúna, ao pôr do sol (acervo da Prefeitura, guardado no Obsidian). */
+const fotoInicio = "/fotos/inicio-igreja-itauna.webp";
+
 /** Home do portal (formato misto): destaque, inscrições abertas, notícias e serviços. */
 export default function Inicio() {
   const destaque = eventoEmDestaque(eventos);
@@ -28,7 +31,7 @@ export default function Inicio() {
 
   return (
     <>
-      {destaque && <DestaqueEvento evento={destaque} />}
+      {destaque && <DestaqueEvento evento={destaque} foto={fotoInicio} />}
 
       <section aria-labelledby="titulo-abertas" className="mx-auto w-full max-w-6xl px-4 py-12 sm:px-6">
         <CabecaSecao id="titulo-abertas" titulo="Inscrições abertas" href="/eventos" rotuloLink="Todos os eventos" />

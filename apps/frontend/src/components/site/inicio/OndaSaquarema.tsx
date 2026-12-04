@@ -1,0 +1,42 @@
+import { cx } from "@/lib/estilos";
+
+/*
+ * Borda em ondas no pé do topo da home, feita com as duas ondas oficiais do rodapé da Prefeitura
+ * (onda-rodape-fundo e onda-rodape-frente, do manual de identidade). Cada onda é um ladrilho que se repete
+ * na horizontal; a faixa anda exatamente um ladrilho e recomeça, então a emenda não aparece.
+ * A onda de trás é no azul da Prefeitura; a da frente tem a cor da seção de baixo (branco), para a foto "desaguar" na página.
+ * Quem pede menos movimento vê as ondas paradas (globals.css).
+ */
+const ondaFundo =
+  "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 360 40' preserveAspectRatio='none'%3E%3Cpath d='M0 16 C60 0 120 0 180 16 S300 32 360 16 V40 H0Z' fill='%232f6fb3'/%3E%3C/svg%3E\")";
+const ondaFrente =
+  "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 40' preserveAspectRatio='none'%3E%3Cpath d='M0 24 C40 12 80 12 120 24 S200 36 240 24 V40 H0Z' fill='%23ffffff'/%3E%3C/svg%3E\")";
+
+const camadas = [
+  { imagem: ondaFundo, largura: 720, classe: "opacity-50 onda-borda-reversa", duracao: "38s" },
+  { imagem: ondaFrente, largura: 480, classe: "", duracao: "26s" },
+];
+
+export function OndaSaquarema({ className }: { className?: string }) {
+  return (
+    <div aria-hidden className={cx("pointer-events-none absolute inset-x-0 bottom-0 h-16 overflow-hidden md:h-24", className)}>
+      {camadas.map((c) => (
+        <span
+          key={c.largura}
+          className={cx("onda-borda absolute inset-y-0 left-0", c.classe)}
+          style={
+            {
+              right: `-${c.largura}px`,
+              backgroundImage: c.imagem,
+              backgroundRepeat: "repeat-x",
+              backgroundSize: `${c.largura}px 100%`,
+              backgroundPosition: "left bottom",
+              "--ladrilho": `${c.largura}px`,
+              "--duracao": c.duracao,
+            } as React.CSSProperties
+          }
+        />
+      ))}
+    </div>
+  );
+}
