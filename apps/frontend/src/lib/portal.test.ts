@@ -2,6 +2,9 @@ import { describe, expect, test } from "vitest";
 import {
   agruparPorEvento,
   separarPodio,
+  textoCompartilharResultado,
+  linkWhatsapp,
+  noticiasDoEvento,
   deslocarMes,
   lerMes,
   mesInicial,
@@ -339,5 +342,30 @@ describe("separarPodio", () => {
     const { podio, demais } = separarPodio([{ posicao: 1, nome: "A" }]);
     expect(podio).toHaveLength(1);
     expect(demais).toEqual([]);
+  });
+});
+
+describe("compartilhar resultado", () => {
+  const evento = { nome: "Copa de Futsal", edicao: "2026" } as Evento;
+  const resultados = [
+    { eventoSlug: "c", modalidadeSlug: "futsal", categoria: "Adulto", classificacao: [{ posicao: 2, nome: "B" }, { posicao: 1, nome: "A" }] },
+    { eventoSlug: "c", modalidadeSlug: "futsal", categoria: "Sub-17", classificacao: [{ posicao: 1, nome: "C" }] },
+  ];
+
+  test("texto cita o evento e o campeão de cada categoria", () => {
+    expect(textoCompartilharResultado(evento, resultados)).toBe(
+      "Resultados da Copa de Futsal 2026: Adulto, campeão A; Sub-17, campeão C.",
+    );
+  });
+
+  test("link do WhatsApp usa sempre wa.me e codifica texto e endereço", () => {
+    expect(linkWhatsapp("Olá & tchau", "https://portal.gov.br/resultados/x")).toBe(
+      "https://wa.me/?text=Ol%C3%A1%20%26%20tchau%20https%3A%2F%2Fportal.gov.br%2Fresultados%2Fx",
+    );
+  });
+
+  test("notícias do evento, mais recentes primeiro", () => {
+    const n = (slug: string, dataISO: string, eventoSlug?: string) => ({ slug, dataISO, eventoSlug }) as Noticia;
+    expect(noticiasDoEvento([n("a", "2026-01-01", "c"), n("b", "2026-02-01"), n("c", "2026-03-01", "c")], "c").map((x) => x.slug)).toEqual(["c", "a"]);
   });
 });

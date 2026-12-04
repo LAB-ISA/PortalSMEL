@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { AcompanheEvento } from "@/components/site/resultados/AcompanheEvento";
 import { Icone } from "@/components/ui/Icone";
 import { TopoPagina } from "@/components/ui/Topo";
 import { corOnda, cx } from "@/lib/estilos";
-import { eventos, resultadosDoEvento } from "@/lib/dados";
-import { buscarEvento, buscarModalidadeDoEvento, separarPodio } from "@/lib/portal";
+import { eventos, noticias, resultadosDoEvento } from "@/lib/dados";
+import { buscarEvento, buscarModalidadeDoEvento, noticiasDoEvento, separarPodio, textoCompartilharResultado } from "@/lib/portal";
 
 export function generateStaticParams() {
   return eventos.filter((e) => resultadosDoEvento(e.slug).length > 0).map((e) => ({ evento: e.slug }));
@@ -107,6 +108,12 @@ export default async function PaginaResultadosEvento({ params }: PageProps<"/res
             </section>
           );
         })}
+
+        <AcompanheEvento
+          evento={evento}
+          noticias={noticiasDoEvento(noticias, evento.slug)}
+          textoCompartilhar={textoCompartilharResultado(evento, resultados)}
+        />
 
         <Link
           href="/resultados"
