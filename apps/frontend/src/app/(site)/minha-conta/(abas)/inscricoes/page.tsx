@@ -79,7 +79,7 @@ export default function PaginaMinhasInscricoes() {
                       Ver página do evento
                     </Link>
                   </div>
-            <ul className="flex flex-col gap-4">
+            <ul className="flex flex-col gap-3">
               {itens.map((i) => {
                 const achado = buscarCategoria(i.modalidadeSlug, i.categoriaId);
                 if (!achado) return null;
@@ -89,57 +89,48 @@ export default function PaginaMinhasInscricoes() {
                 const acao = acaoPrincipal(i);
                 return (
                   <li key={i.id}>
-                    <article className="flex flex-col overflow-hidden rounded-md border border-linha bg-white sm:flex-row">
-                      <div className={cx("flex items-center justify-between gap-3 border-b border-linha border-t-4 bg-nevoa p-4 sm:w-44 sm:flex-col sm:items-start sm:border-b-0 sm:border-r sm:border-t-0 sm:border-l-4", corOnda[m.cor].borda)}>
-                        <span className="titulo text-3xl leading-none text-marinho">{m.nome}</span>
-                        <span className="flex h-11 w-11 items-center justify-center rounded-md bg-white text-marinho ring-1 ring-linha">
-                          <Icone nome={m.icone} tamanho={24} />
+                    <article className={cx("flex flex-col gap-3 rounded-lg border border-l-4 border-linha bg-white p-4", corOnda[m.cor].borda)}>
+                      <div className="flex items-start gap-3">
+                        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-nevoa text-marinho">
+                          <Icone nome={m.icone} tamanho={22} />
                         </span>
-                      </div>
-                      <div className="flex flex-1 flex-col gap-4 p-5">
-                        <div className="flex flex-wrap items-start justify-between gap-2">
-                          <div className="flex flex-col">
-                            <h4 className="text-lg font-bold text-marinho">{c.nome}</h4>
-                            <p className="text-sm text-tinta-3">
-                              Protocolo <span className="font-semibold text-tinta-2">{i.protocolo}</span>
-                              {i.equipe && <> · {i.equipe.nome}</>}
-                            </p>
-                          </div>
-                          <StatusSelo status={i.status} />
-                        </div>
-
-                        <div className="flex flex-col gap-2">
-                          <div className="flex gap-1" aria-hidden>
-                            {i.linhaDoTempo.map((e, k) => (
-                              <span key={k} className={cx("h-2 flex-1 rounded-full", e.feito ? "bg-verde" : "bg-nevoa")} />
-                            ))}
-                          </div>
-                          <p className="text-xs font-semibold text-tinta-3">
-                            {feitos} de {i.linhaDoTempo.length} etapas concluídas
+                        <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                          <h4 className="font-bold leading-snug text-marinho">
+                            {m.nome}, {c.nome}
+                          </h4>
+                          <p className="text-xs text-tinta-3">
+                            <span className="font-semibold text-tinta-2">{i.protocolo}</span>
+                            {i.equipe && <>, {i.equipe.nome}</>}
+                            {" · "}
+                            {m.data}, {m.local}
                           </p>
                         </div>
+                        <span className="shrink-0">
+                          <StatusSelo status={i.status} />
+                        </span>
+                      </div>
 
-                        {passo && (
-                          <div className="flex items-start gap-3 rounded-md bg-nevoa p-3 text-sm">
-                            <Icone nome={i.status === "confirmada" ? "check" : "relogio"} tamanho={20} className="mt-0.5 shrink-0 text-marinho" />
-                            <p>
-                              <span className="font-bold">{i.status === "confirmada" ? passo.titulo : `Próximo passo: ${passo.titulo}`}</span>
-                              {passo.descricao && <span className="block text-tinta-2">{passo.descricao}</span>}
-                              {i.status === "lista_espera" && i.posicaoEspera && (
-                                <span className="block font-semibold text-tinta-2">Posição {i.posicaoEspera} na fila.</span>
-                              )}
-                            </p>
+                      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 sm:flex-nowrap">
+                        <div className="flex w-full items-center gap-2 sm:w-36 sm:shrink-0">
+                          <div className="flex flex-1 gap-0.5" aria-hidden>
+                            {i.linhaDoTempo.map((e, k) => (
+                              <span key={k} className={cx("h-1.5 flex-1 rounded-full", e.feito ? "bg-verde" : "bg-nevoa")} />
+                            ))}
                           </div>
-                        )}
-
-                        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-linha pt-4">
-                          <span className="flex items-center gap-1.5 text-sm text-tinta-3">
-                            <Icone nome="calendario" tamanho={16} /> {m.data} · {m.local}
+                          <span className="text-xs font-semibold tabular-nums text-tinta-3">
+                            {feitos}/{i.linhaDoTempo.length}
+                            <span className="sr-only"> etapas concluídas</span>
                           </span>
-                          <Link href={acao.href} className={botao(acao.destaque ? "principal" : "secundario", "sm")}>
-                            <Icone nome={acao.icone} tamanho={16} /> {acao.rotulo}
-                          </Link>
                         </div>
+                        {passo && (
+                          <p className="min-w-0 flex-1 text-sm text-tinta-2">
+                            <span className="font-semibold text-tinta">{i.status === "confirmada" ? passo.titulo : `Próximo passo: ${passo.titulo}`}</span>
+                            {i.status === "lista_espera" && i.posicaoEspera ? <>, posição {i.posicaoEspera} na fila</> : null}
+                          </p>
+                        )}
+                        <Link href={acao.href} className={cx(botao(acao.destaque ? "principal" : "secundario", "sm"), "shrink-0")}>
+                          <Icone nome={acao.icone} tamanho={16} /> {acao.rotulo}
+                        </Link>
                       </div>
                     </article>
                   </li>
