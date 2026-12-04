@@ -12,6 +12,8 @@ export default function PaginaProjetos() {
         titulo="Projetos e escolinhas"
         subtitulo="Atividades esportivas contínuas da Secretaria, gratuitas, com matrícula pelo portal."
         trilha={[{ href: "/", rotulo: "Início" }]}
+        imagem="/fotos/projetos-futevolei.webp"
+        onda
       />
       <FiltroProjetos projetos={projetos} />
     </>
