@@ -18,7 +18,7 @@ export default function PaginaDocumentos() {
         <PainelDocumentos documentos={meusDocumentos} provas={provas} />
 
         <aside className="flex flex-col gap-4 lg:sticky lg:top-24 lg:self-start">
-          <div className="flex flex-col gap-3 rounded-md bg-nevoa p-5">
+          <div className="flex flex-col gap-3 rounded-xl border border-linha bg-white p-5">
             <h2 className="text-lg font-bold">Antes de enviar</h2>
             <ul className="flex flex-col gap-2.5 text-sm">
               {[

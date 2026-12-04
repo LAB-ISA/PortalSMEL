@@ -6,12 +6,12 @@ import { Icone } from "@/components/ui/Icone";
 import { cx } from "@/lib/estilos";
 import { atalhosConta } from "./MenuConta";
 
-/** Abas da área da conta. No celular rolam para o lado. */
+/** Menu da área da conta: vertical na lateral (computador), em linha com rolagem lateral (celular). */
 export function AbasConta() {
   const pathname = usePathname();
   return (
-    <nav aria-label="Seções da conta" className="-mb-px overflow-x-auto">
-      <ul className="flex min-w-max gap-1">
+    <nav aria-label="Seções da conta" className="-mx-1 overflow-x-auto lg:mx-0 lg:overflow-visible">
+      <ul className="flex min-w-max gap-1 px-1 lg:min-w-0 lg:flex-col lg:px-0">
         {atalhosConta.map((a) => {
           const atual = a.href === "/minha-conta" ? pathname === a.href : pathname.startsWith(a.href);
           return (
@@ -20,16 +20,23 @@ export function AbasConta() {
                 href={a.href}
                 aria-current={atual ? "page" : undefined}
                 className={cx(
-                  "flex min-h-12 items-center gap-2 border-b-[3px] px-3 text-sm font-semibold transition-colors sm:px-4",
-                  atual ? "border-amarelo text-white" : "border-transparent text-white/75 hover:text-white",
+                  "relative flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm font-semibold transition-colors",
+                  atual ? "bg-azul-claro text-azul-escuro" : "text-tinta-2 hover:bg-nevoa hover:text-marinho",
                 )}
               >
-                <Icone nome={a.icone} tamanho={17} />
+                {atual && <span aria-hidden className="absolute inset-y-2 left-0 hidden w-1 rounded-full bg-azul lg:block" />}
+                <Icone nome={a.icone} tamanho={18} className={atual ? "text-azul" : "text-tinta-3"} />
                 {a.rotulo}
               </Link>
             </li>
           );
         })}
+        <li className="lg:mt-2 lg:border-t lg:border-linha lg:pt-2">
+          <Link href="/entrar" className="flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm font-semibold text-tinta-3 hover:bg-nevoa hover:text-tinta">
+            <Icone nome="sair" tamanho={18} />
+            Sair
+          </Link>
+        </li>
       </ul>
     </nav>
   );

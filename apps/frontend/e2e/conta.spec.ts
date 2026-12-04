@@ -53,4 +53,12 @@ test.describe("minha conta", () => {
     await page.getByRole("button", { name: "Salvar alterações" }).click();
     await expect(page.getByText("Dados atualizados.")).toBeVisible();
   });
+
+  for (const caminho of ["/minha-conta", "/minha-conta/inscricoes", "/minha-conta/documentos", "/minha-conta/dados"]) {
+    test(`${caminho} não fica mais larga que a tela`, async ({ page }) => {
+      await page.goto(caminho);
+      const larguras = await page.evaluate(() => ({ pagina: document.documentElement.scrollWidth, tela: window.innerWidth }));
+      expect(larguras.pagina).toBeLessThanOrEqual(larguras.tela);
+    });
+  }
 });

@@ -99,7 +99,7 @@ export default function PaginaVisaoGeral() {
             </h2>
             <ul className="grid grid-cols-3 gap-3">
               {numeros.map((n) => (
-                <li key={n.rotulo} className="flex flex-col gap-1 rounded-xl bg-nevoa p-4">
+                <li key={n.rotulo} className="flex flex-col gap-1 rounded-xl border border-linha bg-white p-4">
                   <span className="font-placar text-4xl font-bold leading-none text-marinho">{n.valor}</span>
                   <span className="text-xs font-semibold text-tinta-3">{n.rotulo}</span>
                 </li>

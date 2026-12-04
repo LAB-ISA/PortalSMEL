@@ -13,9 +13,11 @@ resto do desenho ficou a cargo do front. Hoje não há lugar para ver/editar os 
 no topo e os atalhos Visão geral, Minhas inscrições, Meus documentos, Meus dados e Sair. Fecha com Esc, clique fora ou
 ao escolher. No celular mostra só o avatar. Segue o modo "sobre a foto" da home (branco).
 
-**Área da conta** (`/minha-conta/...`), com um layout comum:
-- Topo em marinho com o perfil: avatar grande, nome, e-mail e cidade, e o botão "Nova inscrição".
-- Abas: Visão geral, Inscrições, Documentos, Meus dados (a aba atual marcada; rolagem lateral no celular).
+**Área da conta** (`/minha-conta/...`), uma área própria, sem a faixa azul das páginas do portal (decisão do
+usuário, para o perfil parecer uma página dedicada):
+- Fundo claro; à esquerda, cartão do perfil (avatar, nome, e-mail, cidade, "Nova inscrição") com o menu da conta
+  (Visão geral, Inscrições, Documentos, Meus dados, Sair), fixo ao rolar; à direita, o conteúdo.
+- No celular o cartão vem primeiro e o menu fica em linha, rolando para o lado dentro da largura da tela.
 
 Páginas:
 - **Visão geral** (`/minha-conta`): cartão "Seus dados" em destaque (nome, e-mail, CPF mascarado, nascimento,
