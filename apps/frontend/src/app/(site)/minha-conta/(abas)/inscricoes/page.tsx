@@ -1,12 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { botaoTopo } from "@/components/site/eventos/CabecalhoEvento";
 import { Foto } from "@/components/ui/Foto";
 import { Icone } from "@/components/ui/Icone";
 import { StatusSelo } from "@/components/ui/Selos";
-import { TopoPagina } from "@/components/ui/Topo";
 import { botao, corOnda, cx } from "@/lib/estilos";
-import { buscarCategoria, eventos, meusDocumentos, minhasInscricoes, participante } from "@/lib/dados";
+import { buscarCategoria, eventos, minhasInscricoes } from "@/lib/dados";
 import { agruparPorEvento } from "@/lib/portal";
 import type { InscricaoParticipante, NomeIcone } from "@/lib/tipos";
 
@@ -31,63 +29,19 @@ function acaoPrincipal(i: InscricaoParticipante): { href: string; rotulo: string
   }
 }
 
-export default function PaginaMinhaConta() {
-  const recusados = meusDocumentos.filter((d) => d.status === "recusado");
-  const naoEnviados = meusDocumentos.filter((d) => d.status === "pendente");
-  const equipe = minhasInscricoes.find((i) => i.status === "aguardando_equipe");
-  const convitesAbertos = equipe?.equipe?.membros.filter((m) => m.situacao !== "confirmado").length ?? 0;
-
-  const pendencias = [
-    ...recusados.map((d) => ({ texto: `${d.tipo} recusado. Envie um novo arquivo.`, href: "/minha-conta/documentos", icone: "alerta" as const })),
-    ...naoEnviados.map((d) => ({ texto: `${d.tipo} ainda não enviado.`, href: "/minha-conta/documentos", icone: "upload" as const })),
-    ...(equipe && convitesAbertos > 0
-      ? [{ texto: `${equipe.equipe?.nome}: ${convitesAbertos} pessoas ainda não confirmaram.`, href: `/minha-conta/inscricoes/${equipe.id}`, icone: "pessoas" as const }]
-      : []),
-  ];
-
-  const docsOk = meusDocumentos.filter((d) => d.status === "aprovado").length;
+export default function PaginaMinhasInscricoes() {
   // Inscrições separadas por evento (Festival, Corrida...), na mesma ordem da página de eventos.
   const grupos = agruparPorEvento(minhasInscricoes, (i) => buscarCategoria(i.modalidadeSlug, i.categoriaId)?.modalidade.eventoSlug, eventos);
 
   return (
     <>
-      <TopoPagina titulo="Minha conta" subtitulo={`Olá, ${participante.primeiroNome}. Acompanhe aqui o andamento de cada inscrição.`}>
-        <div className="flex flex-wrap gap-3 pt-2">
-          <Link href="/eventos" className={botaoTopo.principal}>
-            Nova inscrição
-          </Link>
-          <Link href="/minha-conta/documentos" className={botaoTopo.secundario}>
-            Meus documentos
-          </Link>
-        </div>
-      </TopoPagina>
-
-      <div className="mx-auto grid max-w-6xl gap-8 px-4 py-8 sm:px-6 lg:grid-cols-[1fr_320px]">
+      <div className="flex flex-col gap-6">
         <div className="flex flex-col gap-6">
-          {pendencias.length > 0 && (
-            <section aria-labelledby="titulo-pendencias" className="flex flex-col gap-3 rounded-md border border-laranja bg-laranja-claro p-5">
-              <h2 id="titulo-pendencias" className="flex items-center gap-2 text-2xl font-bold text-laranja-profundo">
-                <Icone nome="sino" /> {pendencias.length} {pendencias.length === 1 ? "pendência precisa" : "pendências precisam"} de você
-              </h2>
-              <ul className="flex flex-col gap-2">
-                {pendencias.map((p) => (
-                  <li key={p.texto}>
-                    <Link href={p.href} className="flex min-h-12 items-center gap-3 rounded-md bg-white px-4 py-2 text-sm font-semibold text-tinta ring-1 ring-laranja/30 hover:ring-laranja">
-                      <Icone nome={p.icone} tamanho={20} className="shrink-0 text-laranja-escuro" />
-                      <span className="flex-1">{p.texto}</span>
-                      <Icone nome="seta" tamanho={18} className="shrink-0" />
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )}
-
           <section aria-labelledby="titulo-lista" className="flex flex-col gap-4">
             <div className="flex items-end justify-between gap-2">
-              <h2 id="titulo-lista" className="text-4xl font-bold text-marinho">
+              <h1 id="titulo-lista" className="text-4xl font-bold text-marinho">
                 Minhas inscrições
-              </h2>
+              </h1>
               <span className="text-sm text-tinta-3">{minhasInscricoes.length} inscrições</span>
             </div>
 
@@ -200,57 +154,6 @@ export default function PaginaMinhaConta() {
           </section>
         </div>
 
-        <aside className="flex flex-col gap-4 lg:sticky lg:top-24 lg:self-start">
-          <div className="flex flex-col gap-4 rounded-md bg-nevoa p-5">
-            <div className="flex items-center gap-3">
-              <span className="flex h-14 w-14 items-center justify-center rounded-full bg-marinho font-placar text-3xl font-bold text-white">{participante.primeiroNome.charAt(0)}</span>
-              <div className="flex flex-col">
-                <span className="font-placar text-2xl font-bold leading-none text-marinho">{participante.nome}</span>
-                <span className="text-sm text-tinta-3">{participante.email}</span>
-              </div>
-            </div>
-            <dl className="grid grid-cols-2 gap-3 text-sm">
-              <div>
-                <dt className="text-tinta-3">Nascimento</dt>
-                <dd className="font-semibold">{participante.nascimento}</dd>
-              </div>
-              <div>
-                <dt className="text-tinta-3">Cidade</dt>
-                <dd className="font-semibold">{participante.cidade}</dd>
-              </div>
-              <div>
-                <dt className="text-tinta-3">CPF</dt>
-                <dd className="font-semibold">***.456.789-**</dd>
-              </div>
-              <div>
-                <dt className="text-tinta-3">Telefone</dt>
-                <dd className="font-semibold">{participante.telefone}</dd>
-              </div>
-            </dl>
-            <button type="button" className={botao("secundario", "sm")}>
-              <Icone nome="editar" tamanho={16} /> Editar meus dados
-            </button>
-          </div>
-
-          <Link href="/minha-conta/documentos" className="flex flex-col gap-3 rounded-md border border-linha bg-white p-5 hover:bg-nevoa">
-            <span className="flex items-center justify-between text-lg font-bold">
-              <span className="font-placar text-2xl text-marinho">Documentos</span> <Icone nome="seta" tamanho={18} className="text-azul" />
-            </span>
-            <div className="flex gap-1" aria-hidden>
-              {meusDocumentos.map((d) => (
-                <span key={d.id} className={cx("h-2 flex-1 rounded-full", d.status === "aprovado" ? "bg-verde" : d.status === "em_analise" ? "bg-azul" : "bg-pink-escuro")} />
-              ))}
-            </div>
-            <span className="text-sm text-tinta-2">
-              {docsOk} de {meusDocumentos.length} aprovados · {recusados.length + naoEnviados.length} precisam de envio
-            </span>
-          </Link>
-
-          <div className="flex items-start gap-3 rounded-md border border-linha bg-white p-5 text-sm text-tinta-2">
-            <Icone nome="email" className="mt-0.5 shrink-0" />
-            <p>Cada mudança de status também chega no seu e-mail.</p>
-          </div>
-        </aside>
       </div>
     </>
   );

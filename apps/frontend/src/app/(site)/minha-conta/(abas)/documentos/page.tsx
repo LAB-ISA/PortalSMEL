@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { PainelDocumentos } from "@/components/site/PainelDocumentos";
 import { Icone } from "@/components/ui/Icone";
-import { TopoPagina } from "@/components/ui/Topo";
 import { meusDocumentos, minhasInscricoes, nomeProva } from "@/lib/dados";
 
 export const metadata: Metadata = { title: "Documentos" };
@@ -11,12 +10,11 @@ export default function PaginaDocumentos() {
 
   return (
     <>
-      <TopoPagina
-        titulo="Documentos"
-        subtitulo="Cada documento é enviado uma vez e vale para todas as suas inscrições."
-        trilha={[{ href: "/minha-conta", rotulo: "Minha conta" }]}
-      />
-      <div className="mx-auto grid max-w-6xl gap-8 px-4 py-8 sm:px-6 lg:grid-cols-[1fr_320px]">
+      <div className="mb-6 flex flex-col gap-1">
+        <h1 className="text-4xl font-bold text-marinho">Meus documentos</h1>
+        <p className="text-tinta-2">Cada documento é enviado uma vez e vale para todas as suas inscrições.</p>
+      </div>
+      <div className="grid gap-8 lg:grid-cols-[1fr_300px]">
         <PainelDocumentos documentos={meusDocumentos} provas={provas} />
 
         <aside className="flex flex-col gap-4 lg:sticky lg:top-24 lg:self-start">
