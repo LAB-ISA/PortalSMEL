@@ -1,0 +1,157 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { Icone } from "@/components/ui/Icone";
+import { StatusSelo } from "@/components/ui/Selos";
+import { cx } from "@/lib/estilos";
+import { mascararCpf } from "@/lib/conta";
+import { buscarCategoria, meusDocumentos, minhasInscricoes, participante } from "@/lib/dados";
+
+export const metadata: Metadata = { title: "Minha conta" };
+
+export default function PaginaVisaoGeral() {
+  const recusados = meusDocumentos.filter((d) => d.status === "recusado");
+  const naoEnviados = meusDocumentos.filter((d) => d.status === "pendente");
+  const equipe = minhasInscricoes.find((i) => i.status === "aguardando_equipe");
+  const convitesAbertos = equipe?.equipe?.membros.filter((m) => m.situacao !== "confirmado").length ?? 0;
+
+  const pendencias = [
+    ...recusados.map((d) => ({ texto: `${d.tipo} recusado. Envie um novo arquivo.`, href: "/minha-conta/documentos", icone: "alerta" as const })),
+    ...naoEnviados.map((d) => ({ texto: `${d.tipo} ainda não enviado.`, href: "/minha-conta/documentos", icone: "upload" as const })),
+    ...(equipe && convitesAbertos > 0
+      ? [{ texto: `${equipe.equipe?.nome}: ${convitesAbertos} pessoas ainda não confirmaram.`, href: `/minha-conta/inscricoes/${equipe.id}`, icone: "pessoas" as const }]
+      : []),
+  ];
+
+  const confirmadas = minhasInscricoes.filter((i) => i.status === "confirmada").length;
+  const numeros = [
+    { rotulo: "Inscrições", valor: minhasInscricoes.length },
+    { rotulo: "Confirmadas", valor: confirmadas },
+    { rotulo: "Em andamento", valor: minhasInscricoes.length - confirmadas },
+  ];
+  const docsOk = meusDocumentos.filter((d) => d.status === "aprovado").length;
+
+  // A prova mais próxima entre as inscrições (pela data da modalidade).
+  const proxima = minhasInscricoes
+    .map((i) => ({ i, achado: buscarCategoria(i.modalidadeSlug, i.categoriaId) }))
+    .filter((x) => x.achado)
+    .sort((a, b) => a.achado!.modalidade.dataISO.localeCompare(b.achado!.modalidade.dataISO))[0];
+
+  const dados = [
+    { rotulo: "Nome completo", valor: participante.nome },
+    { rotulo: "E-mail", valor: participante.email },
+    { rotulo: "Telefone", valor: participante.telefone },
+    { rotulo: "Cidade", valor: participante.cidade },
+    { rotulo: "Data de nascimento", valor: participante.nascimento },
+    { rotulo: "CPF", valor: mascararCpf(participante.cpf) },
+  ];
+
+  return (
+    <div className="flex flex-col gap-8">
+      <h1 className="text-4xl font-bold text-marinho">Olá, {participante.primeiroNome}</h1>
+
+      {pendencias.length > 0 && (
+        <section aria-labelledby="titulo-pendencias" className="flex flex-col gap-3 rounded-xl border border-laranja bg-laranja-claro p-5">
+          <h2 id="titulo-pendencias" className="flex items-center gap-2 text-2xl font-bold text-laranja-profundo">
+            <Icone nome="sino" /> {pendencias.length} {pendencias.length === 1 ? "pendência precisa" : "pendências precisam"} de você
+          </h2>
+          <ul className="grid gap-2 md:grid-cols-2">
+            {pendencias.map((p) => (
+              <li key={p.texto}>
+                <Link href={p.href} className="flex min-h-12 items-center gap-3 rounded-lg bg-white px-4 py-2 text-sm font-semibold text-tinta ring-1 ring-laranja/30 hover:ring-laranja">
+                  <Icone nome={p.icone} tamanho={20} className="shrink-0 text-laranja-escuro" />
+                  <span className="flex-1">{p.texto}</span>
+                  <Icone nome="seta" tamanho={18} className="shrink-0" />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      <div className="grid gap-6 lg:grid-cols-[1.3fr_1fr]">
+        <section aria-labelledby="titulo-dados" className="flex flex-col gap-5 rounded-xl border border-linha bg-white p-5 sm:p-6">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 id="titulo-dados" className="text-3xl font-bold text-marinho">
+              Seus dados
+            </h2>
+            <Link href="/minha-conta/dados" className="inline-flex min-h-11 items-center gap-1.5 text-sm font-bold text-azul hover:underline">
+              <Icone nome="editar" tamanho={16} /> Editar
+            </Link>
+          </div>
+          <dl className="grid gap-x-6 gap-y-4 sm:grid-cols-2">
+            {dados.map((d) => (
+              <div key={d.rotulo} className="flex flex-col gap-0.5 border-b border-linha pb-3">
+                <dt className="text-xs font-semibold text-tinta-3">{d.rotulo}</dt>
+                <dd className="break-words font-semibold text-tinta">{d.valor}</dd>
+              </div>
+            ))}
+          </dl>
+          <p className="flex items-start gap-2 text-xs text-tinta-3">
+            <Icone nome="escudo" tamanho={16} className="mt-px shrink-0" />
+            CPF e data de nascimento só podem ser corrigidos pela Secretaria, porque valem para as categorias por idade.
+          </p>
+        </section>
+
+        <div className="flex flex-col gap-6">
+          <section aria-labelledby="titulo-numeros" className="flex flex-col gap-3">
+            <h2 id="titulo-numeros" className="sr-only">
+              Suas inscrições em números
+            </h2>
+            <ul className="grid grid-cols-3 gap-3">
+              {numeros.map((n) => (
+                <li key={n.rotulo} className="flex flex-col gap-1 rounded-xl border border-linha bg-white p-4">
+                  <span className="font-placar text-4xl font-bold leading-none text-marinho">{n.valor}</span>
+                  <span className="text-xs font-semibold text-tinta-3">{n.rotulo}</span>
+                </li>
+              ))}
+            </ul>
+          </section>
+
+          {proxima && (
+            <section aria-labelledby="titulo-proxima" className="flex flex-col gap-3 rounded-xl border border-linha bg-white p-5">
+              <h2 id="titulo-proxima" className="text-2xl font-bold text-marinho">
+                Sua próxima prova
+              </h2>
+              <div className="flex items-start gap-3">
+                <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-azul-claro text-azul-escuro">
+                  <Icone nome={proxima.achado!.modalidade.icone} tamanho={26} />
+                </span>
+                <div className="flex min-w-0 flex-1 flex-col gap-1">
+                  <p className="font-bold text-tinta">
+                    {proxima.achado!.modalidade.nome}, {proxima.achado!.categoria.nome}
+                  </p>
+                  <p className="text-sm text-tinta-3">
+                    {proxima.achado!.modalidade.data}, {proxima.achado!.modalidade.local}
+                  </p>
+                  <span className="mt-1 self-start">
+                    <StatusSelo status={proxima.i.status} />
+                  </span>
+                </div>
+              </div>
+              <Link href={`/minha-conta/inscricoes/${proxima.i.id}`} className="self-start text-sm font-bold text-azul hover:underline">
+                Ver inscrição
+              </Link>
+            </section>
+          )}
+
+          <Link href="/minha-conta/documentos" className="flex flex-col gap-3 rounded-xl border border-linha bg-white p-5 transition-colors hover:border-azul">
+            <span className="flex items-center justify-between">
+              <span className="text-2xl font-bold text-marinho">Documentos</span>
+              <Icone nome="seta" tamanho={18} className="text-azul" />
+            </span>
+            <span className="flex gap-1" aria-hidden>
+              {meusDocumentos.map((d) => (
+                <span key={d.id} className={cx("h-2 flex-1 rounded-full", d.status === "aprovado" ? "bg-verde" : d.status === "em_analise" ? "bg-azul" : "bg-pink-escuro")} />
+              ))}
+            </span>
+            <span className="text-sm text-tinta-2">
+              {docsOk} de {meusDocumentos.length} aprovados
+              {recusados.length + naoEnviados.length > 0 && `, ${recusados.length + naoEnviados.length} precisam de envio`}
+            </span>
+          </Link>
+        </div>
+      </div>
+
+    </div>
+  );
+}

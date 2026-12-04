@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { LogosAlternados } from "@/components/site/LogosAlternados";
+import { MenuConta } from "@/components/site/conta/MenuConta";
 import { Icone } from "@/components/ui/Icone";
 import { cx } from "@/lib/estilos";
 import { participante } from "@/lib/dados";
@@ -109,26 +110,7 @@ export function Cabecalho() {
         </nav>
 
         <div className="ml-auto flex items-center gap-2 lg:ml-0 lg:justify-self-end">
-          <Link
-            href="/minha-conta"
-            className={cx(
-              "flex h-11 min-w-11 items-center justify-center gap-2 rounded-md border text-sm font-semibold transition-colors duration-200 sm:pl-1.5 sm:pr-3.5",
-              sobreFoto
-                ? "border-white/40 text-white hover:border-white hover:bg-white/10"
-                : "border-marinho/20 text-marinho hover:border-marinho hover:bg-nevoa",
-            )}
-          >
-            <span
-              aria-hidden
-              className={cx(
-                "flex h-8 w-8 items-center justify-center rounded-full text-sm font-bold",
-                sobreFoto ? "bg-white text-marinho" : "bg-marinho text-white",
-              )}
-            >
-              {participante.primeiroNome.charAt(0)}
-            </span>
-            <span className="sr-only sm:not-sr-only">Minha conta</span>
-          </Link>
+          <MenuConta nome={participante.nome} email={participante.email} sobreFoto={sobreFoto} />
           <button
             type="button"
             onClick={() => setAberto((v) => !v)}

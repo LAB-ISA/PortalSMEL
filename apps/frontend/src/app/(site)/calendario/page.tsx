@@ -67,8 +67,8 @@ async function Calendario({ searchParams }: Pick<PageProps<"/calendario">, "sear
 
   return (
     <div className="flex flex-col gap-4">
-      {/* Barra de navegação, como no Google Agenda */}
-      <div className="flex flex-wrap items-center gap-3">
+      {/* Barra de navegação, como no Google Agenda, com a linha marinho embaixo (igual aos títulos de Eventos). */}
+      <div className="mb-4 flex flex-wrap items-center gap-3 border-b-2 border-marinho pb-3">
         <Link
           href={hrefCalendario(mesDeHoje, modalidade)}
           className="inline-flex min-h-10 items-center rounded-md border border-linha bg-white px-4 text-sm font-semibold text-tinta hover:bg-nevoa"
@@ -222,8 +222,14 @@ async function Calendario({ searchParams }: Pick<PageProps<"/calendario">, "sear
 export default function PaginaCalendario(props: PageProps<"/calendario">) {
   return (
     <>
-      <TopoPagina titulo="Calendário" subtitulo="Todas as provas e eventos da Secretaria." trilha={[{ href: "/", rotulo: "Início" }]} />
-      <div className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6">
+      <TopoPagina
+        titulo="Calendário"
+        subtitulo="Todas as provas e eventos da Secretaria."
+        trilha={[{ href: "/", rotulo: "Início" }]}
+        imagem="/fotos/calendario-canoagem-largada.webp"
+        onda
+      />
+      <div className="mx-auto w-full max-w-6xl px-4 pb-16 pt-4 sm:px-6">
         <Suspense fallback={<p className="text-tinta-3">Carregando o calendário…</p>}>
           <Calendario searchParams={props.searchParams} />
         </Suspense>
