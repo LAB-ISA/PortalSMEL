@@ -38,19 +38,24 @@ export function DestaqueEvento({ evento, foto }: { evento: Evento; foto?: string
         <span aria-hidden className="absolute inset-x-0 bottom-0 -z-10 h-2/3 bg-linear-to-t from-marinho/70 to-transparent" />
         {/* No celular a foto ocupa só a parte de cima (a igreja fica inteira) e se dissolve no marinho, onde fica o texto. */}
         <span aria-hidden className="absolute inset-x-0 top-[36%] -z-10 h-[42%] bg-linear-to-b from-transparent to-marinho md:hidden" />
+        {/* No computador o texto fica no meio da foto: um véu redondo atrás dele garante a leitura sobre a igreja iluminada. */}
+        <span
+          aria-hidden
+          className="absolute inset-0 -z-10 hidden bg-[radial-gradient(ellipse_48%_40%_at_50%_46%,color-mix(in_srgb,var(--color-marinho)_72%,transparent),transparent)] md:block"
+        />
 
-        <div className="hero-conteudo mx-auto flex w-full max-w-5xl flex-1 flex-col justify-end px-4 pb-28 pt-36 sm:px-6 md:pb-36">
-          <div className="flex flex-col items-start gap-4 sm:gap-5 md:items-center md:text-center">
+        <div className="hero-conteudo mx-auto flex w-full max-w-5xl flex-1 flex-col justify-end px-4 pb-28 pt-36 sm:px-6 md:justify-center md:pb-44 md:pt-28">
+          <div className="flex flex-col items-center gap-4 text-center sm:gap-5">
             <p className="inline-flex items-center gap-2.5 rounded-full bg-marinho/70 px-4 py-1.5 text-xs font-bold uppercase tracking-[0.28em] text-white backdrop-blur-sm sm:text-sm">
               <span className="h-2 w-2 shrink-0 rounded-full bg-amarelo" aria-hidden />
               {aberto ? "Inscrições abertas" : "Em destaque"}
               <span className="hidden font-medium text-white/85 sm:inline">· Secretaria de Esporte e Lazer</span>
             </p>
-            <h1 id="titulo-destaque" className="text-[2.15rem] font-extrabold uppercase leading-[0.98] tracking-[-0.02em] sm:text-6xl lg:text-[4.5rem]">
+            <h1 id="titulo-destaque" className="[text-shadow:0_2px_18px_rgb(15_47_87/0.55)] text-[2.15rem] font-extrabold uppercase leading-[0.98] tracking-[-0.02em] sm:text-6xl lg:text-[4.5rem]">
               {evento.nome} <span className="text-amarelo">{evento.edicao}</span>
             </h1>
             <p className="max-w-xl text-base text-white sm:text-xl">{evento.resumo}</p>
-            <dl className="flex flex-wrap gap-x-6 gap-y-3 text-sm sm:gap-x-10 md:justify-center">
+            <dl className="flex flex-wrap justify-center gap-x-6 gap-y-3 text-sm sm:gap-x-10">
               <div className="flex flex-col gap-0.5">
                 <dt className="text-xs font-semibold uppercase tracking-[0.18em] text-white/85">Quando</dt>
                 <dd className="font-semibold">{evento.periodo}</dd>
@@ -60,7 +65,7 @@ export function DestaqueEvento({ evento, foto }: { evento: Evento; foto?: string
                 <dd className="font-semibold">{evento.local}</dd>
               </div>
             </dl>
-            <div className="mt-2 flex flex-wrap gap-3 md:justify-center">
+            <div className="mt-2 flex flex-wrap justify-center gap-3">
               <Link
                 href={`/eventos/${evento.slug}`}
                 className="inline-flex min-h-12 items-center gap-2 rounded-full bg-amarelo px-5 font-bold sm:px-7 text-marinho transition-colors duration-200 hover:bg-white"
