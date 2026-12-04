@@ -25,7 +25,7 @@ export function Rodape() {
       <FioBrasao />
       <div className="mx-auto grid max-w-6xl gap-8 px-4 py-10 sm:px-6 md:grid-cols-[1.4fr_1fr_1fr_auto]">
         <div className="flex flex-col gap-3">
-          <span role="img" aria-label="Prefeitura de Saquarema e Secretaria Municipal de Esporte e Lazer">
+          <span role="img" aria-label="Prefeitura de Saquarema, Secretaria Municipal de Esporte e Lazer, Secretaria Municipal de Governança e Sustentabilidade e LabISA">
             <LogosAlternados escuro />
           </span>
           <p className="max-w-sm text-sm text-white/75">
