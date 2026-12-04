@@ -11,6 +11,7 @@ const paginas = [
   "/noticias",
   "/calendario",
   "/resultados",
+  "/resultados/copa-de-futsal-2026",
   "/minha-conta",
   "/minha-conta/inscricoes",
   "/minha-conta/documentos",

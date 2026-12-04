@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vitest";
 import {
   agruparPorEvento,
+  separarPodio,
   deslocarMes,
   lerMes,
   mesInicial,
@@ -318,5 +319,25 @@ describe("busca e filtros", () => {
     expect(filtrarProjetos(projetosTeste, { local: "Lagoa" }).map((p) => p.slug)).toEqual(["ativa"]);
     expect(filtrarProjetos(projetosTeste, { soAbertas: true }).map((p) => p.slug)).toEqual(["surf"]);
     expect(filtrarProjetos(projetosTeste, {})).toHaveLength(2);
+  });
+});
+
+describe("separarPodio", () => {
+  test("separa os três primeiros dos demais, pela posição", () => {
+    const { podio, demais } = separarPodio([
+      { posicao: 4, nome: "D" },
+      { posicao: 2, nome: "B" },
+      { posicao: 1, nome: "A" },
+      { posicao: 3, nome: "C" },
+      { posicao: 5, nome: "E" },
+    ]);
+    expect(podio.map((c) => c.nome)).toEqual(["A", "B", "C"]);
+    expect(demais.map((c) => c.nome)).toEqual(["D", "E"]);
+  });
+
+  test("com menos de três colocados, o pódio fica só com quem tem", () => {
+    const { podio, demais } = separarPodio([{ posicao: 1, nome: "A" }]);
+    expect(podio).toHaveLength(1);
+    expect(demais).toEqual([]);
   });
 });

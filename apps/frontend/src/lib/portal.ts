@@ -1,6 +1,6 @@
 // Funções puras do portal: busca, ordenação, destaque, inscrições abertas, agenda e datas.
 // Recebem os dados por parâmetro para serem testadas sem depender de dados.ts.
-import type { Evento, Modalidade, Noticia, Projeto, SituacaoEvento } from "./tipos";
+import type { Evento, Modalidade, Noticia, Projeto, Resultado, SituacaoEvento } from "./tipos";
 
 export const nomesMeses = [
   "janeiro",
@@ -288,4 +288,12 @@ export function filtrarProjetos(projetos: Projeto[], { termo = "", local, soAber
       (!local || p.turmas.some((tu) => tu.local === local)) &&
       (!soAbertas || p.turmas.some((tu) => tu.matriculasAbertas)),
   );
+}
+
+type Colocado = Resultado["classificacao"][number];
+
+/** Separa os três primeiros colocados (o pódio) dos demais, em ordem de posição. */
+export function separarPodio(classificacao: Colocado[]): { podio: Colocado[]; demais: Colocado[] } {
+  const ordenada = [...classificacao].sort((a, b) => a.posicao - b.posicao);
+  return { podio: ordenada.slice(0, 3), demais: ordenada.slice(3) };
 }
