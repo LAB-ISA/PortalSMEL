@@ -27,7 +27,7 @@ export function PaginaFestival() {
           <Image src="/marca/ondas.png" alt="" width={1600} height={554} sizes="100vw" priority className="parallax-ondas block h-auto w-full opacity-70 blur-[6px]" />
         </div>
         {/* No computador o topo ocupa a tela (menos o header) e o conteúdo fica no meio. No celular, sobra espaço embaixo para as ondas. */}
-        <div className="relative z-10 mx-auto grid max-w-6xl content-center items-center gap-3 px-4 pb-[24vw] pt-6 sm:px-6 md:min-h-[calc(100dvh-96px)] md:grid-cols-[1.2fr_0.8fr] md:gap-6 md:py-10 lg:min-h-[calc(100dvh-108px)] lg:grid-cols-[1.3fr_0.7fr] lg:gap-12">
+        <div className="relative z-10 mx-auto grid max-w-6xl content-center items-center gap-3 px-4 pb-[24vw] pt-6 sm:px-6 md:min-h-[calc(100dvh-64px)] md:grid-cols-[1.2fr_0.8fr] md:gap-6 md:py-10 lg:min-h-[calc(100dvh-76px)] lg:grid-cols-[1.3fr_0.7fr] lg:gap-12">
           <div className="hero-entra order-2 flex flex-col items-center gap-4 text-center md:order-1 md:items-start md:gap-5 md:text-left">
             <span className="rounded-full bg-amarelo px-4 py-1.5 text-sm font-bold tracking-wide text-tinta ring-2 ring-tinta">
               A MELHOR VIBE É AQUI!
