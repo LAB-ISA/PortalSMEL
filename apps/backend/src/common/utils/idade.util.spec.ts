@@ -34,6 +34,9 @@ describe('idade.util', () => {
     expect(() => parseDataNascimentoUtc('2099-01-01')).toThrow(
       BadRequestException,
     );
+    expect(() => parseDataNascimentoUtc('0001-01-01')).toThrow(
+      BadRequestException,
+    );
     expect(() => parseDataNascimentoUtc('data-invalida')).toThrow(
       BadRequestException,
     );

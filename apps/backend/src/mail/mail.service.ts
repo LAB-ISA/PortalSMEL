@@ -11,6 +11,15 @@ function escaparHtml(texto: string): string {
     .replace(/'/g, '&#39;');
 }
 
+function resolverBaseFrontendSegura(valorBruto?: string): string {
+  const primeiraOrigem = (valorBruto || '')
+    .split(',')
+    .map((item) => item.trim().replace(/\/+$/, ''))
+    .find((item) => /^https?:\/\//i.test(item));
+
+  return primeiraOrigem || 'http://localhost:3000';
+}
+
 @Injectable()
 export class MailService {
   private readonly logger = new Logger(MailService.name);
@@ -41,10 +50,9 @@ export class MailService {
       (this.configService.get<string>('SMTP_FROM') || '').trim() ||
       'Festival de Verão Saquarema <no-reply@saquarema.rj.gov.br>';
 
-    const frontendUrl = (
-      (this.configService.get<string>('FRONTEND_URL') || '').trim() ||
-      'http://localhost:3000'
-    ).replace(/\/+$/, '');
+    const frontendUrl = resolverBaseFrontendSegura(
+      this.configService.get<string>('FRONTEND_URL'),
+    );
 
     const resetLink = `${frontendUrl}/redefinir-senha?token=${encodeURIComponent(rawToken)}`;
     const nomeSeguro = escaparHtml(nomeCompleto);

@@ -7,7 +7,7 @@ export class CancelarInscricaoDto {
     description: 'Motivo opcional informado pelo representante ao desistir',
   })
   @IsOptional()
-  @IsString()
+  @IsString({ message: 'Informe o motivo do cancelamento em formato de texto.' })
   @MaxLength(300, {
     message: 'O motivo do cancelamento deve ter no máximo 300 caracteres.',
   })

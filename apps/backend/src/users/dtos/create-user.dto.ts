@@ -13,17 +13,19 @@ export class CreateUserDto {
     example: 'Samuel',
     description: 'Nome completo do representante maior de 18 anos',
   })
-  @IsString()
+  @IsString({ message: 'Informe o nome completo em formato de texto.' })
   @IsNotEmpty({ message: 'Nome completo é obrigatório.' })
   @MinLength(3, { message: 'Nome completo deve ter pelo menos 3 caracteres.' })
-  @MaxLength(150, { message: 'Nome completo deve ter no máximo 150 caracteres.' })
+  @MaxLength(150, {
+    message: 'Nome completo deve ter no máximo 150 caracteres.',
+  })
   nomeCompleto!: string;
 
   @ApiProperty({
     example: '12345678909',
     description: 'CPF válido do representante (com ou sem máscara)',
   })
-  @IsString()
+  @IsString({ message: 'Informe o CPF em formato de texto.' })
   @IsNotEmpty({ message: 'CPF é obrigatório.' })
   @MaxLength(14, { message: 'CPF deve ter no máximo 14 caracteres.' })
   cpf!: string;
@@ -38,9 +40,13 @@ export class CreateUserDto {
 
   @ApiProperty({
     example: '2005-01-28',
-    description: 'Data de nascimento no formato YYYY-MM-DD (obrigatório >= 18 anos)',
+    description:
+      'Data de nascimento no formato YYYY-MM-DD (obrigatório >= 18 anos)',
   })
-  @IsDateString({}, { message: 'Informe uma data de nascimento válida (YYYY-MM-DD).' })
+  @IsDateString(
+    {},
+    { message: 'Informe uma data de nascimento válida (YYYY-MM-DD).' },
+  )
   dataNascimento!: string;
 
   @ApiProperty({
@@ -49,7 +55,7 @@ export class CreateUserDto {
     maxLength: 100,
     description: 'Senha de acesso com no mínimo 8 caracteres',
   })
-  @IsString()
+  @IsString({ message: 'Informe uma senha em formato de texto.' })
   @MinLength(8, { message: 'A senha deve ter no mínimo 8 caracteres.' })
   @MaxLength(100, { message: 'A senha deve ter no máximo 100 caracteres.' })
   senha!: string;

@@ -22,7 +22,7 @@ export class IntegranteInputDto {
     example: 'Samuel',
     description: 'Nome completo do atleta integrante',
   })
-  @IsString()
+  @IsString({ message: 'Informe o nome completo do integrante em formato de texto.' })
   @IsNotEmpty({ message: 'Nome completo do integrante é obrigatório.' })
   @MinLength(3, {
     message: 'Nome completo do integrante deve ter pelo menos 3 caracteres.',
@@ -36,7 +36,7 @@ export class IntegranteInputDto {
     example: '12345678909',
     description: 'CPF válido do integrante (com ou sem máscara)',
   })
-  @IsString()
+  @IsString({ message: 'Informe o CPF do integrante em formato de texto.' })
   @IsNotEmpty({ message: 'CPF do integrante é obrigatório.' })
   @MaxLength(14, { message: 'CPF deve ter no máximo 14 caracteres.' })
   cpf!: string;
@@ -56,7 +56,7 @@ export class IntegranteInputDto {
     description:
       'Telefone de contato do atleta (ou do responsável legal se menor de 18 anos)',
   })
-  @IsString()
+  @IsString({ message: 'Informe o telefone de contato em formato de texto.' })
   @IsNotEmpty({ message: 'Telefone de contato do integrante é obrigatório.' })
   @MinLength(8, {
     message: 'Telefone de contato deve ter pelo menos 8 caracteres.',
@@ -81,7 +81,7 @@ export class IntegranteInputDto {
     example: 'Rua das Flores, 120 - Centro, Saquarema',
     description: 'Endereço do integrante (máximo de 191 caracteres)',
   })
-  @IsString()
+  @IsString({ message: 'Informe o endereço do integrante em formato de texto.' })
   @IsNotEmpty({ message: 'Endereço do integrante é obrigatório.' })
   @MinLength(5, {
     message: 'Endereço do integrante deve ter pelo menos 5 caracteres.',
@@ -96,7 +96,7 @@ export class IntegranteInputDto {
     description: 'Nome completo do responsável legal (obrigatório para menores)',
   })
   @IsOptional()
-  @IsString()
+  @IsString({ message: 'Informe o nome do responsável em formato de texto.' })
   @MaxLength(150, {
     message: 'Nome do responsável deve ter no máximo 150 caracteres.',
   })
@@ -108,7 +108,7 @@ export class IntegranteInputDto {
       'CPF válido do responsável legal (obrigatório para menores e diferente do CPF do atleta)',
   })
   @IsOptional()
-  @IsString()
+  @IsString({ message: 'Informe o CPF do responsável em formato de texto.' })
   @MaxLength(14, {
     message: 'CPF do responsável deve ter no máximo 14 caracteres.',
   })
@@ -120,7 +120,7 @@ export class CreateInscricaoDto {
     example: '7f2e7f42-2e6d-4d68-a89c-8a9b7b0b1234',
     description: 'UUID v4 da categoria escolhida',
   })
-  @IsUUID('4', { message: 'categoriaId deve ser um UUID válido.' })
+  @IsUUID('4', { message: 'Selecione uma categoria válida.' })
   categoriaId!: string;
 
   @ApiProperty({
@@ -128,14 +128,16 @@ export class CreateInscricaoDto {
     description:
       'Indica se o representante autenticado faz parte da equipe como Integrante 1',
   })
-  @IsBoolean({ message: 'representanteNaEquipe deve ser booleano.' })
+  @IsBoolean({
+    message: 'Informe se o representante faz parte da equipe (verdadeiro ou falso).',
+  })
   representanteNaEquipe!: boolean;
 
   @ApiProperty({
     example: '(22) 99888-7766',
     description: 'Telefone de contato do representante',
   })
-  @IsString()
+  @IsString({ message: 'Informe o telefone do representante em formato de texto.' })
   @IsNotEmpty({ message: 'Telefone do representante é obrigatório.' })
   @MinLength(8, {
     message: 'Telefone do representante deve ter pelo menos 8 caracteres.',
@@ -151,7 +153,7 @@ export class CreateInscricaoDto {
       'Nome da equipe (obrigatório para categorias com 4 ou mais atletas)',
   })
   @IsOptional()
-  @IsString()
+  @IsString({ message: 'Informe o nome da equipe em formato de texto.' })
   @MaxLength(150, {
     message: 'Nome da equipe deve ter no máximo 150 caracteres.',
   })
@@ -161,7 +163,9 @@ export class CreateInscricaoDto {
     example: true,
     description: 'Aceite explícito do regulamento e dos termos LGPD',
   })
-  @IsBoolean({ message: 'aceiteTermosLgpd deve ser booleano.' })
+  @IsBoolean({
+    message: 'O aceite dos termos deve ser verdadeiro ou falso.',
+  })
   @Equals(true, {
     message: 'É obrigatório aceitar o regulamento e o termo LGPD.',
   })
@@ -172,7 +176,7 @@ export class CreateInscricaoDto {
     description:
       'Lista ordenada dos integrantes conforme tamanhoEquipe da categoria (1, 2, 4 ou 6)',
   })
-  @IsArray({ message: 'integrantes deve ser uma lista.' })
+  @IsArray({ message: 'A lista de integrantes é inválida.' })
   @ArrayMinSize(1, { message: 'Informe pelo menos 1 integrante.' })
   @ArrayMaxSize(6, { message: 'Máximo de 6 integrantes por equipe.' })
   @ValidateNested({ each: true })

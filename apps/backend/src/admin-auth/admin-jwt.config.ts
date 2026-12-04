@@ -1,6 +1,8 @@
 import { Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 
+export const DEFAULT_ADMIN_NAME = 'Administrador Festival de Verão';
+
 export function resolveAdminJwtSecret(
   configService: ConfigService,
   logger?: Logger,
@@ -38,4 +40,15 @@ export function resolveBootstrapAdminEmail(configService: ConfigService): string
     .toLowerCase();
 
   return rawEmail || 'admin@saquarema.rj.gov.br';
+}
+
+export function resolveBootstrapAdminName(configService: ConfigService): {
+  nome: string;
+  definidoNaEnv: boolean;
+} {
+  const rawName = (configService.get<string>('ADMIN_INITIAL_NAME') || '').trim();
+  if (rawName.length >= 3) {
+    return { nome: rawName, definidoNaEnv: true };
+  }
+  return { nome: DEFAULT_ADMIN_NAME, definidoNaEnv: false };
 }

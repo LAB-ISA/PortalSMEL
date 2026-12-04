@@ -805,6 +805,11 @@ export class InscricoesService {
     agora: Date,
   ): IntegranteValidado {
     const nomeCompleto = input.nomeCompleto.trim();
+    if (nomeCompleto.length < 3) {
+      throw new BadRequestException(
+        'Nome completo do integrante deve ter pelo menos 3 caracteres.',
+      );
+    }
     const cpf = this.validarCpfObrigatorio(
       input.cpf,
       `CPF inválido para o integrante ${nomeCompleto || 'informado'}.`,

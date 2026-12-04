@@ -73,7 +73,8 @@ describe('MailService', () => {
       SMTP_USER: 'mailer@saquarema.rj.gov.br',
       SMTP_PASS: 'app-pass',
       SMTP_FROM: 'Festival <no-reply@saquarema.rj.gov.br>',
-      FRONTEND_URL: 'https://festival.saquarema.rj.gov.br/',
+      FRONTEND_URL:
+        'https://festival.saquarema.rj.gov.br/, https://www.festival.saquarema.rj.gov.br',
     });
 
     await service.enviarRecuperacaoSenha(

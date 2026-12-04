@@ -39,6 +39,7 @@ export function parseDataNascimentoUtc(isoDate: string): Date {
   const dataUtc = new Date(Date.UTC(ano, mes - 1, dia));
 
   if (
+    ano < 1900 ||
     Number.isNaN(dataUtc.getTime()) ||
     dataUtc.getUTCFullYear() !== ano ||
     dataUtc.getUTCMonth() !== mes - 1 ||
