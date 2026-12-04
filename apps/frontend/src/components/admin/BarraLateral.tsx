@@ -45,7 +45,14 @@ export function BarraLateral({ usuario, contadores }: Props) {
         { href: "/admin/lista-de-espera", rotulo: "Lista de espera", icone: "fila", contador: contadores.espera },
       ],
     },
-    { titulo: "Site", itens: [{ href: "/admin/fotos", rotulo: "Fotos do site", icone: "upload" }] },
+    {
+      titulo: "Site",
+      itens: [
+        { href: "/admin/resultados", rotulo: "Resultados", icone: "trofeu" },
+        { href: "/admin/fotos", rotulo: "Fotos do site", icone: "upload" },
+        { href: "/admin/redes", rotulo: "Redes sociais", icone: "instagram" },
+      ],
+    },
     { titulo: "Dados", itens: [{ href: "/admin/relatorios", rotulo: "Relatórios", icone: "grafico" }] },
   ];
 
