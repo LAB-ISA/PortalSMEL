@@ -243,4 +243,5 @@ export type NomeIcone =
   | "upload"
   | "camadas"
   | "remo"
-  | "raquete";
+  | "raquete"
+  | "trofeu";
