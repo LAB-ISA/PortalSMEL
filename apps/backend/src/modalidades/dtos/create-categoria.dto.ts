@@ -1,0 +1,120 @@
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import {
+  IsBoolean,
+  IsIn,
+  IsInt,
+  IsISO8601,
+  IsNotEmpty,
+  IsOptional,
+  IsString,
+  Matches,
+  Max,
+  MaxLength,
+  Min,
+  MinLength,
+  ValidateIf,
+} from 'class-validator';
+
+const SLUG_REGEX = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+export const TAMANHOS_EQUIPE_PERMITIDOS = [1, 2, 4, 6] as const;
+
+export class CreateCategoriaDto {
+  @ApiProperty({ example: 'Dupla Mista Open' })
+  @IsString({ message: 'Informe o nome da categoria em formato de texto.' })
+  @IsNotEmpty({ message: 'Nome da categoria é obrigatório.' })
+  @MinLength(2, {
+    message: 'Nome da categoria deve ter pelo menos 2 caracteres.',
+  })
+  @MaxLength(150, {
+    message: 'Nome da categoria deve ter no máximo 150 caracteres.',
+  })
+  nome!: string;
+
+  @ApiPropertyOptional({
+    example: 'beach-tennis-dupla-mista-open',
+    description:
+      'Slug único da categoria (gerado automaticamente se omitido)',
+  })
+  @IsOptional()
+  @IsString({ message: 'Informe o slug em formato de texto.' })
+  @MaxLength(180, { message: 'Slug deve ter no máximo 180 caracteres.' })
+  @Matches(SLUG_REGEX, {
+    message: 'Slug deve conter apenas letras minúsculas, números e hífens.',
+  })
+  slug?: string;
+
+  @ApiProperty({
+    example: 2,
+    enum: TAMANHOS_EQUIPE_PERMITIDOS,
+    description: 'Quantidade de atletas por equipe (1, 2, 4 ou 6)',
+  })
+  @IsInt({ message: 'tamanhoEquipe deve ser um número inteiro.' })
+  @IsIn(TAMANHOS_EQUIPE_PERMITIDOS, {
+    message: 'tamanhoEquipe deve ser 1, 2, 4 ou 6.',
+  })
+  tamanhoEquipe!: number;
+
+  @ApiProperty({ example: 16, minimum: 1, maximum: 10000 })
+  @IsInt({ message: 'limiteVagas deve ser um número inteiro.' })
+  @Min(1, { message: 'limiteVagas deve ser pelo menos 1.' })
+  @Max(10000, { message: 'limiteVagas deve ser no máximo 10000.' })
+  limiteVagas!: number;
+
+  @ApiPropertyOptional({ example: 16, nullable: true })
+  @IsOptional()
+  @ValidateIf((_, value) => value !== null)
+  @IsInt({ message: 'idadeMinima deve ser um número inteiro.' })
+  @Min(0, { message: 'idadeMinima não pode ser negativa.' })
+  @Max(120, { message: 'idadeMinima inválida.' })
+  idadeMinima?: number | null;
+
+  @ApiPropertyOptional({ example: null, nullable: true })
+  @IsOptional()
+  @ValidateIf((_, value) => value !== null)
+  @IsInt({ message: 'idadeMaxima deve ser um número inteiro.' })
+  @Min(0, { message: 'idadeMaxima não pode ser negativa.' })
+  @Max(120, { message: 'idadeMaxima inválida.' })
+  idadeMaxima?: number | null;
+
+  @ApiPropertyOptional({ example: true, default: true })
+  @IsOptional()
+  @IsBoolean({
+    message: 'exigeDeclaracaoCategoria deve ser verdadeiro ou falso.',
+  })
+  exigeDeclaracaoCategoria?: boolean;
+
+  @ApiPropertyOptional({
+    example: '2027-01-24T11:00:00.000Z',
+    nullable: true,
+  })
+  @IsOptional()
+  @ValidateIf((_, value) => value !== null)
+  @IsISO8601({}, { message: 'dataHoraInicio deve ser uma data ISO 8601 válida.' })
+  dataHoraInicio?: string | null;
+
+  @ApiPropertyOptional({
+    example: '2026-12-15T12:00:00.000Z',
+    nullable: true,
+  })
+  @IsOptional()
+  @ValidateIf((_, value) => value !== null)
+  @IsISO8601(
+    {},
+    { message: 'inscricoesInicio deve ser uma data ISO 8601 válida.' },
+  )
+  inscricoesInicio?: string | null;
+
+  @ApiPropertyOptional({
+    example: '2027-01-20T23:59:59.000Z',
+    nullable: true,
+  })
+  @IsOptional()
+  @ValidateIf((_, value) => value !== null)
+  @IsISO8601({}, { message: 'inscricoesFim deve ser uma data ISO 8601 válida.' })
+  inscricoesFim?: string | null;
+
+  @ApiPropertyOptional({ example: true, default: true })
+  @IsOptional()
+  @IsBoolean({ message: 'inscricoesAbertas deve ser verdadeiro ou falso.' })
+  inscricoesAbertas?: boolean;
+}

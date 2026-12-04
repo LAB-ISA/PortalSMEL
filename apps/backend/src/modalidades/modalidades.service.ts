@@ -1,11 +1,25 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
-import { InscricaoStatus } from '@prisma/client';
+import {
+  BadRequestException,
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import { AdminRole, InscricaoStatus, Prisma } from '@prisma/client';
+import { AuthenticatedAdmin } from '../admin-auth/strategies/admin-jwt.strategy';
 import { STATUS_QUE_OCUPAM_VAGA } from '../common/constants/inscricao-vagas.constants';
 import {
   categoriaExigeModoMenorPadrao,
   estaComInscricoesEfetivamenteAbertas,
 } from '../common/utils/janela-inscricao.util';
+import {
+  FilaEsperaService,
+  InscricaoPromovidaResumo,
+} from '../inscricoes/fila-espera.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { CreateCategoriaDto } from './dtos/create-categoria.dto';
+import { CreateModalidadeDto } from './dtos/create-modalidade.dto';
+import { UpdateCategoriaDto } from './dtos/update-categoria.dto';
+import { UpdateModalidadeDto } from './dtos/update-modalidade.dto';
 
 export interface CategoriaDisponibilidadeDto {
   id: string;
@@ -27,6 +41,10 @@ export interface CategoriaDisponibilidadeDto {
   inscricoesAbertas: boolean;
 }
 
+export interface AtualizarCategoriaResponse extends CategoriaDisponibilidadeDto {
+  inscricoesPromovidas: InscricaoPromovidaResumo[];
+}
+
 export interface ModalidadePublicaDto {
   id: string;
   nome: string;
@@ -38,6 +56,44 @@ export interface ModalidadePublicaDto {
   categorias: CategoriaDisponibilidadeDto[];
 }
 
+export interface ModalidadeAdminDto extends ModalidadePublicaDto {
+  ativa: boolean;
+  contatoNome: string | null;
+  contatoWhatsapp: string | null;
+  coordenadorId: string | null;
+  coordenador: {
+    id: string;
+    nome: string;
+    email: string;
+    ativo: boolean;
+  } | null;
+}
+
+const CATEGORIA_SELECT = {
+  id: true,
+  nome: true,
+  slug: true,
+  tamanhoEquipe: true,
+  limiteVagas: true,
+  idadeMinima: true,
+  idadeMaxima: true,
+  exigeDeclaracaoCategoria: true,
+  dataHoraInicio: true,
+  inscricoesInicio: true,
+  inscricoesFim: true,
+  inscricoesAbertas: true,
+  inscricoes: {
+    where: {
+      status: {
+        not: InscricaoStatus.CANCELADA,
+      },
+    },
+    select: {
+      status: true,
+    },
+  },
+};
+
 const MODALIDADE_PUBLICA_SELECT = {
   id: true,
   nome: true,
@@ -48,36 +104,133 @@ const MODALIDADE_PUBLICA_SELECT = {
   horarioResumo: true,
   categorias: {
     orderBy: { nome: 'asc' as const },
+    select: CATEGORIA_SELECT,
+  },
+};
+
+const MODALIDADE_ADMIN_SELECT = {
+  ...MODALIDADE_PUBLICA_SELECT,
+  ativa: true,
+  contatoNome: true,
+  contatoWhatsapp: true,
+  coordenadorId: true,
+  coordenador: {
     select: {
       id: true,
       nome: true,
-      slug: true,
-      tamanhoEquipe: true,
-      limiteVagas: true,
-      idadeMinima: true,
-      idadeMaxima: true,
-      exigeDeclaracaoCategoria: true,
-      dataHoraInicio: true,
-      inscricoesInicio: true,
-      inscricoesFim: true,
-      inscricoesAbertas: true,
-      inscricoes: {
-        where: {
-          status: {
-            not: InscricaoStatus.CANCELADA,
-          },
-        },
-        select: {
-          status: true,
-        },
-      },
+      email: true,
+      ativo: true,
     },
   },
 };
 
+type CategoriaPrismaRow = {
+  id: string;
+  nome: string;
+  slug: string;
+  tamanhoEquipe: number;
+  limiteVagas: number;
+  idadeMinima: number | null;
+  idadeMaxima: number | null;
+  exigeDeclaracaoCategoria: boolean;
+  dataHoraInicio: Date | null;
+  inscricoesInicio: Date | null;
+  inscricoesFim: Date | null;
+  inscricoesAbertas: boolean;
+  inscricoes: Array<{ status: InscricaoStatus }>;
+};
+
+type ModalidadePublicaPrismaRow = {
+  id: string;
+  nome: string;
+  slug: string;
+  descricao: string | null;
+  local: string;
+  dataResumo: string;
+  horarioResumo: string;
+  categorias: CategoriaPrismaRow[];
+};
+
+type ModalidadeAdminPrismaRow = ModalidadePublicaPrismaRow & {
+  ativa: boolean;
+  contatoNome: string | null;
+  contatoWhatsapp: string | null;
+  coordenadorId: string | null;
+  coordenador: {
+    id: string;
+    nome: string;
+    email: string;
+    ativo: boolean;
+  } | null;
+};
+
+function normalizarSlug(texto: string, maxLength: number): string {
+  const slug = texto
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, maxLength)
+    .replace(/-+$/g, '');
+
+  if (!slug) {
+    throw new BadRequestException('Informe um nome ou slug válido.');
+  }
+
+  return slug;
+}
+
+function parseDataOpcional(
+  valor: string | null | undefined,
+  campo: string,
+): Date | null | undefined {
+  if (valor === undefined) {
+    return undefined;
+  }
+  if (valor === null) {
+    return null;
+  }
+  const parsed = new Date(valor);
+  if (Number.isNaN(parsed.getTime())) {
+    throw new BadRequestException(`${campo} deve ser uma data válida.`);
+  }
+  return parsed;
+}
+
+function normalizarTextoObrigatorio(
+  valor: string,
+  campo: string,
+  minLength = 2,
+): string {
+  const limpo = valor.trim();
+  if (limpo.length < minLength) {
+    throw new BadRequestException(
+      `${campo} deve ter pelo menos ${minLength} caracteres.`,
+    );
+  }
+  return limpo;
+}
+
+function normalizarTextoOpcional(
+  valor: string | null | undefined,
+): string | null | undefined {
+  if (valor === undefined) {
+    return undefined;
+  }
+  if (valor === null) {
+    return null;
+  }
+  const limpo = valor.trim();
+  return limpo.length > 0 ? limpo : null;
+}
+
 @Injectable()
 export class ModalidadesService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly filaEsperaService: FilaEsperaService,
+  ) {}
 
   async listarPublicas(): Promise<ModalidadePublicaDto[]> {
     const modalidades = await this.prisma.modalidade.findMany({
@@ -106,71 +259,496 @@ export class ModalidadesService {
     return this.mapearModalidadePublica(modalidade, new Date());
   }
 
-  private mapearModalidadePublica(
-    modalidade: {
-      id: string;
-      nome: string;
-      slug: string;
-      descricao: string | null;
-      local: string;
-      dataResumo: string;
-      horarioResumo: string;
-      categorias: Array<{
-        id: string;
-        nome: string;
-        slug: string;
-        tamanhoEquipe: number;
-        limiteVagas: number;
-        idadeMinima: number | null;
-        idadeMaxima: number | null;
-        exigeDeclaracaoCategoria: boolean;
-        dataHoraInicio: Date | null;
-        inscricoesInicio: Date | null;
-        inscricoesFim: Date | null;
-        inscricoesAbertas: boolean;
-        inscricoes: Array<{ status: InscricaoStatus }>;
-      }>;
-    },
-    agora: Date,
-  ): ModalidadePublicaDto {
-    const statusOcupamSet = new Set<InscricaoStatus>(STATUS_QUE_OCUPAM_VAGA);
+  async listarAdmin(admin: AuthenticatedAdmin): Promise<ModalidadeAdminDto[]> {
+    const where: Prisma.ModalidadeWhereInput =
+      admin.role === AdminRole.GESTOR_MODALIDADE
+        ? { coordenadorId: admin.id }
+        : {};
 
-    const categorias = modalidade.categorias.map((cat) => {
-      let vagasOcupadas = 0;
-      let totalListaEspera = 0;
-
-      for (const insc of cat.inscricoes) {
-        if (statusOcupamSet.has(insc.status)) {
-          vagasOcupadas += 1;
-        } else if (insc.status === InscricaoStatus.LISTA_DE_ESPERA) {
-          totalListaEspera += 1;
-        }
-      }
-
-      const vagasDisponiveis = Math.max(0, cat.limiteVagas - vagasOcupadas);
-      const abertasAgora = estaComInscricoesEfetivamenteAbertas(cat, agora);
-
-      return {
-        id: cat.id,
-        nome: cat.nome,
-        slug: cat.slug,
-        tamanhoEquipe: cat.tamanhoEquipe,
-        limiteVagas: cat.limiteVagas,
-        vagasOcupadas,
-        vagasDisponiveis,
-        totalListaEspera,
-        entraEmListaDeEspera: abertasAgora && vagasDisponiveis === 0,
-        idadeMinima: cat.idadeMinima,
-        idadeMaxima: cat.idadeMaxima,
-        modoMenorPadrao: categoriaExigeModoMenorPadrao(cat.idadeMaxima),
-        exigeDeclaracaoCategoria: cat.exigeDeclaracaoCategoria,
-        dataHoraInicio: cat.dataHoraInicio,
-        inscricoesInicio: cat.inscricoesInicio,
-        inscricoesFim: cat.inscricoesFim,
-        inscricoesAbertas: abertasAgora,
-      };
+    const modalidades = await this.prisma.modalidade.findMany({
+      where,
+      orderBy: { nome: 'asc' },
+      select: MODALIDADE_ADMIN_SELECT,
     });
 
+    const agora = new Date();
+    return modalidades.map((mod) => this.mapearModalidadeAdmin(mod, agora));
+  }
+
+  async criarModalidade(dto: CreateModalidadeDto): Promise<ModalidadeAdminDto> {
+    const nome = normalizarTextoObrigatorio(dto.nome, 'Nome da modalidade');
+    const local = normalizarTextoObrigatorio(dto.local, 'Local');
+    const dataResumo = normalizarTextoObrigatorio(
+      dto.dataResumo,
+      'Resumo de data',
+    );
+    const horarioResumo = normalizarTextoObrigatorio(
+      dto.horarioResumo,
+      'Resumo de horário',
+    );
+    const slug = dto.slug
+      ? dto.slug.trim().toLowerCase()
+      : normalizarSlug(nome, 120);
+
+    const coordenadorId = dto.coordenadorId ?? null;
+    if (coordenadorId) {
+      await this.validarCoordenadorGestorAtivo(coordenadorId);
+    }
+
+    try {
+      const criada = await this.prisma.modalidade.create({
+        data: {
+          nome,
+          slug,
+          descricao: normalizarTextoOpcional(dto.descricao) ?? null,
+          local,
+          dataResumo,
+          horarioResumo,
+          contatoNome: normalizarTextoOpcional(dto.contatoNome) ?? null,
+          contatoWhatsapp: normalizarTextoOpcional(dto.contatoWhatsapp) ?? null,
+          ativa: dto.ativa ?? true,
+          coordenadorId,
+        },
+        select: MODALIDADE_ADMIN_SELECT,
+      });
+
+      return this.mapearModalidadeAdmin(criada, new Date());
+    } catch (error) {
+      this.tratarErroUnicidade(
+        error,
+        'Já existe uma modalidade cadastrada com este nome ou slug.',
+      );
+      throw error;
+    }
+  }
+
+  async atualizarModalidade(
+    id: string,
+    dto: UpdateModalidadeDto,
+  ): Promise<ModalidadeAdminDto> {
+    const existente = await this.prisma.modalidade.findUnique({
+      where: { id },
+      select: { id: true },
+    });
+
+    if (!existente) {
+      throw new NotFoundException('Modalidade não encontrada.');
+    }
+
+    const data: Prisma.ModalidadeUpdateInput = {};
+
+    if (dto.nome !== undefined) {
+      data.nome = normalizarTextoObrigatorio(dto.nome, 'Nome da modalidade');
+    }
+    if (dto.slug !== undefined) {
+      data.slug = dto.slug.trim().toLowerCase();
+    }
+    if (dto.descricao !== undefined) {
+      data.descricao = normalizarTextoOpcional(dto.descricao);
+    }
+    if (dto.local !== undefined) {
+      data.local = normalizarTextoObrigatorio(dto.local, 'Local');
+    }
+    if (dto.dataResumo !== undefined) {
+      data.dataResumo = normalizarTextoObrigatorio(
+        dto.dataResumo,
+        'Resumo de data',
+      );
+    }
+    if (dto.horarioResumo !== undefined) {
+      data.horarioResumo = normalizarTextoObrigatorio(
+        dto.horarioResumo,
+        'Resumo de horário',
+      );
+    }
+    if (dto.contatoNome !== undefined) {
+      data.contatoNome = normalizarTextoOpcional(dto.contatoNome);
+    }
+    if (dto.contatoWhatsapp !== undefined) {
+      data.contatoWhatsapp = normalizarTextoOpcional(dto.contatoWhatsapp);
+    }
+    if (dto.ativa !== undefined) {
+      data.ativa = dto.ativa;
+    }
+    if (dto.coordenadorId !== undefined) {
+      if (dto.coordenadorId === null) {
+        data.coordenador = { disconnect: true };
+      } else {
+        await this.validarCoordenadorGestorAtivo(dto.coordenadorId);
+        data.coordenador = { connect: { id: dto.coordenadorId } };
+      }
+    }
+
+    try {
+      const atualizada = await this.prisma.modalidade.update({
+        where: { id },
+        data,
+        select: MODALIDADE_ADMIN_SELECT,
+      });
+
+      return this.mapearModalidadeAdmin(atualizada, new Date());
+    } catch (error) {
+      this.tratarErroUnicidade(
+        error,
+        'Já existe uma modalidade cadastrada com este nome ou slug.',
+      );
+      throw error;
+    }
+  }
+
+  async criarCategoria(
+    modalidadeId: string,
+    dto: CreateCategoriaDto,
+  ): Promise<CategoriaDisponibilidadeDto> {
+    const modalidade = await this.prisma.modalidade.findUnique({
+      where: { id: modalidadeId },
+      select: { id: true, slug: true },
+    });
+
+    if (!modalidade) {
+      throw new NotFoundException('Modalidade não encontrada.');
+    }
+
+    const nome = normalizarTextoObrigatorio(dto.nome, 'Nome da categoria');
+    const slug = dto.slug
+      ? dto.slug.trim().toLowerCase()
+      : normalizarSlug(`${modalidade.slug}-${nome}`, 180);
+
+    const idadeMinima = dto.idadeMinima ?? null;
+    const idadeMaxima = dto.idadeMaxima ?? null;
+    this.validarFaixaEtaria(idadeMinima, idadeMaxima);
+
+    const dataHoraInicio =
+      parseDataOpcional(dto.dataHoraInicio, 'dataHoraInicio') ?? null;
+    const inscricoesInicio =
+      parseDataOpcional(dto.inscricoesInicio, 'inscricoesInicio') ?? null;
+    const inscricoesFim =
+      parseDataOpcional(dto.inscricoesFim, 'inscricoesFim') ?? null;
+    this.validarJanelaInscricoes(inscricoesInicio, inscricoesFim);
+
+    try {
+      const criada = await this.prisma.categoria.create({
+        data: {
+          modalidadeId: modalidade.id,
+          nome,
+          slug,
+          tamanhoEquipe: dto.tamanhoEquipe,
+          limiteVagas: dto.limiteVagas,
+          idadeMinima,
+          idadeMaxima,
+          exigeDeclaracaoCategoria: dto.exigeDeclaracaoCategoria ?? true,
+          dataHoraInicio,
+          inscricoesInicio,
+          inscricoesFim,
+          inscricoesAbertas: dto.inscricoesAbertas ?? true,
+        },
+        select: CATEGORIA_SELECT,
+      });
+
+      return this.mapearCategoria(criada, new Date());
+    } catch (error) {
+      this.tratarErroUnicidade(
+        error,
+        'Já existe uma categoria cadastrada com este nome ou slug.',
+      );
+      throw error;
+    }
+  }
+
+  async atualizarCategoria(
+    id: string,
+    dto: UpdateCategoriaDto,
+  ): Promise<AtualizarCategoriaResponse> {
+    const referencia = await this.prisma.categoria.findUnique({
+      where: { id },
+      select: { id: true, modalidadeId: true },
+    });
+
+    if (!referencia) {
+      throw new NotFoundException('Categoria não encontrada.');
+    }
+
+    try {
+      return await this.prisma.$transaction(async (tx) => {
+        // Mesma ordem fixa Modalidade -> Categoria de InscricoesService para evitar deadlock AB-BA
+        await tx.$queryRaw`SELECT id FROM modalidades WHERE id = ${referencia.modalidadeId} FOR UPDATE`;
+        await tx.$queryRaw`SELECT id FROM categorias WHERE id = ${id} FOR UPDATE`;
+
+        const atual = await tx.categoria.findUnique({
+          where: { id },
+          select: {
+            id: true,
+            tamanhoEquipe: true,
+            limiteVagas: true,
+            idadeMinima: true,
+            idadeMaxima: true,
+            inscricoesInicio: true,
+            inscricoesFim: true,
+          },
+        });
+
+        if (!atual) {
+          throw new NotFoundException('Categoria não encontrada.');
+        }
+
+        const data: Prisma.CategoriaUpdateInput = {};
+
+        if (dto.nome !== undefined) {
+          data.nome = normalizarTextoObrigatorio(dto.nome, 'Nome da categoria');
+        }
+        if (dto.slug !== undefined) {
+          data.slug = dto.slug.trim().toLowerCase();
+        }
+
+        const idadeMinFinal =
+          dto.idadeMinima !== undefined ? dto.idadeMinima : atual.idadeMinima;
+        const idadeMaxFinal =
+          dto.idadeMaxima !== undefined ? dto.idadeMaxima : atual.idadeMaxima;
+        this.validarFaixaEtaria(idadeMinFinal, idadeMaxFinal);
+
+        if (dto.idadeMinima !== undefined) {
+          data.idadeMinima = dto.idadeMinima;
+        }
+        if (dto.idadeMaxima !== undefined) {
+          data.idadeMaxima = dto.idadeMaxima;
+        }
+
+        const dataHoraInicio = parseDataOpcional(
+          dto.dataHoraInicio,
+          'dataHoraInicio',
+        );
+        if (dataHoraInicio !== undefined) {
+          data.dataHoraInicio = dataHoraInicio;
+        }
+
+        const inscricoesInicioParsed = parseDataOpcional(
+          dto.inscricoesInicio,
+          'inscricoesInicio',
+        );
+        const inscricoesFimParsed = parseDataOpcional(
+          dto.inscricoesFim,
+          'inscricoesFim',
+        );
+        const inicioFinal =
+          inscricoesInicioParsed !== undefined
+            ? inscricoesInicioParsed
+            : atual.inscricoesInicio;
+        const fimFinal =
+          inscricoesFimParsed !== undefined
+            ? inscricoesFimParsed
+            : atual.inscricoesFim;
+        this.validarJanelaInscricoes(inicioFinal, fimFinal);
+
+        if (inscricoesInicioParsed !== undefined) {
+          data.inscricoesInicio = inscricoesInicioParsed;
+        }
+        if (inscricoesFimParsed !== undefined) {
+          data.inscricoesFim = inscricoesFimParsed;
+        }
+        if (dto.exigeDeclaracaoCategoria !== undefined) {
+          data.exigeDeclaracaoCategoria = dto.exigeDeclaracaoCategoria;
+        }
+        if (dto.inscricoesAbertas !== undefined) {
+          data.inscricoesAbertas = dto.inscricoesAbertas;
+        }
+
+        if (
+          dto.tamanhoEquipe !== undefined &&
+          dto.tamanhoEquipe !== atual.tamanhoEquipe
+        ) {
+          const totalInscricoes = await tx.inscricao.count({
+            where: { categoriaId: id },
+          });
+          if (totalInscricoes > 0) {
+            throw new ConflictException(
+              'Não é possível alterar o tamanho da equipe porque já existem inscrições registradas nesta categoria.',
+            );
+          }
+          data.tamanhoEquipe = dto.tamanhoEquipe;
+        }
+
+        let capacidadeParaPromover = 0;
+
+        if (dto.limiteVagas !== undefined) {
+          data.limiteVagas = dto.limiteVagas;
+
+          if (dto.limiteVagas > atual.limiteVagas) {
+            const [vagasOcupadasAtuais, totalNaFila] = await Promise.all([
+              tx.inscricao.count({
+                where: {
+                  categoriaId: id,
+                  status: { in: STATUS_QUE_OCUPAM_VAGA },
+                },
+              }),
+              tx.inscricao.count({
+                where: {
+                  categoriaId: id,
+                  status: InscricaoStatus.LISTA_DE_ESPERA,
+                },
+              }),
+            ]);
+
+            const capacidadeRealAberta = Math.max(
+              0,
+              dto.limiteVagas - vagasOcupadasAtuais,
+            );
+
+            if (capacidadeRealAberta > 0 && totalNaFila > 0) {
+              if (dto.confirmarPromocaoFila !== true) {
+                throw new ConflictException({
+                  code: 'FILA_ESPERA_PROMOCAO_PENDENTE',
+                  message:
+                    'Há inscritos na lista de espera que serão promovidos automaticamente ao aumentar as vagas. Confirme para continuar.',
+                  vagasAdicionais: capacidadeRealAberta,
+                  totalNaFila,
+                  seraoPromovidos: Math.min(capacidadeRealAberta, totalNaFila),
+                });
+              }
+
+              capacidadeParaPromover = capacidadeRealAberta;
+            }
+          }
+        }
+
+        await tx.categoria.update({
+          where: { id },
+          data,
+        });
+
+        const inscricoesPromovidas =
+          capacidadeParaPromover > 0
+            ? await this.filaEsperaService.promoverProximos(
+                tx,
+                id,
+                capacidadeParaPromover,
+              )
+            : [];
+
+        const atualizada = await tx.categoria.findUniqueOrThrow({
+          where: { id },
+          select: CATEGORIA_SELECT,
+        });
+
+        return {
+          ...this.mapearCategoria(atualizada, new Date()),
+          inscricoesPromovidas,
+        };
+      });
+    } catch (error) {
+      this.tratarErroUnicidade(
+        error,
+        'Já existe uma categoria cadastrada com este nome ou slug.',
+      );
+      throw error;
+    }
+  }
+
+  private async validarCoordenadorGestorAtivo(
+    coordenadorId: string,
+  ): Promise<void> {
+    const gestor = await this.prisma.adminUser.findUnique({
+      where: { id: coordenadorId },
+      select: {
+        id: true,
+        role: true,
+        ativo: true,
+      },
+    });
+
+    if (
+      !gestor ||
+      gestor.role !== AdminRole.GESTOR_MODALIDADE ||
+      !gestor.ativo
+    ) {
+      throw new BadRequestException(
+        'Coordenador inválido. Selecione um gestor de modalidade ativo.',
+      );
+    }
+  }
+
+  private validarFaixaEtaria(
+    idadeMinima: number | null,
+    idadeMaxima: number | null,
+  ): void {
+    if (
+      idadeMinima !== null &&
+      idadeMaxima !== null &&
+      idadeMinima > idadeMaxima
+    ) {
+      throw new BadRequestException(
+        'A idade mínima não pode ser maior que a idade máxima.',
+      );
+    }
+  }
+
+  private validarJanelaInscricoes(
+    inscricoesInicio: Date | null,
+    inscricoesFim: Date | null,
+  ): void {
+    if (
+      inscricoesInicio !== null &&
+      inscricoesFim !== null &&
+      inscricoesInicio >= inscricoesFim
+    ) {
+      throw new BadRequestException(
+        'A data de início das inscrições deve ser anterior à data de término.',
+      );
+    }
+  }
+
+  private tratarErroUnicidade(error: unknown, mensagem: string): void {
+    if (
+      error instanceof Prisma.PrismaClientKnownRequestError &&
+      error.code === 'P2002'
+    ) {
+      throw new ConflictException(mensagem);
+    }
+  }
+
+  private mapearCategoria(
+    cat: CategoriaPrismaRow,
+    agora: Date,
+  ): CategoriaDisponibilidadeDto {
+    const statusOcupamSet = new Set<InscricaoStatus>(STATUS_QUE_OCUPAM_VAGA);
+    let vagasOcupadas = 0;
+    let totalListaEspera = 0;
+
+    for (const insc of cat.inscricoes) {
+      if (statusOcupamSet.has(insc.status)) {
+        vagasOcupadas += 1;
+      } else if (insc.status === InscricaoStatus.LISTA_DE_ESPERA) {
+        totalListaEspera += 1;
+      }
+    }
+
+    const vagasDisponiveis = Math.max(0, cat.limiteVagas - vagasOcupadas);
+    const abertasAgora = estaComInscricoesEfetivamenteAbertas(cat, agora);
+
+    return {
+      id: cat.id,
+      nome: cat.nome,
+      slug: cat.slug,
+      tamanhoEquipe: cat.tamanhoEquipe,
+      limiteVagas: cat.limiteVagas,
+      vagasOcupadas,
+      vagasDisponiveis,
+      totalListaEspera,
+      entraEmListaDeEspera: abertasAgora && vagasDisponiveis === 0,
+      idadeMinima: cat.idadeMinima,
+      idadeMaxima: cat.idadeMaxima,
+      modoMenorPadrao: categoriaExigeModoMenorPadrao(cat.idadeMaxima),
+      exigeDeclaracaoCategoria: cat.exigeDeclaracaoCategoria,
+      dataHoraInicio: cat.dataHoraInicio,
+      inscricoesInicio: cat.inscricoesInicio,
+      inscricoesFim: cat.inscricoesFim,
+      inscricoesAbertas: abertasAgora,
+    };
+  }
+
+  private mapearModalidadePublica(
+    modalidade: ModalidadePublicaPrismaRow,
+    agora: Date,
+  ): ModalidadePublicaDto {
     return {
       id: modalidade.id,
       nome: modalidade.nome,
@@ -179,7 +757,23 @@ export class ModalidadesService {
       local: modalidade.local,
       dataResumo: modalidade.dataResumo,
       horarioResumo: modalidade.horarioResumo,
-      categorias,
+      categorias: modalidade.categorias.map((cat) =>
+        this.mapearCategoria(cat, agora),
+      ),
+    };
+  }
+
+  private mapearModalidadeAdmin(
+    modalidade: ModalidadeAdminPrismaRow,
+    agora: Date,
+  ): ModalidadeAdminDto {
+    return {
+      ...this.mapearModalidadePublica(modalidade, agora),
+      ativa: modalidade.ativa,
+      contatoNome: modalidade.contatoNome,
+      contatoWhatsapp: modalidade.contatoWhatsapp,
+      coordenadorId: modalidade.coordenadorId,
+      coordenador: modalidade.coordenador,
     };
   }
 }
