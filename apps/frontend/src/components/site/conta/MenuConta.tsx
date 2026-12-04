@@ -86,7 +86,7 @@ export function MenuConta({ nome, email, sobreFoto = false }: { nome: string; em
               <span className="truncate text-xs text-tinta-3">{email}</span>
             </span>
           </div>
-          <nav aria-label="Sua conta">
+          <nav aria-label="Atalhos da conta">
             <ul className="flex flex-col p-1.5">
               {atalhosConta.map((a) => (
                 <li key={a.href}>
