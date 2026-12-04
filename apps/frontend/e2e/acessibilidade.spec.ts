@@ -11,6 +11,7 @@ const paginas = [
   "/noticias",
   "/calendario",
   "/resultados",
+  "/resultados/copa-de-futsal-2026",
   "/minha-conta",
   "/minha-conta/inscricoes",
   "/minha-conta/documentos",
@@ -18,6 +19,9 @@ const paginas = [
   "/admin/login",
   "/admin",
   "/admin/fotos",
+  "/admin/resultados",
+  "/admin/redes",
+  "/admin/resultados/copa-de-futsal-2026",
 ];
 
 for (const caminho of paginas) {

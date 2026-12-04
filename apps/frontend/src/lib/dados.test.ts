@@ -1,4 +1,5 @@
 import { describe, expect, test } from "vitest";
+import { vencedor } from "./tabela";
 import { buscarNoticia, buscarProjeto, eventos, festival, noticias, projetos, resultados, resultadosDoEvento } from "./dados";
 
 const iso = /^\d{4}-\d{2}-\d{2}$/;
@@ -38,6 +39,24 @@ describe("dados de exemplo do portal", () => {
     const encerrados = eventos.filter((e) => e.situacao === "encerrado");
     expect(encerrados.some((e) => resultadosDoEvento(e.slug).length > 0)).toBe(true);
     expect(projetos.length).toBeGreaterThanOrEqual(3);
+  });
+
+  test("tabelas batem com o pódio: o campeão venceu a final e só joga quem está no grupo", () => {
+    for (const r of resultados.filter((x) => x.mataMata)) {
+      const final = r.mataMata?.find((f) => f.nome === "Final")?.jogos[0];
+      expect(final && vencedor(final)).toBe(r.classificacao[0].nome);
+      for (const g of r.grupos ?? []) {
+        for (const j of g.jogos) {
+          expect(g.equipes).toContain(j.mandante);
+          expect(g.equipes).toContain(j.visitante);
+        }
+      }
+    }
+  });
+
+  test("ids dos jogos não se repetem", () => {
+    const ids = resultados.flatMap((r) => [...(r.grupos ?? []).flatMap((g) => g.jogos), ...(r.mataMata ?? []).flatMap((f) => f.jogos)]).map((j) => j.id);
+    expect(new Set(ids).size).toBe(ids.length);
   });
 
   test("resultados apontam para eventos e modalidades que existem", () => {

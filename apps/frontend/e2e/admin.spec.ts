@@ -34,4 +34,46 @@ test.describe("painel da organização", () => {
     await cartao.getByRole("button", { name: "Desfazer" }).click();
     await expect(page.getByText("Nenhuma foto trocada ainda")).toBeVisible();
   });
+
+  test("resultados: lança placar, vê a tabela recalculada, confere erros e salva", async ({ page }) => {
+    await page.goto("/admin/resultados");
+    await page.getByRole("link", { name: /Lançar resultados de Copa Saquarema de Futsal 2026/ }).click();
+    await expect(page.getByRole("heading", { level: 1, name: /Copa Saquarema de Futsal 2026/ })).toBeVisible();
+
+    const grupoA = page.getByRole("region", { name: "Grupo A", exact: true });
+    const jogo1 = grupoA.getByRole("group", { name: "Jogo 1" });
+    const linhaBacaxa = grupoA.getByRole("table").getByRole("row").filter({ hasText: "Bacaxá FC" });
+    await expect(linhaBacaxa.getByRole("cell").first()).toHaveText("7");
+
+    // Bacaxá 4 x 1 Raia vira 0 x 1: o Bacaxá perde 3 pontos na prévia.
+    await jogo1.getByLabel("Gols do mandante").fill("0");
+    await expect(linhaBacaxa.getByRole("cell").first()).toHaveText("4");
+
+    // Mesma equipe dos dois lados: não salva e explica o porquê.
+    await jogo1.getByLabel("Visitante", { exact: true }).selectOption("Bacaxá FC");
+    await page.getByRole("button", { name: "Salvar resultado" }).click();
+    await expect(page.getByRole("alert").filter({ hasText: "Corrija antes de salvar" })).toContainText("Grupo A, jogo 1: o mandante e o visitante precisam ser equipes diferentes.");
+
+    await jogo1.getByLabel("Visitante", { exact: true }).selectOption("Raia Futsal");
+    await page.getByRole("button", { name: "Salvar resultado" }).click();
+    await expect(page.getByRole("alert").filter({ hasText: "Corrija antes de salvar" })).toHaveCount(0);
+    await expect(page.getByRole("status").filter({ hasText: "pronto para publicar" })).toBeVisible();
+    await expect(page.getByRole("button", { name: /Futsal, Adulto Masculino/ })).toContainText("Pronto para publicar");
+
+    await page.getByRole("button", { name: /Futsal, Sub-17/ }).click();
+    await expect(page.getByRole("region", { name: "Grupo único", exact: true })).toBeVisible();
+  });
+
+  test("redes sociais: aceita o @ ou o link do Instagram e recusa outro site", async ({ page }) => {
+    await page.goto("/admin/redes");
+    const campo = page.getByLabel("Instagram da Secretaria");
+    await campo.fill("https://facebook.com/esporte");
+    await page.getByRole("button", { name: "Salvar" }).click();
+    await expect(page.getByText("Use o perfil do Instagram (ex.: @esporte.saquarema) ou o link instagram.com/…")).toBeVisible();
+
+    await campo.fill("instagram.com/esporte.saquarema/");
+    await expect(page.getByRole("link", { name: /@esporte\.saquarema/ })).toHaveAttribute("href", "https://www.instagram.com/esporte.saquarema/");
+    await page.getByRole("button", { name: "Salvar" }).click();
+    await expect(page.getByRole("status").filter({ hasText: "Instagram @esporte.saquarema pronto para publicar." })).toBeVisible();
+  });
 });

@@ -1,6 +1,6 @@
 // Funções puras do portal: busca, ordenação, destaque, inscrições abertas, agenda e datas.
 // Recebem os dados por parâmetro para serem testadas sem depender de dados.ts.
-import type { Evento, Modalidade, Noticia, Projeto, SituacaoEvento } from "./tipos";
+import type { Evento, Modalidade, Noticia, Projeto, Resultado, SituacaoEvento } from "./tipos";
 
 export const nomesMeses = [
   "janeiro",
@@ -288,4 +288,34 @@ export function filtrarProjetos(projetos: Projeto[], { termo = "", local, soAber
       (!local || p.turmas.some((tu) => tu.local === local)) &&
       (!soAbertas || p.turmas.some((tu) => tu.matriculasAbertas)),
   );
+}
+
+type Colocado = Resultado["classificacao"][number];
+
+/** Separa os três primeiros colocados (o pódio) dos demais, em ordem de posição. */
+export function separarPodio(classificacao: Colocado[]): { podio: Colocado[]; demais: Colocado[] } {
+  const ordenada = [...classificacao].sort((a, b) => a.posicao - b.posicao);
+  return { podio: ordenada.slice(0, 3), demais: ordenada.slice(3) };
+}
+
+/** Texto curto para compartilhar o resultado de um evento: o campeão de cada categoria. */
+export function textoCompartilharResultado(evento: Pick<Evento, "nome" | "edicao">, resultados: Resultado[]): string {
+  const campeoes = resultados
+    .map((r) => {
+      const campeao = separarPodio(r.classificacao).podio[0];
+      return campeao ? `${r.categoria}, campeão ${campeao.nome}` : undefined;
+    })
+    .filter(Boolean)
+    .join("; ");
+  return `Resultados da ${evento.nome} ${evento.edicao}: ${campeoes}.`;
+}
+
+/** Link de compartilhar no WhatsApp. O endereço é fixo (wa.me); só o texto, codificado, vem dos dados. */
+export function linkWhatsapp(texto: string, url: string): string {
+  return `https://wa.me/?text=${encodeURIComponent(`${texto} ${url}`)}`;
+}
+
+/** Notícias ligadas a um evento, das mais recentes para as mais antigas. */
+export function noticiasDoEvento(noticias: Noticia[], eventoSlug: string): Noticia[] {
+  return noticias.filter((n) => n.eventoSlug === eventoSlug).sort((a, b) => b.dataISO.localeCompare(a.dataISO));
 }

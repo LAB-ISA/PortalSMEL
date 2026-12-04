@@ -159,6 +159,13 @@ const caminhos: Record<NomeIcone, React.ReactNode> = {
       <path d="M7 14h10v7H7z" />
     </>
   ),
+  trofeu: (
+    <>
+      <path d="M8 4h8v5a4 4 0 0 1-8 0z" />
+      <path d="M8 6H5a1 1 0 0 0-1 1c0 2.2 1.8 4 4 4M16 6h3a1 1 0 0 1 1 1c0 2.2-1.8 4-4 4" />
+      <path d="M12 13v4M8.5 20h7M10 17h4l.5 3h-5z" />
+    </>
+  ),
   joinha: (
     <>
       <path d="M7 11v9H4v-9z" />
