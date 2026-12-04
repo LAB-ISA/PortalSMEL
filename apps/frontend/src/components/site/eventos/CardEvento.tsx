@@ -18,35 +18,81 @@ export function estiloFaixa(evento: Evento) {
     : { className: "bg-marinho text-white", style: undefined };
 }
 
+/** Quantas modalidades aparecem como etiqueta sobre a imagem; o resto vira "+N". */
+const MAX_ETIQUETAS = 2;
+
+/**
+ * Cartão de evento: imagem em cima (a logo do evento sobre a cor dele, quando o evento tem identidade própria,
+ * ou a foto), com a situação no canto e as modalidades embaixo; corpo branco com nome, data, local e resumo.
+ */
 export function CardEvento({ evento }: { evento: Evento }) {
-  const faixa = estiloFaixa(evento);
   const situacao = rotuloSituacao[evento.situacao];
+  const nomes = [...new Set(evento.modalidades.map((m) => m.nome))];
+  const etiquetas = nomes.slice(0, MAX_ETIQUETAS);
+  const restantes = nomes.length - etiquetas.length;
+  const logo = evento.identidade?.logo;
 
   return (
     <Link
       href={`/eventos/${evento.slug}`}
-      className="group flex flex-col overflow-hidden rounded-md border border-linha bg-white transition-colors hover:border-marinho"
+      className="group flex w-full flex-col overflow-hidden rounded-2xl border border-marinho/5 bg-white shadow-[0_1px_2px_rgb(15_47_87/0.08),0_8px_24px_-6px_rgb(15_47_87/0.16)] transition-[transform,box-shadow] duration-300 hover:-translate-y-1 hover:shadow-[0_2px_4px_rgb(15_47_87/0.10),0_20px_40px_-10px_rgb(15_47_87/0.28)] focus-visible:-translate-y-1 focus-visible:shadow-[0_2px_4px_rgb(15_47_87/0.10),0_20px_40px_-10px_rgb(15_47_87/0.28)] motion-reduce:transition-none motion-reduce:hover:translate-y-0 motion-reduce:focus-visible:translate-y-0"
     >
-      {evento.imagem && (
-        <Foto src={evento.imagem} sizes="(min-width: 1024px) 380px, (min-width: 640px) 50vw, 100vw" className="aspect-[16/9]" />
-      )}
-      <div className={cx("flex min-h-24 items-center justify-between gap-3 px-5 py-4", faixa.className)} style={faixa.style}>
-        <span className="font-placar text-3xl font-bold leading-none">{evento.nome}</span>
-        {evento.identidade?.logo && (
-          <Image src={evento.identidade.logo} alt="" width={900} height={740} className="h-16 w-auto shrink-0" />
+      <div className="relative aspect-[16/10] overflow-hidden" style={logo ? { backgroundColor: evento.identidade?.corPrincipal } : undefined}>
+        {logo ? (
+          <Image
+            src={logo}
+            alt=""
+            fill
+            sizes="(min-width: 1024px) 380px, (min-width: 640px) 50vw, 100vw"
+            className="object-contain p-8 pb-12 transition-transform duration-500 group-hover:scale-[1.04] motion-reduce:transition-none motion-reduce:group-hover:scale-100"
+          />
+        ) : (
+          <Foto
+            src={evento.imagem}
+            sizes="(min-width: 1024px) 380px, (min-width: 640px) 50vw, 100vw"
+            className="h-full w-full transition-transform duration-500 group-hover:scale-[1.04] motion-reduce:transition-none motion-reduce:group-hover:scale-100"
+          />
+        )}
+        <span className={cx("absolute right-3 top-3 rounded-full px-3 py-1 text-xs font-bold shadow-sm", situacao.classe)}>
+          {situacao.rotulo}
+        </span>
+        {etiquetas.length > 0 && (
+          <ul className="absolute bottom-3 left-3 right-3 flex flex-wrap gap-1.5" aria-label="Modalidades">
+            {etiquetas.map((n) => (
+              <li key={n} className="rounded-full bg-white/95 px-2.5 py-0.5 text-xs font-semibold text-marinho">
+                {n}
+              </li>
+            ))}
+            {restantes > 0 && (
+              <li className="rounded-full bg-marinho/85 px-2.5 py-0.5 text-xs font-semibold text-white">
+                +{restantes} {restantes === 1 ? "modalidade" : "modalidades"}
+              </li>
+            )}
+          </ul>
         )}
       </div>
+
       <div className="flex flex-1 flex-col gap-3 p-5">
-        <span className={cx("self-start rounded-sm px-2 py-0.5 text-xs font-bold", situacao.classe)}>{situacao.rotulo}</span>
-        <p className="text-sm text-tinta-2">{evento.resumo}</p>
-        <ul className="mt-auto flex flex-col gap-1.5 text-sm text-tinta-2">
+        <div className="flex items-start justify-between gap-3">
+          <span className="titulo text-xl uppercase leading-tight text-marinho">
+            {evento.nome} {evento.edicao}
+          </span>
+          <Icone
+            nome="seta"
+            tamanho={20}
+            traco={2}
+            className="mt-0.5 shrink-0 text-marinho transition-transform duration-300 group-hover:translate-x-1 motion-reduce:transition-none motion-reduce:group-hover:translate-x-0"
+          />
+        </div>
+        <ul className="flex flex-col gap-1.5 text-sm text-tinta-2">
           <li className="flex items-center gap-2">
-            <Icone nome="calendario" tamanho={16} className="text-azul" /> {evento.periodo}
+            <Icone nome="calendario" tamanho={16} className="shrink-0 text-azul" /> {evento.periodo}
           </li>
           <li className="flex items-center gap-2">
-            <Icone nome="pino" tamanho={16} className="text-azul" /> {evento.local}
+            <Icone nome="pino" tamanho={16} className="shrink-0 text-azul" /> {evento.local}
           </li>
         </ul>
+        <p className="text-sm text-tinta-3">{evento.resumo}</p>
       </div>
     </Link>
   );

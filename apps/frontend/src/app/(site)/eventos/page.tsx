@@ -3,16 +3,13 @@ import { CardEvento } from "@/components/site/eventos/CardEvento";
 import { TopoPagina } from "@/components/ui/Topo";
 import { eventos } from "@/lib/dados";
 import { ordenarEventos } from "@/lib/portal";
-import type { SituacaoEvento } from "@/lib/tipos";
 
 export const metadata: Metadata = { title: "Eventos" };
 
-const grupos: { situacao: SituacaoEvento; titulo: string }[] = [
-  { situacao: "aberto", titulo: "Inscrições abertas" },
-  { situacao: "em_breve", titulo: "Em breve" },
-  { situacao: "encerrado", titulo: "Encerrados" },
-];
-
+/**
+ * Todos os eventos numa grade só, lado a lado: abertos primeiro, depois em breve e encerrados (ordenarEventos).
+ * A situação de cada um aparece na etiqueta do canto do cartão.
+ */
 export default function PaginaEventos() {
   const ordenados = ordenarEventos(eventos);
 
@@ -22,25 +19,21 @@ export default function PaginaEventos() {
         titulo="Eventos"
         subtitulo="Competições e eventos esportivos da Secretaria de Esporte e Lazer. A inscrição é feita aqui no portal."
         trilha={[{ href: "/", rotulo: "Início" }]}
+        imagem="/fotos/eventos-wsl-de-cima.webp"
+        onda
       />
-      <div className="mx-auto flex max-w-6xl flex-col gap-10 px-4 py-10 sm:px-6">
-        {grupos.map((g) => {
-          const lista = ordenados.filter((e) => e.situacao === g.situacao);
-          if (lista.length === 0) return null;
-          return (
-            <section key={g.situacao} aria-labelledby={`grupo-${g.situacao}`} className="flex flex-col gap-4">
-              <h2 id={`grupo-${g.situacao}`} className="text-3xl font-bold text-marinho">
-                {g.titulo}
-              </h2>
-              <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-                {lista.map((e) => (
-                  <CardEvento key={e.slug} evento={e} />
-                ))}
-              </div>
-            </section>
-          );
-        })}
-      </div>
+      <section aria-labelledby="lista-eventos" className="mx-auto max-w-6xl px-4 pb-16 pt-4 sm:px-6">
+        <h2 id="lista-eventos" className="mb-8 border-b-2 border-marinho pb-3 text-3xl font-bold text-marinho">
+          Inscrições e eventos
+        </h2>
+        <ul className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3 lg:gap-8">
+          {ordenados.map((e) => (
+            <li key={e.slug} className="flex">
+              <CardEvento evento={e} />
+            </li>
+          ))}
+        </ul>
+      </section>
     </>
   );
 }
