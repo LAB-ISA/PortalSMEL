@@ -45,12 +45,11 @@ export default function PaginaMinhasInscricoes() {
               <span className="text-sm text-tinta-3">{minhasInscricoes.length} inscrições</span>
             </div>
 
-            {grupos.map(({ evento, itens }, g) => {
+            {grupos.map(({ evento, itens }) => {
               const aFazer = itens.filter((i) => i.status !== "confirmada").length;
               return (
               <details
                 key={evento.slug}
-                open={grupos.length === 1 || g === 0}
                 className="group/evento overflow-hidden rounded-md border border-linha bg-white open:border-marinho/30"
               >
                 <summary className="flex cursor-pointer list-none items-center gap-4 p-3 pr-5 transition-colors hover:bg-nevoa sm:gap-5 [&::-webkit-details-marker]:hidden">
