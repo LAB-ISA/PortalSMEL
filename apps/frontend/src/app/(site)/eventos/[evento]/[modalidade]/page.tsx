@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { TopoFestival } from "@/components/site/eventos/TopoFestival";
+import { AberturaInicio } from "@/components/site/inicio/AberturaInicio";
 import { Icone } from "@/components/ui/Icone";
 import { LinhasQuadra } from "@/components/ui/LinhasQuadra";
 import { IndicadorVagas } from "@/components/ui/Selos";
-import { botao, corOnda, cx, nomeFormato } from "@/lib/estilos";
-import { eventos, totaisModalidade, unidadeVaga, vagasRestantes } from "@/lib/dados";
+import { botao, botaoFestival, corOnda, cx, nomeFormato, textoFaixa } from "@/lib/estilos";
+import { eventos, festival, totaisModalidade, unidadeVaga, vagasRestantes } from "@/lib/dados";
 import { buscarEvento, buscarModalidadeDoEvento } from "@/lib/portal";
 
 export function generateStaticParams() {
@@ -32,47 +34,81 @@ export default async function PaginaModalidade({ params }: PageProps<"/eventos/[
   const t = totaisModalidade(m);
   const cor = corOnda[m.cor];
   const emBreve = m.situacao === "em_breve";
+  const doFestival = evento.slug === festival.slug;
+  const btn = (v: "principal" | "secundario") => (doFestival ? botaoFestival(v) : botao(v));
   const atletas = m.atletasMin === m.atletasMax ? `${m.atletasMin}` : `${m.atletasMin} a ${m.atletasMax}`;
 
   return (
-    <>
-      <section className="relative isolate overflow-hidden bg-marinho text-white">
-        <LinhasQuadra className="absolute -right-32 top-1/2 -z-10 h-[34rem] w-[34rem] -translate-y-1/2 text-white/[0.07] sm:right-0" />
-        <div className="mx-auto flex max-w-6xl flex-col gap-4 px-4 pb-12 pt-6 sm:px-6 sm:pt-8">
-          <nav aria-label="Você está em" className="flex flex-wrap items-center gap-1 text-sm text-white/70">
-            <Link href="/eventos" className="hover:text-white hover:underline">
-              Eventos
-            </Link>
-            <Icone nome="seta" tamanho={14} />
-            <Link href={`/eventos/${evento.slug}`} className="hover:text-white hover:underline">
-              {evento.nome}
-            </Link>
-            <Icone nome="seta" tamanho={14} />
-            <span aria-current="page" className="font-semibold text-white">
-              {m.nome}
+    <div className={doFestival ? "tema-festival" : undefined}>
+      {doFestival && (
+        // Mesma abertura da página do Festival, na cor e com o ícone da modalidade.
+        <AberturaInicio cor={`var(--color-${m.cor})`} classeTexto={textoFaixa[m.cor]}>
+          <span className="abertura-logo flex flex-col items-center gap-4 text-center">
+            <span className="flex size-32 items-center justify-center rounded-full border-[3px] border-tinta bg-white text-tinta shadow-solida sm:size-40">
+              <Icone nome={m.icone} tamanho={72} />
             </span>
-          </nav>
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-            <div className="flex flex-col gap-3">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="inline-flex items-center gap-1 rounded-sm bg-white/10 px-2 py-0.5 text-xs font-bold text-white ring-1 ring-inset ring-white/25">
-                  <Icone nome={m.formato === "individual" ? "cracha" : "pessoas"} tamanho={13} traco={2.2} />
-                  {nomeFormato[m.formato]}
-                </span>
-                <span className="rounded-sm bg-white/10 px-2 py-0.5 text-xs font-bold text-white ring-1 ring-inset ring-white/25">
-                  {atletas} atleta{m.atletasMax > 1 ? "s" : ""} por inscrição
-                </span>
-              </div>
-              <h1 className="text-6xl font-bold leading-[0.9] sm:text-7xl">{m.nome}</h1>
-              <p className="max-w-2xl text-lg text-white/80">{m.descricao}</p>
-            </div>
-            <span className="hidden h-24 w-24 shrink-0 items-center justify-center rounded-md bg-white/10 text-white ring-1 ring-white/20 sm:flex">
-              <Icone nome={m.icone} tamanho={48} />
+            <span className="titulo text-5xl leading-none sm:text-7xl">{m.nome}</span>
+          </span>
+        </AberturaInicio>
+      )}
+      {doFestival ? (
+        <TopoFestival
+          trilha={[
+            { href: "/eventos", rotulo: "Eventos" },
+            { href: `/eventos/${evento.slug}`, rotulo: evento.nome },
+          ]}
+          titulo={m.nome}
+          subtitulo={m.descricao}
+        >
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="inline-flex items-center gap-1 rounded-full bg-white px-3 py-1 text-xs font-bold text-tinta ring-2 ring-tinta">
+              <Icone nome={m.formato === "individual" ? "cracha" : "pessoas"} tamanho={13} traco={2.2} />
+              {nomeFormato[m.formato]}
+            </span>
+            <span className="rounded-full bg-amarelo px-3 py-1 text-xs font-bold text-tinta ring-2 ring-tinta">
+              {atletas} atleta{m.atletasMax > 1 ? "s" : ""} por inscrição
             </span>
           </div>
-        </div>
-        <div aria-hidden className={cx("h-1.5", cor.faixa)} />
-      </section>
+        </TopoFestival>
+      ) : (
+        <section className="relative isolate overflow-hidden bg-marinho text-white">
+          <LinhasQuadra className="absolute -right-32 top-1/2 -z-10 h-[34rem] w-[34rem] -translate-y-1/2 text-white/[0.07] sm:right-0" />
+          <div className="mx-auto flex max-w-6xl flex-col gap-4 px-4 pb-12 pt-6 sm:px-6 sm:pt-8">
+            <nav aria-label="Você está em" className="flex flex-wrap items-center gap-1 text-sm text-white/70">
+              <Link href="/eventos" className="hover:text-white hover:underline">
+                Eventos
+              </Link>
+              <Icone nome="seta" tamanho={14} />
+              <Link href={`/eventos/${evento.slug}`} className="hover:text-white hover:underline">
+                {evento.nome}
+              </Link>
+              <Icone nome="seta" tamanho={14} />
+              <span aria-current="page" className="font-semibold text-white">
+                {m.nome}
+              </span>
+            </nav>
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+              <div className="flex flex-col gap-3">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="inline-flex items-center gap-1 rounded-sm bg-white/10 px-2 py-0.5 text-xs font-bold text-white ring-1 ring-inset ring-white/25">
+                    <Icone nome={m.formato === "individual" ? "cracha" : "pessoas"} tamanho={13} traco={2.2} />
+                    {nomeFormato[m.formato]}
+                  </span>
+                  <span className="rounded-sm bg-white/10 px-2 py-0.5 text-xs font-bold text-white ring-1 ring-inset ring-white/25">
+                    {atletas} atleta{m.atletasMax > 1 ? "s" : ""} por inscrição
+                  </span>
+                </div>
+                <h1 className="text-6xl font-bold leading-[0.9] sm:text-7xl">{m.nome}</h1>
+                <p className="max-w-2xl text-lg text-white/80">{m.descricao}</p>
+              </div>
+              <span className="hidden h-24 w-24 shrink-0 items-center justify-center rounded-md bg-white/10 text-white ring-1 ring-white/20 sm:flex">
+                <Icone nome={m.icone} tamanho={48} />
+              </span>
+            </div>
+          </div>
+          <div aria-hidden className={cx("h-1.5", cor.faixa)} />
+        </section>
+      )}
 
       <div className="mx-auto grid max-w-6xl gap-8 px-4 py-8 sm:px-6 lg:grid-cols-[1fr_320px]">
         <div className="flex flex-col gap-8">
@@ -123,15 +159,15 @@ export default async function PaginaModalidade({ params }: PageProps<"/eventos/[
                       <IndicadorVagas categoria={c} modalidade={m} />
                     )}
                     {emBreve ? (
-                      <button type="button" disabled className={botao("secundario")}>
+                      <button type="button" disabled className={btn("secundario")}>
                         Em breve
                       </button>
                     ) : lotada ? (
-                      <Link href={`/inscricao/${m.slug}/${c.id}`} className={botao("secundario")}>
+                      <Link href={`/inscricao/${m.slug}/${c.id}`} className={btn("secundario")}>
                         <Icone nome="fila" tamanho={18} /> Entrar na lista de espera
                       </Link>
                     ) : (
-                      <Link href={`/inscricao/${m.slug}/${c.id}`} className={botao("principal")}>
+                      <Link href={`/inscricao/${m.slug}/${c.id}`} className={btn("principal")}>
                         {m.formato === "individual" ? "Inscrever-me" : m.formato === "dupla" ? "Inscrever minha dupla" : "Inscrever minha equipe"}
                       </Link>
                     )}
@@ -186,6 +222,6 @@ export default async function PaginaModalidade({ params }: PageProps<"/eventos/[
           <p className="text-sm text-tinta-3">Dúvidas: {m.responsavel}, coordenação da modalidade.</p>
         </aside>
       </div>
-    </>
+    </div>
   );
 }

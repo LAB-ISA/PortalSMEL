@@ -255,3 +255,37 @@ export function agruparPorEvento<T>(itens: T[], eventoDe: (item: T) => string | 
     .map((evento) => ({ evento, itens: itens.filter((i) => eventoDe(i) === evento.slug) }))
     .filter((g) => g.itens.length > 0);
 }
+
+/** Texto comparável para busca: sem acento, minúsculo e sem espaços nas pontas. */
+export function normalizarBusca(texto: string): string {
+  return texto.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase().trim();
+}
+
+/** Notícias cujo título ou resumo contém o termo (sem diferenciar acento nem maiúscula). */
+export function buscarNoticias(noticias: Noticia[], termo: string): Noticia[] {
+  const t = normalizarBusca(termo);
+  if (!t) return noticias;
+  return noticias.filter((n) => normalizarBusca(`${n.titulo} ${n.resumo}`).includes(t));
+}
+
+/** Locais onde há turmas, sem repetir e em ordem alfabética (para o filtro de projetos). */
+export function locaisDosProjetos(projetos: Projeto[]): string[] {
+  return [...new Set(projetos.flatMap((p) => p.turmas.map((t) => t.local)))].sort((a, b) => a.localeCompare(b, "pt-BR"));
+}
+
+export interface FiltroProjetos {
+  termo?: string;
+  local?: string;
+  soAbertas?: boolean;
+}
+
+/** Projetos que batem com o texto (nome, público ou resumo), o local de alguma turma e, se pedido, matrícula aberta. */
+export function filtrarProjetos(projetos: Projeto[], { termo = "", local, soAbertas = false }: FiltroProjetos): Projeto[] {
+  const t = normalizarBusca(termo);
+  return projetos.filter(
+    (p) =>
+      (!t || normalizarBusca(`${p.nome} ${p.publico} ${p.resumo}`).includes(t)) &&
+      (!local || p.turmas.some((tu) => tu.local === local)) &&
+      (!soAbertas || p.turmas.some((tu) => tu.matriculasAbertas)),
+  );
+}
