@@ -20,6 +20,7 @@ const paginas = [
   "/admin",
   "/admin/fotos",
   "/admin/resultados",
+  "/admin/redes",
   "/admin/resultados/copa-de-futsal-2026",
 ];
 

@@ -63,4 +63,17 @@ test.describe("painel da organização", () => {
     await page.getByRole("button", { name: /Futsal, Sub-17/ }).click();
     await expect(page.getByRole("region", { name: "Grupo único", exact: true })).toBeVisible();
   });
+
+  test("redes sociais: aceita o @ ou o link do Instagram e recusa outro site", async ({ page }) => {
+    await page.goto("/admin/redes");
+    const campo = page.getByLabel("Instagram da Secretaria");
+    await campo.fill("https://facebook.com/esporte");
+    await page.getByRole("button", { name: "Salvar" }).click();
+    await expect(page.getByText("Use o perfil do Instagram (ex.: @esporte.saquarema) ou o link instagram.com/…")).toBeVisible();
+
+    await campo.fill("instagram.com/esporte.saquarema/");
+    await expect(page.getByRole("link", { name: /@esporte\.saquarema/ })).toHaveAttribute("href", "https://www.instagram.com/esporte.saquarema/");
+    await page.getByRole("button", { name: "Salvar" }).click();
+    await expect(page.getByRole("status").filter({ hasText: "Instagram @esporte.saquarema pronto para publicar." })).toBeVisible();
+  });
 });

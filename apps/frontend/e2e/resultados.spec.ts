@@ -18,11 +18,12 @@ test.describe("resultados", () => {
     await expect(page.getByRole("heading", { name: "Classificação", exact: true }).first()).toBeVisible();
   });
 
-  test("acompanhe o evento: Instagram, compartilhar no WhatsApp, copiar link e notícias", async ({ page, context }) => {
+  test("acompanhe o evento: sem Instagram vazio, compartilhar no WhatsApp, copiar link e notícias", async ({ page, context }) => {
     await context.grantPermissions(["clipboard-read", "clipboard-write"]);
     await page.goto("/resultados/copa-de-futsal-2026");
     const secao = page.getByRole("region", { name: "Acompanhe o evento" });
-    await expect(secao.getByRole("link", { name: /Seguir no Instagram/ })).toHaveAttribute("target", "_blank");
+    // Sem perfil cadastrado no painel, o site não mostra Instagram.
+    await expect(secao.getByRole("link", { name: /Instagram/ })).toHaveCount(0);
 
     // Não sai para a internet: responde o wa.me aqui mesmo e confere o link montado pelo portal.
     let linkAberto = "";
