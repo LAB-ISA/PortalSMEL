@@ -24,12 +24,28 @@ const logosClaros: Logo[] = [
     classe: "h-10 md:h-12",
     branco: { src: "/marca/secretaria-esporte-lazer-branca.png", largura: 1704, altura: 428, classe: "h-10 md:h-12" },
   },
+  {
+    src: "/marca/smgs.png",
+    largura: 2178,
+    altura: 667,
+    classe: "h-10 md:h-12",
+    branco: { src: "/marca/smgs-branca.png", largura: 2178, altura: 667, classe: "h-10 md:h-12" },
+  },
+  {
+    src: "/marca/labisa.png",
+    largura: 1252,
+    altura: 353,
+    classe: "h-10 md:h-11",
+    branco: { src: "/marca/labisa-branca.png", largura: 1252, altura: 353, classe: "h-10 md:h-11" },
+  },
 ];
 
-/** Para fundo escuro (rodapé): as duas marcas em branco. */
+/** Para fundo escuro (rodapé): as marcas na versão para fundo escuro. */
 const logosEscuros: Logo[] = [
   { src: "/marca/prefeitura-saquarema-branca.png", largura: 377, altura: 396, classe: "h-16" },
   { src: "/marca/secretaria-esporte-lazer-branca.png", largura: 1704, altura: 428, classe: "h-14 sm:h-16" },
+  { src: "/marca/smgs-branca.png", largura: 2178, altura: 667, classe: "h-14 sm:h-16" },
+  { src: "/marca/labisa-branca.png", largura: 1252, altura: 353, classe: "h-12 sm:h-14" },
 ];
 
 const consultaMovimento = "(prefers-reduced-motion: reduce)";
@@ -41,8 +57,9 @@ function assinarMovimento(aviso: () => void) {
 }
 
 /**
- * Marca do cabeçalho: alterna o logo da Prefeitura e o da Secretaria a cada 5 segundos, como no portal do MEI
- * de Saquarema. Os dois ficam sempre carregados; só a opacidade muda (o que sai esmaece primeiro, o próximo
+ * Marca do cabeçalho e do rodapé: alterna os logos da Prefeitura, da Secretaria de Esporte e Lazer, da Secretaria de
+ * Governança e Sustentabilidade (SMGS) e do LabISA a cada 5 segundos, como no portal do MEI de Saquarema.
+ * Todos ficam sempre carregados; só a opacidade muda (o que sai esmaece primeiro, o próximo
  * aparece logo depois), para a troca ser contínua e sem piscar.
  */
 export function LogosAlternados({ escuro = false, sobreFoto = false }: { escuro?: boolean; sobreFoto?: boolean }) {
@@ -55,9 +72,9 @@ export function LogosAlternados({ escuro = false, sobreFoto = false }: { escuro?
   );
 
   useEffect(() => {
-    const intervalo = setInterval(() => setAtual((i) => (i + 1) % 2), 5000);
+    const intervalo = setInterval(() => setAtual((i) => (i + 1) % logos.length), 5000);
     return () => clearInterval(intervalo);
-  }, []);
+  }, [logos.length]);
 
   return (
     <span
