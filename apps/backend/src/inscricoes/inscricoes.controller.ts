@@ -5,13 +5,13 @@ import {
   HttpCode,
   HttpStatus,
   Param,
-  ParseUUIDPipe,
   Patch,
   Post,
   UseGuards,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
+import { ParseUuidPtPipe } from '../common/pipes/parse-uuid-pt.pipe';
 import { CurrentUser } from '../users/decorators/current-user.decorator';
 import { UserJwtGuard } from '../users/guards/user-jwt.guard';
 import { AuthenticatedUser } from '../users/strategies/user-jwt.strategy';
@@ -62,7 +62,7 @@ export class InscricoesController {
   })
   buscarMinhaPorId(
     @CurrentUser() user: AuthenticatedUser,
-    @Param('id', ParseUUIDPipe) id: string,
+    @Param('id', ParseUuidPtPipe) id: string,
   ): Promise<InscricaoDetalheResponse> {
     return this.inscricoesService.buscarMinhaInscricaoPorId(user.id, id);
   }
@@ -74,8 +74,8 @@ export class InscricoesController {
   })
   substituirIntegrante(
     @CurrentUser() user: AuthenticatedUser,
-    @Param('id', ParseUUIDPipe) id: string,
-    @Param('integranteId', ParseUUIDPipe) integranteId: string,
+    @Param('id', ParseUuidPtPipe) id: string,
+    @Param('integranteId', ParseUuidPtPipe) integranteId: string,
     @Body() dto: SubstituirIntegranteDto,
   ): Promise<InscricaoDetalheResponse> {
     return this.inscricoesService.substituirIntegrante(
@@ -94,7 +94,7 @@ export class InscricoesController {
   })
   cancelar(
     @CurrentUser() user: AuthenticatedUser,
-    @Param('id', ParseUUIDPipe) id: string,
+    @Param('id', ParseUuidPtPipe) id: string,
     @Body() dto: CancelarInscricaoDto,
   ): Promise<CancelarInscricaoResponse> {
     return this.inscricoesService.cancelarPorRepresentante(user.id, id, dto);

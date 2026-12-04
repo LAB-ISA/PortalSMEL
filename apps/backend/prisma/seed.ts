@@ -291,17 +291,30 @@ export const MODALIDADES_INICIAIS: SeedModalidadeInput[] = [
 ];
 
 async function main() {
-  const adminEmail =
-    process.env.ADMIN_INITIAL_EMAIL || 'admin@saquarema.rj.gov.br';
+  const adminEmail = (
+    process.env.ADMIN_INITIAL_EMAIL || 'admin@saquarema.rj.gov.br'
+  )
+    .trim()
+    .toLowerCase();
+  const adminNameRaw = (process.env.ADMIN_INITIAL_NAME || '').trim();
+  const adminName =
+    adminNameRaw.length >= 3
+      ? adminNameRaw
+      : 'Administrador Festival de Verão';
   const adminPassword = process.env.ADMIN_INITIAL_PASSWORD;
 
   if (adminPassword && adminPassword.length >= 8) {
     const passwordHash = await bcrypt.hash(adminPassword, 12);
     await prisma.adminUser.upsert({
       where: { email: adminEmail },
-      update: { passwordHash, role: AdminRole.ADMIN, ativo: true },
+      update: {
+        ...(adminNameRaw.length >= 3 ? { nome: adminName } : {}),
+        passwordHash,
+        role: AdminRole.ADMIN,
+        ativo: true,
+      },
       create: {
-        nome: 'Administrador Festival de Verão',
+        nome: adminName,
         email: adminEmail,
         passwordHash,
         role: AdminRole.ADMIN,

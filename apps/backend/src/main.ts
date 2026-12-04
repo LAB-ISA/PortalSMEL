@@ -1,15 +1,27 @@
 import { Logger, ValidationPipe } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
+import { NestExpressApplication } from '@nestjs/platform-express';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import helmet from 'helmet';
 import { AppModule } from './app.module';
+import { HttpExceptionPtFilter } from './common/filters/http-exception-pt.filter';
+import { criarExcecaoValidacaoPt } from './common/pipes/validation-exception.factory';
 
 async function bootstrap() {
   const logger = new Logger('Bootstrap');
-  const app = await NestFactory.create(AppModule);
+  const app = await NestFactory.create<NestExpressApplication>(AppModule);
+
+  const trustProxyAtivo =
+    process.env.TRUST_PROXY === 'true' ||
+    process.env.NODE_ENV === 'production';
+  if (trustProxyAtivo) {
+    // Confia em 1 hop (Nginx local) para preservar o IP real no rate limit sem aceitar X-Forwarded-For arbitrário do cliente
+    app.set('trust proxy', 1);
+  }
 
   app.use(helmet());
   app.setGlobalPrefix('api');
+  app.useGlobalFilters(new HttpExceptionPtFilter());
 
   // Rejeita campos não declarados nos DTOs (zero-trust contra mass assignment)
   app.useGlobalPipes(
@@ -17,12 +29,22 @@ async function bootstrap() {
       whitelist: true,
       forbidNonWhitelisted: true,
       transform: true,
+      exceptionFactory: criarExcecaoValidacaoPt,
     }),
   );
 
-  const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:3000';
+  const origensPermitidas = (
+    process.env.FRONTEND_URL || 'http://localhost:3000'
+  )
+    .split(',')
+    .map((origem) => origem.trim().replace(/\/+$/, ''))
+    .filter(Boolean);
+
   app.enableCors({
-    origin: [frontendUrl],
+    origin:
+      origensPermitidas.length > 0
+        ? origensPermitidas
+        : ['http://localhost:3000'],
     credentials: true,
   });
 

@@ -5,7 +5,6 @@ import {
   HttpCode,
   HttpStatus,
   Param,
-  ParseUUIDPipe,
   Patch,
   Post,
   UseGuards,
@@ -13,6 +12,7 @@ import {
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import { AdminRole } from '@prisma/client';
+import { ParseUuidPtPipe } from '../common/pipes/parse-uuid-pt.pipe';
 import {
   AdminAuthService,
   AuthAdminResponse,
@@ -86,7 +86,7 @@ export class AdminAuthController {
       'Atualiza nome, senha ou status ativo de um gestor (exclusivo ADMIN)',
   })
   atualizarGestor(
-    @Param('id', ParseUUIDPipe) id: string,
+    @Param('id', ParseUuidPtPipe) id: string,
     @Body() dto: UpdateGestorDto,
   ): Promise<GestorResumoResponse> {
     return this.adminAuthService.atualizarGestor(id, dto);

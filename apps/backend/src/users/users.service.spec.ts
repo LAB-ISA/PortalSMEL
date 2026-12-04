@@ -95,6 +95,23 @@ describe('UsersService', () => {
       });
     });
 
+    it('rejeita nome composto apenas por espaços em branco', async () => {
+      await expect(
+        service.cadastrar({
+          nomeCompleto: '     ',
+          cpf: CPF_VALIDO,
+          email: 'teste@email.com',
+          dataNascimento: '1995-05-14',
+          senha: 'SenhaForte123',
+        }),
+      ).rejects.toThrow(
+        new BadRequestException(
+          'Nome completo deve ter pelo menos 3 caracteres.',
+        ),
+      );
+      expect(mockPrisma.user.findFirst).not.toHaveBeenCalled();
+    });
+
     it('deve rejeitar cadastro com CPF inválido', async () => {
       await expect(
         service.cadastrar({

@@ -36,8 +36,9 @@ describe('AdminBootstrapService', () => {
     service = module.get<AdminBootstrapService>(AdminBootstrapService);
   });
 
-  it('sincroniza o Admin Geral com role ADMIN e senha bcrypt quando configurado na .env', async () => {
+  it('sincroniza o Admin Geral com role ADMIN, nome opcional da .env e senha bcrypt', async () => {
     configValues = {
+      ADMIN_INITIAL_NAME: '  Admin Geral Saquarema  ',
       ADMIN_INITIAL_EMAIL: '  Admin@Saquarema.RJ.gov.br ',
       ADMIN_INITIAL_PASSWORD: 'SenhaAdminSuperForte123',
       NODE_ENV: 'development',
@@ -49,11 +50,28 @@ describe('AdminBootstrapService', () => {
     expect(mockPrisma.adminUser.upsert).toHaveBeenCalledTimes(1);
     const args = mockPrisma.adminUser.upsert.mock.calls[0][0];
     expect(args.where).toEqual({ email: 'admin@saquarema.rj.gov.br' });
+    expect(args.update.nome).toBe('Admin Geral Saquarema');
+    expect(args.create.nome).toBe('Admin Geral Saquarema');
     expect(args.update.role).toBe(AdminRole.ADMIN);
     expect(args.update.ativo).toBe(true);
     expect(
       await bcrypt.compare('SenhaAdminSuperForte123', args.update.passwordHash),
     ).toBe(true);
+  });
+
+  it('usa nome padrão na criação quando ADMIN_INITIAL_NAME não estiver definido', async () => {
+    configValues = {
+      ADMIN_INITIAL_EMAIL: 'admin@email.com',
+      ADMIN_INITIAL_PASSWORD: 'SenhaAdminSuperForte123',
+      NODE_ENV: 'development',
+    };
+    mockPrisma.adminUser.upsert.mockResolvedValueOnce({});
+
+    await service.onModuleInit();
+
+    const args = mockPrisma.adminUser.upsert.mock.calls[0][0];
+    expect(args.update.nome).toBeUndefined();
+    expect(args.create.nome).toBe('Administrador Festival de Verão');
   });
 
   it('ignora com aviso em desenvolvimento e lança erro em produção quando senha inicial faltar', async () => {

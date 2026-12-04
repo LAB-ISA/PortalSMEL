@@ -17,12 +17,16 @@ import { UsersModule } from './users/users.module';
     ConfigModule.forRoot({
       isGlobal: true,
     }),
-    ThrottlerModule.forRoot([
-      {
-        ttl: 60_000,
-        limit: 60,
-      },
-    ]),
+    ThrottlerModule.forRoot({
+      errorMessage:
+        'Muitas tentativas seguidas. Aguarde um instante e tente novamente.',
+      throttlers: [
+        {
+          ttl: 60_000,
+          limit: 60,
+        },
+      ],
+    }),
     PrismaModule,
     AdminAuthModule,
     StorageModule,

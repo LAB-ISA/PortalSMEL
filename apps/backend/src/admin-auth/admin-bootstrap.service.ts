@@ -3,7 +3,10 @@ import { ConfigService } from '@nestjs/config';
 import { AdminRole } from '@prisma/client';
 import * as bcrypt from 'bcryptjs';
 import { PrismaService } from '../prisma/prisma.service';
-import { resolveBootstrapAdminEmail } from './admin-jwt.config';
+import {
+  resolveBootstrapAdminEmail,
+  resolveBootstrapAdminName,
+} from './admin-jwt.config';
 
 const BCRYPT_ROUNDS = 12;
 
@@ -18,6 +21,9 @@ export class AdminBootstrapService implements OnModuleInit {
 
   async onModuleInit(): Promise<void> {
     const email = resolveBootstrapAdminEmail(this.configService);
+    const { nome, definidoNaEnv } = resolveBootstrapAdminName(
+      this.configService,
+    );
     const rawPassword =
       this.configService.get<string>('ADMIN_INITIAL_PASSWORD') || '';
     const isProd = this.configService.get<string>('NODE_ENV') === 'production';
@@ -40,12 +46,13 @@ export class AdminBootstrapService implements OnModuleInit {
     await this.prisma.adminUser.upsert({
       where: { email },
       update: {
+        ...(definidoNaEnv ? { nome } : {}),
         passwordHash,
         role: AdminRole.ADMIN,
         ativo: true,
       },
       create: {
-        nome: 'Administrador Festival de Verão',
+        nome,
         email,
         passwordHash,
         role: AdminRole.ADMIN,

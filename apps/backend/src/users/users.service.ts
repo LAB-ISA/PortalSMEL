@@ -47,6 +47,13 @@ export class UsersService {
   ) {}
 
   async cadastrar(dto: CreateUserDto): Promise<AuthUserResponse> {
+    const nomeCompleto = dto.nomeCompleto.trim();
+    if (nomeCompleto.length < 3) {
+      throw new BadRequestException(
+        'Nome completo deve ter pelo menos 3 caracteres.',
+      );
+    }
+
     if (!validarCpf(dto.cpf)) {
       throw new BadRequestException('Informe um CPF válido.');
     }
@@ -82,7 +89,7 @@ export class UsersService {
     try {
       const user = await this.prisma.user.create({
         data: {
-          nomeCompleto: dto.nomeCompleto.trim(),
+          nomeCompleto,
           cpf,
           email,
           passwordHash,
