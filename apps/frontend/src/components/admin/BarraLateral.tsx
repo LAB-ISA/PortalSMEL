@@ -53,7 +53,7 @@ export function BarraLateral({ usuario, contadores }: Props) {
     <nav aria-label="Administração" className="flex flex-1 flex-col gap-5 overflow-y-auto px-3 py-5">
       {grupos.map((g) => (
         <div key={g.titulo} className="flex flex-col gap-1">
-          <span className="px-3 text-xs font-semibold uppercase tracking-wider text-white/55">{g.titulo}</span>
+          <span className="px-3 text-xs font-semibold uppercase tracking-wider text-white/80">{g.titulo}</span>
           {g.itens.map((it) => {
             const sel = ativo(pathname, it.href);
             return (
@@ -89,7 +89,7 @@ export function BarraLateral({ usuario, contadores }: Props) {
         <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-amarelo text-sm font-bold text-tinta">{usuario.iniciais}</span>
         <span className="flex min-w-0 flex-1 flex-col">
           <span className="truncate text-sm font-bold text-white">{usuario.nome}</span>
-          <span className="truncate text-xs text-white/60">{usuario.papel}</span>
+          <span className="truncate text-xs text-white/80">{usuario.papel}</span>
         </span>
         <Link href="/admin/login" aria-label="Sair" className="flex h-10 w-10 items-center justify-center rounded-xl text-white/80 hover:bg-white/10">
           <Icone nome="sair" tamanho={18} />

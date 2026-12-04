@@ -53,7 +53,7 @@ export const textoFaixa: Record<CorOnda, string> = {
   turquesa: "text-tinta",
   amarelo: "text-tinta",
   laranja: "text-tinta",
-  magenta: "text-tinta",
+  magenta: "text-black",
   roxo: "text-white",
   ciano: "text-tinta",
 };
