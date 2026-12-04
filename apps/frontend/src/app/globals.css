@@ -56,8 +56,8 @@
   --color-grade: #ece8e2;
 
   /* Tipografia */
-  --font-sans: var(--font-public-sans), ui-sans-serif, system-ui, sans-serif;
-  --font-placar: var(--font-barlow), var(--font-public-sans), sans-serif;
+  --font-sans: var(--font-gilroy), ui-sans-serif, system-ui, sans-serif;
+  --font-placar: var(--font-gilroy), ui-sans-serif, system-ui, sans-serif;
 
   /* Antes eram sombras duras do Festival; agora sombras discretas no padrão do portal. */
   --shadow-solida: 0 1px 2px rgb(15 47 87 / 0.08);
@@ -86,20 +86,20 @@
     font: inherit;
   }
 
-  /* Títulos de página e de seção na letra de placar. */
+  /* Títulos de página e de seção: Gilroy, a mesma letra do texto (padrão da Prefeitura). */
   h1,
   h2 {
     font-family: var(--font-placar);
-    letter-spacing: 0.005em;
+    letter-spacing: -0.015em;
   }
 }
 
 @layer components {
-  /* Título de destaque fora de h1/h2 (nomes de prova, números): mesma letra de placar. */
+  /* Título de destaque fora de h1/h2 (nomes de prova, números): mesma letra dos títulos. */
   .titulo {
     font-family: var(--font-placar);
     font-weight: 700;
-    letter-spacing: 0.005em;
+    letter-spacing: -0.015em;
   }
 
   .campo {
@@ -157,6 +157,78 @@
   .parallax-logo,
   .parallax-halo {
     transform: none;
+  }
+}
+
+/*
+ * Topo do portal (home): a foto desce mais devagar que a página e o texto sobe um pouco e esmaece.
+ * --y é a rolagem em pixels, posta pelo ParallaxInicio. No celular o efeito é mais leve.
+ */
+.hero-foto {
+  transform: translate3d(0, calc(var(--y, 0) * 0.35px), 0) scale(1.04);
+  will-change: transform;
+}
+
+.hero-conteudo {
+  transform: translate3d(0, calc(var(--y, 0) * -0.1px), 0);
+  opacity: max(0, calc(1 - var(--y, 0) / 700));
+}
+
+.hero-seta {
+  opacity: max(0, calc(1 - var(--y, 0) / 160));
+  animation: hero-seta 2.4s ease-in-out infinite;
+}
+
+@keyframes hero-seta {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(6px);
+  }
+}
+
+/* Ondas do pé do topo: andam um ladrilho (--ladrilho) e recomeçam. A de trás anda ao contrário. */
+.onda-borda {
+  animation: onda-borda var(--duracao, 30s) linear infinite;
+  will-change: transform;
+}
+
+.onda-borda-reversa {
+  animation-direction: reverse;
+}
+
+@keyframes onda-borda {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(calc(var(--ladrilho, 480px) * -1), 0, 0);
+  }
+}
+
+@media (max-width: 767px) {
+  .hero-foto {
+    transform: translate3d(0, calc(var(--y, 0) * 0.18px), 0) scale(1.04);
+  }
+
+  .hero-conteudo {
+    transform: none;
+    opacity: max(0.35, calc(1 - var(--y, 0) / 900));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-foto,
+  .hero-conteudo {
+    transform: none;
+    opacity: 1;
+  }
+
+  .hero-seta,
+  .onda-borda {
+    animation: none;
   }
 }
 
@@ -456,6 +528,6 @@
 }
 
 .tema-festival .titulo {
-  font-family: var(--font-lilita), var(--font-public-sans), sans-serif;
+  font-family: var(--font-lilita), var(--font-gilroy), sans-serif;
   font-weight: 400;
 }
