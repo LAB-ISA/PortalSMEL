@@ -38,7 +38,7 @@ function FormEntrar({ volta, senhaRedefinida }: { volta?: string; senhaRedefinid
           rotulo="Senha"
           autoComplete="current-password"
           extra={
-            <Link href="/esqueci-senha" className="text-sm font-semibold text-pink-escuro hover:underline">
+            <Link href="/esqueci-senha" className="text-sm font-semibold text-azul hover:underline">
               Esqueci minha senha
             </Link>
           }
@@ -81,13 +81,13 @@ function FormCriar({ aoCriar }: { aoCriar: (email: string) => void }) {
           <input
             type="checkbox"
             name="termos"
-            className="mt-0.5 h-5 w-5 shrink-0 accent-pink-escuro"
+            className="mt-0.5 h-5 w-5 shrink-0 accent-azul"
             aria-invalid={Boolean(erros.termos)}
             aria-describedby={erros.termos ? "termos-erro" : undefined}
           />
           <span>
-            Li e aceito os <a href="#" className="font-semibold text-pink-escuro underline">termos de uso</a> e a{" "}
-            <a href="#" className="font-semibold text-pink-escuro underline">política de privacidade</a>.
+            Li e aceito os <a href="#" className="font-semibold text-azul underline">termos de uso</a> e a{" "}
+            <a href="#" className="font-semibold text-azul underline">política de privacidade</a>.
           </span>
         </label>
         {erros.termos && (
@@ -111,10 +111,10 @@ export function FormularioAcesso({ volta, senhaRedefinida }: { volta?: string; s
   if (emailEnviado) {
     return (
       <div className="flex flex-col items-center gap-4 text-center">
-        <span className="flex h-16 w-16 items-center justify-center rounded-full bg-turquesa-claro text-turquesa-profundo ring-2 ring-tinta">
+        <span className="flex h-16 w-16 items-center justify-center rounded-full bg-azul-claro text-azul">
           <Icone nome="email" tamanho={30} />
         </span>
-        <h1 className="titulo text-4xl text-roxo">Confira seu e-mail</h1>
+        <h1 className="text-3xl font-bold text-marinho sm:text-4xl">Confira seu e-mail</h1>
         <p className="text-tinta-2">
           Enviamos um link de confirmação para <strong className="text-tinta">{emailEnviado}</strong>. Ele vale por 24 horas.
         </p>
@@ -138,7 +138,7 @@ export function FormularioAcesso({ volta, senhaRedefinida }: { volta?: string; s
 
   return (
     <div className="flex flex-col gap-6">
-      <div role="tablist" aria-label="Acesso" className="grid grid-cols-2 gap-1 rounded-full bg-areia p-1">
+      <div role="tablist" aria-label="Acesso" className="grid grid-cols-2 gap-1 rounded-full bg-nevoa p-1">
         {(
           [
             ["entrar", "Entrar"],
@@ -151,7 +151,7 @@ export function FormularioAcesso({ volta, senhaRedefinida }: { volta?: string; s
             type="button"
             aria-selected={aba === id}
             onClick={() => setAba(id)}
-            className={cx("min-h-11 rounded-full text-sm font-bold transition-colors", aba === id ? "bg-tinta text-white" : "text-tinta-2 hover:bg-white")}
+            className={cx("min-h-11 rounded-full text-sm font-bold transition-colors", aba === id ? "bg-marinho text-white" : "text-tinta-2 hover:bg-white")}
           >
             {rotulo}
           </button>
@@ -159,7 +159,7 @@ export function FormularioAcesso({ volta, senhaRedefinida }: { volta?: string; s
       </div>
 
       <div className="flex flex-col gap-1">
-        <h1 className="titulo text-4xl text-roxo">{aba === "entrar" ? "Que bom te ver" : "Crie sua conta"}</h1>
+        <h1 className="text-3xl font-bold text-marinho sm:text-4xl">{aba === "entrar" ? "Que bom te ver" : "Crie sua conta"}</h1>
         <p className="text-sm text-tinta-2">
           {aba === "entrar"
             ? "Entre para acompanhar suas inscrições e enviar documentos."

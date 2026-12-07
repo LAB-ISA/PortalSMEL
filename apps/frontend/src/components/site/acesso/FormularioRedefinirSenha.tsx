@@ -12,7 +12,7 @@ export function FormularioRedefinirSenha({ token }: { token: string }) {
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-1">
-        <h1 className="titulo text-4xl text-roxo">Criar senha nova</h1>
+        <h1 className="text-3xl font-bold text-marinho sm:text-4xl">Criar senha nova</h1>
         <p className="text-sm text-tinta-2">Escolha uma senha que você não usa em outros sites.</p>
       </div>
       {token ? (
@@ -29,7 +29,7 @@ export function FormularioRedefinirSenha({ token }: { token: string }) {
         <AvisoErro texto="Link de recuperação incompleto. Abra o link do e-mail de novo." />
       )}
       {(estado.erro || !token) && (
-        <Link href="/esqueci-senha" className="text-center text-sm font-bold text-pink-escuro hover:underline">
+        <Link href="/esqueci-senha" className="text-center text-sm font-bold text-azul hover:underline">
           Pedir outro link
         </Link>
       )}

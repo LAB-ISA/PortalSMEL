@@ -12,7 +12,7 @@ export function FormularioEsqueciSenha() {
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-1">
-        <h1 className="titulo text-4xl text-roxo">Esqueci minha senha</h1>
+        <h1 className="text-3xl font-bold text-marinho sm:text-4xl">Esqueci minha senha</h1>
         <p className="text-sm text-tinta-2">Informe o e-mail da sua conta. Enviaremos um link para criar uma senha nova.</p>
       </div>
       {estado.ok ? (

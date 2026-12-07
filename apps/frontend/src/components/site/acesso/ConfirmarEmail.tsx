@@ -16,10 +16,10 @@ export function ConfirmarEmail({ token }: { token: string }) {
   const [estado, acao, enviando] = useActionState(confirmarEmail, estadoInicial);
   return (
     <div className="flex flex-col items-center gap-4 text-center">
-      <span className="flex h-16 w-16 items-center justify-center rounded-full bg-turquesa-claro text-turquesa-profundo ring-2 ring-tinta">
+      <span className="flex h-16 w-16 items-center justify-center rounded-full bg-azul-claro text-azul">
         <Icone nome="email" tamanho={30} />
       </span>
-      <h1 className="titulo text-4xl text-roxo">Confirme seu e-mail</h1>
+      <h1 className="text-3xl font-bold text-marinho sm:text-4xl">Confirme seu e-mail</h1>
       {token ? (
         <form action={acao} className="flex w-full flex-col gap-3">
           <input type="hidden" name="token" value={token} />
@@ -33,7 +33,7 @@ export function ConfirmarEmail({ token }: { token: string }) {
         <AvisoErro texto="Link de confirmação incompleto. Abra o link do e-mail de novo." />
       )}
       {(estado.erro || !token) && (
-        <Link href="/entrar" className="text-sm font-bold text-pink-escuro hover:underline">
+        <Link href="/entrar" className="text-sm font-bold text-azul hover:underline">
           Pedir outro link
         </Link>
       )}

@@ -64,6 +64,8 @@ autorização do responsável, documentos reaproveitáveis), o back muda.
 3. `feat/inscricao-festival` — inscrição com convite, autorização, documentos do perfil, prazo, lista de espera.
 4. `feat/matricula-turmas` — matrícula em turma para si ou dependente.
 5. `feat/painel-festival` — painel do Festival com dados reais; remoção final de `dados.ts`.
+6. `feat/login-unico` — um login só para cidadão e organização; o painel deixa de ter tela de login própria
+   (detalhes em "7. Login único").
 
 Cada etapa tem o próprio plano em `docs/superpowers/plans/`, termina com `pnpm build && pnpm test && pnpm lint` verdes
 e atualiza `CLAUDE.md` e `docs/roadmap.md`.
@@ -220,6 +222,25 @@ no seed do back. Notícias, projetos e resultados fictícios **não** vão para 
 - Análise de documento do perfil: aprovar/recusar vale para todas as inscrições que usam aquele documento.
 - Gestor de modalidade só vê o que coordena (filtro no serviço).
 - Ao fim: `dados.ts` e `dados.test.ts` removidos, `/modalidades/*` antigos removidos do back.
+
+### 7. Login único (etapa 6)
+
+Decisão do Vinicius (07/12/2026): a organização não precisa mais digitar `/admin` para entrar.
+
+- Uma tela só, `/entrar` (com a identidade da Secretaria, como todo o portal). A pessoa informa e-mail e senha.
+- A conta de administração continua sendo criada pelo seed a partir do `.env` do back (`ADMIN_INITIAL_EMAIL`,
+  `ADMIN_INITIAL_PASSWORD`, `ADMIN_INITIAL_NAME`); gestores de modalidade continuam sendo criados pelo admin.
+- Back: um endpoint de login único (`POST /auth/login`) que procura o e-mail entre as contas da organização e as do
+  cidadão e devolve o token e o tipo (`admin` ou `usuario`). Mesmas regras de hoje: mensagem genérica para e-mail ou
+  senha errados (sem revelar qual tipo de conta existe), 403 de e-mail não confirmado só para cidadão e só com a senha
+  certa, throttle. Um e-mail não pode existir nos dois tipos de conta (o cadastro de cidadão e a criação de gestor
+  recusam e-mail já usado do outro lado, com a mesma mensagem genérica).
+- Front: a ação de entrar grava o cookie certo (`sessao` ou `sessao_admin`) e manda a organização para o painel e o
+  cidadão para `?volta=` ou `/minha-conta`. Some a tela `/admin/login` (passa a redirecionar para `/entrar`) e some
+  o link "Acesse a área administrativa". Sessão vencida no painel volta para `/entrar`.
+- As rotas do painel continuam em `/admin/...` depois de logado (só não é mais por onde se entra).
+- Testes: login do admin pela tela única leva ao painel; cidadão continua indo para a conta; e-mail inexistente e
+  senha errada dão a mesma mensagem nos dois tipos; `/admin/login` redireciona.
 
 ### Arquivos
 

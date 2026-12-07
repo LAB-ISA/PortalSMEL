@@ -28,6 +28,8 @@ Dados reais (próximas etapas do design `2026-12-07-dados-reais-design.md`, uma 
   por link, documentos do perfil e lista de espera. Aqui os documentos passam a ser "exigidos" por inscrição.
 - Etapa 4 `feat/matricula-turmas`: matrícula em turma para si ou para um dependente.
 - Etapa 5 `feat/painel-festival`: painel do Festival com dados reais e remoção final de `src/lib/dados.ts`.
+- Etapa 6 `feat/login-unico`: um login só em `/entrar` para cidadão e organização (a conta admin vem do seed pelo
+  `.env` do back); some a tela `/admin/login` e o link para a área administrativa.
 
 Portal (fases seguintes do design):
 
