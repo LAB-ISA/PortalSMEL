@@ -4,17 +4,17 @@ import Link from "next/link";
 import { useActionState } from "react";
 import { esqueciSenha } from "@/app/(acesso)/acoes";
 import { AvisoErro, AvisoOk, CampoAcesso } from "@/components/site/acesso/CampoAcesso";
+import { CaixaAcesso, TituloAcesso } from "@/components/site/acesso/CartaoAcesso";
 import { botao, cx } from "@/lib/estilos";
 import { estadoInicial } from "@/lib/formulario";
 
 export function FormularioEsqueciSenha() {
   const [estado, acao, enviando] = useActionState(esqueciSenha, estadoInicial);
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex flex-col gap-1">
-        <h1 className="text-3xl font-bold text-marinho sm:text-4xl">Esqueci minha senha</h1>
-        <p className="text-sm text-tinta-2">Informe o e-mail da sua conta. Enviaremos um link para criar uma senha nova.</p>
-      </div>
+    <>
+      <TituloAcesso titulo="Esqueci minha senha" subtitulo="Informe o e-mail da sua conta. Enviaremos um link para criar uma senha nova." />
+      <CaixaAcesso>
+        <div className="acesso-cascata flex flex-col gap-6">
       {estado.ok ? (
         <AvisoOk texto={`${estado.mensagem} O link vale por 30 minutos.`} />
       ) : (
@@ -29,6 +29,8 @@ export function FormularioEsqueciSenha() {
       <Link href="/entrar" className="text-center text-sm font-bold text-tinta hover:underline">
         Voltar para o login
       </Link>
-    </div>
+        </div>
+      </CaixaAcesso>
+    </>
   );
 }

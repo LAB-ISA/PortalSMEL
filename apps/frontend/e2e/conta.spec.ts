@@ -30,7 +30,8 @@ test.describe("acesso sem sessão", () => {
   test('criar conta mostra "Confira seu e-mail"', async ({ page }) => {
     const email = `e2e.${Date.now()}.${Math.floor(Math.random() * 1e6)}@email.com`;
     await page.goto("/entrar");
-    await page.getByRole("tab", { name: "Criar conta" }).click();
+    await page.getByRole("button", { name: "Criar conta" }).click();
+    await expect(page.getByRole("heading", { level: 1, name: "Criar conta" })).toBeVisible();
     await page.getByLabel("Nome completo").fill("Pessoa de Teste");
     await page.getByLabel("E-mail").fill(email);
     await page.getByLabel("CPF").fill(gerarCpf());

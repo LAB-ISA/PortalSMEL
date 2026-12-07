@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useActionState, useState } from "react";
 import { criarConta, entrar, reenviarConfirmacao } from "@/app/(acesso)/acoes";
 import { AvisoErro, AvisoOk, CampoAcesso, CampoSenha } from "@/components/site/acesso/CampoAcesso";
+import { CaixaAcesso, TituloAcesso } from "@/components/site/acesso/CartaoAcesso";
 import { Icone } from "@/components/ui/Icone";
 import { botao, cx } from "@/lib/estilos";
 import { estadoInicial } from "@/lib/formulario";
@@ -30,7 +31,7 @@ function FormEntrar({ volta, senhaRedefinida }: { volta?: string; senhaRedefinid
   return (
     <div className="flex flex-col gap-4">
       {senhaRedefinida && <AvisoOk texto="Senha redefinida. Entre com a nova senha." />}
-      <form action={acao} className="flex flex-col gap-4" noValidate>
+      <form action={acao} className="acesso-cascata flex flex-col gap-4" noValidate>
         <input type="hidden" name="volta" value={volta ?? ""} />
         <CampoAcesso id="email" rotulo="E-mail" type="email" autoComplete="email" inputMode="email" defaultValue={estado.email} required />
         <CampoSenha
@@ -68,7 +69,7 @@ function FormCriar({ aoCriar }: { aoCriar: (email: string) => void }) {
   const v = estado.valores ?? {};
 
   return (
-    <form action={acao} className="flex flex-col gap-4" noValidate>
+    <form action={acao} className="acesso-cascata flex flex-col gap-4" noValidate>
       <CampoAcesso id="nome" rotulo="Nome completo" autoComplete="name" placeholder="Como está no documento" defaultValue={v.nome} erro={erros.nome} />
       <CampoAcesso id="email" rotulo="E-mail" type="email" autoComplete="email" inputMode="email" defaultValue={estado.email} erro={erros.email} />
       <div className="grid gap-4 sm:grid-cols-2">
@@ -110,71 +111,65 @@ export function FormularioAcesso({ volta, senhaRedefinida }: { volta?: string; s
 
   if (emailEnviado) {
     return (
-      <div className="flex flex-col items-center gap-4 text-center">
-        <span className="flex h-16 w-16 items-center justify-center rounded-full bg-azul-claro text-azul">
-          <Icone nome="email" tamanho={30} />
-        </span>
-        <h1 className="text-3xl font-bold text-marinho sm:text-4xl">Confira seu e-mail</h1>
-        <p className="text-tinta-2">
-          Enviamos um link de confirmação para <strong className="text-tinta">{emailEnviado}</strong>. Ele vale por 24 horas.
-        </p>
-        <p className="ajuda">Não chegou? Veja a caixa de spam ou peça outro link.</p>
-        <div className="flex w-full flex-col gap-2">
-          <button
-            type="button"
-            onClick={() => {
-              setEmailEnviado(null);
-              setAba("entrar");
-            }}
-            className={botao("principal")}
-          >
-            Ir para o login
-          </button>
-          <ReenviarConfirmacao email={emailEnviado} rotulo="Reenviar e-mail" />
-        </div>
-      </div>
+      <>
+        <TituloAcesso titulo="Confira seu e-mail" subtitulo="Falta só confirmar para usar a conta." />
+        <CaixaAcesso>
+          <div className="acesso-cascata flex flex-col items-center gap-4 text-center">
+            <span className="flex h-16 w-16 items-center justify-center rounded-full bg-azul-claro text-azul">
+              <Icone nome="email" tamanho={30} />
+            </span>
+            <p className="text-tinta-2">
+              Enviamos um link de confirmação para <strong className="text-tinta">{emailEnviado}</strong>. Ele vale por 24 horas.
+            </p>
+            <p className="ajuda">Não chegou? Veja a caixa de spam ou peça outro link.</p>
+            <div className="flex w-full flex-col gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setEmailEnviado(null);
+                  setAba("entrar");
+                }}
+                className={botao("principal")}
+              >
+                Ir para o login
+              </button>
+              <ReenviarConfirmacao email={emailEnviado} rotulo="Reenviar e-mail" />
+            </div>
+          </div>
+        </CaixaAcesso>
+      </>
     );
   }
 
+  const entrando = aba === "entrar";
   return (
-    <div className="flex flex-col gap-6">
-      <div role="tablist" aria-label="Acesso" className="grid grid-cols-2 gap-1 rounded-full bg-nevoa p-1">
-        {(
-          [
-            ["entrar", "Entrar"],
-            ["criar", "Criar conta"],
-          ] as const
-        ).map(([id, rotulo]) => (
-          <button
-            key={id}
-            role="tab"
-            type="button"
-            aria-selected={aba === id}
-            onClick={() => setAba(id)}
-            className={cx("min-h-11 rounded-full text-sm font-bold transition-colors", aba === id ? "bg-marinho text-white" : "text-tinta-2 hover:bg-white")}
-          >
-            {rotulo}
+    <>
+      <TituloAcesso
+        key={`titulo-${aba}`}
+        titulo={entrando ? "Entrar" : "Criar conta"}
+        subtitulo={
+          entrando
+            ? "Acesse sua conta para acompanhar inscrições e enviar documentos."
+            : "Uma conta serve para todas as inscrições e matrículas do portal. É grátis."
+        }
+      />
+      <CaixaAcesso key={`caixa-${aba}`}>
+        {entrando ? <FormEntrar volta={volta} senhaRedefinida={senhaRedefinida} /> : <FormCriar aoCriar={setEmailEnviado} />}
+        <p className="mt-6 text-center text-sm text-tinta-2">
+          {entrando ? "Ainda não tem uma conta?" : "Já tem uma conta?"}{" "}
+          <button type="button" onClick={() => setAba(entrando ? "criar" : "entrar")} className="font-bold text-azul hover:underline">
+            {entrando ? "Criar conta" : "Entrar"}
           </button>
-        ))}
-      </div>
-
-      <div className="flex flex-col gap-1">
-        <h1 className="text-3xl font-bold text-marinho sm:text-4xl">{aba === "entrar" ? "Que bom te ver" : "Crie sua conta"}</h1>
-        <p className="text-sm text-tinta-2">
-          {aba === "entrar"
-            ? "Entre para acompanhar suas inscrições e enviar documentos."
-            : "Uma conta serve para todas as inscrições e matrículas do portal. É grátis."}
         </p>
-      </div>
-
-      {aba === "entrar" ? <FormEntrar volta={volta} senhaRedefinida={senhaRedefinida} /> : <FormCriar aoCriar={setEmailEnviado} />}
-
-      <p className="text-center text-sm text-tinta-3">
-        É da organização?{" "}
-        <Link href="/admin/login" className="font-bold text-tinta hover:underline">
-          Acesse a área administrativa
-        </Link>
-      </p>
-    </div>
+        {entrando && (
+          <p className="mt-2 text-center text-xs text-tinta-3">
+            É da organização?{" "}
+            <Link href="/admin/login" className="font-semibold text-tinta-2 underline underline-offset-2 hover:text-marinho">
+              Acesse a área administrativa
+            </Link>
+          </p>
+        )}
+      </CaixaAcesso>
+    </>
   );
 }

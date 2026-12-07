@@ -4,17 +4,17 @@ import Link from "next/link";
 import { useActionState } from "react";
 import { redefinirSenha } from "@/app/(acesso)/acoes";
 import { AvisoErro, CampoSenha } from "@/components/site/acesso/CampoAcesso";
+import { CaixaAcesso, TituloAcesso } from "@/components/site/acesso/CartaoAcesso";
 import { botao, cx } from "@/lib/estilos";
 import { estadoInicial } from "@/lib/formulario";
 
 export function FormularioRedefinirSenha({ token }: { token: string }) {
   const [estado, acao, enviando] = useActionState(redefinirSenha, estadoInicial);
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex flex-col gap-1">
-        <h1 className="text-3xl font-bold text-marinho sm:text-4xl">Criar senha nova</h1>
-        <p className="text-sm text-tinta-2">Escolha uma senha que você não usa em outros sites.</p>
-      </div>
+    <>
+      <TituloAcesso titulo="Criar senha nova" subtitulo="Escolha uma senha que você não usa em outros sites." />
+      <CaixaAcesso>
+        <div className="acesso-cascata flex flex-col gap-6">
       {token ? (
         <form action={acao} className="flex flex-col gap-4" noValidate>
           <input type="hidden" name="token" value={token} />
@@ -33,6 +33,8 @@ export function FormularioRedefinirSenha({ token }: { token: string }) {
           Pedir outro link
         </Link>
       )}
-    </div>
+        </div>
+      </CaixaAcesso>
+    </>
   );
 }

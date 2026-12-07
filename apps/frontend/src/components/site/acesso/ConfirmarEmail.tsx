@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useActionState } from "react";
 import { confirmarEmail } from "@/app/(acesso)/acoes";
 import { AvisoErro } from "@/components/site/acesso/CampoAcesso";
+import { CaixaAcesso, TituloAcesso } from "@/components/site/acesso/CartaoAcesso";
 import { Icone } from "@/components/ui/Icone";
 import { botao, cx } from "@/lib/estilos";
 import { estadoInicial } from "@/lib/formulario";
@@ -15,11 +16,13 @@ import { estadoInicial } from "@/lib/formulario";
 export function ConfirmarEmail({ token }: { token: string }) {
   const [estado, acao, enviando] = useActionState(confirmarEmail, estadoInicial);
   return (
-    <div className="flex flex-col items-center gap-4 text-center">
+    <>
+      <TituloAcesso titulo="Confirme seu e-mail" subtitulo="Falta um passo para ativar sua conta." />
+      <CaixaAcesso>
+        <div className="acesso-cascata flex flex-col items-center gap-4 text-center">
       <span className="flex h-16 w-16 items-center justify-center rounded-full bg-azul-claro text-azul">
         <Icone nome="email" tamanho={30} />
       </span>
-      <h1 className="text-3xl font-bold text-marinho sm:text-4xl">Confirme seu e-mail</h1>
       {token ? (
         <form action={acao} className="flex w-full flex-col gap-3">
           <input type="hidden" name="token" value={token} />
@@ -37,6 +40,8 @@ export function ConfirmarEmail({ token }: { token: string }) {
           Pedir outro link
         </Link>
       )}
-    </div>
+        </div>
+      </CaixaAcesso>
+    </>
   );
 }
