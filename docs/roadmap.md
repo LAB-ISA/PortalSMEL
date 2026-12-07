@@ -12,14 +12,28 @@
   identidade própria), projetos e escolinhas, notícias, calendário e resultados. Rotas antigas `/modalidades/...`
   redirecionam para `/eventos/festival-de-verao-2027/...`. Testes do front com Vitest.
   Design: `docs/superpowers/specs/2026-12-03-portal-esporte-lazer-design.md`.
+- Dados reais, etapa 1 (`feat/conta-real`): o front fala com a API (sessão em cookie httpOnly, proxy das áreas
+  logadas). Login, cadastro com confirmação de e-mail, recuperação de senha, Minha conta com dados reais, dependentes
+  no perfil do responsável, documentos do perfil reaproveitáveis (envio e consulta) e login real do painel. Testes de
+  tela rodam com a API de verdade (banco `festival_verao_e2e`). Design:
+  `docs/superpowers/specs/2026-12-07-dados-reais-design.md`.
 
 ## Próximos passos
+
+Dados reais (próximas etapas do design `2026-12-07-dados-reais-design.md`, uma branch por etapa):
+
+- Etapa 2 `feat/conteudo-publico`: eventos, modalidades, projetos e turmas, notícias, resultados, fotos e redes
+  (público + painel).
+- Etapa 3 `feat/inscricao-festival`: inscrição com convite de equipe (prazo de 7 dias), autorização do responsável
+  por link, documentos do perfil e lista de espera. Aqui os documentos passam a ser "exigidos" por inscrição.
+- Etapa 4 `feat/matricula-turmas`: matrícula em turma para si ou para um dependente.
+- Etapa 5 `feat/painel-festival`: painel do Festival com dados reais e remoção final de `src/lib/dados.ts`.
 
 Portal (fases seguintes do design):
 
 - Fase 2: inscrição em eventos e matrícula em turmas nas novas rotas.
-- Fase 3: perfil com Meus documentos (reaproveitados) e Minhas inscrições com a situação de cada documento.
-  **Decidir antes:** crianças das escolinhas ficam como dependentes no perfil do responsável ou têm conta própria?
+- Fase 3: Minhas inscrições com a situação de cada documento (Meus documentos reaproveitados e dependentes no perfil
+  do responsável já existem).
 - Fase 4: painel admin para eventos, projetos e turmas, notícias e resultados.
 - Combinar com o back-end o contrato de `apps/frontend/src/lib/tipos.ts` (Evento, Projeto, Turma, Noticia, Resultado).
 
@@ -27,7 +41,7 @@ Geral:
 
 - Integrar o front com a API: trocar `apps/frontend/src/lib/dados.ts` por chamadas à API e mover para
   `packages/shared-types` os tipos de `apps/frontend/src/lib/tipos.ts` que os dois lados usam.
-- Rotas do painel administrativo no back-end (login de admin, análise de documentos, relatórios).
+- Rotas do painel administrativo no back-end (análise de documentos, relatórios). O login de admin já está ligado.
 - Testes no front-end: Vitest cobre `src/lib`; Playwright + axe cobrem os fluxos principais e a acessibilidade
   (`pnpm --filter frontend test:e2e`). Falta rodar no CI.
 - Fotos do site: a página `/admin/fotos` já valida e mostra a prévia; falta a API de upload no back e trocar as fotos

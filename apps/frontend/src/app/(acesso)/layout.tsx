@@ -10,7 +10,7 @@ export default function LayoutAcesso({ children }: { children: React.ReactNode }
         <Link href="/" aria-label="Festival de Verão Saquarema, início">
           <Image src="/marca/logo-festival.png" alt="" width={900} height={740} priority className="h-14 w-auto sm:h-16" />
         </Link>
-        <Link href="/" className="inline-flex min-h-11 items-center gap-1 rounded-full px-3 text-sm font-bold text-white hover:bg-white/15">
+        <Link href="/" className="inline-flex min-h-11 items-center gap-1 rounded-full bg-white px-4 text-sm font-bold text-tinta hover:bg-areia">
           <Icone nome="seta" tamanho={16} className="rotate-180" /> Voltar ao site
         </Link>
       </header>

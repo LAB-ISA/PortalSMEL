@@ -1,13 +1,40 @@
 import path from "node:path";
 import { expect, test } from "@playwright/test";
+import { CARLA, SEM_SESSAO, SESSAO_ADMIN } from "./sessoes";
 
-test.describe("painel da organização", () => {
-  test("login leva ao painel", async ({ page }) => {
+test.describe("login do painel", () => {
+  test.use({ storageState: SEM_SESSAO });
+
+  test("sem sessão, o painel manda para o login", async ({ page }) => {
+    await page.goto("/admin/fotos");
+    await expect(page).toHaveURL("/admin/login");
+  });
+
+  test("login do painel com senha errada mostra o erro", async ({ page }) => {
     await page.goto("/admin/login");
     await expect(page.getByRole("img", { name: /Secretaria Municipal de Esporte e Lazer/ })).toBeVisible();
-    await page.getByRole("button", { name: /Entrar/ }).click();
-    await expect(page).toHaveURL("/admin");
+    await page.getByLabel("E-mail").fill(CARLA.email);
+    await page.getByLabel("Senha", { exact: true }).fill("senhaErrada1");
+    await page.getByRole("button", { name: "Entrar", exact: true }).click();
+    await expect(page.locator("p[role=alert]")).toBeVisible();
+    await expect(page).toHaveURL("/admin/login");
   });
+
+  test("login certo abre o painel com o nome da Carla", async ({ page }) => {
+    await page.goto("/admin/login");
+    await page.getByLabel("E-mail").fill(CARLA.email);
+    await page.getByLabel("Senha", { exact: true }).fill(CARLA.senha);
+    await page.getByRole("button", { name: "Entrar", exact: true }).click();
+    await expect(page).toHaveURL("/admin");
+    const abrirMenu = page.getByRole("button", { name: "Abrir menu" });
+    if (await abrirMenu.isVisible()) await abrirMenu.click();
+    await expect(page.getByText(CARLA.nome).filter({ visible: true })).toBeVisible();
+    await expect(page.getByText("Coordenação geral").filter({ visible: true })).toBeVisible();
+  });
+});
+
+test.describe("painel da organização", () => {
+  test.use({ storageState: SESSAO_ADMIN });
 
   test("fotos do site: recusa arquivo inválido e aceita foto com descrição", async ({ page }) => {
     await page.goto("/admin/fotos");

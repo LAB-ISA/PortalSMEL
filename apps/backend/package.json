@@ -18,6 +18,7 @@
     "db:migrate": "prisma migrate dev",
     "db:deploy": "prisma migrate deploy",
     "db:seed": "ts-node --project tsconfig.json prisma/seed.ts",
+    "db:seed:exemplo": "ts-node --project tsconfig.json prisma/seed-exemplo.ts",
     "db:studio": "prisma studio",
     "test": "jest",
     "test:watch": "jest --watch",

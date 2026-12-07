@@ -16,7 +16,8 @@ interface Item {
 }
 
 interface Props {
-  usuario: { nome: string; iniciais: string; papel: string };
+  /** Quem está logado (componente do servidor com o botão Sair). */
+  usuario: React.ReactNode;
   contadores: { documentos: number; espera: number };
 }
 
@@ -92,16 +93,7 @@ export function BarraLateral({ usuario, contadores }: Props) {
       <Link href="/" className="flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-semibold text-white/80 hover:bg-white/10">
         <Icone nome="olho" tamanho={18} /> Ver site do participante
       </Link>
-      <div className="flex items-center gap-3 rounded-xl px-3 py-2">
-        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-amarelo text-sm font-bold text-tinta">{usuario.iniciais}</span>
-        <span className="flex min-w-0 flex-1 flex-col">
-          <span className="truncate text-sm font-bold text-white">{usuario.nome}</span>
-          <span className="truncate text-xs text-white/80">{usuario.papel}</span>
-        </span>
-        <Link href="/admin/login" aria-label="Sair" className="flex h-10 w-10 items-center justify-center rounded-xl text-white/80 hover:bg-white/10">
-          <Icone nome="sair" tamanho={18} />
-        </Link>
-      </div>
+      {usuario}
     </div>
   );
 

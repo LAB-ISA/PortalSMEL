@@ -1,11 +1,13 @@
 import { defineConfig, devices } from "@playwright/test";
 
 const PORTA = 3200;
+const API = "http://localhost:3334/api";
 
 /**
- * Testes de tela (e2e) sobre o build de produção. `pnpm --filter frontend test:e2e` gera o build, sobe o
- * `next start` e roda no Chromium. Por padrão simula "reduzir movimento" (sem a abertura animada no caminho);
- * o teste da abertura liga o movimento só para ele.
+ * Testes de tela (e2e) sobre o build de produção, com a API de verdade. `pnpm --filter frontend test:e2e` sobe a API
+ * na 3334 com o banco festival_verao_e2e (scripts/e2e-api.mjs: migrations + seeds, sem apagar nada), gera o build
+ * do front, sobe o `next start` e roda no Chromium. O projeto `setup` entra como Marina (cidadã) e Carla (painel)
+ * e guarda as sessões em e2e/.auth/. Por padrão simula "reduzir movimento".
  */
 export default defineConfig({
   testDir: "./e2e",
@@ -21,13 +23,23 @@ export default defineConfig({
     trace: "retain-on-failure",
   },
   projects: [
-    { name: "computador", use: { ...devices["Desktop Chrome"] } },
-    { name: "celular", use: { ...devices["Pixel 7"] } },
+    { name: "setup", testMatch: /autenticacao\.setup\.ts/ },
+    { name: "computador", use: { ...devices["Desktop Chrome"] }, dependencies: ["setup"] },
+    { name: "celular", use: { ...devices["Pixel 7"] }, dependencies: ["setup"] },
   ],
-  webServer: {
-    command: `pnpm build && pnpm start -p ${PORTA}`,
-    url: `http://localhost:${PORTA}`,
-    timeout: 300_000,
-    reuseExistingServer: !process.env.CI,
-  },
+  webServer: [
+    {
+      command: "node ../../scripts/e2e-api.mjs",
+      url: `${API}/health`,
+      timeout: 300_000,
+      reuseExistingServer: !process.env.CI,
+    },
+    {
+      command: `pnpm build && pnpm start -p ${PORTA}`,
+      url: `http://localhost:${PORTA}`,
+      env: { API_URL: API },
+      timeout: 300_000,
+      reuseExistingServer: !process.env.CI,
+    },
+  ],
 });
