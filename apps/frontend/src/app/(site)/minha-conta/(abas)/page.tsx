@@ -1,3 +1,4 @@
+import { PictogramaModalidade } from "@/components/site/PictogramaModalidade";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Icone } from "@/components/ui/Icone";
@@ -127,7 +128,7 @@ export default async function PaginaVisaoGeral() {
               </h2>
               <div className="flex items-start gap-3">
                 <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-azul-claro text-azul-escuro">
-                  <Icone nome={proxima.achado!.modalidade.icone} tamanho={26} />
+                  <PictogramaModalidade modalidade={proxima.achado!.modalidade} tamanho={26} />
                 </span>
                 <div className="flex min-w-0 flex-1 flex-col gap-1">
                   <p className="font-bold text-tinta">

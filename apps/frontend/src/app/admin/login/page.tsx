@@ -76,7 +76,7 @@ export default function PaginaLoginAdmin() {
       </section>
 
       <section className="flex items-start justify-center px-4 py-10 sm:px-6 lg:items-center">
-        <div className="entra-cartao w-full max-w-md rounded-3xl border border-linha bg-white p-6 shadow-[0_20px_60px_rgba(31,79,134,0.15)] sm:p-8">
+        <div className="entra-cartao w-full max-w-md cartao p-6 shadow-[0_20px_60px_rgba(31,79,134,0.15)] sm:p-8">
           <FormularioLoginAdmin />
         </div>
       </section>

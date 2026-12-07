@@ -27,7 +27,7 @@ export function TabelaClassificacao({ grupo, mostrarNome }: { grupo: Grupo; most
   return (
     <div className="flex flex-col gap-2">
       {mostrarNome && <h4 className="font-placar text-xl font-bold text-marinho">{grupo.nome}</h4>}
-      <div tabIndex={0} role="region" aria-label={`Classificação: ${grupo.nome}`} className="overflow-x-auto rounded-md border border-linha bg-white">
+      <div tabIndex={0} role="region" aria-label={`Classificação: ${grupo.nome}`} className="relative overflow-x-auto rounded-md border border-linha bg-white">
         <table className="w-full min-w-[640px] border-collapse text-sm">
           <caption className="sr-only">
             Classificação do {grupo.nome}. Os {grupo.classificados} primeiros seguem para o mata-mata.

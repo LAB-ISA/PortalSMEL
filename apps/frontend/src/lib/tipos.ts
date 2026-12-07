@@ -60,6 +60,8 @@ export interface Modalidade {
   idadeMinima: number;
   cor: CorOnda;
   icone: NomeIcone;
+  /** Ícone esportivo do banco de ícones (public/icones/modalidades). Quando existe, substitui `icone` no site e no painel. */
+  pictograma?: IdPictograma;
   situacao: SituacaoModalidade;
   documentos: string[];
   categorias: Categoria[];
@@ -239,6 +241,9 @@ export interface PessoaEspera {
   entrouEm: string;
   contato: string;
 }
+
+/** Ícones esportivos do banco de ícones do portal (pasta 1-icones do cofre). */
+export type IdPictograma = "surf" | "bodysurf" | "natacao" | "futevolei" | "volei-de-praia" | "volei" | "beach-tennis" | "futmesa";
 
 export type NomeIcone =
   | "calendario"

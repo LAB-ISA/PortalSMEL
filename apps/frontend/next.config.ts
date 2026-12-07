@@ -8,6 +8,13 @@ const nextConfig: NextConfig = {
     return [
       { source: "/modalidades", destination: "/eventos/festival-de-verao-2027", permanent: true },
       { source: "/modalidades/:slug", destination: "/eventos/festival-de-verao-2027/:slug", permanent: true },
+      // O painel passou a ser separado por evento: os endereços antigos (só do Festival) levam à área do Festival.
+      ...["modalidades", "categorias", "inscricoes", "documentos", "lista-de-espera", "relatorios"].flatMap((secao) => [
+        { source: `/admin/${secao}`, destination: `/admin/eventos/festival-de-verao-2027/${secao}`, permanent: false },
+        { source: `/admin/${secao}/:resto*`, destination: `/admin/eventos/festival-de-verao-2027/${secao}/:resto*`, permanent: false },
+      ]),
+      { source: "/admin/resultados", destination: "/admin", permanent: false },
+      { source: "/admin/resultados/:evento", destination: "/admin/eventos/:evento/resultados", permanent: false },
     ];
   },
   partialPrefetching: true,

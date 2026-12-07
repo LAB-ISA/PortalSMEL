@@ -80,7 +80,7 @@ export function AnaliseDocumentos({ documentos, provas }: { documentos: Document
               }}
               className={cx(
                 "flex min-h-11 shrink-0 items-center gap-2 rounded-full border-2 px-4 text-sm font-bold",
-                aba === a.id ? "border-tinta bg-tinta text-white" : "border-linha bg-white text-tinta-2 hover:border-borda",
+                aba === a.id ? "border-marinho bg-marinho text-white" : "border-linha bg-white text-tinta-2 hover:border-borda",
               )}
             >
               {a.rotulo}
@@ -102,7 +102,7 @@ export function AnaliseDocumentos({ documentos, provas }: { documentos: Document
       <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(280px,360px)_minmax(0,1fr)]">
         <ul className={cx("flex-col gap-2", foco === "documento" ? "hidden lg:flex" : "flex")}>
           {daAba.length === 0 && (
-            <li className="rounded-3xl border border-linha bg-white p-8 text-center text-sm text-tinta-3">
+            <li className="cartao p-8 text-center text-sm text-tinta-3">
               <Icone nome="joinha" tamanho={28} className="mx-auto mb-2 text-turquesa-escuro" />
               Nada por aqui. Fila em dia!
             </li>
@@ -115,7 +115,7 @@ export function AnaliseDocumentos({ documentos, provas }: { documentos: Document
                 aria-current={d.id === selId ? "true" : undefined}
                 className={cx(
                   "flex w-full items-start gap-3 rounded-2xl border-2 bg-white p-4 text-left",
-                  d.id === selId ? "border-pink-escuro shadow-solida-sm" : "border-linha hover:border-borda",
+                  d.id === selId ? "border-azul bg-azul-claro/40" : "border-linha hover:border-borda",
                 )}
               >
                 <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-areia text-tinta-2">
@@ -134,7 +134,7 @@ export function AnaliseDocumentos({ documentos, provas }: { documentos: Document
           ))}
         </ul>
 
-        <section aria-label="Documento selecionado" className={cx("min-w-0 flex-col gap-4 rounded-3xl border border-linha bg-white p-5", foco === "lista" ? "hidden lg:flex" : "flex")}>
+        <section aria-label="Documento selecionado" className={cx("min-w-0 flex-col gap-4 cartao p-5", foco === "lista" ? "hidden lg:flex" : "flex")}>
           {!sel ? (
             <div className="flex flex-1 flex-col items-center justify-center gap-2 py-16 text-center text-tinta-3">
               <Icone nome="documento" tamanho={36} />

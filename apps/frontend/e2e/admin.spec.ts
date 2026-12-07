@@ -63,9 +63,8 @@ test.describe("painel da organização", () => {
   });
 
   test("resultados: lança placar, vê a tabela recalculada, confere erros e salva", async ({ page }) => {
-    await page.goto("/admin/resultados");
-    await page.getByRole("link", { name: /Lançar resultados de Copa Saquarema de Futsal 2026/ }).click();
-    await expect(page.getByRole("heading", { level: 1, name: /Copa Saquarema de Futsal 2026/ })).toBeVisible();
+    await page.goto("/admin/eventos/copa-de-futsal-2026/resultados");
+    await expect(page.getByRole("heading", { level: 1, name: "Resultados" })).toBeVisible();
 
     const grupoA = page.getByRole("region", { name: "Grupo A", exact: true });
     const jogo1 = grupoA.getByRole("group", { name: "Jogo 1" });
@@ -85,9 +84,10 @@ test.describe("painel da organização", () => {
     await page.getByRole("button", { name: "Salvar resultado" }).click();
     await expect(page.getByRole("alert").filter({ hasText: "Corrija antes de salvar" })).toHaveCount(0);
     await expect(page.getByRole("status").filter({ hasText: "pronto para publicar" })).toBeVisible();
-    await expect(page.getByRole("button", { name: /Futsal, Adulto Masculino/ })).toContainText("Pronto para publicar");
+    const categorias = page.getByRole("group", { name: "Categorias de Futsal" });
+    await expect(categorias.getByRole("button", { name: /Adulto Masculino/ })).toContainText("Pronto");
 
-    await page.getByRole("button", { name: /Futsal, Sub-17/ }).click();
+    await categorias.getByRole("button", { name: /Sub-17/ }).click();
     await expect(page.getByRole("region", { name: "Grupo único", exact: true })).toBeVisible();
   });
 

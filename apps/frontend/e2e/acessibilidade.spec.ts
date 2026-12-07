@@ -20,7 +20,13 @@ const publicas = [
   "/admin/login",
 ];
 const daConta = ["/minha-conta", "/minha-conta/inscricoes", "/minha-conta/documentos", "/minha-conta/dependentes", "/minha-conta/dados"];
-const doPainel = ["/admin", "/admin/fotos", "/admin/resultados", "/admin/redes", "/admin/resultados/copa-de-futsal-2026"];
+const doPainel = [
+  "/admin",
+  "/admin/fotos",
+  "/admin/redes",
+  "/admin/eventos/copa-de-futsal-2026",
+  "/admin/eventos/copa-de-futsal-2026/resultados",
+];
 
 function testarPaginas(paginas: string[]) {
   for (const caminho of paginas) {

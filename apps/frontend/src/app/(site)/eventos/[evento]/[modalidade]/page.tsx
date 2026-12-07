@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { PictogramaModalidade } from "@/components/site/PictogramaModalidade";
 import { TopoFestival } from "@/components/site/eventos/TopoFestival";
 import { AberturaInicio } from "@/components/site/inicio/AberturaInicio";
 import { Icone } from "@/components/ui/Icone";
 import { LinhasQuadra } from "@/components/ui/LinhasQuadra";
 import { IndicadorVagas } from "@/components/ui/Selos";
-import { botao, botaoFestival, corOnda, cx, nomeFormato, textoFaixa } from "@/lib/estilos";
+import { botao, botaoFestival, circuloSobreRoxo, corOnda, cx, nomeFormato, textoFaixa } from "@/lib/estilos";
 import { eventos, festival, totaisModalidade, unidadeVaga, vagasRestantes } from "@/lib/dados";
 import { buscarEvento, buscarModalidadeDoEvento } from "@/lib/portal";
 
@@ -45,28 +46,21 @@ export default async function PaginaModalidade({ params }: PageProps<"/eventos/[
         <AberturaInicio cor={`var(--color-${m.cor})`} classeTexto={textoFaixa[m.cor]}>
           <span className="abertura-logo flex flex-col items-center gap-4 text-center">
             <span className="flex size-32 items-center justify-center rounded-full border-[3px] border-tinta bg-white text-tinta shadow-solida sm:size-40">
-              <Icone nome={m.icone} tamanho={72} />
+              <PictogramaModalidade modalidade={m} tamanho={84} />
             </span>
             <span className="titulo text-5xl leading-none sm:text-7xl">{m.nome}</span>
           </span>
         </AberturaInicio>
       )}
       {doFestival ? (
-        <TopoFestival
-          trilha={[
-            { href: "/eventos", rotulo: "Eventos" },
-            { href: `/eventos/${evento.slug}`, rotulo: evento.nome },
-          ]}
-          titulo={m.nome}
-          subtitulo={m.descricao}
-        >
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1 rounded-full bg-white px-3 py-1 text-xs font-bold text-tinta ring-2 ring-tinta">
-              <Icone nome={m.formato === "individual" ? "cracha" : "pessoas"} tamanho={13} traco={2.2} />
-              {nomeFormato[m.formato]}
+        <TopoFestival modalidade={m} titulo={m.nome} subtitulo={m.descricao}>
+          <div className="flex items-center gap-3">
+            <span className={cx("flex size-11 items-center justify-center rounded-full ring-2 ring-white", circuloSobreRoxo(m.cor))}>
+              <PictogramaModalidade modalidade={m} tamanho={26} />
             </span>
-            <span className="rounded-full bg-amarelo px-3 py-1 text-xs font-bold text-tinta ring-2 ring-tinta">
-              {atletas} atleta{m.atletasMax > 1 ? "s" : ""} por inscrição
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1 text-xs font-bold text-tinta">
+              <Icone nome={m.formato === "individual" ? "cracha" : "pessoas"} tamanho={13} traco={2.2} />
+              {nomeFormato[m.formato]} · {atletas} atleta{m.atletasMax > 1 ? "s" : ""} por inscrição
             </span>
           </div>
         </TopoFestival>
@@ -220,6 +214,11 @@ export default async function PaginaModalidade({ params }: PageProps<"/eventos/[
             <p className="text-sm">O responsável recebe um link por e-mail e precisa autorizar antes da confirmação.</p>
           </div>
           <p className="text-sm text-tinta-3">Dúvidas: {m.responsavel}, coordenação da modalidade.</p>
+          {doFestival && (
+            <Link href={`/eventos/${evento.slug}#modalidades`} className={btn("secundario")}>
+              <Icone nome="seta" tamanho={18} className="rotate-180" /> Ver todas as modalidades
+            </Link>
+          )}
         </aside>
       </div>
     </div>
