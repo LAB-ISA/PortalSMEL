@@ -8,6 +8,7 @@ import { AdminRole, InscricaoStatus, Prisma } from '@prisma/client';
 import { FilaEsperaService } from '../inscricoes/fila-espera.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { ModalidadesService } from './modalidades.service';
+import { STATUS_QUE_OCUPAM_VAGA } from '../common/constants/inscricao-vagas.constants';
 
 describe('ModalidadesService', () => {
   let service: ModalidadesService;
@@ -634,7 +635,7 @@ describe('ModalidadesService', () => {
       expect(res.totalListaEspera).toBe(1);
     });
 
-    it('permite diminuir limiteVagas abaixo das vagas já ocupadas sem cancelar inscrições nem acionar fila', async () => {
+    it('recusa diminuir limiteVagas abaixo das vagas já ocupadas', async () => {
       mockPrisma.categoria.findUnique.mockResolvedValueOnce({
         id: 'cat-1',
         modalidadeId: 'mod-1',
@@ -644,13 +645,34 @@ describe('ModalidadesService', () => {
         ...categoriaBase,
         limiteVagas: 16,
       });
+      mockTx.inscricao.count.mockResolvedValueOnce(10);
+
+      await expect(
+        service.atualizarCategoria('cat-1', { limiteVagas: 9 }, adminGeral),
+      ).rejects.toThrow(
+        'Esta categoria já tem 10 inscritos. O número de vagas não pode ser menor que isso.',
+      );
+      expect(mockTx.categoria.update).not.toHaveBeenCalled();
+    });
+
+    it('permite diminuir limiteVagas até o número de vagas já ocupadas', async () => {
+      mockPrisma.categoria.findUnique.mockResolvedValueOnce({
+        id: 'cat-1',
+        modalidadeId: 'mod-1',
+        modalidade: { coordenadorId: null },
+      });
+      mockTx.categoria.findUnique.mockResolvedValueOnce({
+        ...categoriaBase,
+        limiteVagas: 16,
+      });
+      mockTx.inscricao.count.mockResolvedValueOnce(10);
       mockTx.categoria.update.mockResolvedValueOnce({});
       mockTx.categoria.findUniqueOrThrow.mockResolvedValueOnce({
         id: 'cat-1',
         nome: 'Dupla Open',
         slug: 'volei-dupla-open',
         atletasMin: 2, atletasMax: 2,
-        limiteVagas: 6,
+        limiteVagas: 10,
         idadeMinima: null,
         idadeMaxima: null,
         descricao: null,
@@ -665,13 +687,14 @@ describe('ModalidadesService', () => {
         })),
       });
 
-      const res = await service.atualizarCategoria('cat-1', { limiteVagas: 6 }, adminGeral);
+      const res = await service.atualizarCategoria('cat-1', { limiteVagas: 10 }, adminGeral);
 
+      expect(mockTx.inscricao.count).toHaveBeenCalledWith({
+        where: { categoriaId: 'cat-1', status: { in: STATUS_QUE_OCUPAM_VAGA } },
+      });
       expect(mockFilaEsperaService.promoverProximos).not.toHaveBeenCalled();
-      expect(res.limiteVagas).toBe(6);
-      expect(res.vagasOcupadas).toBe(10);
+      expect(res.limiteVagas).toBe(10);
       expect(res.vagasDisponiveis).toBe(0);
-      expect(res.inscricoesPromovidas).toEqual([]);
     });
   });
 });

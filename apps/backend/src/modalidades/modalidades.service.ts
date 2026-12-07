@@ -642,6 +642,21 @@ export class ModalidadesService {
         if (dto.limiteVagas !== undefined) {
           data.limiteVagas = dto.limiteVagas;
 
+          if (dto.limiteVagas < atual.limiteVagas) {
+            // Vaga já ocupada não some: com 10 inscritos, o mínimo é 10 vagas.
+            const vagasOcupadas = await tx.inscricao.count({
+              where: {
+                categoriaId: id,
+                status: { in: STATUS_QUE_OCUPAM_VAGA },
+              },
+            });
+            if (dto.limiteVagas < vagasOcupadas) {
+              throw new ConflictException(
+                `Esta categoria já tem ${vagasOcupadas} inscritos. O número de vagas não pode ser menor que isso.`,
+              );
+            }
+          }
+
           if (dto.limiteVagas > atual.limiteVagas) {
             const [vagasOcupadasAtuais, totalNaFila] = await Promise.all([
               tx.inscricao.count({
