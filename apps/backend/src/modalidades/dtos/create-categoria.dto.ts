@@ -2,19 +2,19 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
   IsBoolean,
   IsInt,
+  IsIn,
   IsISO8601,
   IsNotEmpty,
   IsOptional,
   IsString,
-  Matches,
   Max,
   MaxLength,
   Min,
   MinLength,
   ValidateIf,
 } from 'class-validator';
-
-const SLUG_REGEX = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+import { GENEROS_CATEGORIA } from '@festival-de-verao/shared-types';
+import type { GeneroCategoria } from '@festival-de-verao/shared-types';
 
 export class CreateCategoriaDto {
   @ApiProperty({ example: 'Dupla Mista Open' })
@@ -28,18 +28,18 @@ export class CreateCategoriaDto {
   })
   nome!: string;
 
-  @ApiPropertyOptional({
-    example: 'beach-tennis-dupla-mista-open',
-    description:
-      'Slug único da categoria (gerado automaticamente se omitido)',
-  })
+  @ApiPropertyOptional({ example: 'Barco de seis remadores', nullable: true })
   @IsOptional()
-  @IsString({ message: 'Informe o slug em formato de texto.' })
-  @MaxLength(180, { message: 'Slug deve ter no máximo 180 caracteres.' })
-  @Matches(SLUG_REGEX, {
-    message: 'Slug deve conter apenas letras minúsculas, números e hífens.',
+  @ValidateIf((_, value) => value !== null)
+  @IsString({ message: 'Informe a descrição em formato de texto.' })
+  @MaxLength(200, { message: 'Descrição deve ter no máximo 200 caracteres.' })
+  descricao?: string | null;
+
+  @ApiProperty({ enum: GENEROS_CATEGORIA, example: 'misto' })
+  @IsIn(GENEROS_CATEGORIA, {
+    message: `genero deve ser um destes: ${GENEROS_CATEGORIA.join(', ')}.`,
   })
-  slug?: string;
+  genero!: GeneroCategoria;
 
   @ApiProperty({ example: 2, minimum: 1, maximum: 30, description: 'Mínimo de atletas por inscrição' })
   @IsInt({ message: 'atletasMin deve ser um número inteiro.' })

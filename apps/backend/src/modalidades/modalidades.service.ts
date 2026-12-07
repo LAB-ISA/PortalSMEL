@@ -1,12 +1,19 @@
 import {
   BadRequestException,
   ConflictException,
+  ForbiddenException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { AdminRole, InscricaoStatus, Prisma } from '@prisma/client';
+import { CORES_ONDA } from '@festival-de-verao/shared-types';
+import type { GeneroCategoria } from '@festival-de-verao/shared-types';
+import {
+  AdminRole,
+  GeneroCategoria as GeneroCategoriaDb,
+  InscricaoStatus,
+  Prisma,
+} from '@prisma/client';
 import { AuthenticatedAdmin } from '../admin-auth/strategies/admin-jwt.strategy';
-import { ID_FESTIVAL_2027 } from '../common/constants/eventos.constants';
 import { STATUS_QUE_OCUPAM_VAGA } from '../common/constants/inscricao-vagas.constants';
 import {
   categoriaExigeModoMenorPadrao,
@@ -27,6 +34,8 @@ export interface CategoriaDisponibilidadeDto {
   id: string;
   nome: string;
   slug: string;
+  descricao: string | null;
+  genero: GeneroCategoria;
   atletasMin: number;
   atletasMax: number;
   limiteVagas: number;
@@ -60,6 +69,11 @@ export interface ModalidadePublicaDto {
 }
 
 export interface ModalidadeAdminDto extends ModalidadePublicaDto {
+  eventoId: string;
+  /** AAAA-MM-DD. */
+  dataProva: string | null;
+  /** Slugs dos tipos de documento exigidos, na ordem. */
+  documentos: string[];
   ativa: boolean;
   contatoNome: string | null;
   contatoWhatsapp: string | null;
@@ -76,6 +90,8 @@ const CATEGORIA_SELECT = {
   id: true,
   nome: true,
   slug: true,
+  descricao: true,
+  genero: true,
   atletasMin: true,
   atletasMax: true,
   limiteVagas: true,
@@ -114,6 +130,12 @@ const MODALIDADE_PUBLICA_SELECT = {
 
 const MODALIDADE_ADMIN_SELECT = {
   ...MODALIDADE_PUBLICA_SELECT,
+  eventoId: true,
+  dataProva: true,
+  documentos: {
+    orderBy: { ordem: 'asc' as const },
+    select: { tipo: { select: { slug: true } } },
+  },
   ativa: true,
   contatoNome: true,
   contatoWhatsapp: true,
@@ -132,6 +154,8 @@ type CategoriaPrismaRow = {
   id: string;
   nome: string;
   slug: string;
+  descricao: string | null;
+  genero: GeneroCategoriaDb;
   atletasMin: number;
   atletasMax: number;
   limiteVagas: number;
@@ -157,6 +181,9 @@ type ModalidadePublicaPrismaRow = {
 };
 
 type ModalidadeAdminPrismaRow = ModalidadePublicaPrismaRow & {
+  eventoId: string;
+  dataProva: Date | null;
+  documentos: Array<{ tipo: { slug: string } }>;
   ativa: boolean;
   contatoNome: string | null;
   contatoWhatsapp: string | null;
@@ -184,6 +211,18 @@ function parseDataOpcional(
     throw new BadRequestException(`${campo} deve ser uma data válida.`);
   }
   return parsed;
+}
+
+const MSG_MODALIDADE_REPETIDA =
+  'Já existe uma modalidade com este nome neste evento.';
+
+/** Data de dia (AAAA-MM-DD) para coluna `@db.Date`. */
+function parseDia(valor: string): Date {
+  return new Date(`${valor}T00:00:00.000Z`);
+}
+
+function generoDb(genero: GeneroCategoria): GeneroCategoriaDb {
+  return genero.toUpperCase() as GeneroCategoriaDb;
 }
 
 function normalizarTextoObrigatorio(
@@ -247,11 +286,17 @@ export class ModalidadesService {
     return this.mapearModalidadePublica(modalidade, new Date());
   }
 
-  async listarAdmin(admin: AuthenticatedAdmin): Promise<ModalidadeAdminDto[]> {
+  async listarAdmin(
+    admin: AuthenticatedAdmin,
+    eventoSlug?: string,
+  ): Promise<ModalidadeAdminDto[]> {
     const where: Prisma.ModalidadeWhereInput =
       admin.role === AdminRole.GESTOR_MODALIDADE
         ? { coordenadorId: admin.id }
         : {};
+    if (eventoSlug) {
+      where.evento = { slug: eventoSlug };
+    }
 
     const modalidades = await this.prisma.modalidade.findMany({
       where,
@@ -274,42 +319,63 @@ export class ModalidadesService {
       dto.horarioResumo,
       'Resumo de horário',
     );
-    const slug = dto.slug
-      ? dto.slug.trim().toLowerCase()
-      : gerarSlug(nome, 120);
+    const slug = gerarSlug(nome, 120);
+
+    const evento = await this.prisma.evento.findUnique({
+      where: { id: dto.eventoId },
+      select: { id: true },
+    });
+    if (!evento) {
+      throw new NotFoundException('Evento não encontrado.');
+    }
+
+    const repetida = await this.prisma.modalidade.findUnique({
+      where: { eventoId_slug: { eventoId: evento.id, slug } },
+      select: { id: true },
+    });
+    if (repetida) {
+      throw new ConflictException(MSG_MODALIDADE_REPETIDA);
+    }
 
     const coordenadorId = dto.coordenadorId ?? null;
     if (coordenadorId) {
       await this.validarCoordenadorGestorAtivo(coordenadorId);
     }
+    const documentos = dto.documentos
+      ? await this.documentosExigidos(dto.documentos)
+      : [];
+
+    // Aparência padrão: a próxima cor de onda em rodízio, ícone "bola" e sem pictograma.
+    // Outra aparência só pela equipe, no seed.
+    const quantidade = await this.prisma.modalidade.count({
+      where: { eventoId: evento.id },
+    });
 
     try {
       const criada = await this.prisma.modalidade.create({
         data: {
-          // Até o painel escolher o evento, a modalidade nova entra no Festival com a aparência padrão.
-          eventoId: ID_FESTIVAL_2027,
-          cor: 'turquesa',
+          eventoId: evento.id,
+          cor: CORES_ONDA[quantidade % CORES_ONDA.length],
           icone: 'bola',
+          pictograma: null,
           nome,
           slug,
           descricao: normalizarTextoOpcional(dto.descricao) ?? null,
           local,
           dataResumo,
           horarioResumo,
+          dataProva: dto.dataProva ? parseDia(dto.dataProva) : null,
           contatoNome: normalizarTextoOpcional(dto.contatoNome) ?? null,
           contatoWhatsapp: normalizarTextoOpcional(dto.contatoWhatsapp) ?? null,
-          ativa: dto.ativa ?? true,
           coordenadorId,
+          ...(documentos.length > 0 && { documentos: { create: documentos } }),
         },
         select: MODALIDADE_ADMIN_SELECT,
       });
 
       return this.mapearModalidadeAdmin(criada, new Date());
     } catch (error) {
-      this.tratarErroUnicidade(
-        error,
-        'Já existe uma modalidade cadastrada com este nome ou slug.',
-      );
+      this.tratarErroUnicidade(error, MSG_MODALIDADE_REPETIDA);
       throw error;
     }
   }
@@ -317,23 +383,26 @@ export class ModalidadesService {
   async atualizarModalidade(
     id: string,
     dto: UpdateModalidadeDto,
+    admin: AuthenticatedAdmin,
   ): Promise<ModalidadeAdminDto> {
     const existente = await this.prisma.modalidade.findUnique({
       where: { id },
-      select: { id: true },
+      select: { id: true, coordenadorId: true },
     });
 
-    if (!existente) {
+    if (!existente || !this.podeGerir(admin, existente.coordenadorId)) {
       throw new NotFoundException('Modalidade não encontrada.');
+    }
+    if (dto.coordenadorId !== undefined && admin.role !== AdminRole.ADMIN) {
+      throw new ForbiddenException(
+        'Só a administração geral troca o coordenador da modalidade.',
+      );
     }
 
     const data: Prisma.ModalidadeUpdateInput = {};
 
     if (dto.nome !== undefined) {
       data.nome = normalizarTextoObrigatorio(dto.nome, 'Nome da modalidade');
-    }
-    if (dto.slug !== undefined) {
-      data.slug = dto.slug.trim().toLowerCase();
     }
     if (dto.descricao !== undefined) {
       data.descricao = normalizarTextoOpcional(dto.descricao);
@@ -359,8 +428,14 @@ export class ModalidadesService {
     if (dto.contatoWhatsapp !== undefined) {
       data.contatoWhatsapp = normalizarTextoOpcional(dto.contatoWhatsapp);
     }
-    if (dto.ativa !== undefined) {
-      data.ativa = dto.ativa;
+    if (dto.dataProva !== undefined) {
+      data.dataProva = dto.dataProva === null ? null : parseDia(dto.dataProva);
+    }
+    if (dto.documentos !== undefined) {
+      data.documentos = {
+        deleteMany: {},
+        create: await this.documentosExigidos(dto.documentos),
+      };
     }
     if (dto.coordenadorId !== undefined) {
       if (dto.coordenadorId === null) {
@@ -380,10 +455,7 @@ export class ModalidadesService {
 
       return this.mapearModalidadeAdmin(atualizada, new Date());
     } catch (error) {
-      this.tratarErroUnicidade(
-        error,
-        'Já existe uma modalidade cadastrada com este nome ou slug.',
-      );
+      this.tratarErroUnicidade(error, MSG_MODALIDADE_REPETIDA);
       throw error;
     }
   }
@@ -391,20 +463,19 @@ export class ModalidadesService {
   async criarCategoria(
     modalidadeId: string,
     dto: CreateCategoriaDto,
+    admin: AuthenticatedAdmin,
   ): Promise<CategoriaDisponibilidadeDto> {
     const modalidade = await this.prisma.modalidade.findUnique({
       where: { id: modalidadeId },
-      select: { id: true, slug: true },
+      select: { id: true, slug: true, coordenadorId: true },
     });
 
-    if (!modalidade) {
+    if (!modalidade || !this.podeGerir(admin, modalidade.coordenadorId)) {
       throw new NotFoundException('Modalidade não encontrada.');
     }
 
     const nome = normalizarTextoObrigatorio(dto.nome, 'Nome da categoria');
-    const slug = dto.slug
-      ? dto.slug.trim().toLowerCase()
-      : gerarSlug(`${modalidade.slug}-${nome}`, 180);
+    const slug = gerarSlug(`${modalidade.slug}-${nome}`, 180);
 
     const idadeMinima = dto.idadeMinima ?? null;
     const idadeMaxima = dto.idadeMaxima ?? null;
@@ -425,6 +496,8 @@ export class ModalidadesService {
           modalidadeId: modalidade.id,
           nome,
           slug,
+          descricao: normalizarTextoOpcional(dto.descricao) ?? null,
+          genero: generoDb(dto.genero),
           atletasMin: dto.atletasMin,
           atletasMax: dto.atletasMax,
           limiteVagas: dto.limiteVagas,
@@ -452,15 +525,9 @@ export class ModalidadesService {
   async atualizarCategoria(
     id: string,
     dto: UpdateCategoriaDto,
+    admin: AuthenticatedAdmin,
   ): Promise<AtualizarCategoriaResponse> {
-    const referencia = await this.prisma.categoria.findUnique({
-      where: { id },
-      select: { id: true, modalidadeId: true },
-    });
-
-    if (!referencia) {
-      throw new NotFoundException('Categoria não encontrada.');
-    }
+    const referencia = await this.buscarCategoriaGerida(id, admin);
 
     try {
       return await this.prisma.$transaction(async (tx) => {
@@ -491,8 +558,11 @@ export class ModalidadesService {
         if (dto.nome !== undefined) {
           data.nome = normalizarTextoObrigatorio(dto.nome, 'Nome da categoria');
         }
-        if (dto.slug !== undefined) {
-          data.slug = dto.slug.trim().toLowerCase();
+        if (dto.descricao !== undefined) {
+          data.descricao = normalizarTextoOpcional(dto.descricao);
+        }
+        if (dto.genero !== undefined) {
+          data.genero = generoDb(dto.genero);
         }
 
         const idadeMinFinal =
@@ -643,6 +713,90 @@ export class ModalidadesService {
     }
   }
 
+  /** Só apaga categoria sem nenhuma inscrição, de qualquer status. */
+  async removerCategoria(id: string, admin: AuthenticatedAdmin): Promise<void> {
+    const referencia = await this.buscarCategoriaGerida(id, admin);
+    const conflito = new ConflictException(
+      'Esta categoria já tem inscrições e não pode ser removida. Feche as inscrições dela.',
+    );
+
+    try {
+      await this.prisma.$transaction(async (tx) => {
+        // Mesma ordem de travas da inscrição: nenhuma entra entre a contagem e o delete.
+        await tx.$queryRaw`SELECT id FROM modalidades WHERE id = ${referencia.modalidadeId} FOR UPDATE`;
+        await tx.$queryRaw`SELECT id FROM categorias WHERE id = ${id} FOR UPDATE`;
+
+        const inscricoes = await tx.inscricao.count({
+          where: { categoriaId: id },
+        });
+        if (inscricoes > 0) {
+          throw conflito;
+        }
+        await tx.categoria.delete({ where: { id } });
+      });
+    } catch (error) {
+      // Inscricao -> Categoria é Restrict: se ainda assim houver, o banco recusa.
+      if (
+        error instanceof Prisma.PrismaClientKnownRequestError &&
+        error.code === 'P2003'
+      ) {
+        throw conflito;
+      }
+      throw error;
+    }
+  }
+
+  /** ADMIN gere tudo; GESTOR_MODALIDADE só o que coordena. */
+  private podeGerir(
+    admin: AuthenticatedAdmin,
+    coordenadorId: string | null,
+  ): boolean {
+    return admin.role === AdminRole.ADMIN || coordenadorId === admin.id;
+  }
+
+  /** Categoria fora do alcance do gestor responde como inexistente (404). */
+  private async buscarCategoriaGerida(
+    id: string,
+    admin: AuthenticatedAdmin,
+  ): Promise<{ id: string; modalidadeId: string }> {
+    const categoria = await this.prisma.categoria.findUnique({
+      where: { id },
+      select: {
+        id: true,
+        modalidadeId: true,
+        modalidade: { select: { coordenadorId: true } },
+      },
+    });
+    if (
+      !categoria ||
+      !this.podeGerir(admin, categoria.modalidade.coordenadorId)
+    ) {
+      throw new NotFoundException('Categoria não encontrada.');
+    }
+    return { id: categoria.id, modalidadeId: categoria.modalidadeId };
+  }
+
+  /** Converte slugs de TipoDocumento ativos em vínculos, na ordem enviada. */
+  private async documentosExigidos(
+    slugs: string[],
+  ): Promise<Array<{ tipoId: string; ordem: number }>> {
+    if (slugs.length === 0) return [];
+    const tipos = await this.prisma.tipoDocumento.findMany({
+      where: { slug: { in: slugs }, ativo: true },
+      select: { id: true, slug: true },
+    });
+    const porSlug = new Map(tipos.map((t) => [t.slug, t.id]));
+    return slugs.map((slug, ordem) => {
+      const tipoId = porSlug.get(slug);
+      if (!tipoId) {
+        throw new BadRequestException(
+          `Tipo de documento desconhecido: ${slug}.`,
+        );
+      }
+      return { tipoId, ordem };
+    });
+  }
+
   private async validarCoordenadorGestorAtivo(
     coordenadorId: string,
   ): Promise<void> {
@@ -736,6 +890,8 @@ export class ModalidadesService {
       id: cat.id,
       nome: cat.nome,
       slug: cat.slug,
+      descricao: cat.descricao,
+      genero: cat.genero.toLowerCase() as GeneroCategoria,
       atletasMin: cat.atletasMin,
       atletasMax: cat.atletasMax,
       limiteVagas: cat.limiteVagas,
@@ -778,6 +934,11 @@ export class ModalidadesService {
   ): ModalidadeAdminDto {
     return {
       ...this.mapearModalidadePublica(modalidade, agora),
+      eventoId: modalidade.eventoId,
+      dataProva: modalidade.dataProva
+        ? modalidade.dataProva.toISOString().slice(0, 10)
+        : null,
+      documentos: modalidade.documentos.map((d) => d.tipo.slug),
       ativa: modalidade.ativa,
       contatoNome: modalidade.contatoNome,
       contatoWhatsapp: modalidade.contatoWhatsapp,

@@ -1,6 +1,9 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import {
-  IsBoolean,
+  ArrayMaxSize,
+  ArrayUnique,
+  IsArray,
+  IsISO8601,
   IsOptional,
   IsString,
   IsUUID,
@@ -10,8 +13,9 @@ import {
   ValidateIf,
 } from 'class-validator';
 
-const SLUG_REGEX = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const DIA = /^\d{4}-\d{2}-\d{2}$/;
 
+/** Mesmos campos da criação, menos o evento. Slug e aparência não mudam pelo painel. */
 export class UpdateModalidadeDto {
   @ApiPropertyOptional({ example: 'Beach Tennis' })
   @IsOptional()
@@ -23,15 +27,6 @@ export class UpdateModalidadeDto {
     message: 'Nome da modalidade deve ter no máximo 120 caracteres.',
   })
   nome?: string;
-
-  @ApiPropertyOptional({ example: 'beach-tennis' })
-  @IsOptional()
-  @IsString({ message: 'Informe o slug em formato de texto.' })
-  @MaxLength(120, { message: 'Slug deve ter no máximo 120 caracteres.' })
-  @Matches(SLUG_REGEX, {
-    message: 'Slug deve conter apenas letras minúsculas, números e hífens.',
-  })
-  slug?: string;
 
   @ApiPropertyOptional({
     example: 'Descrição atualizada da modalidade.',
@@ -88,19 +83,33 @@ export class UpdateModalidadeDto {
   })
   contatoWhatsapp?: string | null;
 
-  @ApiPropertyOptional({ example: true })
-  @IsOptional()
-  @IsBoolean({ message: 'O campo ativa deve ser verdadeiro ou falso.' })
-  ativa?: boolean;
-
   @ApiPropertyOptional({
     example: null,
     nullable: true,
     description:
-      'UUID de um gestor de modalidade ativo ou null para desvincular',
+      'UUID de um gestor de modalidade ativo ou null para desvincular (só ADMIN)',
   })
   @IsOptional()
   @ValidateIf((_, value) => value !== null)
   @IsUUID('4', { message: 'coordenadorId deve ser um UUID válido.' })
   coordenadorId?: string | null;
+
+  @ApiPropertyOptional({ example: '2027-01-18', nullable: true, description: 'AAAA-MM-DD' })
+  @IsOptional()
+  @ValidateIf((_, value) => value !== null)
+  @Matches(DIA, { message: 'dataProva deve estar no formato AAAA-MM-DD.' })
+  @IsISO8601({ strict: true }, { message: 'dataProva deve ser uma data válida.' })
+  dataProva?: string | null;
+
+  @ApiPropertyOptional({
+    example: ['rg', 'termo-responsabilidade'],
+    description: 'Substitui a lista de documentos exigidos (na ordem enviada)',
+  })
+  @IsOptional()
+  @IsArray({ message: 'documentos deve ser uma lista.' })
+  @ArrayMaxSize(20, { message: 'Informe no máximo 20 documentos.' })
+  @ArrayUnique({ message: 'Não repita o mesmo documento.' })
+  @IsString({ each: true, message: 'Cada documento deve ser o identificador do tipo.' })
+  @MaxLength(60, { each: true, message: 'Identificador de documento muito longo.' })
+  documentos?: string[];
 }
