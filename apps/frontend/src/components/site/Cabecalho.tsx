@@ -4,10 +4,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { LogosAlternados } from "@/components/site/LogosAlternados";
-import { MenuConta } from "@/components/site/conta/MenuConta";
 import { Icone } from "@/components/ui/Icone";
 import { cx } from "@/lib/estilos";
-import { participante } from "@/lib/dados";
 
 const links = [
   { href: "/", rotulo: "Início" },
@@ -32,7 +30,7 @@ const ROLAGEM_SOLIDO = 64;
  * ROLAGEM_SOLIDO px, ou com o menu aberto, volta ao branco de sempre.
  * Nas outras páginas nada muda.
  */
-export function Cabecalho() {
+export function Cabecalho({ conta }: { conta: React.ReactNode }) {
   const pathname = usePathname();
   const [aberto, setAberto] = useState(false);
   const [rolou, setRolou] = useState(false);
@@ -68,8 +66,9 @@ export function Cabecalho() {
       }
     >
     <header
+      data-sobre-foto={sobreFoto}
       className={cx(
-        "z-40 border-b transition-[background-color,border-color,box-shadow] duration-300 motion-reduce:transition-none",
+        "group/cab z-40 border-b transition-[background-color,border-color,box-shadow] duration-300 motion-reduce:transition-none",
         home ? "relative" : "sticky top-0",
         sobreFoto ? "border-white/15 bg-transparent" : "border-linha bg-white",
         !sobreFoto && (rolou || aberto) && "shadow-[0_6px_24px_rgba(31,79,134,0.10)]",
@@ -110,7 +109,7 @@ export function Cabecalho() {
         </nav>
 
         <div className="ml-auto flex items-center gap-2 lg:ml-0 lg:justify-self-end">
-          <MenuConta nome={participante.nome} email={participante.email} sobreFoto={sobreFoto} />
+          {conta}
           <button
             type="button"
             onClick={() => setAberto((v) => !v)}
@@ -163,11 +162,6 @@ export function Cabecalho() {
                   </li>
                 );
               })}
-              <li className="mt-1.5 border-t border-linha pt-1.5">
-                <Link href="/entrar" onClick={() => setAberto(false)} className="flex min-h-12 items-center px-3 text-sm font-semibold text-tinta-3">
-                  Conectado como {participante.nome} · trocar de conta
-                </Link>
-              </li>
             </ul>
           </nav>
         </>

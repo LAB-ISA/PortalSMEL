@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { sair } from "@/app/(site)/minha-conta/acoes";
 import { Icone } from "@/components/ui/Icone";
 import { cx } from "@/lib/estilos";
 import { atalhosConta } from "./MenuConta";
@@ -32,10 +33,15 @@ export function AbasConta() {
           );
         })}
         <li className="lg:mt-2 lg:border-t lg:border-linha lg:pt-2">
-          <Link href="/entrar" className="flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm font-semibold text-tinta-3 hover:bg-nevoa hover:text-tinta">
-            <Icone nome="sair" tamanho={18} />
-            Sair
-          </Link>
+          <form action={sair}>
+            <button
+              type="submit"
+              className="flex min-h-11 w-full items-center gap-3 rounded-lg px-3 text-sm font-semibold text-tinta-3 hover:bg-nevoa hover:text-tinta"
+            >
+              <Icone nome="sair" tamanho={18} />
+              Sair
+            </button>
+          </form>
         </li>
       </ul>
     </nav>

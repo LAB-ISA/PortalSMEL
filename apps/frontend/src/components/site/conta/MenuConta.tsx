@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { sair } from "@/app/(site)/minha-conta/acoes";
 import { Icone } from "@/components/ui/Icone";
 import { cx } from "@/lib/estilos";
 import type { NomeIcone } from "@/lib/tipos";
@@ -17,7 +18,7 @@ export const atalhosConta: { href: string; rotulo: string; icone: NomeIcone }[] 
  * Botão da conta no menu: avatar com a inicial e o primeiro nome. Abre uma lista com os atalhos da conta e "Sair".
  * Fecha com Esc (devolvendo o foco ao botão), clique fora ou ao escolher um atalho.
  */
-export function MenuConta({ nome, email, sobreFoto = false }: { nome: string; email: string; sobreFoto?: boolean }) {
+export function MenuConta({ nome, email }: { nome: string; email: string }) {
   const [aberto, setAberto] = useState(false);
   const caixa = useRef<HTMLDivElement>(null);
   const botaoRef = useRef<HTMLButtonElement>(null);
@@ -52,15 +53,15 @@ export function MenuConta({ nome, email, sobreFoto = false }: { nome: string; em
         aria-controls="menu-conta"
         className={cx(
           "flex h-11 items-center gap-2 rounded-full pl-1 pr-1 text-sm font-semibold transition-colors duration-200 sm:pr-3",
-          sobreFoto ? "text-white hover:bg-white/15" : "text-marinho hover:bg-nevoa",
-          aberto && (sobreFoto ? "bg-white/15" : "bg-nevoa"),
+          "text-marinho hover:bg-nevoa group-data-[sobre-foto=true]/cab:text-white group-data-[sobre-foto=true]/cab:hover:bg-white/15",
+          aberto && "bg-nevoa group-data-[sobre-foto=true]/cab:bg-white/15",
         )}
       >
         <span
           aria-hidden
           className={cx(
             "flex h-9 w-9 items-center justify-center rounded-full font-placar text-lg font-bold ring-2",
-            sobreFoto ? "bg-white text-marinho ring-white/40" : "bg-marinho text-white ring-azul-claro",
+            "bg-marinho text-white ring-azul-claro group-data-[sobre-foto=true]/cab:bg-white group-data-[sobre-foto=true]/cab:text-marinho group-data-[sobre-foto=true]/cab:ring-white/40",
           )}
         >
           {primeiroNome.charAt(0)}
@@ -101,14 +102,15 @@ export function MenuConta({ nome, email, sobreFoto = false }: { nome: string; em
                 </li>
               ))}
               <li className="mt-1 border-t border-linha pt-1">
-                <Link
-                  href="/entrar"
-                  onClick={() => setAberto(false)}
-                  className="flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm font-semibold text-tinta-2 hover:bg-nevoa"
-                >
-                  <Icone nome="sair" tamanho={18} className="text-tinta-3" />
-                  Sair
-                </Link>
+                <form action={sair}>
+                  <button
+                    type="submit"
+                    className="flex min-h-11 w-full items-center gap-3 rounded-lg px-3 text-sm font-semibold text-tinta-2 hover:bg-nevoa"
+                  >
+                    <Icone nome="sair" tamanho={18} className="text-tinta-3" />
+                    Sair
+                  </button>
+                </form>
               </li>
             </ul>
           </nav>
