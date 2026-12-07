@@ -290,6 +290,30 @@ export const MODALIDADES_INICIAIS: SeedModalidadeInput[] = [
   },
 ];
 
+// Tipos de documento. Os reaproveitáveis ficam no perfil e valem para várias inscrições;
+// os outros são enviados em cada inscrição.
+const TIPOS_DOCUMENTO: Array<{ slug: string; nome: string; reaproveitavel: boolean }> = [
+  { slug: 'identidade', nome: 'Documento de identidade (RG ou CNH)', reaproveitavel: true },
+  { slug: 'comprovante-residencia', nome: 'Comprovante de residência', reaproveitavel: true },
+  { slug: 'atestado-medico', nome: 'Atestado médico', reaproveitavel: true },
+  { slug: 'comprovante-natacao', nome: 'Comprovante de habilidade em natação', reaproveitavel: true },
+  { slug: 'documento-responsavel', nome: 'Documento do responsável', reaproveitavel: true },
+  { slug: 'termo-menor', nome: 'Autorização do responsável (termo do menor)', reaproveitavel: false },
+  { slug: 'declaracao-categoria', nome: 'Declaração de categoria', reaproveitavel: false },
+  { slug: 'termo-responsabilidade', nome: 'Termo de responsabilidade assinado', reaproveitavel: false },
+];
+
+async function semearTiposDocumento() {
+  for (const [i, tipo] of TIPOS_DOCUMENTO.entries()) {
+    const dados = { nome: tipo.nome, reaproveitavel: tipo.reaproveitavel, ordem: i + 1 };
+    await prisma.tipoDocumento.upsert({
+      where: { slug: tipo.slug },
+      update: dados,
+      create: { slug: tipo.slug, ...dados },
+    });
+  }
+}
+
 async function main() {
   const adminEmail = (
     process.env.ADMIN_INITIAL_EMAIL || 'admin@saquarema.rj.gov.br'
@@ -382,6 +406,8 @@ async function main() {
       inscricoes: { none: {} },
     },
   });
+
+  await semearTiposDocumento();
 }
 
 if (require.main === module) {

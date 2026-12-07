@@ -24,6 +24,7 @@
     "test:cov": "jest --coverage"
   },
   "dependencies": {
+    "@festival-de-verao/shared-types": "workspace:^",
     "@nestjs/common": "^11.1.0",
     "@nestjs/config": "^4.0.2",
     "@nestjs/core": "^11.1.0",
