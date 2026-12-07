@@ -6,6 +6,7 @@ import { AdminAuthModule } from './admin-auth/admin-auth.module';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { StorageModule } from './common/storage/storage.module';
+import { DependentesModule } from './dependentes/dependentes.module';
 import { DocumentosModule } from './documentos/documentos.module';
 import { InscricoesModule } from './inscricoes/inscricoes.module';
 import { MailModule } from './mail/mail.module';
@@ -36,6 +37,7 @@ import { UsersModule } from './users/users.module';
     ModalidadesModule,
     InscricoesModule,
     DocumentosModule,
+    DependentesModule,
   ],
   controllers: [AppController],
   providers: [
