@@ -95,3 +95,7 @@ export interface AuthAdminResposta {
   accessToken: string;
   admin: AdminLogado;
 }
+
+export type RespostaLoginUnico =
+  | ({ tipo: 'usuario' } & AuthUsuarioResposta)
+  | ({ tipo: 'admin' } & AuthAdminResposta);

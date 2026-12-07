@@ -33,6 +33,9 @@ describe('UsersService', () => {
       create: jest.fn(),
       update: jest.fn(),
     },
+    adminUser: {
+      findUnique: jest.fn(),
+    },
   };
 
   const mockJwtService = {
@@ -57,6 +60,7 @@ describe('UsersService', () => {
 
   beforeEach(async () => {
     jest.clearAllMocks();
+    mockPrisma.adminUser.findUnique.mockResolvedValue(null);
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -198,6 +202,26 @@ describe('UsersService', () => {
         where: { OR: [{ email: 'outro@email.com' }, { cpf: CPF_VALIDO }] },
         select: { id: true },
       });
+      expect(bcrypt.hash).toHaveBeenCalledTimes(1);
+      expect(mockPrisma.user.create).not.toHaveBeenCalled();
+    });
+
+    it('deve recusar cadastro com e-mail já usado por admin mantendo tempo constante e erro genérico', async () => {
+      mockPrisma.user.findFirst.mockResolvedValueOnce(null);
+      mockPrisma.adminUser.findUnique.mockResolvedValueOnce({ id: 'admin-1' });
+
+      await expect(
+        service.cadastrar({
+          nomeCompleto: 'Outro Nome',
+          cpf: CPF_VALIDO,
+          email: 'admin@saquarema.rj.gov.br',
+          dataNascimento: '1990-01-10',
+          senha: 'SenhaForte123',
+        }),
+      ).rejects.toThrow(
+        'Não foi possível concluir o cadastro. Verifique os dados ou faça login.',
+      );
+
       expect(bcrypt.hash).toHaveBeenCalledTimes(1);
       expect(mockPrisma.user.create).not.toHaveBeenCalled();
     });

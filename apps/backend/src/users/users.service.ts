@@ -90,15 +90,21 @@ export class UsersService {
 
     const email = dto.email.trim().toLowerCase();
     const cpf = limparCpf(dto.cpf);
-    const existente = await this.prisma.user.findFirst({
-      where: {
-        OR: [{ email }, { cpf }],
-      },
-      select: { id: true },
-    });
+    const [existente, adminExistente] = await Promise.all([
+      this.prisma.user.findFirst({
+        where: {
+          OR: [{ email }, { cpf }],
+        },
+        select: { id: true },
+      }),
+      this.prisma.adminUser.findUnique({
+        where: { email },
+        select: { id: true },
+      }),
+    ]);
 
-    if (existente) {
-      // Tempo constante mesmo quando o e-mail ou CPF já está cadastrado (anti-enumeração)
+    if (existente || adminExistente) {
+      // Tempo constante mesmo quando o e-mail (cidadão ou organização) ou CPF já está cadastrado (anti-enumeração)
       await bcrypt.hash(dto.senha, BCRYPT_ROUNDS);
       throw new BadRequestException(
         'Não foi possível concluir o cadastro. Verifique os dados ou faça login.',
@@ -409,6 +415,10 @@ export class UsersService {
           'Falha operacional ao enviar e-mail de confirmação de conta.',
         );
       });
+  }
+
+  gerarRespostaAutenticacao(user: UsuarioPerfil): AuthUsuarioResposta {
+    return this.montarAuthResponse(user);
   }
 
   private montarAuthResponse(user: UsuarioPerfil): AuthUsuarioResposta {

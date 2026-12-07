@@ -5,6 +5,7 @@ import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { AdminAuthModule } from './admin-auth/admin-auth.module';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
+import { AuthModule } from './auth/auth.module';
 import { StorageModule } from './common/storage/storage.module';
 import { DependentesModule } from './dependentes/dependentes.module';
 import { DocumentosModule } from './documentos/documentos.module';
@@ -32,6 +33,7 @@ import { UsersModule } from './users/users.module';
     }),
     PrismaModule,
     AdminAuthModule,
+    AuthModule,
     StorageModule,
     MailModule,
     UsersModule,
