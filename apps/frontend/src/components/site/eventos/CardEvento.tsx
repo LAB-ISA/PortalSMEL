@@ -48,7 +48,7 @@ export function CardEvento({ evento }: { evento: Evento }) {
           />
         ) : (
           <Foto
-            src={evento.imagem}
+            src={evento.imagem ?? undefined}
             sizes="(min-width: 1024px) 380px, (min-width: 640px) 50vw, 100vw"
             className="h-full w-full transition-transform duration-500 group-hover:scale-[1.04] motion-reduce:transition-none motion-reduce:group-hover:scale-100"
           />

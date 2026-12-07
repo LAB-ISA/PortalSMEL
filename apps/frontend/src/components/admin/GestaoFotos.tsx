@@ -13,7 +13,7 @@ export interface ItemFoto {
   tipo: TipoItemFoto;
   nome: string;
   /** Foto atual (fictícia por enquanto). */
-  imagem?: string;
+  imagem: string | null;
   /** Onde a foto aparece no site. */
   href: string;
 }

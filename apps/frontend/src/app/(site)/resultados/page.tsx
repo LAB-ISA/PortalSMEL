@@ -41,7 +41,7 @@ export default function PaginaResultados() {
               return (
                 <li key={e.slug}>
                   <article className="grid overflow-hidden rounded-2xl border border-marinho/5 bg-white shadow-[0_1px_2px_rgb(15_47_87/0.08),0_8px_24px_-6px_rgb(15_47_87/0.16)] md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
-                    <Foto src={e.imagem} sizes="(min-width: 768px) 40vw, 100vw" className="aspect-[16/9] md:aspect-auto md:min-h-full" />
+                    <Foto src={e.imagem ?? undefined} sizes="(min-width: 768px) 40vw, 100vw" className="aspect-[16/9] md:aspect-auto md:min-h-full" />
                     <div className="flex flex-col gap-5 p-5 sm:p-7">
                       <div className="flex flex-col gap-1">
                         <p className="text-sm font-semibold text-azul">{e.periodo}</p>

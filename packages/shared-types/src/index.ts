@@ -95,3 +95,8 @@ export interface AuthAdminResposta {
   accessToken: string;
   admin: AdminLogado;
 }
+
+// ---------- conteúdo público ----------
+
+export * from './conteudo';
+export * from './resultados';

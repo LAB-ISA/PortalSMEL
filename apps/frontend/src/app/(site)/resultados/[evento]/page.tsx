@@ -37,7 +37,7 @@ export default async function PaginaResultadosEvento({ params }: PageProps<"/res
           { href: "/", rotulo: "Início" },
           { href: "/resultados", rotulo: "Resultados" },
         ]}
-        imagem={evento.imagem}
+        imagem={evento.imagem ?? undefined}
         onda
       />
       <div className="mx-auto flex w-full max-w-6xl flex-col gap-14 px-4 pb-16 pt-4 sm:px-6">

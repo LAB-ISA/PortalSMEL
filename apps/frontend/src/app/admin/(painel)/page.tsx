@@ -38,8 +38,8 @@ export default function PaginaInicioAdmin() {
                 <CartaoArea
                   href={baseEvento(e.slug)}
                   nome={`${e.nome} ${e.edicao}`}
-                  imagem={e.imagem}
-                  identidade={e.identidade}
+                  imagem={e.imagem ?? undefined}
+                  identidade={e.identidade ?? undefined}
                   situacao={rotuloSituacao[e.situacao]}
                   linhas={[
                     { icone: "calendario", texto: e.periodo },
@@ -73,7 +73,7 @@ export default function PaginaInicioAdmin() {
                 <CartaoArea
                   href={baseProjeto(p.slug)}
                   nome={p.nome}
-                  imagem={p.imagem}
+                  imagem={p.imagem ?? undefined}
                   situacao={r.abertas ? { rotulo: "Matrículas abertas", classe: "bg-verde-claro text-verde-escuro" } : { rotulo: "Matrículas fechadas", classe: "bg-nevoa text-tinta-2" }}
                   linhas={[{ icone: "pessoas", texto: p.publico }]}
                   numeros={[

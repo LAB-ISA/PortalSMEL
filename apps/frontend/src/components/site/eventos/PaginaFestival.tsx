@@ -9,6 +9,7 @@ import { Icone } from "@/components/ui/Icone";
 import { StatusSelo } from "@/components/ui/Selos";
 import { botaoFestival } from "@/lib/estilos";
 import { festival, minhasInscricoes, modalidades, participante, totaisModalidade } from "@/lib/dados";
+import { formatarData } from "@/lib/portal";
 
 /** Página do Festival de Verão: mantém a identidade própria do Festival (rosa, ondas, Lilita), isolada em .tema-festival. */
 export function PaginaFestival() {
@@ -66,7 +67,7 @@ export function PaginaFestival() {
             </div>
             <p className="flex items-center gap-2.5 text-sm font-medium text-tinta-2">
               <span className="pulso h-2 w-2 shrink-0 rounded-full bg-turquesa-escuro" aria-hidden />
-              Inscrições abertas até {festival.inscricoesAte}
+              Inscrições abertas até {festival.inscricoesAte ? formatarData(festival.inscricoesAte) : ""}
             </p>
           </div>
           <div className="order-1 flex justify-center md:order-2">

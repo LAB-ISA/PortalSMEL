@@ -17,7 +17,7 @@ export default async function PaginaEditarResultados({ params }: PageProps<"/adm
         modalidade: { slug: m.slug, nome: m.nome, cor: m.cor, icone: m.icone, pictograma: m.pictograma, formato: m.formato },
         categoria: c.nome,
         publicado: Boolean(resultado),
-        resultado: resultado ?? { eventoSlug: evento.slug, modalidadeSlug: m.slug, categoria: c.nome, classificacao: [] },
+        resultado: resultado ?? { eventoSlug: evento.slug, modalidadeSlug: m.slug, categoriaId: c.id, categoria: c.nome, publicado: false, classificacao: [], grupos: null, mataMata: null },
       };
     }),
   );

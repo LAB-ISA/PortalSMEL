@@ -5,6 +5,7 @@ import { Icone } from "@/components/ui/Icone";
 import { resumoEvento } from "@/lib/admin";
 import { botao, corOnda, cx, nomeFormato } from "@/lib/estilos";
 import type { Evento } from "@/lib/tipos";
+import { formatarData } from "@/lib/portal";
 
 /**
  * Visão geral de um evento que ainda não tem inscrições no painel: números das vagas cadastradas,
@@ -17,7 +18,7 @@ export function VisaoGeralEvento({ evento, base }: { evento: Evento; base: strin
     <>
       <CabecalhoAdmin
         titulo="Visão geral"
-        descricao={`Inscrições até ${evento.inscricoesAte}.`}
+        descricao={`Inscrições até ${evento.inscricoesAte ? formatarData(evento.inscricoesAte) : ""}.`}
         acoes={
           <>
             <Link href={`${base}/dados`} className={botao("secundario", "sm")}>

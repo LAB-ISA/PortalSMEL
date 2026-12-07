@@ -4,6 +4,7 @@ import { FormularioDados } from "@/components/admin/FormularioDados";
 import { eventoDaRota } from "@/components/admin/areaEvento";
 import { rotuloSituacao } from "@/components/site/eventos/CardEvento";
 import type { SituacaoEvento } from "@/lib/tipos";
+import { formatarData } from "@/lib/portal";
 
 export const metadata: Metadata = { title: "Dados do evento" };
 
@@ -23,7 +24,7 @@ export default async function PaginaDadosEvento({ params }: PageProps<"/admin/ev
           { id: "dataInicio", rotulo: "Começa em", valor: evento.dataInicio, tipo: "data" },
           { id: "dataFim", rotulo: "Termina em", valor: evento.dataFim, tipo: "data" },
           { id: "periodo", rotulo: "Período, como aparece no site", valor: evento.periodo },
-          { id: "inscricoesAte", rotulo: "Inscrições até", valor: evento.inscricoesAte },
+          { id: "inscricoesAte", rotulo: "Inscrições até", valor: evento.inscricoesAte ? formatarData(evento.inscricoesAte) : "" },
           { id: "local", rotulo: "Local", valor: evento.local },
           {
             id: "situacao",

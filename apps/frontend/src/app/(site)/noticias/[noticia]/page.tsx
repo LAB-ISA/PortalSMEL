@@ -25,7 +25,7 @@ export default async function PaginaNoticia({ params }: PageProps<"/noticias/[no
       <TopoPagina
         titulo={n.titulo}
         subtitulo={formatarData(n.dataISO)}
-        imagem={n.imagem}
+        imagem={n.imagem ?? undefined}
         trilha={[
           { href: "/", rotulo: "Início" },
           { href: "/noticias", rotulo: "Notícias" },

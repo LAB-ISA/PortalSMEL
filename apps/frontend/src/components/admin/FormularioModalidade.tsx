@@ -7,7 +7,7 @@ import { CardModalidadeFestival } from "@/components/site/CardModalidadeFestival
 import { PictogramaModalidade } from "@/components/site/PictogramaModalidade";
 import { Icone } from "@/components/ui/Icone";
 import { botao, corOnda, cx } from "@/lib/estilos";
-import type { CorOnda, Formato, IdPictograma, Modalidade, NomeIcone, SituacaoModalidade } from "@/lib/tipos";
+import type { CorOnda, Formato, IconeConteudo, IdPictograma, Modalidade, NomeIcone, SituacaoModalidade } from "@/lib/tipos";
 import { iconesGenericos, pictogramasEsporte } from "@/lib/visualModalidade";
 
 const opcoesDocumentos = [
@@ -53,8 +53,8 @@ export function FormularioModalidade({ inicial, base }: { inicial?: Modalidade; 
     atletasMin: inicial?.atletasMin ?? 1,
     atletasMax: inicial?.atletasMax ?? 1,
     cor: inicial?.cor ?? ("turquesa" as CorOnda),
-    icone: inicial?.icone ?? ("ondas" as NomeIcone),
-    pictograma: inicial?.pictograma as IdPictograma | undefined,
+    icone: inicial?.icone ?? ("ondas" as IconeConteudo),
+    pictograma: inicial?.pictograma ?? (null as IdPictograma | null),
     situacao: inicial?.situacao ?? ("em_breve" as SituacaoModalidade),
   });
   const [docs, setDocs] = useState<string[]>(inicial?.documentos ?? opcoesDocumentos.slice(0, 3));
@@ -98,8 +98,8 @@ export function FormularioModalidade({ inicial, base }: { inicial?: Modalidade; 
     eventoSlug: inicial?.eventoSlug ?? base.split("/").pop() ?? "",
     dataISO: inicial?.dataISO ?? "2027-01-09",
     categorias: inicial?.categorias ?? [
-      { id: "a", nome: "Categoria A", descricao: "", faixaEtaria: "18+", genero: "livre", vagas: 20, inscritos: 0, listaEspera: 0 },
-      { id: "b", nome: "Categoria B", descricao: "", faixaEtaria: "18+", genero: "livre", vagas: 20, inscritos: 0, listaEspera: 0 },
+      { id: "a", slug: "a", nome: "Categoria A", descricao: "", faixaEtaria: "18+", idadeMinima: 18, idadeMaxima: null, atletasMin: f.atletasMin, atletasMax: f.atletasMax, genero: "livre", vagas: 20, inscritos: 0, listaEspera: 0 },
+      { id: "b", slug: "b", nome: "Categoria B", descricao: "", faixaEtaria: "18+", idadeMinima: 18, idadeMaxima: null, atletasMin: f.atletasMin, atletasMax: f.atletasMax, genero: "livre", vagas: 20, inscritos: 0, listaEspera: 0 },
     ],
   };
 
@@ -315,7 +315,7 @@ export function FormularioModalidade({ inicial, base }: { inicial?: Modalidade; 
                   marcado={!f.pictograma && f.icone === ic.id}
                   escolher={() => {
                     setSalvo(false);
-                    setF((x) => ({ ...x, icone: ic.id, pictograma: undefined }));
+                    setF((x) => ({ ...x, icone: ic.id, pictograma: null }));
                   }}
                 >
                   <Icone nome={ic.id} tamanho={30} traco={2} />

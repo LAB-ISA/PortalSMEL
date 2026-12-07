@@ -188,7 +188,7 @@ export function EditorCategorias({ modalidade: m }: { modalidade: Modalidade }) 
           e.preventDefault();
           if (!nova.nome.trim()) return;
           const id = `nova-${cats.length}`;
-          setCats((x) => [...x, { id, nome: nova.nome, descricao: "", faixaEtaria: nova.faixa, genero: nova.genero, vagas: nova.vagas, inscritos: 0, listaEspera: 0, filaAtiva: true }]);
+          setCats((x) => [...x, { id, slug: id, nome: nova.nome, descricao: "", faixaEtaria: nova.faixa, idadeMinima: null, idadeMaxima: null, atletasMin: m.atletasMin, atletasMax: m.atletasMax, genero: nova.genero, vagas: nova.vagas, inscritos: 0, listaEspera: 0, filaAtiva: true }]);
           setAlteradas((s) => new Set(s).add(id));
           setNova({ nome: "", faixa: "18+", genero: "livre", vagas: 16 });
         }}

@@ -54,7 +54,7 @@ export default function PaginaMinhasInscricoes() {
                 className="group/evento overflow-hidden rounded-md border border-linha bg-white open:border-marinho/30"
               >
                 <summary className="flex cursor-pointer list-none items-center gap-4 p-3 pr-5 transition-colors hover:bg-nevoa sm:gap-5 [&::-webkit-details-marker]:hidden">
-                  <Foto src={evento.imagem} sizes="96px" className="h-16 w-20 shrink-0 rounded-sm sm:h-20 sm:w-28" />
+                  <Foto src={evento.imagem ?? undefined} sizes="96px" className="h-16 w-20 shrink-0 rounded-sm sm:h-20 sm:w-28" />
                   <span className="flex min-w-0 flex-1 flex-col gap-1">
                     <span className="flex items-center gap-2">
                       <span aria-hidden className="h-4 w-1 shrink-0 rounded-full" style={{ backgroundColor: evento.identidade?.corPrincipal ?? "var(--color-azul)" }} />
