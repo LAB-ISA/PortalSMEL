@@ -8,6 +8,7 @@ import { AppService } from './app.service';
 import { StorageModule } from './common/storage/storage.module';
 import { DependentesModule } from './dependentes/dependentes.module';
 import { DocumentosModule } from './documentos/documentos.module';
+import { DocumentosPessoaModule } from './documentos-pessoa/documentos-pessoa.module';
 import { InscricoesModule } from './inscricoes/inscricoes.module';
 import { MailModule } from './mail/mail.module';
 import { ModalidadesModule } from './modalidades/modalidades.module';
@@ -38,6 +39,7 @@ import { UsersModule } from './users/users.module';
     InscricoesModule,
     DocumentosModule,
     DependentesModule,
+    DocumentosPessoaModule,
   ],
   controllers: [AppController],
   providers: [

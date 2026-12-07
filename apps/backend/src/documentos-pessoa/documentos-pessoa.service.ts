@@ -1,0 +1,269 @@
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import {
+  DocumentoPessoaResumo,
+  DocumentosDoPerfil,
+  TipoDocumentoResumo,
+} from '@festival-de-verao/shared-types';
+import { ReadStream } from 'fs';
+import { StorageService } from '../common/storage/storage.service';
+import { DependentesService } from '../dependentes/dependentes.service';
+import { PrismaService } from '../prisma/prisma.service';
+
+const MAX_NOME_ARQUIVO = 150;
+const EXTENSOES: Record<string, string> = {
+  'application/pdf': 'pdf',
+  'image/jpeg': 'jpg',
+  'image/png': 'png',
+  'image/webp': 'webp',
+};
+
+const SELECT_RESUMO = {
+  id: true,
+  nomeArquivo: true,
+  status: true,
+  motivoRecusa: true,
+  updatedAt: true,
+  usuarioId: true,
+  dependenteId: true,
+  tipo: { select: { slug: true } },
+} as const;
+
+interface LinhaResumo {
+  id: string;
+  nomeArquivo: string;
+  status: DocumentoPessoaResumo['status'];
+  motivoRecusa: string | null;
+  updatedAt: Date;
+  tipo: { slug: string };
+}
+
+/**
+ * O multer entrega o nome original lido como latin1; nomes com acento chegam como "CÃ³pia".
+ * Reinterpreta os bytes como UTF-8 e só aceita o resultado se ele for UTF-8 válido.
+ */
+function decodificarNomeMulter(nome: string): string {
+  const utf8 = Buffer.from(nome, 'latin1').toString('utf8');
+  return utf8.includes('\uFFFD') ? nome : utf8;
+}
+
+export interface ArquivoAberto {
+  stream: ReadStream;
+  mimeType: string;
+  nomeArquivo: string;
+}
+
+export interface ArquivoRecebido {
+  buffer: Buffer;
+  originalname?: string;
+}
+
+@Injectable()
+export class DocumentosPessoaService {
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly storage: StorageService,
+    private readonly dependentes: DependentesService,
+  ) {}
+
+  async listarTipos(): Promise<TipoDocumentoResumo[]> {
+    const tipos = await this.prisma.tipoDocumento.findMany({
+      where: { ativo: true },
+      orderBy: { ordem: 'asc' },
+    });
+    return tipos.map((t) => this.serializarTipo(t));
+  }
+
+  async listar(usuarioId: string): Promise<DocumentosDoPerfil> {
+    const [tipos, titular, dependentes, documentos] = await Promise.all([
+      this.prisma.tipoDocumento.findMany({
+        where: { ativo: true, reaproveitavel: true },
+        orderBy: { ordem: 'asc' },
+      }),
+      this.prisma.user.findUnique({
+        where: { id: usuarioId },
+        select: { id: true, nomeCompleto: true },
+      }),
+      this.prisma.dependente.findMany({
+        where: { responsavelId: usuarioId },
+        orderBy: { nomeCompleto: 'asc' },
+        select: { id: true, nomeCompleto: true },
+      }),
+      this.prisma.documentoPessoa.findMany({
+        where: this.filtroDoDono(usuarioId),
+        select: SELECT_RESUMO,
+      }),
+    ]);
+
+    if (!titular) {
+      throw new NotFoundException('Conta não encontrada.');
+    }
+
+    return {
+      tipos: tipos.map((t) => this.serializarTipo(t)),
+      limiteBytes: this.storage.getMaxUploadBytes(),
+      pessoas: [
+        {
+          pessoa: { tipo: 'titular', id: titular.id, nome: titular.nomeCompleto },
+          documentos: documentos
+            .filter((d) => d.usuarioId === usuarioId)
+            .map((d) => this.serializar(d)),
+        },
+        ...dependentes.map((dep) => ({
+          pessoa: {
+            tipo: 'dependente' as const,
+            id: dep.id,
+            nome: dep.nomeCompleto,
+          },
+          documentos: documentos
+            .filter((d) => d.dependenteId === dep.id)
+            .map((d) => this.serializar(d)),
+        })),
+      ],
+    };
+  }
+
+  async enviar(
+    usuarioId: string,
+    tipoSlug: string,
+    dependenteId: string | undefined,
+    arquivo: ArquivoRecebido | undefined,
+  ): Promise<DocumentoPessoaResumo> {
+    // Dono primeiro: para dependente de outra pessoa, 404 antes de qualquer gravação
+    if (dependenteId) {
+      await this.dependentes.buscarDoResponsavel(usuarioId, dependenteId);
+    }
+
+    const tipo = await this.prisma.tipoDocumento.findFirst({
+      where: { slug: tipoSlug, ativo: true },
+    });
+    if (!tipo) {
+      throw new NotFoundException('Tipo de documento não encontrado.');
+    }
+    if (!tipo.reaproveitavel) {
+      throw new BadRequestException('Este documento é enviado pela inscrição.');
+    }
+    if (!arquivo?.buffer?.length) {
+      throw new BadRequestException('Selecione o arquivo do documento.');
+    }
+
+    const donoChave = this.donoChave(usuarioId, dependenteId);
+    const anterior = await this.prisma.documentoPessoa.findUnique({
+      where: { donoChave_tipoId: { donoChave, tipoId: tipo.id } },
+      select: { caminhoArquivo: true },
+    });
+
+    const salvo = await this.storage.salvarArquivo(arquivo.buffer);
+    const nomeArquivo = this.limparNomeArquivo(
+      decodificarNomeMulter(arquivo.originalname ?? ''),
+      salvo.mimeType,
+    );
+    const dadosArquivo = {
+      caminhoArquivo: salvo.caminhoArquivo,
+      mimeType: salvo.mimeType,
+      tamanhoBytes: salvo.tamanhoBytes,
+      nomeArquivo,
+      status: 'EM_ANALISE' as const,
+    };
+
+    let documento: LinhaResumo;
+    try {
+      documento = await this.prisma.documentoPessoa.upsert({
+        where: { donoChave_tipoId: { donoChave, tipoId: tipo.id } },
+        create: {
+          ...dadosArquivo,
+          donoChave,
+          tipoId: tipo.id,
+          usuarioId: dependenteId ? null : usuarioId,
+          dependenteId: dependenteId ?? null,
+        },
+        update: {
+          ...dadosArquivo,
+          motivoRecusa: null,
+          avaliadoPorId: null,
+          avaliadoEm: null,
+        },
+        select: SELECT_RESUMO,
+      });
+    } catch (error) {
+      await this.storage.excluirArquivos([salvo.caminhoArquivo]);
+      throw error;
+    }
+
+    if (anterior && anterior.caminhoArquivo !== salvo.caminhoArquivo) {
+      await this.storage.excluirArquivos([anterior.caminhoArquivo]);
+    }
+
+    return this.serializar(documento);
+  }
+
+  async abrirArquivo(usuarioId: string, id: string): Promise<ArquivoAberto> {
+    const documento = await this.prisma.documentoPessoa.findFirst({
+      where: { id, ...this.filtroDoDono(usuarioId) },
+      select: { caminhoArquivo: true, mimeType: true, nomeArquivo: true },
+    });
+    if (!documento) {
+      throw new NotFoundException('Documento não encontrado.');
+    }
+    return {
+      stream: this.storage.abrirStreamLeitura(documento.caminhoArquivo),
+      mimeType: documento.mimeType,
+      nomeArquivo: documento.nomeArquivo,
+    };
+  }
+
+  donoChave(usuarioId: string, dependenteId?: string): string {
+    return dependenteId ? `D:${dependenteId}` : `U:${usuarioId}`;
+  }
+
+  /** Nome para mostrar e baixar: sem caminho, só letras, números, espaço, ponto, hífen e sublinhado. */
+  limparNomeArquivo(original: string, mimeType: string): string {
+    const extensao = EXTENSOES[mimeType] ?? 'bin';
+    const base = original.split(/[\\/]/).pop() ?? '';
+    const limpo = base.replace(/[^\p{L}\p{N}_.\- ]/gu, '_').trim();
+    if (!limpo || /^[._]+$/.test(limpo)) {
+      return `documento.${extensao}`;
+    }
+    if (limpo.length <= MAX_NOME_ARQUIVO) {
+      return limpo;
+    }
+    const sufixo = `.${extensao}`;
+    return limpo.slice(0, MAX_NOME_ARQUIVO - sufixo.length) + sufixo;
+  }
+
+  private filtroDoDono(usuarioId: string) {
+    return {
+      OR: [{ usuarioId }, { dependente: { responsavelId: usuarioId } }],
+    };
+  }
+
+  private serializarTipo(t: {
+    id: string;
+    slug: string;
+    nome: string;
+    descricao: string | null;
+    reaproveitavel: boolean;
+  }): TipoDocumentoResumo {
+    return {
+      id: t.id,
+      slug: t.slug,
+      nome: t.nome,
+      descricao: t.descricao,
+      reaproveitavel: t.reaproveitavel,
+    };
+  }
+
+  private serializar(d: LinhaResumo): DocumentoPessoaResumo {
+    return {
+      id: d.id,
+      tipoSlug: d.tipo.slug,
+      nomeArquivo: d.nomeArquivo,
+      enviadoEm: d.updatedAt.toISOString(),
+      status: d.status,
+      motivoRecusa: d.motivoRecusa,
+    };
+  }
+}
