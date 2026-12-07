@@ -1,10 +1,20 @@
-/** Regras da área "Minha conta" (dados pessoais do participante). */
+/** Regras da área "Minha conta" (dados pessoais, cadastro e dependentes). */
 
+import type { Genero } from "@festival-de-verao/shared-types";
+
+export const rotuloGenero: Record<Genero, string> = {
+  FEMININO: "Feminino",
+  MASCULINO: "Masculino",
+  OUTRO: "Outro",
+  NAO_INFORMADO: "Prefiro não dizer",
+};
+
+/** O que a pessoa edita em "Meus dados". E-mail, CPF e nascimento só a Secretaria corrige. */
 export interface DadosPessoais {
   nome: string;
-  email: string;
   telefone: string;
   cidade: string;
+  genero: Genero | "";
 }
 
 export type ErrosDados = Partial<Record<keyof DadosPessoais, string>>;
@@ -20,7 +30,6 @@ export function mascararCpf(cpf: string): string {
 export function validarDadosPessoais(dados: DadosPessoais): ErrosDados {
   const erros: ErrosDados = {};
   if (dados.nome.trim().split(/\s+/).filter(Boolean).length < 2) erros.nome = "Informe nome e sobrenome.";
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(dados.email.trim())) erros.email = "Informe um e-mail válido.";
   const digitos = dados.telefone.replace(/\D/g, "").length;
   if (digitos !== 10 && digitos !== 11) erros.telefone = "Informe o telefone com DDD.";
   if (!dados.cidade.trim()) erros.cidade = "Informe sua cidade.";
@@ -82,4 +91,34 @@ export function validarCadastro(d: DadosCadastro, hoje = new Date()): Partial<Re
     erros.senha = "A senha precisa ter 8 caracteres ou mais, com letras e números.";
   }
   return erros;
+}
+
+/** "aaaa-mm-dd" para "dd/mm/aaaa". */
+export function formatarDataIso(iso: string): string {
+  const [ano, mes, dia] = iso.slice(0, 10).split("-");
+  return `${dia}/${mes}/${ano}`;
+}
+
+export interface DadosDependente {
+  nome: string;
+  cpf: string;
+  nascimento: string;
+  genero: Genero | "";
+}
+
+export function validarDependente(d: DadosDependente, hoje = new Date()): Partial<Record<keyof DadosDependente, string>> {
+  const erros: Partial<Record<keyof DadosDependente, string>> = {};
+  if (d.nome.trim().split(/\s+/).filter(Boolean).length < 2) erros.nome = "Informe nome e sobrenome.";
+  if (!validarCpf(d.cpf)) erros.cpf = "Informe um CPF válido.";
+  const iso = dataBrParaIso(d.nascimento);
+  const hojeIso = `${hoje.getFullYear()}-${String(hoje.getMonth() + 1).padStart(2, "0")}-${String(hoje.getDate()).padStart(2, "0")}`;
+  if (!iso) erros.nascimento = "Informe a data no formato dd/mm/aaaa.";
+  else if (iso > hojeIso) erros.nascimento = "A data não pode ser no futuro.";
+  return erros;
+}
+
+/** "22998765432" para "(22) 99876-5432"; o que não reconhece volta igual. */
+export function formatarTelefone(digitos: string): string {
+  const m = /^(\d{2})(\d{4,5})(\d{4})$/.exec(digitos);
+  return m ? `(${m[1]}) ${m[2]}-${m[3]}` : digitos;
 }

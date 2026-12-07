@@ -1,45 +1,44 @@
 "use client";
 
-import { useState } from "react";
+import type { Genero } from "@festival-de-verao/shared-types";
+import { useActionState, useEffect, useRef } from "react";
+import { salvarDados } from "@/app/(site)/minha-conta/acoes";
 import { Icone } from "@/components/ui/Icone";
 import { botao, cx } from "@/lib/estilos";
-import { mascararCpf, validarDadosPessoais, type DadosPessoais, type ErrosDados } from "@/lib/conta";
+import { mascararCpf, rotuloGenero, type DadosPessoais } from "@/lib/conta";
+import { estadoInicial } from "@/lib/formulario";
 
-const campos: { id: keyof DadosPessoais; rotulo: string; tipo: string; autoComplete: string; inputMode?: "tel" | "email" }[] = [
+const campos: { id: Exclude<keyof DadosPessoais, "genero">; rotulo: string; tipo: string; autoComplete: string; inputMode?: "tel" }[] = [
   { id: "nome", rotulo: "Nome completo", tipo: "text", autoComplete: "name" },
-  { id: "email", rotulo: "E-mail", tipo: "email", autoComplete: "email", inputMode: "email" },
   { id: "telefone", rotulo: "Telefone (com DDD)", tipo: "tel", autoComplete: "tel", inputMode: "tel" },
   { id: "cidade", rotulo: "Cidade", tipo: "text", autoComplete: "address-level2" },
 ];
 
-/**
- * Edição dos dados pessoais. Protótipo: valida e confirma na tela, sem enviar. Com a API, o envio entra em `salvar`
- * (PATCH /users/me) e a confirmação só aparece depois da resposta.
- */
-export function FormularioDados({ inicial, cpf, nascimento }: { inicial: DadosPessoais; cpf: string; nascimento: string }) {
-  const [dados, setDados] = useState(inicial);
-  const [erros, setErros] = useState<ErrosDados>({});
-  const [salvo, setSalvo] = useState(false);
+/** Edição dos dados pessoais. Salva em PATCH /users/me; a confirmação só aparece depois da resposta da API. */
+export function FormularioDados({
+  inicial,
+  email,
+  cpf,
+  nascimento,
+}: {
+  inicial: DadosPessoais;
+  email: string;
+  cpf: string;
+  nascimento: string;
+}) {
+  const [estado, acao, salvando] = useActionState(salvarDados, estadoInicial);
+  const form = useRef<HTMLFormElement>(null);
+  const erros = estado.erros ?? {};
+  const valores = (estado.valores as Partial<DadosPessoais> | undefined) ?? inicial;
 
-  const mudar = (campo: keyof DadosPessoais, valor: string) => {
-    setDados((d) => ({ ...d, [campo]: valor }));
-    setSalvo(false);
-  };
-
-  const salvar = (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    const encontrados = validarDadosPessoais(dados);
-    setErros(encontrados);
-    const primeiro = campos.find((c) => encontrados[c.id]);
-    if (primeiro) {
-      document.getElementById(`dados-${primeiro.id}`)?.focus();
-      return;
-    }
-    setSalvo(true);
-  };
+  // Leva o foco ao primeiro campo com erro.
+  useEffect(() => {
+    const primeiro = campos.find((c) => estado.erros?.[c.id]);
+    if (primeiro) form.current?.querySelector<HTMLInputElement>(`#dados-${primeiro.id}`)?.focus();
+  }, [estado.erros]);
 
   return (
-    <form onSubmit={salvar} noValidate className="flex flex-col gap-6 rounded-xl border border-linha bg-white p-5 sm:p-6">
+    <form ref={form} action={acao} noValidate className="flex flex-col gap-6 rounded-xl border border-linha bg-white p-5 sm:p-6">
       <div className="grid gap-5 sm:grid-cols-2">
         {campos.map((c) => (
           <div key={c.id} className={cx("flex flex-col gap-1.5", c.id === "nome" && "sm:col-span-2")}>
@@ -48,12 +47,12 @@ export function FormularioDados({ inicial, cpf, nascimento }: { inicial: DadosPe
             </label>
             <input
               id={`dados-${c.id}`}
+              name={c.id}
               type={c.tipo}
               inputMode={c.inputMode}
               autoComplete={c.autoComplete}
               className="campo"
-              value={dados[c.id]}
-              onChange={(e) => mudar(c.id, e.target.value)}
+              defaultValue={valores[c.id] ?? ""}
               aria-invalid={Boolean(erros[c.id])}
               aria-describedby={erros[c.id] ? `dados-${c.id}-erro` : undefined}
             />
@@ -64,32 +63,51 @@ export function FormularioDados({ inicial, cpf, nascimento }: { inicial: DadosPe
             )}
           </div>
         ))}
+        <div className="flex flex-col gap-1.5">
+          <label htmlFor="dados-genero" className="rotulo">
+            Gênero <span className="font-normal text-tinta-3">(opcional)</span>
+          </label>
+          <select id="dados-genero" name="genero" className="campo" defaultValue={valores.genero ?? ""}>
+            <option value="">Não informar</option>
+            {(Object.keys(rotuloGenero) as Genero[]).map((g) => (
+              <option key={g} value={g}>
+                {rotuloGenero[g]}
+              </option>
+            ))}
+          </select>
+        </div>
         {[
+          { rotulo: "E-mail", valor: email },
           { rotulo: "CPF", valor: mascararCpf(cpf) },
           { rotulo: "Data de nascimento", valor: nascimento },
         ].map((f) => (
           <div key={f.rotulo} className="flex flex-col gap-1.5">
             <span className="rotulo">{f.rotulo}</span>
-            <span className="flex min-h-12 items-center gap-2 rounded-md bg-nevoa px-3 font-semibold text-tinta-2">
-              <Icone nome="escudo" tamanho={16} className="text-tinta-3" /> {f.valor}
+            <span className="flex min-h-12 items-center gap-2 break-all rounded-md bg-nevoa px-3 font-semibold text-tinta-2">
+              <Icone nome="escudo" tamanho={16} className="shrink-0 text-tinta-3" /> {f.valor}
             </span>
           </div>
         ))}
       </div>
       <p className="text-sm text-tinta-3">
-        CPF e data de nascimento não podem ser alterados aqui. Se estiverem errados, fale com a Secretaria de Esporte e Lazer.
+        E-mail, CPF e data de nascimento não podem ser alterados aqui. Se estiverem errados, fale com a Secretaria de Esporte e Lazer.
       </p>
       <div className="flex flex-wrap items-center gap-4 border-t border-linha pt-5">
-        <button type="submit" className={botao("principal")}>
-          Salvar alterações
+        <button type="submit" disabled={salvando} className={botao("principal")}>
+          {salvando ? "Salvando…" : "Salvar alterações"}
         </button>
         <p role="status" className="flex items-center gap-2 text-sm font-semibold text-verde-escuro">
-          {salvo && (
+          {estado.ok && !salvando && (
             <>
-              <Icone nome="check" tamanho={18} /> Dados atualizados.
+              <Icone nome="check" tamanho={18} /> {estado.mensagem}
             </>
           )}
         </p>
+        {estado.erro && (
+          <p role="alert" className="w-full text-sm font-semibold text-pink-profundo">
+            {estado.erro}
+          </p>
+        )}
       </div>
     </form>
   );

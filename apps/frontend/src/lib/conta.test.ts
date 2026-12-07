@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { mascararCpf, validarDadosPessoais } from "./conta";
 
-const validos = { nome: "Marina Costa", email: "marina.costa@email.com", telefone: "(22) 99876-5432", cidade: "Saquarema" };
+const validos = { nome: "Marina Costa", telefone: "(22) 99876-5432", cidade: "Saquarema", genero: "" as const };
 
 describe("mascararCpf", () => {
   test("mostra só os 3 primeiros e os 2 últimos dígitos", () => {
@@ -24,9 +24,9 @@ describe("validarDadosPessoais", () => {
     expect(validarDadosPessoais({ ...validos, nome: "   " }).nome).toBe("Informe nome e sobrenome.");
   });
 
-  test("e-mail precisa ser válido", () => {
-    expect(validarDadosPessoais({ ...validos, email: "marina@" }).email).toBe("Informe um e-mail válido.");
-    expect(validarDadosPessoais({ ...validos, email: "" }).email).toBe("Informe um e-mail válido.");
+  test("não pede mais e-mail (o e-mail não se edita aqui)", () => {
+    expect(Object.keys(validarDadosPessoais(validos))).toEqual([]);
+    expect("email" in validos).toBe(false);
   });
 
   test("telefone com DDD: 10 ou 11 dígitos", () => {
@@ -97,5 +97,48 @@ describe("validarCadastro", () => {
       nascimento: "Informe a data no formato dd/mm/aaaa.",
       senha: "A senha precisa ter 8 caracteres ou mais, com letras e números.",
     });
+  });
+});
+
+import { formatarDataIso, rotuloGenero, validarDependente } from "./conta";
+
+describe("validarDependente", () => {
+  const hoje = new Date(2026, 11, 7);
+  const ok = { nome: "Theo Costa", cpf: "390.533.447-05", nascimento: "20/05/2016", genero: "" as const };
+
+  test("aceita dados válidos", () => {
+    expect(validarDependente(ok, hoje)).toEqual({});
+  });
+  test("recusa data futura", () => {
+    expect(validarDependente({ ...ok, nascimento: "01/01/2030" }, hoje).nascimento).toBe("A data não pode ser no futuro.");
+  });
+  test("recusa nome de uma palavra, CPF e data inválidos", () => {
+    expect(validarDependente({ ...ok, nome: "Theo", cpf: "123", nascimento: "31/02/2016" }, hoje)).toEqual({
+      nome: "Informe nome e sobrenome.",
+      cpf: "Informe um CPF válido.",
+      nascimento: "Informe a data no formato dd/mm/aaaa.",
+    });
+  });
+});
+
+describe("formatarDataIso e rotuloGenero", () => {
+  test("converte 1996-03-14 em 14/03/1996", () => {
+    expect(formatarDataIso("1996-03-14")).toBe("14/03/1996");
+  });
+  test("rótulos em pt-BR", () => {
+    expect(rotuloGenero.NAO_INFORMADO).toBe("Prefiro não dizer");
+    expect(rotuloGenero.FEMININO).toBe("Feminino");
+  });
+});
+
+import { formatarTelefone } from "./conta";
+
+describe("formatarTelefone", () => {
+  test("celular e fixo com DDD", () => {
+    expect(formatarTelefone("22998765432")).toBe("(22) 99876-5432");
+    expect(formatarTelefone("2233334444")).toBe("(22) 3333-4444");
+  });
+  test("o que não reconhece volta igual", () => {
+    expect(formatarTelefone("123")).toBe("123");
   });
 });

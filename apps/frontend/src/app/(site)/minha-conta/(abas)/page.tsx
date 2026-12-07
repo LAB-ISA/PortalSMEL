@@ -3,20 +3,31 @@ import Link from "next/link";
 import { Icone } from "@/components/ui/Icone";
 import { StatusSelo } from "@/components/ui/Selos";
 import { cx } from "@/lib/estilos";
-import { mascararCpf } from "@/lib/conta";
-import { buscarCategoria, meusDocumentos, minhasInscricoes, participante } from "@/lib/dados";
+import { buscarDocumentos, exigirUsuario } from "@/lib/api/conta";
+import { formatarDataIso, formatarTelefone, mascararCpf, rotuloGenero } from "@/lib/conta";
+// etapa 3: trocar pelos dados reais das inscrições
+import { buscarCategoria, minhasInscricoes } from "@/lib/dados";
 
 export const metadata: Metadata = { title: "Minha conta" };
 
-export default function PaginaVisaoGeral() {
-  const recusados = meusDocumentos.filter((d) => d.status === "recusado");
-  const naoEnviados = meusDocumentos.filter((d) => d.status === "pendente");
+export default async function PaginaVisaoGeral() {
+  const { perfil, token } = await exigirUsuario();
+  const documentosDoPerfil = await buscarDocumentos(token);
+  const nomeTipo = Object.fromEntries(documentosDoPerfil.tipos.map((t) => [t.slug, t.nome]));
+  const meusDocumentos = documentosDoPerfil.pessoas.flatMap(({ pessoa, documentos }) =>
+    documentos.map((d) => ({ ...d, pessoa, tipo: nomeTipo[d.tipoSlug] ?? d.tipoSlug })),
+  );
+  const recusados = meusDocumentos.filter((d) => d.status === "RECUSADO");
+  // etapa 3: trocar pelos dados reais das inscrições
   const equipe = minhasInscricoes.find((i) => i.status === "aguardando_equipe");
   const convitesAbertos = equipe?.equipe?.membros.filter((m) => m.situacao !== "confirmado").length ?? 0;
 
   const pendencias = [
-    ...recusados.map((d) => ({ texto: `${d.tipo} recusado. Envie um novo arquivo.`, href: "/minha-conta/documentos", icone: "alerta" as const })),
-    ...naoEnviados.map((d) => ({ texto: `${d.tipo} ainda não enviado.`, href: "/minha-conta/documentos", icone: "upload" as const })),
+    ...recusados.map((d) => ({
+      texto: `${d.tipo}${d.pessoa.tipo === "dependente" ? ` de ${d.pessoa.nome}` : ""} recusado. Envie um novo arquivo.`,
+      href: "/minha-conta/documentos",
+      icone: "alerta" as const,
+    })),
     ...(equipe && convitesAbertos > 0
       ? [{ texto: `${equipe.equipe?.nome}: ${convitesAbertos} pessoas ainda não confirmaram.`, href: `/minha-conta/inscricoes/${equipe.id}`, icone: "pessoas" as const }]
       : []),
@@ -28,7 +39,7 @@ export default function PaginaVisaoGeral() {
     { rotulo: "Confirmadas", valor: confirmadas },
     { rotulo: "Em andamento", valor: minhasInscricoes.length - confirmadas },
   ];
-  const docsOk = meusDocumentos.filter((d) => d.status === "aprovado").length;
+  const docsOk = meusDocumentos.filter((d) => d.status === "APROVADO").length;
 
   // A prova mais próxima entre as inscrições (pela data da modalidade).
   const proxima = minhasInscricoes
@@ -36,18 +47,20 @@ export default function PaginaVisaoGeral() {
     .filter((x) => x.achado)
     .sort((a, b) => a.achado!.modalidade.dataISO.localeCompare(b.achado!.modalidade.dataISO))[0];
 
+  const naoInformado = "Não informado";
   const dados = [
-    { rotulo: "Nome completo", valor: participante.nome },
-    { rotulo: "E-mail", valor: participante.email },
-    { rotulo: "Telefone", valor: participante.telefone },
-    { rotulo: "Cidade", valor: participante.cidade },
-    { rotulo: "Data de nascimento", valor: participante.nascimento },
-    { rotulo: "CPF", valor: mascararCpf(participante.cpf) },
+    { rotulo: "Nome completo", valor: perfil.nomeCompleto },
+    { rotulo: "E-mail", valor: perfil.email },
+    { rotulo: "Telefone", valor: perfil.telefone ? formatarTelefone(perfil.telefone) : naoInformado },
+    { rotulo: "Cidade", valor: perfil.cidade ?? naoInformado },
+    { rotulo: "Data de nascimento", valor: formatarDataIso(perfil.dataNascimento) },
+    { rotulo: "CPF", valor: mascararCpf(perfil.cpf) },
+    { rotulo: "Gênero", valor: perfil.genero ? rotuloGenero[perfil.genero] : naoInformado },
   ];
 
   return (
     <div className="flex flex-col gap-8">
-      <h1 className="text-4xl font-bold text-marinho">Olá, {participante.primeiroNome}</h1>
+      <h1 className="text-4xl font-bold text-marinho">Olá, {perfil.nomeCompleto.split(" ")[0]}</h1>
 
       {pendencias.length > 0 && (
         <section aria-labelledby="titulo-pendencias" className="flex flex-col gap-3 rounded-xl border border-laranja bg-laranja-claro p-5">
@@ -140,13 +153,15 @@ export default function PaginaVisaoGeral() {
               <Icone nome="seta" tamanho={18} className="text-azul" />
             </span>
             <span className="flex gap-1" aria-hidden>
+              {meusDocumentos.length === 0 && <span className="h-2 flex-1 rounded-full bg-nevoa" />}
               {meusDocumentos.map((d) => (
-                <span key={d.id} className={cx("h-2 flex-1 rounded-full", d.status === "aprovado" ? "bg-verde" : d.status === "em_analise" ? "bg-azul" : "bg-pink-escuro")} />
+                <span key={d.id} className={cx("h-2 flex-1 rounded-full", d.status === "APROVADO" ? "bg-verde" : d.status === "EM_ANALISE" ? "bg-azul" : "bg-pink-escuro")} />
               ))}
             </span>
             <span className="text-sm text-tinta-2">
-              {docsOk} de {meusDocumentos.length} aprovados
-              {recusados.length + naoEnviados.length > 0 && `, ${recusados.length + naoEnviados.length} precisam de envio`}
+              {meusDocumentos.length === 0
+                ? "Nenhum documento enviado ainda"
+                : `${docsOk} de ${meusDocumentos.length} aprovados${recusados.length > 0 ? `, ${recusados.length} precisam de novo envio` : ""}`}
             </span>
           </Link>
         </div>
