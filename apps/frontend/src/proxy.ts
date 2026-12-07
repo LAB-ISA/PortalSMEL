@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { destinoSemSessao } from "@/lib/rota-protegida";
+import { CABECALHO_CAMINHO, destinoSemSessao } from "@/lib/rota-protegida";
 
 // Mesmos nomes de src/lib/api/sessao.ts (aquele arquivo é server-only e não roda aqui).
 const COOKIE_USUARIO = "sessao";
@@ -11,7 +11,12 @@ export function proxy(request: NextRequest) {
     usuario: request.cookies.has(COOKIE_USUARIO),
     admin: request.cookies.has(COOKIE_ADMIN),
   });
-  if (!destino) return NextResponse.next();
+  if (!destino) {
+    // Passa a página pedida adiante: se a API disser que a sessão venceu, a pessoa volta para ela depois do login.
+    const headers = new Headers(request.headers);
+    headers.set(CABECALHO_CAMINHO, pathname + search);
+    return NextResponse.next({ request: { headers } });
+  }
   return NextResponse.redirect(new URL(destino, request.url));
 }
 

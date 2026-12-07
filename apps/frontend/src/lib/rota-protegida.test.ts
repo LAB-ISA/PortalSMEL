@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { destinoSemSessao } from "./rota-protegida";
+import { destinoSemSessao, destinoSessaoExpirada, urlSessaoExpirada } from "./rota-protegida";
 
 describe("destinoSemSessao", () => {
   const sem = { usuario: false, admin: false };
@@ -23,5 +23,26 @@ describe("destinoSemSessao", () => {
   it("páginas públicas seguem", () => {
     expect(destinoSemSessao("/eventos", "", sem)).toBeNull();
     expect(destinoSemSessao("/administracao", "", sem)).toBeNull();
+  });
+});
+
+
+describe("sessão expirada", () => {
+  it("leva a área e a página atual para a rota que limpa o cookie", () => {
+    expect(urlSessaoExpirada("usuario", "/minha-conta/dados")).toBe("/sessao-expirada?area=usuario&volta=%2Fminha-conta%2Fdados");
+    expect(urlSessaoExpirada("admin", null)).toBe("/sessao-expirada?area=admin");
+  });
+
+  it("cidadão volta ao login com a página pedida", () => {
+    expect(destinoSessaoExpirada("usuario", "/minha-conta/dados")).toBe("/entrar?volta=%2Fminha-conta%2Fdados");
+  });
+
+  it("volta suspeita é descartada", () => {
+    expect(destinoSessaoExpirada("usuario", "/\t/mal.com")).toBe("/entrar");
+    expect(destinoSessaoExpirada("usuario", null)).toBe("/entrar");
+  });
+
+  it("painel volta ao login do painel", () => {
+    expect(destinoSessaoExpirada("admin", "/admin/fotos")).toBe("/admin/login");
   });
 });

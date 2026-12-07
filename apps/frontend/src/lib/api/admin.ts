@@ -1,6 +1,7 @@
 import "server-only";
 import type { AdminLogado } from "@festival-de-verao/shared-types";
 import { redirect } from "next/navigation";
+import { urlSessaoExpirada } from "@/lib/rota-protegida";
 import { api, ErroApi } from "./cliente";
 import { lerToken } from "./sessao";
 
@@ -19,6 +20,6 @@ export async function adminAtual(): Promise<AdminLogado | null> {
 export async function exigirAdmin(): Promise<{ admin: AdminLogado; token: string }> {
   const admin = await adminAtual();
   const token = await lerToken("admin");
-  if (!admin || !token) redirect("/admin/login");
+  if (!admin || !token) redirect(urlSessaoExpirada("admin", null));
   return { admin, token };
 }

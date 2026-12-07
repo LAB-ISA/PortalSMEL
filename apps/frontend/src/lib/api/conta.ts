@@ -1,6 +1,8 @@
 import "server-only";
 import type { Dependente, DocumentosDoPerfil, PerfilUsuario } from "@festival-de-verao/shared-types";
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { CABECALHO_CAMINHO, urlSessaoExpirada } from "@/lib/rota-protegida";
 import { api, ErroApi } from "./cliente";
 import { lerToken } from "./sessao";
 
@@ -16,11 +18,11 @@ export async function usuarioAtual(): Promise<PerfilUsuario | null> {
   }
 }
 
-/** Para páginas da conta: sem pessoa logada, manda para /entrar. */
+/** Para páginas da conta: sem pessoa logada (ou com sessão vencida), apaga o cookie e manda para /entrar. */
 export async function exigirUsuario(): Promise<{ perfil: PerfilUsuario; token: string }> {
   const perfil = await usuarioAtual();
   const token = await lerToken("usuario");
-  if (!perfil || !token) redirect("/entrar");
+  if (!perfil || !token) redirect(urlSessaoExpirada("usuario", (await headers()).get(CABECALHO_CAMINHO)));
   return { perfil, token };
 }
 

@@ -14,6 +14,13 @@ describe("destinoSeguro", () => {
     },
   );
 
+  it.each(["/\t/mal.com", "/\n/mal.com", "/\r/mal.com", "/\t\\mal.com", "/x\\y"])(
+    "recusa caractere de controle ou barra invertida (%j)",
+    (volta) => {
+      expect(destinoSeguro(volta)).toBe("/minha-conta");
+    },
+  );
+
   it("usa o padrão informado", () => {
     expect(destinoSeguro("//x", "/admin")).toBe("/admin");
   });

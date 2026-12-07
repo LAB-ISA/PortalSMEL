@@ -1,3 +1,5 @@
+import { destinoSeguro } from "./destino";
+
 /**
  * Regra do proxy: para onde mandar quem chega a uma área logada sem o cookie da sessão (null = segue).
  * É só uma checagem otimista; quem valida o token de verdade é a API.
@@ -18,4 +20,24 @@ export function destinoSemSessao(
   }
 
   return null;
+}
+
+
+export type AreaSessao = "usuario" | "admin";
+
+/** Cabeçalho interno em que o proxy passa a página pedida para as páginas logadas (Server Components não a conhecem). */
+export const CABECALHO_CAMINHO = "x-caminho-atual";
+
+/** Rota que apaga o cookie vencido (Server Component não pode apagar cookie) e manda para o login certo. */
+export function urlSessaoExpirada(area: AreaSessao, volta: string | null | undefined): string {
+  const params = new URLSearchParams({ area });
+  if (volta) params.set("volta", volta);
+  return `/sessao-expirada?${params}`;
+}
+
+/** Para onde a rota /sessao-expirada manda, depois de apagar o cookie. */
+export function destinoSessaoExpirada(area: AreaSessao, volta: string | null | undefined): string {
+  if (area === "admin") return "/admin/login";
+  const seguro = destinoSeguro(volta, "");
+  return seguro ? `/entrar?volta=${encodeURIComponent(seguro)}` : "/entrar";
 }

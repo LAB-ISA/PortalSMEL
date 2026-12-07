@@ -7,6 +7,7 @@ const redirect = vi.fn((url: string) => {
   throw new Error(`redirect:${url}`);
 });
 vi.mock("next/navigation", () => ({ redirect: (url: string) => redirect(url) }));
+vi.mock("next/headers", () => ({ headers: async () => new Headers({ "x-caminho-atual": "/minha-conta/dados" }) }));
 const api = vi.fn();
 vi.mock("./cliente", async () => {
   const real = await vi.importActual<typeof import("./cliente")>("./cliente");
@@ -48,9 +49,16 @@ describe("usuarioAtual / exigirUsuario", () => {
     expect(api).toHaveBeenCalledWith("/users/me", { token: "tok" });
   });
 
-  it("exigirUsuario sem usuário chama redirect('/entrar')", async () => {
+  it("exigirUsuario sem usuário manda limpar a sessão, guardando a página pedida", async () => {
     lerToken.mockResolvedValue(undefined);
-    await expect(exigirUsuario()).rejects.toThrow("redirect:/entrar");
-    expect(redirect).toHaveBeenCalledWith("/entrar");
+    await expect(exigirUsuario()).rejects.toThrow("redirect:");
+    expect(redirect).toHaveBeenCalledWith("/sessao-expirada?area=usuario&volta=%2Fminha-conta%2Fdados");
+  });
+
+  it("exigirUsuario com cookie vencido (API responde 401) também limpa a sessão", async () => {
+    lerToken.mockResolvedValue("token-vencido");
+    api.mockRejectedValue(new ErroApi(401, "Sessão expirada."));
+    await expect(exigirUsuario()).rejects.toThrow("redirect:");
+    expect(redirect).toHaveBeenCalledWith("/sessao-expirada?area=usuario&volta=%2Fminha-conta%2Fdados");
   });
 });

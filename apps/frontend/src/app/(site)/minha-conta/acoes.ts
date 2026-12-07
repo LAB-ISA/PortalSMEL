@@ -8,19 +8,20 @@ import { lerToken, limparSessao } from "@/lib/api/sessao";
 import { dataBrParaIso, validarDadosPessoais, validarDependente } from "@/lib/conta";
 import { formatarMb } from "@/lib/documentos";
 import type { EstadoFormulario } from "@/lib/formulario";
+import { urlSessaoExpirada } from "@/lib/rota-protegida";
 
 const texto = (dados: FormData, campo: string) => String(dados.get(campo) ?? "").trim();
 
 /** Token da sessão; sem ele, a pessoa volta ao login. */
 async function token(): Promise<string> {
   const t = await lerToken("usuario");
-  if (!t) redirect("/entrar");
+  if (!t) redirect(urlSessaoExpirada("usuario", "/minha-conta"));
   return t;
 }
 
 function mensagemDeErro(e: unknown): string {
   if (e instanceof ErroApi) {
-    if (e.status === 401) redirect("/entrar");
+    if (e.status === 401) redirect(urlSessaoExpirada("usuario", "/minha-conta"));
     return e.message;
   }
   throw e;
