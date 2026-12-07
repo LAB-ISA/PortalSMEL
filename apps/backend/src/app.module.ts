@@ -16,6 +16,7 @@ import { ModalidadesModule } from './modalidades/modalidades.module';
 import { PrismaModule } from './prisma/prisma.module';
 import { ProjetosModule } from './projetos/projetos.module';
 import { NoticiasModule } from './noticias/noticias.module';
+import { ResultadosModule } from './resultados/resultados.module';
 import { UsersModule } from './users/users.module';
 
 @Module({
@@ -46,6 +47,7 @@ import { UsersModule } from './users/users.module';
     EventosModule,
     ProjetosModule,
     NoticiasModule,
+    ResultadosModule,
   ],
   controllers: [AppController],
   providers: [
