@@ -1,7 +1,14 @@
-// Dados de exemplo para desenvolvimento e testes de tela: a cidadã Marina Costa (conta confirmada) e o dependente
-// Theo Costa. Não roda em produção. Uso: pnpm --filter festival-verao-back db:seed:exemplo (depois do db:seed).
+// Dados de exemplo para desenvolvimento e testes de tela: a cidadã Marina Costa (conta confirmada), o dependente
+// Theo Costa e o conteúdo de exemplo (Corrida 2027, Copa de Futsal 2026, 3 projetos, 4 notícias e os resultados do
+// futsal). Não roda em produção. Uso: pnpm --filter festival-verao-back db:seed:exemplo (depois do db:seed).
 import { PrismaClient } from '@prisma/client';
 import * as bcrypt from 'bcryptjs';
+import { COPA_FUTSAL_2026 } from './conteudo/exemplo/copa-futsal-2026';
+import { CORRIDA_2027 } from './conteudo/exemplo/corrida-2027';
+import { NOTICIAS_EXEMPLO } from './conteudo/exemplo/noticias';
+import { PROJETOS_EXEMPLO } from './conteudo/exemplo/projetos';
+import { RESULTADOS_FUTSAL } from './conteudo/exemplo/resultados-futsal';
+import { semearEvento, semearNoticia, semearProjeto, semearResultado } from './conteudo/semear';
 
 export const MARINA = {
   email: 'marina.costa@email.com',
@@ -51,10 +58,31 @@ export async function semearExemplo(
   });
 }
 
+/** Eventos, projetos, notícias e resultados de exemplo, sem imagem. Idempotente (upsert por slug). */
+export async function semearConteudoExemplo(
+  prisma: Pick<PrismaClient, 'evento' | 'modalidade' | 'categoria' | 'projeto' | 'turma' | 'noticia' | 'resultado'>,
+  env: NodeJS.ProcessEnv = process.env,
+): Promise<void> {
+  if (env.NODE_ENV === 'production') {
+    throw new Error('O seed de exemplo não roda em produção.');
+  }
+
+  await semearEvento(prisma, CORRIDA_2027);
+  const copa = await semearEvento(prisma, COPA_FUTSAL_2026);
+
+  for (const projeto of PROJETOS_EXEMPLO) await semearProjeto(prisma, projeto);
+  for (const noticia of NOTICIAS_EXEMPLO) await semearNoticia(prisma, noticia);
+  for (const resultado of RESULTADOS_FUTSAL) {
+    const categoriaId = copa.modalidades[resultado.modalidadeSlug].categorias[resultado.categoriaSlug];
+    await semearResultado(prisma, categoriaId, resultado);
+  }
+}
+
 if (require.main === module) {
   const prisma = new PrismaClient();
   semearExemplo(prisma)
-    .then(() => console.log(`Exemplo pronto: ${MARINA.email} / ${MARINA.senha}, com o dependente ${THEO.nomeCompleto}.`))
+    .then(() => semearConteudoExemplo(prisma))
+    .then(() => console.log(`Exemplo pronto: ${MARINA.email} / ${MARINA.senha}, com o dependente ${THEO.nomeCompleto}, e o conteúdo de exemplo.`))
     .catch((err) => {
       console.error('Erro no seed de exemplo:', err);
       process.exitCode = 1;

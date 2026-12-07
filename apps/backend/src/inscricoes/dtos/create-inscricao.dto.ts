@@ -174,11 +174,11 @@ export class CreateInscricaoDto {
   @ApiProperty({
     type: [IntegranteInputDto],
     description:
-      'Lista ordenada dos integrantes conforme tamanhoEquipe da categoria (1, 2, 4 ou 6)',
+      'Lista ordenada dos integrantes, de atletasMin a atletasMax da categoria',
   })
   @IsArray({ message: 'A lista de integrantes é inválida.' })
   @ArrayMinSize(1, { message: 'Informe pelo menos 1 integrante.' })
-  @ArrayMaxSize(6, { message: 'Máximo de 6 integrantes por equipe.' })
+  @ArrayMaxSize(30, { message: 'Máximo de 30 integrantes por equipe.' })
   @ValidateNested({ each: true })
   @Type(() => IntegranteInputDto)
   integrantes!: IntegranteInputDto[];

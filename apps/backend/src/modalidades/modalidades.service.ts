@@ -6,11 +6,13 @@ import {
 } from '@nestjs/common';
 import { AdminRole, InscricaoStatus, Prisma } from '@prisma/client';
 import { AuthenticatedAdmin } from '../admin-auth/strategies/admin-jwt.strategy';
+import { ID_FESTIVAL_2027 } from '../common/constants/eventos.constants';
 import { STATUS_QUE_OCUPAM_VAGA } from '../common/constants/inscricao-vagas.constants';
 import {
   categoriaExigeModoMenorPadrao,
   estaComInscricoesEfetivamenteAbertas,
 } from '../common/utils/janela-inscricao.util';
+import { gerarSlug } from '../common/utils/slug.util';
 import {
   FilaEsperaService,
   InscricaoPromovidaResumo,
@@ -25,7 +27,8 @@ export interface CategoriaDisponibilidadeDto {
   id: string;
   nome: string;
   slug: string;
-  tamanhoEquipe: number;
+  atletasMin: number;
+  atletasMax: number;
   limiteVagas: number;
   vagasOcupadas: number;
   vagasDisponiveis: number;
@@ -73,7 +76,8 @@ const CATEGORIA_SELECT = {
   id: true,
   nome: true,
   slug: true,
-  tamanhoEquipe: true,
+  atletasMin: true,
+  atletasMax: true,
   limiteVagas: true,
   idadeMinima: true,
   idadeMaxima: true,
@@ -128,7 +132,8 @@ type CategoriaPrismaRow = {
   id: string;
   nome: string;
   slug: string;
-  tamanhoEquipe: number;
+  atletasMin: number;
+  atletasMax: number;
   limiteVagas: number;
   idadeMinima: number | null;
   idadeMaxima: number | null;
@@ -163,23 +168,6 @@ type ModalidadeAdminPrismaRow = ModalidadePublicaPrismaRow & {
     ativo: boolean;
   } | null;
 };
-
-function normalizarSlug(texto: string, maxLength: number): string {
-  const slug = texto
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '')
-    .slice(0, maxLength)
-    .replace(/-+$/g, '');
-
-  if (!slug) {
-    throw new BadRequestException('Informe um nome ou slug válido.');
-  }
-
-  return slug;
-}
 
 function parseDataOpcional(
   valor: string | null | undefined,
@@ -288,7 +276,7 @@ export class ModalidadesService {
     );
     const slug = dto.slug
       ? dto.slug.trim().toLowerCase()
-      : normalizarSlug(nome, 120);
+      : gerarSlug(nome, 120);
 
     const coordenadorId = dto.coordenadorId ?? null;
     if (coordenadorId) {
@@ -298,6 +286,10 @@ export class ModalidadesService {
     try {
       const criada = await this.prisma.modalidade.create({
         data: {
+          // Até o painel escolher o evento, a modalidade nova entra no Festival com a aparência padrão.
+          eventoId: ID_FESTIVAL_2027,
+          cor: 'turquesa',
+          icone: 'bola',
           nome,
           slug,
           descricao: normalizarTextoOpcional(dto.descricao) ?? null,
@@ -412,11 +404,12 @@ export class ModalidadesService {
     const nome = normalizarTextoObrigatorio(dto.nome, 'Nome da categoria');
     const slug = dto.slug
       ? dto.slug.trim().toLowerCase()
-      : normalizarSlug(`${modalidade.slug}-${nome}`, 180);
+      : gerarSlug(`${modalidade.slug}-${nome}`, 180);
 
     const idadeMinima = dto.idadeMinima ?? null;
     const idadeMaxima = dto.idadeMaxima ?? null;
     this.validarFaixaEtaria(idadeMinima, idadeMaxima);
+    this.validarFaixaAtletas(dto.atletasMin, dto.atletasMax);
 
     const dataHoraInicio =
       parseDataOpcional(dto.dataHoraInicio, 'dataHoraInicio') ?? null;
@@ -432,7 +425,8 @@ export class ModalidadesService {
           modalidadeId: modalidade.id,
           nome,
           slug,
-          tamanhoEquipe: dto.tamanhoEquipe,
+          atletasMin: dto.atletasMin,
+          atletasMax: dto.atletasMax,
           limiteVagas: dto.limiteVagas,
           idadeMinima,
           idadeMaxima,
@@ -478,7 +472,8 @@ export class ModalidadesService {
           where: { id },
           select: {
             id: true,
-            tamanhoEquipe: true,
+            atletasMin: true,
+            atletasMax: true,
             limiteVagas: true,
             idadeMinima: true,
             idadeMaxima: true,
@@ -552,19 +547,24 @@ export class ModalidadesService {
           data.inscricoesAbertas = dto.inscricoesAbertas;
         }
 
+        const atletasMinFinal = dto.atletasMin ?? atual.atletasMin;
+        const atletasMaxFinal = dto.atletasMax ?? atual.atletasMax;
+        this.validarFaixaAtletas(atletasMinFinal, atletasMaxFinal);
+
         if (
-          dto.tamanhoEquipe !== undefined &&
-          dto.tamanhoEquipe !== atual.tamanhoEquipe
+          atletasMinFinal !== atual.atletasMin ||
+          atletasMaxFinal !== atual.atletasMax
         ) {
           const totalInscricoes = await tx.inscricao.count({
             where: { categoriaId: id },
           });
           if (totalInscricoes > 0) {
             throw new ConflictException(
-              'Não é possível alterar o tamanho da equipe porque já existem inscrições registradas nesta categoria.',
+              'Não é possível alterar o número de atletas porque já existem inscrições registradas nesta categoria.',
             );
           }
-          data.tamanhoEquipe = dto.tamanhoEquipe;
+          data.atletasMin = atletasMinFinal;
+          data.atletasMax = atletasMaxFinal;
         }
 
         let capacidadeParaPromover = 0;
@@ -681,6 +681,14 @@ export class ModalidadesService {
     }
   }
 
+  private validarFaixaAtletas(atletasMin: number, atletasMax: number): void {
+    if (atletasMin > atletasMax) {
+      throw new BadRequestException(
+        'O mínimo de atletas não pode passar do máximo.',
+      );
+    }
+  }
+
   private validarJanelaInscricoes(
     inscricoesInicio: Date | null,
     inscricoesFim: Date | null,
@@ -728,7 +736,8 @@ export class ModalidadesService {
       id: cat.id,
       nome: cat.nome,
       slug: cat.slug,
-      tamanhoEquipe: cat.tamanhoEquipe,
+      atletasMin: cat.atletasMin,
+      atletasMax: cat.atletasMax,
       limiteVagas: cat.limiteVagas,
       vagasOcupadas,
       vagasDisponiveis,

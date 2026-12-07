@@ -89,7 +89,7 @@ export class AdminModalidadesController {
   @AdminRoles(AdminRole.ADMIN)
   @ApiOperation({
     summary:
-      'Atualiza categoria, trava tamanhoEquipe com inscritos e confirma promoção de fila ao aumentar limiteVagas (exclusivo ADMIN)',
+      'Atualiza categoria, trava atletasMin/atletasMax com inscritos e confirma promoção de fila ao aumentar limiteVagas (exclusivo ADMIN)',
   })
   atualizarCategoria(
     @Param('id', ParseUuidPtPipe) id: string,

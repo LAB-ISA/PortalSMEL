@@ -1,7 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
   IsBoolean,
-  IsIn,
   IsInt,
   IsISO8601,
   IsNotEmpty,
@@ -16,7 +15,6 @@ import {
 } from 'class-validator';
 
 const SLUG_REGEX = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
-export const TAMANHOS_EQUIPE_PERMITIDOS = [1, 2, 4, 6] as const;
 
 export class CreateCategoriaDto {
   @ApiProperty({ example: 'Dupla Mista Open' })
@@ -43,16 +41,17 @@ export class CreateCategoriaDto {
   })
   slug?: string;
 
-  @ApiProperty({
-    example: 2,
-    enum: TAMANHOS_EQUIPE_PERMITIDOS,
-    description: 'Quantidade de atletas por equipe (1, 2, 4 ou 6)',
-  })
-  @IsInt({ message: 'tamanhoEquipe deve ser um número inteiro.' })
-  @IsIn(TAMANHOS_EQUIPE_PERMITIDOS, {
-    message: 'tamanhoEquipe deve ser 1, 2, 4 ou 6.',
-  })
-  tamanhoEquipe!: number;
+  @ApiProperty({ example: 2, minimum: 1, maximum: 30, description: 'Mínimo de atletas por inscrição' })
+  @IsInt({ message: 'atletasMin deve ser um número inteiro.' })
+  @Min(1, { message: 'atletasMin deve ser pelo menos 1.' })
+  @Max(30, { message: 'atletasMin deve ser no máximo 30.' })
+  atletasMin!: number;
+
+  @ApiProperty({ example: 2, minimum: 1, maximum: 30, description: 'Máximo de atletas por inscrição' })
+  @IsInt({ message: 'atletasMax deve ser um número inteiro.' })
+  @Min(1, { message: 'atletasMax deve ser pelo menos 1.' })
+  @Max(30, { message: 'atletasMax deve ser no máximo 30.' })
+  atletasMax!: number;
 
   @ApiProperty({ example: 16, minimum: 1, maximum: 10000 })
   @IsInt({ message: 'limiteVagas deve ser um número inteiro.' })

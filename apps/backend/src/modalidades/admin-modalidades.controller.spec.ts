@@ -116,7 +116,7 @@ describe('AdminModalidadesController', () => {
 
     const createCatDto = {
       nome: 'Dupla Mista',
-      tamanhoEquipe: 2,
+      atletasMin: 2, atletasMax: 2,
       limiteVagas: 16,
     };
     await expect(

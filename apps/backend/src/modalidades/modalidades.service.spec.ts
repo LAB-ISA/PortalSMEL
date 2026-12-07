@@ -84,7 +84,7 @@ describe('ModalidadesService', () => {
             id: 'cat-1',
             nome: 'Dupla Escolinha (8 a 15 anos)',
             slug: 'volei-dupla-escolinha',
-            tamanhoEquipe: 2,
+            atletasMin: 2, atletasMax: 2,
             limiteVagas: 4,
             idadeMinima: 8,
             idadeMaxima: 15,
@@ -103,7 +103,7 @@ describe('ModalidadesService', () => {
             id: 'cat-2',
             nome: 'Dupla Master 40+',
             slug: 'volei-master-40',
-            tamanhoEquipe: 2,
+            atletasMin: 2, atletasMax: 2,
             limiteVagas: 2,
             idadeMinima: 40,
             idadeMaxima: null,
@@ -162,7 +162,7 @@ describe('ModalidadesService', () => {
           id: 'cat-expired',
           nome: 'Individual Masculino',
           slug: 'futmesa-ind',
-          tamanhoEquipe: 1,
+          atletasMin: 1, atletasMax: 1,
           limiteVagas: 1,
           idadeMinima: null,
           idadeMaxima: null,
@@ -387,7 +387,7 @@ describe('ModalidadesService', () => {
         id: 'cat-1',
         nome: 'Dupla Mista Open',
         slug: 'volei-de-praia-dupla-mista-open',
-        tamanhoEquipe: 2,
+        atletasMin: 2, atletasMax: 2,
         limiteVagas: 16,
         idadeMinima: 16,
         idadeMaxima: null,
@@ -401,7 +401,7 @@ describe('ModalidadesService', () => {
 
       const res = await service.criarCategoria('mod-1', {
         nome: 'Dupla Mista Open',
-        tamanhoEquipe: 2,
+        atletasMin: 2, atletasMax: 2,
         limiteVagas: 16,
         idadeMinima: 16,
       });
@@ -419,7 +419,7 @@ describe('ModalidadesService', () => {
       await expect(
         service.criarCategoria('mod-1', {
           nome: 'Faixa Inválida',
-          tamanhoEquipe: 1,
+          atletasMin: 1, atletasMax: 1,
           limiteVagas: 10,
           idadeMinima: 18,
           idadeMaxima: 15,
@@ -429,19 +429,27 @@ describe('ModalidadesService', () => {
       await expect(
         service.criarCategoria('mod-1', {
           nome: 'Janela Inválida',
-          tamanhoEquipe: 1,
+          atletasMin: 1, atletasMax: 1,
           limiteVagas: 10,
           inscricoesInicio: '2027-01-20T00:00:00.000Z',
           inscricoesFim: '2027-01-10T00:00:00.000Z',
         }),
       ).rejects.toThrow(BadRequestException);
     });
+    it('recusa atletasMin maior que atletasMax', async () => {
+      mockPrisma.modalidade.findUnique.mockResolvedValue({ id: 'mod-1', slug: 'futsal' });
+
+      await expect(
+        service.criarCategoria('mod-1', { nome: 'Adulto', atletasMin: 12, atletasMax: 8, limiteVagas: 10 }),
+      ).rejects.toThrow('O mínimo de atletas não pode passar do máximo.');
+      expect(mockPrisma.categoria.create).not.toHaveBeenCalled();
+    });
   });
 
   describe('atualizarCategoria', () => {
     const categoriaBase = {
       id: 'cat-1',
-      tamanhoEquipe: 2,
+      atletasMin: 2, atletasMax: 2,
       limiteVagas: 8,
       idadeMinima: null,
       idadeMaxima: null,
@@ -449,7 +457,7 @@ describe('ModalidadesService', () => {
       inscricoesFim: null,
     };
 
-    it('bloqueia alteração de tamanhoEquipe quando a categoria já possui inscrições', async () => {
+    it('bloqueia alteração de atletasMin/atletasMax quando a categoria já possui inscrições', async () => {
       mockPrisma.categoria.findUnique.mockResolvedValueOnce({
         id: 'cat-1',
         modalidadeId: 'mod-1',
@@ -458,9 +466,41 @@ describe('ModalidadesService', () => {
       mockTx.inscricao.count.mockResolvedValueOnce(3);
 
       await expect(
-        service.atualizarCategoria('cat-1', { tamanhoEquipe: 4 }),
+        service.atualizarCategoria('cat-1', { atletasMax: 4 }),
       ).rejects.toThrow(ConflictException);
       expect(mockTx.categoria.update).not.toHaveBeenCalled();
+    });
+
+    it('recusa atletasMin maior que atletasMax, contando o valor que já está salvo', async () => {
+      mockPrisma.categoria.findUnique.mockResolvedValueOnce({ id: 'cat-1', modalidadeId: 'mod-1' });
+      mockTx.categoria.findUnique.mockResolvedValueOnce(categoriaBase);
+
+      await expect(service.atualizarCategoria('cat-1', { atletasMin: 3 })).rejects.toThrow(
+        'O mínimo de atletas não pode passar do máximo.',
+      );
+      expect(mockTx.categoria.update).not.toHaveBeenCalled();
+    });
+
+    it('aceita mudar a faixa de atletas quando não há inscrições', async () => {
+      mockPrisma.categoria.findUnique.mockResolvedValueOnce({ id: 'cat-1', modalidadeId: 'mod-1' });
+      mockTx.categoria.findUnique.mockResolvedValueOnce(categoriaBase);
+      mockTx.inscricao.count.mockResolvedValueOnce(0);
+      mockTx.categoria.findUniqueOrThrow.mockResolvedValueOnce({
+        ...categoriaBase,
+        atletasMin: 2,
+        atletasMax: 4,
+        nome: 'Dupla',
+        slug: 'dupla',
+        exigeDeclaracaoCategoria: true,
+        dataHoraInicio: null,
+        inscricoesAbertas: true,
+        inscricoes: [],
+      });
+
+      await service.atualizarCategoria('cat-1', { atletasMax: 4 });
+      expect(mockTx.categoria.update).toHaveBeenCalledWith(
+        expect.objectContaining({ data: expect.objectContaining({ atletasMax: 4 }) }),
+      );
     });
 
     it('retorna 409 FILA_ESPERA_PROMOCAO_PENDENTE usando capacidadeRealAberta (não delta bruto) quando faltar confirmação', async () => {
@@ -518,7 +558,7 @@ describe('ModalidadesService', () => {
         id: 'cat-1',
         nome: 'Dupla Open',
         slug: 'volei-dupla-open',
-        tamanhoEquipe: 2,
+        atletasMin: 2, atletasMax: 2,
         limiteVagas: 12,
         idadeMinima: null,
         idadeMaxima: null,
@@ -565,7 +605,7 @@ describe('ModalidadesService', () => {
         id: 'cat-1',
         nome: 'Dupla Open',
         slug: 'volei-dupla-open',
-        tamanhoEquipe: 2,
+        atletasMin: 2, atletasMax: 2,
         limiteVagas: 6,
         idadeMinima: null,
         idadeMaxima: null,

@@ -70,7 +70,8 @@ export class ExportacaoCategoriaService {
         nome: true,
         slug: true,
         limiteVagas: true,
-        tamanhoEquipe: true,
+        atletasMin: true,
+        atletasMax: true,
         modalidade: {
           select: {
             id: true,

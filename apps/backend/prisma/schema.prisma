@@ -54,6 +54,13 @@ enum DocumentoPessoaStatus {
   RECUSADO
 }
 
+enum GeneroCategoria {
+  MASCULINO
+  FEMININO
+  MISTO
+  LIVRE
+}
+
 model AdminUser {
   id           String    @id @default(uuid())
   nome         String    @db.VarChar(150)
@@ -67,6 +74,7 @@ model AdminUser {
   modalidadesCoordenadas    Modalidade[]
   documentosAvaliados       DocumentoInscricao[]
   documentosPessoaAvaliados DocumentoPessoa[]
+  resultadosAtualizados     Resultado[]
 
   @@map("admin_users")
 }
@@ -100,49 +108,109 @@ model User {
   @@map("users")
 }
 
-model Modalidade {
+/// Evento esportivo (ex.: o Festival de Verão). Criado pelo seed; o painel só edita os textos e as datas.
+model Evento {
   id              String   @id @default(uuid())
-  nome            String   @unique @db.VarChar(120)
   slug            String   @unique @db.VarChar(120)
-  descricao       String?  @db.Text
+  nome            String   @db.VarChar(150)
+  edicao          String   @db.VarChar(20)
+  resumo          String   @db.VarChar(300)
+  periodo         String   @db.VarChar(120)
   local           String   @db.VarChar(200)
-  dataResumo      String   @map("data_resumo") @db.VarChar(120)
-  horarioResumo   String   @map("horario_resumo") @db.VarChar(120)
-  contatoNome     String?  @map("contato_nome") @db.VarChar(120)
-  contatoWhatsapp String?  @map("contato_whatsapp") @db.VarChar(30)
-  ativa           Boolean  @default(true)
-  coordenadorId   String?  @map("coordenador_id")
+  dataInicio      DateTime @map("data_inicio") @db.Date
+  dataFim         DateTime @map("data_fim") @db.Date
+  destaque        Boolean  @default(false)
+  publicado       Boolean  @default(true)
+  /// Nome do arquivo público da foto de capa.
+  imagem          String?  @db.VarChar(100)
+  imagemDescricao String?  @map("imagem_descricao") @db.VarChar(160)
+  corPrincipal    String?  @map("cor_principal") @db.VarChar(7)
+  corTexto        String?  @map("cor_texto") @db.VarChar(7)
+  /// Caminho de arquivo do front (ex.: /marca/logo-festival.png). Só pelo seed.
+  logo            String?  @db.VarChar(200)
   createdAt       DateTime @default(now()) @map("created_at")
   updatedAt       DateTime @updatedAt @map("updated_at")
 
-  coordenador AdminUser?  @relation(fields: [coordenadorId], references: [id], onDelete: SetNull)
-  categorias  Categoria[]
+  modalidades Modalidade[]
+  noticias    Noticia[]
 
+  @@map("eventos")
+}
+
+model Modalidade {
+  id              String    @id @default(uuid())
+  eventoId        String    @map("evento_id")
+  nome            String    @db.VarChar(120)
+  slug            String    @db.VarChar(120)
+  descricao       String?   @db.Text
+  local           String    @db.VarChar(200)
+  dataResumo      String    @map("data_resumo") @db.VarChar(120)
+  horarioResumo   String    @map("horario_resumo") @db.VarChar(120)
+  dataProva       DateTime? @map("data_prova") @db.Date
+  contatoNome     String?   @map("contato_nome") @db.VarChar(120)
+  contatoWhatsapp String?   @map("contato_whatsapp") @db.VarChar(30)
+  /// Cor da onda (CORES_ONDA de shared-types).
+  cor             String    @db.VarChar(20)
+  /// Ícone de traço (ICONES_CONTEUDO de shared-types).
+  icone           String    @db.VarChar(30)
+  /// Ícone esportivo (PICTOGRAMAS de shared-types); quando existe, substitui o ícone.
+  pictograma      String?   @db.VarChar(30)
+  ativa           Boolean   @default(true)
+  coordenadorId   String?   @map("coordenador_id")
+  createdAt       DateTime  @default(now()) @map("created_at")
+  updatedAt       DateTime  @updatedAt @map("updated_at")
+
+  evento      Evento                @relation(fields: [eventoId], references: [id], onDelete: Restrict)
+  coordenador AdminUser?            @relation(fields: [coordenadorId], references: [id], onDelete: SetNull)
+  categorias  Categoria[]
+  documentos  ModalidadeDocumento[]
+
+  @@unique([eventoId, nome])
+  @@unique([eventoId, slug])
   @@index([coordenadorId])
   @@map("modalidades")
 }
 
+/// Documentos que a modalidade exige na inscrição, na ordem em que aparecem.
+model ModalidadeDocumento {
+  modalidadeId String @map("modalidade_id")
+  tipoId       String @map("tipo_id")
+  ordem        Int
+
+  modalidade Modalidade    @relation(fields: [modalidadeId], references: [id], onDelete: Cascade)
+  tipo       TipoDocumento @relation(fields: [tipoId], references: [id], onDelete: Restrict)
+
+  @@id([modalidadeId, tipoId])
+  @@index([tipoId])
+  @@map("modalidades_documentos")
+}
+
 model Categoria {
-  id                       String    @id @default(uuid())
-  modalidadeId             String    @map("modalidade_id")
-  nome                     String    @db.VarChar(150)
-  slug                     String    @unique @db.VarChar(180)
-  tamanhoEquipe            Int       @default(1) @map("tamanho_equipe")
-  limiteVagas              Int       @map("limite_vagas")
-  idadeMinima              Int?      @map("idade_minima")
-  idadeMaxima              Int?      @map("idade_maxima")
-  exigeDeclaracaoCategoria Boolean   @default(true) @map("exige_declaracao_categoria")
-  dataHoraInicio           DateTime? @map("data_hora_inicio")
-  inscricoesInicio         DateTime? @map("inscricoes_inicio")
-  inscricoesFim            DateTime? @map("inscricoes_fim")
-  inscricoesAbertas        Boolean   @default(true) @map("inscricoes_abertas")
-  createdAt                DateTime  @default(now()) @map("created_at")
-  updatedAt                DateTime  @updatedAt @map("updated_at")
+  id                       String          @id @default(uuid())
+  modalidadeId             String          @map("modalidade_id")
+  nome                     String          @db.VarChar(150)
+  slug                     String          @db.VarChar(180)
+  descricao                String?         @db.VarChar(200)
+  genero                   GeneroCategoria @default(LIVRE)
+  atletasMin               Int             @default(1) @map("atletas_min")
+  atletasMax               Int             @default(1) @map("atletas_max")
+  limiteVagas              Int             @map("limite_vagas")
+  idadeMinima              Int?            @map("idade_minima")
+  idadeMaxima              Int?            @map("idade_maxima")
+  exigeDeclaracaoCategoria Boolean         @default(true) @map("exige_declaracao_categoria")
+  dataHoraInicio           DateTime?       @map("data_hora_inicio")
+  inscricoesInicio         DateTime?       @map("inscricoes_inicio")
+  inscricoesFim            DateTime?       @map("inscricoes_fim")
+  inscricoesAbertas        Boolean         @default(true) @map("inscricoes_abertas")
+  createdAt                DateTime        @default(now()) @map("created_at")
+  updatedAt                DateTime        @updatedAt @map("updated_at")
 
   modalidade Modalidade  @relation(fields: [modalidadeId], references: [id], onDelete: Cascade)
   inscricoes Inscricao[]
+  resultado  Resultado?
 
   @@unique([modalidadeId, nome])
+  @@unique([modalidadeId, slug])
   @@index([modalidadeId])
   @@map("categorias")
 }
@@ -255,7 +323,8 @@ model TipoDocumento {
   createdAt      DateTime @default(now()) @map("created_at")
   updatedAt      DateTime @updatedAt @map("updated_at")
 
-  documentos DocumentoPessoa[]
+  documentos  DocumentoPessoa[]
+  modalidades ModalidadeDocumento[]
 
   @@map("tipos_documento")
 }
@@ -290,4 +359,108 @@ model DocumentoPessoa {
   @@index([dependenteId])
   @@index([avaliadoPorId])
   @@map("documentos_pessoa")
+}
+
+/// Projeto ou escolinha com matrícula contínua. Criado pelo seed; o painel só edita os textos.
+model Projeto {
+  id              String   @id @default(uuid())
+  slug            String   @unique @db.VarChar(120)
+  nome            String   @db.VarChar(150)
+  resumo          String   @db.VarChar(300)
+  descricao       String   @db.Text
+  publico         String   @db.VarChar(150)
+  responsavel     String   @db.VarChar(150)
+  contatoWhatsapp String   @map("contato_whatsapp") @db.VarChar(30)
+  icone           String   @db.VarChar(30)
+  imagem          String?  @db.VarChar(100)
+  imagemDescricao String?  @map("imagem_descricao") @db.VarChar(160)
+  ativo           Boolean  @default(true)
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+
+  turmas Turma[]
+
+  @@map("projetos")
+}
+
+model Turma {
+  id                String   @id @default(uuid())
+  projetoId         String   @map("projeto_id")
+  nome              String   @db.VarChar(120)
+  /// Lista de dias por extenso (ex.: ["terça", "quinta"]).
+  diasSemana        Json     @map("dias_semana")
+  horario           String   @db.VarChar(60)
+  local             String   @db.VarChar(200)
+  faixaEtaria       String   @map("faixa_etaria") @db.VarChar(60)
+  idadeMinima       Int?     @map("idade_minima")
+  idadeMaxima       Int?     @map("idade_maxima")
+  vagas             Int
+  matriculasAbertas Boolean  @default(true) @map("matriculas_abertas")
+  ordem             Int
+  createdAt         DateTime @default(now()) @map("created_at")
+  updatedAt         DateTime @updatedAt @map("updated_at")
+
+  projeto Projeto @relation(fields: [projetoId], references: [id], onDelete: Cascade)
+
+  @@unique([projetoId, nome])
+  @@index([projetoId])
+  @@map("turmas")
+}
+
+model Noticia {
+  id              String   @id @default(uuid())
+  slug            String   @unique @db.VarChar(200)
+  titulo          String   @db.VarChar(200)
+  data            DateTime @db.Date
+  resumo          String   @db.VarChar(300)
+  /// Parágrafos separados por linha em branco.
+  corpo           String   @db.Text
+  imagem          String?  @db.VarChar(100)
+  imagemDescricao String?  @map("imagem_descricao") @db.VarChar(160)
+  eventoId        String?  @map("evento_id")
+  publicada       Boolean  @default(false)
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+
+  evento Evento? @relation(fields: [eventoId], references: [id], onDelete: SetNull)
+
+  @@index([eventoId])
+  @@index([publicada, data])
+  @@map("noticias")
+}
+
+/// Resultado de uma categoria (classificação, grupos e mata-mata no formato de shared-types).
+model Resultado {
+  id              String   @id @default(uuid())
+  categoriaId     String   @unique @map("categoria_id")
+  classificacao   Json
+  grupos          Json?
+  mataMata        Json?    @map("mata_mata")
+  publicado       Boolean  @default(false)
+  atualizadoPorId String?  @map("atualizado_por_id")
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+
+  categoria     Categoria  @relation(fields: [categoriaId], references: [id], onDelete: Cascade)
+  atualizadoPor AdminUser? @relation(fields: [atualizadoPorId], references: [id], onDelete: SetNull)
+
+  @@index([atualizadoPorId])
+  @@map("resultados")
+}
+
+/// Foto de capa de uma página do site (CHAVES_FOTO_CAPA de shared-types).
+model FotoCapa {
+  chave     String @id @db.VarChar(30)
+  arquivo   String @db.VarChar(100)
+  descricao String @db.VarChar(160)
+
+  @@map("fotos_capa")
+}
+
+/// Configurações do site em chave e valor (ex.: o Instagram da Secretaria).
+model Configuracao {
+  chave String @id @db.VarChar(60)
+  valor String @db.Text
+
+  @@map("configuracoes")
 }

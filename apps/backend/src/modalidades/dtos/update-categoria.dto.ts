@@ -1,7 +1,6 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import {
   IsBoolean,
-  IsIn,
   IsInt,
   IsISO8601,
   IsOptional,
@@ -13,7 +12,6 @@ import {
   MinLength,
   ValidateIf,
 } from 'class-validator';
-import { TAMANHOS_EQUIPE_PERMITIDOS } from './create-categoria.dto';
 
 const SLUG_REGEX = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
@@ -40,16 +38,27 @@ export class UpdateCategoriaDto {
 
   @ApiPropertyOptional({
     example: 2,
-    enum: TAMANHOS_EQUIPE_PERMITIDOS,
-    description:
-      'Bloqueado se a categoria já possuir inscrições registradas (409 Conflict)',
+    minimum: 1,
+    maximum: 30,
+    description: 'Bloqueado se a categoria já possuir inscrições registradas (409 Conflict)',
   })
   @IsOptional()
-  @IsInt({ message: 'tamanhoEquipe deve ser um número inteiro.' })
-  @IsIn(TAMANHOS_EQUIPE_PERMITIDOS, {
-    message: 'tamanhoEquipe deve ser 1, 2, 4 ou 6.',
+  @IsInt({ message: 'atletasMin deve ser um número inteiro.' })
+  @Min(1, { message: 'atletasMin deve ser pelo menos 1.' })
+  @Max(30, { message: 'atletasMin deve ser no máximo 30.' })
+  atletasMin?: number;
+
+  @ApiPropertyOptional({
+    example: 2,
+    minimum: 1,
+    maximum: 30,
+    description: 'Bloqueado se a categoria já possuir inscrições registradas (409 Conflict)',
   })
-  tamanhoEquipe?: number;
+  @IsOptional()
+  @IsInt({ message: 'atletasMax deve ser um número inteiro.' })
+  @Min(1, { message: 'atletasMax deve ser pelo menos 1.' })
+  @Max(30, { message: 'atletasMax deve ser no máximo 30.' })
+  atletasMax?: number;
 
   @ApiPropertyOptional({ example: 20, minimum: 1, maximum: 10000 })
   @IsOptional()

@@ -87,7 +87,8 @@ export interface InscricaoDetalheResponse {
     id: string;
     nome: string;
     slug: string;
-    tamanhoEquipe: number;
+    atletasMin: number;
+    atletasMax: number;
     limiteVagas: number;
     idadeMinima: number | null;
     idadeMaxima: number | null;
@@ -135,7 +136,8 @@ interface IntegranteValidado {
 interface CategoriaRegrasInput {
   id: string;
   modalidadeId: string;
-  tamanhoEquipe: number;
+  atletasMin: number;
+  atletasMax: number;
   limiteVagas: number;
   idadeMinima: number | null;
   idadeMaxima: number | null;
@@ -267,14 +269,17 @@ export class InscricoesService {
 
       this.garantirModalidadeEJanelasAbertas(categoria, agora);
 
-      if (dto.integrantes.length !== categoria.tamanhoEquipe) {
+      const { atletasMin, atletasMax } = categoria;
+      if (dto.integrantes.length < atletasMin || dto.integrantes.length > atletasMax) {
         throw new BadRequestException(
-          `Esta categoria exige exatamente ${categoria.tamanhoEquipe} integrante(s).`,
+          atletasMin === atletasMax
+            ? `A equipe desta categoria precisa ter exatamente ${atletasMin} atletas.`
+            : `A equipe desta categoria precisa ter de ${atletasMin} a ${atletasMax} atletas.`,
         );
       }
 
       const nomeEquipeLimpo = dto.nomeEquipe?.trim() || null;
-      if (categoria.tamanhoEquipe >= 4 && (!nomeEquipeLimpo || nomeEquipeLimpo.length < 2)) {
+      if (atletasMax >= 4 && (!nomeEquipeLimpo || nomeEquipeLimpo.length < 2)) {
         throw new BadRequestException(
           'Nome da equipe é obrigatório para categorias com 4 ou mais atletas.',
         );
@@ -1043,7 +1048,8 @@ export class InscricoesService {
         id: inscricao.categoria.id,
         nome: inscricao.categoria.nome,
         slug: inscricao.categoria.slug,
-        tamanhoEquipe: inscricao.categoria.tamanhoEquipe,
+        atletasMin: inscricao.categoria.atletasMin,
+        atletasMax: inscricao.categoria.atletasMax,
         limiteVagas: inscricao.categoria.limiteVagas,
         idadeMinima: inscricao.categoria.idadeMinima,
         idadeMaxima: inscricao.categoria.idadeMaxima,
