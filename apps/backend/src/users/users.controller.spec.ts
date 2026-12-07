@@ -13,6 +13,7 @@ describe('UsersController', () => {
     redefinirSenha: jest.fn(),
     confirmarEmail: jest.fn(),
     reenviarConfirmacao: jest.fn(),
+    atualizarPerfil: jest.fn(),
   };
 
   beforeEach(async () => {
@@ -96,6 +97,17 @@ describe('UsersController', () => {
     });
     expect(mockUsersService.reenviarConfirmacao).toHaveBeenCalledWith({
       email: 'a@b.com',
+    });
+  });
+
+  it('PATCH /me delega atualizarPerfil com o id do usuário logado', async () => {
+    mockUsersService.atualizarPerfil.mockResolvedValueOnce({ id: 'u1' });
+    const user = { id: 'u1' } as never;
+
+    await controller.atualizarPerfil(user, { cidade: 'Saquarema' });
+
+    expect(mockUsersService.atualizarPerfil).toHaveBeenCalledWith('u1', {
+      cidade: 'Saquarema',
     });
   });
 });

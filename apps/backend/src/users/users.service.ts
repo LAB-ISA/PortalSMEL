@@ -23,6 +23,7 @@ import {
 import { MailService } from '../mail/mail.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { ConfirmarEmailDto } from './dtos/confirmar-email.dto';
+import { AtualizarPerfilDto } from './dtos/atualizar-perfil.dto';
 import { CreateUserDto } from './dtos/create-user.dto';
 import { ForgotPasswordDto } from './dtos/forgot-password.dto';
 import { LoginUserDto } from './dtos/login-user.dto';
@@ -256,6 +257,49 @@ export class UsersService {
     if (!user || !user.ativo) {
       throw new UnauthorizedException('Sessão inválida.');
     }
+
+    return this.serializarPerfil(user);
+  }
+
+  async atualizarPerfil(
+    userId: string,
+    dto: AtualizarPerfilDto,
+  ): Promise<PerfilUsuario> {
+    const data: Prisma.UserUpdateInput = {};
+
+    if (dto.nomeCompleto !== undefined) {
+      const nome = dto.nomeCompleto.trim().replace(/\s+/g, ' ');
+      if (nome.split(' ').length < 2) {
+        throw new BadRequestException('Informe nome e sobrenome.');
+      }
+      data.nomeCompleto = nome;
+    }
+
+    if (dto.telefone !== undefined) {
+      const digitos = dto.telefone.replace(/\D/g, '');
+      if (digitos.length !== 10 && digitos.length !== 11) {
+        throw new BadRequestException('Informe o telefone com DDD.');
+      }
+      data.telefone = digitos;
+    }
+
+    if (dto.cidade !== undefined) {
+      const cidade = dto.cidade.trim();
+      if (cidade.length < 2) {
+        throw new BadRequestException('Informe sua cidade.');
+      }
+      data.cidade = cidade;
+    }
+
+    if (dto.genero !== undefined) {
+      data.genero = dto.genero;
+    }
+
+    const user = await this.prisma.user.update({
+      where: { id: userId },
+      data,
+      select: SELECT_PERFIL,
+    });
 
     return this.serializarPerfil(user);
   }

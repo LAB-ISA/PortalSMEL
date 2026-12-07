@@ -3,6 +3,7 @@ import {
   Controller,
   Get,
   HttpCode,
+  Patch,
   HttpStatus,
   Post,
   UseGuards,
@@ -15,6 +16,7 @@ import {
   PerfilUsuario,
 } from '@festival-de-verao/shared-types';
 import { CurrentUser } from './decorators/current-user.decorator';
+import { AtualizarPerfilDto } from './dtos/atualizar-perfil.dto';
 import { ConfirmarEmailDto } from './dtos/confirmar-email.dto';
 import { CreateUserDto } from './dtos/create-user.dto';
 import { ForgotPasswordDto } from './dtos/forgot-password.dto';
@@ -79,6 +81,19 @@ export class UsersController {
   })
   perfil(@CurrentUser() user: AuthenticatedUser): Promise<PerfilUsuario> {
     return this.usersService.buscarPerfil(user.id);
+  }
+
+  @Patch('me')
+  @UseGuards(UserJwtGuard)
+  @ApiBearerAuth('user-jwt')
+  @ApiOperation({
+    summary: 'Atualiza nome, telefone, cidade e gênero de quem está logado',
+  })
+  atualizarPerfil(
+    @CurrentUser() user: AuthenticatedUser,
+    @Body() dto: AtualizarPerfilDto,
+  ): Promise<PerfilUsuario> {
+    return this.usersService.atualizarPerfil(user.id, dto);
   }
 
   @Post('esqueci-senha')

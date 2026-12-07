@@ -423,6 +423,64 @@ describe('UsersService', () => {
     });
   });
 
+  describe('perfil', () => {
+    const LINHA = {
+      id: 'user-1',
+      nomeCompleto: 'Carlos Eduardo',
+      cpf: CPF_VALIDO,
+      email: 'carlos@email.com',
+      dataNascimento: new Date('1995-05-14T00:00:00.000Z'),
+      telefone: '22998765432',
+      cidade: 'Saquarema',
+      genero: 'MASCULINO',
+    };
+
+    it('buscarPerfil devolve telefone, cidade, gênero e data AAAA-MM-DD', async () => {
+      mockPrisma.user.findUnique.mockResolvedValueOnce({ ...LINHA, ativo: true });
+
+      await expect(service.buscarPerfil('user-1')).resolves.toEqual({
+        ...LINHA,
+        dataNascimento: '1995-05-14',
+      });
+    });
+
+    it('atualizarPerfil grava só os campos enviados e devolve o perfil', async () => {
+      mockPrisma.user.update.mockResolvedValueOnce({ ...LINHA, cidade: 'Araruama' });
+
+      const res = await service.atualizarPerfil('user-1', { cidade: ' Araruama ' });
+
+      const args = mockPrisma.user.update.mock.calls[0][0];
+      expect(args.where).toEqual({ id: 'user-1' });
+      expect(args.data).toEqual({ cidade: 'Araruama' });
+      expect(res.cidade).toBe('Araruama');
+      expect(res.dataNascimento).toBe('1995-05-14');
+    });
+
+    it('atualizarPerfil guarda o telefone só com dígitos', async () => {
+      mockPrisma.user.update.mockResolvedValueOnce(LINHA);
+
+      await service.atualizarPerfil('user-1', { telefone: '(22) 99876-5432' });
+
+      expect(mockPrisma.user.update.mock.calls[0][0].data).toEqual({
+        telefone: '22998765432',
+      });
+    });
+
+    it('atualizarPerfil com telefone sem DDD responde 400', async () => {
+      await expect(
+        service.atualizarPerfil('user-1', { telefone: '9876-5432' }),
+      ).rejects.toThrow(new BadRequestException('Informe o telefone com DDD.'));
+      expect(mockPrisma.user.update).not.toHaveBeenCalled();
+    });
+
+    it('atualizarPerfil com nome de uma palavra responde 400', async () => {
+      await expect(
+        service.atualizarPerfil('user-1', { nomeCompleto: 'Carlos' }),
+      ).rejects.toThrow(new BadRequestException('Informe nome e sobrenome.'));
+      expect(mockPrisma.user.update).not.toHaveBeenCalled();
+    });
+  });
+
   describe('recuperação de senha', () => {
     it('deve gravar token hash SHA-256 com expiração e enviar e-mail quando conta existir', async () => {
       mockPrisma.user.findUnique.mockResolvedValueOnce({
