@@ -24,11 +24,8 @@ export default async function PaginaInscricao({ params }: PageProps<"/inscricao/
       <TopoFestival
         titulo={cat.inscritos >= cat.vagas ? "Lista de espera" : "Inscrição"}
         subtitulo={`${modalidade.nome}, categoria ${cat.nome}`}
-        trilha={[
-          { href: "/eventos", rotulo: "Eventos" },
-          { href: `/eventos/${modalidade.eventoSlug}`, rotulo: "Festival de Verão" },
-          { href: hrefModalidade(modalidade), rotulo: modalidade.nome },
-        ]}
+        modalidade={modalidade}
+        voltas={[{ href: hrefModalidade(modalidade), rotulo: modalidade.nome }]}
       />
       <FormularioInscricao modalidade={modalidade} categoria={cat} participante={participante} documentosAprovados={aprovados} />
     </div>

@@ -1,52 +1,117 @@
+import Image from "next/image";
 import Link from "next/link";
+import { PictogramaModalidade } from "@/components/site/PictogramaModalidade";
 import { Icone } from "@/components/ui/Icone";
-import { FormatoSelo } from "@/components/ui/Selos";
-import { corOnda, cx, textoFaixa } from "@/lib/estilos";
+import { corOnda, cx, nomeFormato, textoFaixa } from "@/lib/estilos";
 import { totaisModalidade, unidadeVaga } from "@/lib/dados";
 import type { Modalidade } from "@/lib/tipos";
 import { hrefModalidade } from "@/lib/portal";
+import { fotoModalidade } from "@/lib/visualModalidade";
 
-/** Cartão de modalidade no visual do Festival (faixa colorida, borda e sombra duras). */
+const sombra =
+  "shadow-[0_1px_2px_rgb(15_47_87/0.08),0_8px_24px_-6px_rgb(15_47_87/0.16)] hover:shadow-[0_2px_4px_rgb(15_47_87/0.10),0_20px_40px_-10px_rgb(15_47_87/0.28)] focus-visible:shadow-[0_2px_4px_rgb(15_47_87/0.10),0_20px_40px_-10px_rgb(15_47_87/0.28)]";
+
+/**
+ * Cartão de modalidade do Festival no modelo dos cartões de evento do portal (foto em cima, sombra suave, sobe ao passar o mouse),
+ * com a cara do Festival: faixa e selo do ícone na cor da modalidade e título em Lilita.
+ * Sem foto da modalidade, a imagem vira a cor dela com as ondas do Festival e o ícone grande.
+ */
 export function CardModalidadeFestival({ modalidade: m }: { modalidade: Modalidade }) {
   const t = totaisModalidade(m);
   const cor = corOnda[m.cor];
   const ocupacao = t.vagas ? Math.round((t.inscritos / t.vagas) * 100) : 0;
   const emBreve = m.situacao === "em_breve";
+  const esgotada = !emBreve && t.restantes === 0;
+  const foto = fotoModalidade(m);
+  const atletas = m.atletasMin === m.atletasMax ? `${m.atletasMin} atleta${m.atletasMin > 1 ? "s" : ""}` : `${m.atletasMin} a ${m.atletasMax} atletas`;
+  const situacao = emBreve
+    ? { rotulo: "Em breve", classe: "bg-amarelo text-tinta" }
+    : esgotada
+      ? { rotulo: "Esgotada", classe: "bg-tinta text-white" }
+      : { rotulo: "Inscrições abertas", classe: "bg-white text-turquesa-profundo" };
 
   return (
     <Link
       href={hrefModalidade(m)}
-      className="group flex flex-col overflow-hidden rounded-3xl border-2 border-tinta bg-white shadow-solida transition-transform hover:-translate-y-1"
+      className={cx(
+        "group flex w-full flex-col overflow-hidden rounded-2xl border border-marinho/5 bg-white transition-[transform,box-shadow] duration-300 hover:-translate-y-1 focus-visible:-translate-y-1 motion-reduce:transition-none motion-reduce:hover:translate-y-0 motion-reduce:focus-visible:translate-y-0",
+        sombra,
+      )}
     >
-      <div className={cx("relative flex items-start justify-between gap-3 border-b-2 border-tinta px-5 pb-5 pt-4", cor.faixa, textoFaixa[m.cor])}>
-        <div className="flex flex-col gap-1">
-          <span className="titulo text-[1.75rem] leading-tight">{m.nome}</span>
-          <span className="flex items-center gap-1.5 text-sm font-semibold">
-            <Icone nome="calendario" tamanho={16} /> {m.data}
-          </span>
-        </div>
-        <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white text-tinta ring-2 ring-tinta">
-          <Icone nome={m.icone} tamanho={26} />
+      <div className={cx("relative aspect-[16/10] overflow-hidden", !foto && cor.faixa)}>
+        {foto ? (
+          <Image
+            src={foto.src}
+            alt=""
+            fill
+            sizes="(min-width: 1024px) 380px, (min-width: 640px) 50vw, 100vw"
+            style={{ objectPosition: foto.posicao }}
+            className="object-cover transition-transform duration-500 group-hover:scale-[1.04] motion-reduce:transition-none motion-reduce:group-hover:scale-100"
+          />
+        ) : (
+          <>
+            <Image src="/marca/ondas.png" alt="" fill sizes="400px" className="object-cover object-bottom opacity-35 mix-blend-multiply" />
+            <span className={cx("absolute inset-0 flex items-center justify-center", textoFaixa[m.cor])}>
+              <PictogramaModalidade
+                modalidade={m}
+                tamanho={96}
+                className="transition-transform duration-500 group-hover:scale-110 motion-reduce:transition-none motion-reduce:group-hover:scale-100"
+              />
+            </span>
+          </>
+        )}
+        <span className={cx("absolute right-3 top-3 rounded-full px-3 py-1 text-xs font-bold shadow-sm", situacao.classe)}>{situacao.rotulo}</span>
+        <ul className="absolute bottom-4 right-3 flex flex-wrap justify-end gap-1.5" aria-label="Formato">
+          <li className="inline-flex items-center gap-1 rounded-full bg-white/95 px-2.5 py-0.5 text-xs font-semibold text-tinta">
+            <Icone nome={m.formato === "individual" ? "cracha" : "pessoas"} tamanho={13} traco={2.2} />
+            {nomeFormato[m.formato]}
+          </li>
+          <li className="rounded-full bg-white/95 px-2.5 py-0.5 text-xs font-semibold text-tinta">{atletas}</li>
+        </ul>
+      </div>
+
+      {/* Faixa na cor da modalidade e o selo com o ícone, metade sobre a foto, metade sobre o corpo. */}
+      <div aria-hidden className={cx("relative h-1.5", cor.faixa)}>
+        <span
+          className={cx(
+            "absolute -top-7 left-5 flex size-14 items-center justify-center rounded-full shadow-[0_4px_12px_-2px_rgb(15_47_87/0.25)] ring-4 ring-white",
+            cor.faixa,
+            textoFaixa[m.cor],
+          )}
+        >
+          <PictogramaModalidade modalidade={m} tamanho={40} />
         </span>
       </div>
-      <div className="flex flex-1 flex-col gap-4 p-5">
-        <div className="flex flex-wrap items-center gap-2">
-          <FormatoSelo formato={m.formato} />
-          <span className="text-sm text-tinta-3">
-            {m.atletasMin === m.atletasMax ? `${m.atletasMin} atleta${m.atletasMin > 1 ? "s" : ""}` : `${m.atletasMin} a ${m.atletasMax} atletas`}
-          </span>
+
+      <div className="flex flex-1 flex-col gap-3 p-5 pt-9">
+        <div className="flex items-start justify-between gap-3">
+          <span className="titulo text-[1.75rem] leading-tight text-roxo">{m.nome}</span>
+          <Icone
+            nome="seta"
+            tamanho={20}
+            traco={2}
+            className="mt-1.5 shrink-0 text-roxo transition-transform duration-300 group-hover:translate-x-1 motion-reduce:transition-none motion-reduce:group-hover:translate-x-0"
+          />
         </div>
-        <p className="text-sm text-tinta-2">
-          {m.categorias.length} categorias · {m.local}
-        </p>
-        <div className="mt-auto flex flex-col gap-1.5">
+        <ul className="flex flex-col gap-1.5 text-sm text-tinta-2">
+          <li className="flex items-center gap-2">
+            <Icone nome="calendario" tamanho={16} className="shrink-0 text-pink-escuro" /> {m.data}
+          </li>
+          <li className="flex items-center gap-2">
+            <Icone nome="pino" tamanho={16} className="shrink-0 text-pink-escuro" /> {m.local}
+          </li>
+          <li className="flex items-center gap-2">
+            <Icone nome="bola" tamanho={16} className="shrink-0 text-pink-escuro" /> {m.categorias.length} categorias
+          </li>
+        </ul>
+        <div className="mt-auto flex flex-col gap-1.5 pt-1">
           {emBreve ? (
             <span className="text-sm font-bold text-roxo">Inscrições abrem em 15/12</span>
           ) : (
             <>
               <div className="flex items-baseline justify-between text-sm">
-                <span className={cx("font-bold", t.restantes === 0 ? "text-tinta-2" : "text-turquesa-escuro")}>
-                  {t.restantes === 0 ? "Esgotada" : `${t.restantes} ${unidadeVaga(m, t.restantes)} livres`}
+                <span className={cx("font-bold", esgotada ? "text-tinta-2" : "text-turquesa-escuro")}>
+                  {esgotada ? "Esgotada" : `${t.restantes} ${unidadeVaga(m, t.restantes)} livres`}
                 </span>
                 <span className="tabular-nums text-tinta-3">{ocupacao}% ocupado</span>
               </div>

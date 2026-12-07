@@ -75,7 +75,7 @@ export function ListaModalidadesFestival({ modalidades }: { modalidades: Modalid
       </p>
 
       {lista.length ? (
-        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3 lg:gap-8">
           {lista.map((m) => (
             <CardModalidadeFestival key={m.id} modalidade={m} />
           ))}
