@@ -103,4 +103,42 @@ describe('MailService', () => {
     expect(payload.html).toContain('Maria &lt;script&gt;alert(1)&lt;/script&gt;');
     expect(payload.html).not.toContain('<script>');
   });
+
+  it('enviarConfirmacaoEmail monta o link com encodeURIComponent e escapa o nome', async () => {
+    service = await createService({
+      SMTP_HOST: 'smtp.saquarema.rj.gov.br',
+      FRONTEND_URL: 'https://esporte.saquarema.rj.gov.br',
+    });
+
+    await service.enviarConfirmacaoEmail(
+      'atleta@saquarema.rj.gov.br',
+      'Ana <b>',
+      'tok+en/1',
+    );
+
+    const payload = mockSendMail.mock.calls[0][0];
+    expect(payload.subject).toBe(
+      'Confirme seu e-mail — Esporte e Lazer Saquarema',
+    );
+    expect(payload.text).toContain(
+      'https://esporte.saquarema.rj.gov.br/confirmar-email?token=tok%2Ben%2F1',
+    );
+    expect(payload.text).toContain('24 horas');
+    expect(payload.html).toContain('Ana &lt;b&gt;');
+  });
+
+  it('enviarConfirmacaoEmail ignora o envio sem SMTP_HOST e não loga o token', async () => {
+    service = await createService({ SMTP_HOST: '' });
+    const warnSpy = jest
+      .spyOn(Logger.prototype, 'warn')
+      .mockImplementation(() => undefined);
+
+    await expect(
+      service.enviarConfirmacaoEmail('a@b.com', 'Ana', 'token-secreto-123'),
+    ).resolves.toBeUndefined();
+
+    expect(mockSendMail).not.toHaveBeenCalled();
+    expect(warnSpy.mock.calls[0][0]).not.toContain('token-secreto-123');
+    warnSpy.mockRestore();
+  });
 });

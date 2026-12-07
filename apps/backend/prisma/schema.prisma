@@ -41,6 +41,19 @@ enum DocumentoStatus {
   RECUSADO
 }
 
+enum Genero {
+  FEMININO
+  MASCULINO
+  OUTRO
+  NAO_INFORMADO
+}
+
+enum DocumentoPessoaStatus {
+  EM_ANALISE
+  APROVADO
+  RECUSADO
+}
+
 model AdminUser {
   id           String    @id @default(uuid())
   nome         String    @db.VarChar(150)
@@ -51,8 +64,9 @@ model AdminUser {
   createdAt    DateTime  @default(now()) @map("created_at")
   updatedAt    DateTime  @updatedAt @map("updated_at")
 
-  modalidadesCoordenadas Modalidade[]
-  documentosAvaliados    DocumentoInscricao[]
+  modalidadesCoordenadas    Modalidade[]
+  documentosAvaliados       DocumentoInscricao[]
+  documentosPessoaAvaliados DocumentoPessoa[]
 
   @@map("admin_users")
 }
@@ -64,31 +78,42 @@ model User {
   email                  String    @unique @db.VarChar(180)
   passwordHash           String    @map("password_hash") @db.VarChar(255)
   dataNascimento         DateTime  @map("data_nascimento") @db.Date
+  telefone               String?   @db.VarChar(20)
+  cidade                 String?   @db.VarChar(120)
+  genero                 Genero?
   resetPasswordTokenHash String?   @unique @map("reset_password_token_hash") @db.VarChar(64)
   resetPasswordExpiresAt DateTime? @map("reset_password_expires_at")
-  ativo                  Boolean   @default(true)
-  createdAt              DateTime  @default(now()) @map("created_at")
-  updatedAt              DateTime  @updatedAt @map("updated_at")
 
-  inscricoes Inscricao[]
+  emailConfirmadoEm         DateTime? @map("email_confirmado_em")
+  emailConfirmacaoTokenHash String?   @unique @map("email_confirmacao_token_hash") @db.VarChar(64)
+  emailConfirmacaoExpiraEm  DateTime? @map("email_confirmacao_expira_em")
+  emailConfirmacaoEnviadoEm DateTime? @map("email_confirmacao_enviado_em")
+
+  ativo     Boolean  @default(true)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  inscricoes  Inscricao[]
+  dependentes Dependente[]
+  documentos  DocumentoPessoa[]
 
   @@map("users")
 }
 
 model Modalidade {
-  id              String      @id @default(uuid())
-  nome            String      @unique @db.VarChar(120)
-  slug            String      @unique @db.VarChar(120)
-  descricao       String?     @db.Text
-  local           String      @db.VarChar(200)
-  dataResumo      String      @map("data_resumo") @db.VarChar(120)
-  horarioResumo   String      @map("horario_resumo") @db.VarChar(120)
-  contatoNome     String?     @map("contato_nome") @db.VarChar(120)
-  contatoWhatsapp String?     @map("contato_whatsapp") @db.VarChar(30)
-  ativa           Boolean     @default(true)
-  coordenadorId   String?     @map("coordenador_id")
-  createdAt       DateTime    @default(now()) @map("created_at")
-  updatedAt       DateTime    @updatedAt @map("updated_at")
+  id              String   @id @default(uuid())
+  nome            String   @unique @db.VarChar(120)
+  slug            String   @unique @db.VarChar(120)
+  descricao       String?  @db.Text
+  local           String   @db.VarChar(200)
+  dataResumo      String   @map("data_resumo") @db.VarChar(120)
+  horarioResumo   String   @map("horario_resumo") @db.VarChar(120)
+  contatoNome     String?  @map("contato_nome") @db.VarChar(120)
+  contatoWhatsapp String?  @map("contato_whatsapp") @db.VarChar(30)
+  ativa           Boolean  @default(true)
+  coordenadorId   String?  @map("coordenador_id")
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @updatedAt @map("updated_at")
 
   coordenador AdminUser?  @relation(fields: [coordenadorId], references: [id], onDelete: SetNull)
   categorias  Categoria[]
@@ -98,21 +123,21 @@ model Modalidade {
 }
 
 model Categoria {
-  id                       String      @id @default(uuid())
-  modalidadeId             String      @map("modalidade_id")
-  nome                     String      @db.VarChar(150)
-  slug                     String      @unique @db.VarChar(180)
-  tamanhoEquipe            Int         @default(1) @map("tamanho_equipe")
-  limiteVagas              Int         @map("limite_vagas")
-  idadeMinima              Int?        @map("idade_minima")
-  idadeMaxima              Int?        @map("idade_maxima")
-  exigeDeclaracaoCategoria Boolean     @default(true) @map("exige_declaracao_categoria")
-  dataHoraInicio           DateTime?   @map("data_hora_inicio")
-  inscricoesInicio         DateTime?   @map("inscricoes_inicio")
-  inscricoesFim            DateTime?   @map("inscricoes_fim")
-  inscricoesAbertas        Boolean     @default(true) @map("inscricoes_abertas")
-  createdAt                DateTime    @default(now()) @map("created_at")
-  updatedAt                DateTime    @updatedAt @map("updated_at")
+  id                       String    @id @default(uuid())
+  modalidadeId             String    @map("modalidade_id")
+  nome                     String    @db.VarChar(150)
+  slug                     String    @unique @db.VarChar(180)
+  tamanhoEquipe            Int       @default(1) @map("tamanho_equipe")
+  limiteVagas              Int       @map("limite_vagas")
+  idadeMinima              Int?      @map("idade_minima")
+  idadeMaxima              Int?      @map("idade_maxima")
+  exigeDeclaracaoCategoria Boolean   @default(true) @map("exige_declaracao_categoria")
+  dataHoraInicio           DateTime? @map("data_hora_inicio")
+  inscricoesInicio         DateTime? @map("inscricoes_inicio")
+  inscricoesFim            DateTime? @map("inscricoes_fim")
+  inscricoesAbertas        Boolean   @default(true) @map("inscricoes_abertas")
+  createdAt                DateTime  @default(now()) @map("created_at")
+  updatedAt                DateTime  @updatedAt @map("updated_at")
 
   modalidade Modalidade  @relation(fields: [modalidadeId], references: [id], onDelete: Cascade)
   inscricoes Inscricao[]
@@ -123,21 +148,21 @@ model Categoria {
 }
 
 model Inscricao {
-  id                    String                @id @default(uuid())
-  protocolo             String                @unique @db.VarChar(30)
-  userId                String                @map("user_id")
-  categoriaId           String                @map("categoria_id")
-  representanteNaEquipe Boolean               @default(true) @map("representante_na_equipe")
-  representanteCpf      String                @map("representante_cpf") @db.Char(11)
-  representanteTelefone String                @map("representante_telefone") @db.VarChar(20)
-  nomeEquipe            String?               @map("nome_equipe") @db.VarChar(150)
-  status                InscricaoStatus       @default(PENDENTE_DOCUMENTOS)
-  motivoCancelamento    String?               @map("motivo_cancelamento") @db.VarChar(300)
-  canceladaEm           DateTime?             @map("cancelada_em")
-  presencaDia           PresencaStatus        @default(PENDENTE) @map("presenca_dia")
-  aceiteTermosLgpd      Boolean               @default(true) @map("aceite_termos_lgpd")
-  createdAt             DateTime              @default(now()) @map("created_at")
-  updatedAt             DateTime              @updatedAt @map("updated_at")
+  id                    String          @id @default(uuid())
+  protocolo             String          @unique @db.VarChar(30)
+  userId                String          @map("user_id")
+  categoriaId           String          @map("categoria_id")
+  representanteNaEquipe Boolean         @default(true) @map("representante_na_equipe")
+  representanteCpf      String          @map("representante_cpf") @db.Char(11)
+  representanteTelefone String          @map("representante_telefone") @db.VarChar(20)
+  nomeEquipe            String?         @map("nome_equipe") @db.VarChar(150)
+  status                InscricaoStatus @default(PENDENTE_DOCUMENTOS)
+  motivoCancelamento    String?         @map("motivo_cancelamento") @db.VarChar(300)
+  canceladaEm           DateTime?       @map("cancelada_em")
+  presencaDia           PresencaStatus  @default(PENDENTE) @map("presenca_dia")
+  aceiteTermosLgpd      Boolean         @default(true) @map("aceite_termos_lgpd")
+  createdAt             DateTime        @default(now()) @map("created_at")
+  updatedAt             DateTime        @updatedAt @map("updated_at")
 
   user        User                  @relation(fields: [userId], references: [id], onDelete: Restrict)
   categoria   Categoria             @relation(fields: [categoriaId], references: [id], onDelete: Restrict)
@@ -199,4 +224,70 @@ model DocumentoInscricao {
   @@index([status])
   @@index([avaliadoPorId])
   @@map("documentos_inscricao")
+}
+
+model Dependente {
+  id             String   @id @default(uuid())
+  responsavelId  String   @map("responsavel_id")
+  nomeCompleto   String   @map("nome_completo") @db.VarChar(150)
+  cpf            String   @db.Char(11)
+  dataNascimento DateTime @map("data_nascimento") @db.Date
+  genero         Genero?
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  responsavel User              @relation(fields: [responsavelId], references: [id], onDelete: Cascade)
+  documentos  DocumentoPessoa[]
+
+  @@unique([responsavelId, cpf])
+  @@index([responsavelId])
+  @@map("dependentes")
+}
+
+model TipoDocumento {
+  id             String   @id @default(uuid())
+  slug           String   @unique @db.VarChar(60)
+  nome           String   @db.VarChar(120)
+  descricao      String?  @db.Text
+  reaproveitavel Boolean
+  ordem          Int      @default(0)
+  ativo          Boolean  @default(true)
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  documentos DocumentoPessoa[]
+
+  @@map("tipos_documento")
+}
+
+/// Documento guardado no perfil (do titular ou de um dependente) e reaproveitado nas inscrições.
+model DocumentoPessoa {
+  id             String                @id @default(uuid())
+  tipoId         String                @map("tipo_id")
+  usuarioId      String?               @map("usuario_id")
+  dependenteId   String?               @map("dependente_id")
+  // "U:<usuarioId>" ou "D:<dependenteId>": evita NULL em chave UNIQUE no MySQL
+  donoChave      String                @map("dono_chave") @db.VarChar(50)
+  caminhoArquivo String                @map("caminho_arquivo") @db.VarChar(500)
+  mimeType       String                @map("mime_type") @db.VarChar(100)
+  tamanhoBytes   Int                   @map("tamanho_bytes")
+  nomeArquivo    String                @map("nome_arquivo") @db.VarChar(150)
+  status         DocumentoPessoaStatus @default(EM_ANALISE)
+  motivoRecusa   String?               @map("motivo_recusa") @db.VarChar(300)
+  avaliadoPorId  String?               @map("avaliado_por_id")
+  avaliadoEm     DateTime?             @map("avaliado_em")
+  createdAt      DateTime              @default(now()) @map("created_at")
+  updatedAt      DateTime              @updatedAt @map("updated_at")
+
+  tipo        TipoDocumento @relation(fields: [tipoId], references: [id], onDelete: Restrict)
+  usuario     User?         @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  dependente  Dependente?   @relation(fields: [dependenteId], references: [id], onDelete: Cascade)
+  avaliadoPor AdminUser?    @relation(fields: [avaliadoPorId], references: [id], onDelete: SetNull)
+
+  @@unique([donoChave, tipoId])
+  @@index([status])
+  @@index([usuarioId])
+  @@index([dependenteId])
+  @@index([avaliadoPorId])
+  @@map("documentos_pessoa")
 }

@@ -1,0 +1,29 @@
+import Link from "next/link";
+import { MenuConta } from "@/components/site/conta/MenuConta";
+import { Icone } from "@/components/ui/Icone";
+import { usuarioAtual } from "@/lib/api/conta";
+
+/** Link "Entrar" do cabeçalho (também é o que aparece enquanto a sessão carrega). */
+export function LinkEntrar() {
+  return (
+    <Link
+      href="/entrar"
+      className="flex h-11 items-center gap-2 rounded-full px-3 text-sm font-semibold text-marinho transition-colors duration-200 hover:bg-nevoa group-data-[sobre-foto=true]/cab:text-white group-data-[sobre-foto=true]/cab:hover:bg-white/15"
+    >
+      <Icone nome="sair" tamanho={18} className="rotate-180" />
+      Entrar
+    </Link>
+  );
+}
+
+/** Menu da conta para quem está logado; "Entrar" para quem não está (ou se a API não responder). */
+export async function ContaNoCabecalho() {
+  let usuario: Awaited<ReturnType<typeof usuarioAtual>> = null;
+  try {
+    usuario = await usuarioAtual();
+  } catch {
+    // API fora do ar: o cabeçalho não pode derrubar a página inteira.
+  }
+  if (!usuario) return <LinkEntrar />;
+  return <MenuConta nome={usuario.nomeCompleto} email={usuario.email} />;
+}

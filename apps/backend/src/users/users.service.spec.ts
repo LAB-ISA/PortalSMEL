@@ -1,4 +1,9 @@
-import { BadRequestException, Logger, UnauthorizedException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ForbiddenException,
+  Logger,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { Test, TestingModule } from '@nestjs/testing';
 import * as bcrypt from 'bcryptjs';
@@ -36,6 +41,18 @@ describe('UsersService', () => {
 
   const mockMailService = {
     enviarRecuperacaoSenha: jest.fn(),
+    enviarConfirmacaoEmail: jest.fn(),
+  };
+
+  const sha256 = (texto: string) =>
+    crypto.createHash('sha256').update(texto).digest('hex');
+
+  const DADOS_CADASTRO = {
+    nomeCompleto: 'Carlos Eduardo',
+    cpf: CPF_VALIDO,
+    email: 'carlos@email.com',
+    dataNascimento: '1995-05-14',
+    senha: 'SenhaForte123',
   };
 
   beforeEach(async () => {
@@ -54,45 +71,65 @@ describe('UsersService', () => {
   });
 
   describe('cadastrar', () => {
-    it('deve cadastrar usuário maior de 18 anos com CPF único e senha hasheada sem vazar passwordHash', async () => {
+    it('cria conta sem token de acesso e envia o link de confirmação', async () => {
       mockPrisma.user.findFirst.mockResolvedValueOnce(null);
       mockPrisma.user.create.mockImplementationOnce(async ({ data }) => ({
         id: 'user-1',
         nomeCompleto: data.nomeCompleto,
-        cpf: data.cpf,
         email: data.email,
-        dataNascimento: data.dataNascimento,
       }));
+      const antes = Date.now();
 
       const res = await service.cadastrar({
+        ...DADOS_CADASTRO,
         nomeCompleto: '  Carlos Eduardo  ',
         cpf: '529.982.247-25',
         email: '  Carlos@Email.com ',
-        dataNascimento: '1995-05-14',
-        senha: 'SenhaForte123',
       });
 
-      expect(res.accessToken).toBe('jwt.token.mock');
-      expect(res.user).toEqual({
+      expect(res).toEqual({
+        message:
+          'Conta criada. Enviamos um link de confirmação para o seu e-mail.',
+      });
+      expect(res).not.toHaveProperty('accessToken');
+      expect(mockJwtService.sign).not.toHaveBeenCalled();
+
+      const { data } = mockPrisma.user.create.mock.calls[0][0];
+      expect(data.cpf).toBe(CPF_VALIDO);
+      expect(data.email).toBe('carlos@email.com');
+      expect(await bcrypt.compare('SenhaForte123', data.passwordHash)).toBe(
+        true,
+      );
+      expect(data.emailConfirmacaoTokenHash).toHaveLength(64);
+      const validade = data.emailConfirmacaoExpiraEm.getTime() - antes;
+      expect(validade).toBeGreaterThanOrEqual(24 * 60 * 60 * 1000 - 1000);
+      expect(validade).toBeLessThanOrEqual(24 * 60 * 60 * 1000 + 1000);
+      expect(data.emailConfirmacaoEnviadoEm).toBeInstanceOf(Date);
+
+      expect(mockMailService.enviarConfirmacaoEmail).toHaveBeenCalledTimes(1);
+      const [email, nome, tokenCru] =
+        mockMailService.enviarConfirmacaoEmail.mock.calls[0];
+      expect(email).toBe('carlos@email.com');
+      expect(nome).toBe('Carlos Eduardo');
+      expect(sha256(tokenCru)).toBe(data.emailConfirmacaoTokenHash);
+    });
+
+    it('falha de SMTP não derruba o cadastro', async () => {
+      jest.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
+      mockPrisma.user.findFirst.mockResolvedValueOnce(null);
+      mockPrisma.user.create.mockResolvedValueOnce({
         id: 'user-1',
         nomeCompleto: 'Carlos Eduardo',
-        cpf: CPF_VALIDO,
         email: 'carlos@email.com',
-        dataNascimento: new Date('1995-05-14T00:00:00.000Z'),
       });
-      expect((res.user as unknown as Record<string, unknown>).passwordHash).toBeUndefined();
+      mockMailService.enviarConfirmacaoEmail.mockRejectedValueOnce(
+        new Error('SMTP fora'),
+      );
 
-      const createArgs = mockPrisma.user.create.mock.calls[0][0];
-      expect(createArgs.data.cpf).toBe(CPF_VALIDO);
-      expect(createArgs.data.passwordHash).not.toBe('SenhaForte123');
-      expect(
-        await bcrypt.compare('SenhaForte123', createArgs.data.passwordHash),
-      ).toBe(true);
-      expect(mockJwtService.sign).toHaveBeenCalledWith({
-        sub: 'user-1',
-        email: 'carlos@email.com',
-        type: 'USER',
-      });
+      await expect(service.cadastrar(DADOS_CADASTRO)).resolves.toHaveProperty(
+        'message',
+      );
+      await new Promise((r) => setImmediate(r));
     });
 
     it('rejeita nome composto apenas por espaços em branco', async () => {
@@ -175,8 +212,12 @@ describe('UsersService', () => {
         cpf: CPF_VALIDO,
         email: 'carlos@email.com',
         dataNascimento: new Date('1995-05-14T00:00:00.000Z'),
+        telefone: '22998765432',
+        cidade: 'Saquarema',
+        genero: 'FEMININO',
         passwordHash: hash,
         ativo: true,
+        emailConfirmadoEm: new Date('2026-12-01T10:00:00.000Z'),
       });
 
       const res = await service.login({
@@ -185,7 +226,16 @@ describe('UsersService', () => {
       });
 
       expect(res.accessToken).toBe('jwt.token.mock');
-      expect(res.user.email).toBe('carlos@email.com');
+      expect(res.user).toEqual({
+        id: 'user-1',
+        nomeCompleto: 'Carlos Eduardo',
+        cpf: CPF_VALIDO,
+        email: 'carlos@email.com',
+        dataNascimento: '1995-05-14',
+        telefone: '22998765432',
+        cidade: 'Saquarema',
+        genero: 'FEMININO',
+      });
       expect((res.user as unknown as Record<string, unknown>).passwordHash).toBeUndefined();
     });
 
@@ -225,6 +275,209 @@ describe('UsersService', () => {
       await expect(
         service.login({ email: 'carlos@email.com', senha: 'Errada' }),
       ).rejects.toThrow(UnauthorizedException);
+    });
+
+    it('conta não confirmada com senha certa responde 403 com codigo EMAIL_NAO_CONFIRMADO', async () => {
+      const hash = await bcrypt.hash('SenhaCorreta123', 10);
+      mockPrisma.user.findUnique.mockResolvedValueOnce({
+        id: 'user-1',
+        nomeCompleto: 'Carlos Eduardo',
+        cpf: CPF_VALIDO,
+        email: 'carlos@email.com',
+        dataNascimento: new Date('1995-05-14T00:00:00.000Z'),
+        passwordHash: hash,
+        ativo: true,
+        emailConfirmadoEm: null,
+      });
+
+      const erro = await service
+        .login({ email: 'carlos@email.com', senha: 'SenhaCorreta123' })
+        .catch((e) => e);
+
+      expect(erro).toBeInstanceOf(ForbiddenException);
+      expect(erro.getResponse()).toMatchObject({
+        message:
+          'Confirme seu e-mail para entrar. Se não achar o link, peça outro.',
+        codigo: 'EMAIL_NAO_CONFIRMADO',
+      });
+      expect(mockJwtService.sign).not.toHaveBeenCalled();
+    });
+
+    it('conta não confirmada com senha errada responde 401 genérico', async () => {
+      const hash = await bcrypt.hash('SenhaCorreta123', 10);
+      mockPrisma.user.findUnique.mockResolvedValueOnce({
+        id: 'user-1',
+        email: 'carlos@email.com',
+        passwordHash: hash,
+        ativo: true,
+        emailConfirmadoEm: null,
+      });
+
+      await expect(
+        service.login({ email: 'carlos@email.com', senha: 'Errada123' }),
+      ).rejects.toThrow(new UnauthorizedException('E-mail ou senha inválidos.'));
+    });
+  });
+
+  describe('confirmarEmail', () => {
+    it('token válido marca emailConfirmadoEm, limpa o hash e devolve accessToken', async () => {
+      mockPrisma.user.findFirst.mockResolvedValueOnce({ id: 'user-1' });
+      mockPrisma.user.update.mockResolvedValueOnce({
+        id: 'user-1',
+        nomeCompleto: 'Carlos Eduardo',
+        cpf: CPF_VALIDO,
+        email: 'carlos@email.com',
+        dataNascimento: new Date('1995-05-14T00:00:00.000Z'),
+        telefone: null,
+        cidade: null,
+        genero: null,
+      });
+      const token = 'a'.repeat(64);
+
+      const res = await service.confirmarEmail({ token });
+
+      const busca = mockPrisma.user.findFirst.mock.calls[0][0];
+      expect(busca.where.emailConfirmacaoTokenHash).toBe(sha256(token));
+      expect(busca.where.emailConfirmacaoExpiraEm.gt).toBeInstanceOf(Date);
+      const { data } = mockPrisma.user.update.mock.calls[0][0];
+      expect(data.emailConfirmadoEm).toBeInstanceOf(Date);
+      expect(data.emailConfirmacaoTokenHash).toBeNull();
+      expect(data.emailConfirmacaoExpiraEm).toBeNull();
+      expect(res.accessToken).toBe('jwt.token.mock');
+      expect(res.user.dataNascimento).toBe('1995-05-14');
+    });
+
+    it('token vencido ou desconhecido responde 400', async () => {
+      mockPrisma.user.findFirst.mockResolvedValueOnce(null);
+
+      await expect(
+        service.confirmarEmail({ token: 'b'.repeat(64) }),
+      ).rejects.toThrow(
+        new BadRequestException('Link de confirmação inválido ou expirado.'),
+      );
+      expect(mockPrisma.user.update).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('reenviarConfirmacao', () => {
+    const MENSAGEM =
+      'Se o e-mail estiver cadastrado e ainda não confirmado, enviamos um novo link.';
+
+    it('e-mail inexistente devolve a mesma mensagem e não envia nada', async () => {
+      mockPrisma.user.findUnique.mockResolvedValueOnce(null);
+
+      await expect(
+        service.reenviarConfirmacao({ email: 'ninguem@email.com' }),
+      ).resolves.toEqual({ message: MENSAGEM });
+      expect(mockMailService.enviarConfirmacaoEmail).not.toHaveBeenCalled();
+      expect(mockPrisma.user.update).not.toHaveBeenCalled();
+    });
+
+    it('conta já confirmada não envia', async () => {
+      mockPrisma.user.findUnique.mockResolvedValueOnce({
+        id: 'user-1',
+        email: 'carlos@email.com',
+        nomeCompleto: 'Carlos',
+        ativo: true,
+        emailConfirmadoEm: new Date(),
+        emailConfirmacaoEnviadoEm: null,
+      });
+
+      await expect(
+        service.reenviarConfirmacao({ email: 'carlos@email.com' }),
+      ).resolves.toEqual({ message: MENSAGEM });
+      expect(mockMailService.enviarConfirmacaoEmail).not.toHaveBeenCalled();
+    });
+
+    it('pedido com menos de 60 s do anterior não envia', async () => {
+      mockPrisma.user.findUnique.mockResolvedValueOnce({
+        id: 'user-1',
+        email: 'carlos@email.com',
+        nomeCompleto: 'Carlos',
+        ativo: true,
+        emailConfirmadoEm: null,
+        emailConfirmacaoEnviadoEm: new Date(Date.now() - 30_000),
+      });
+
+      await expect(
+        service.reenviarConfirmacao({ email: 'carlos@email.com' }),
+      ).resolves.toEqual({ message: MENSAGEM });
+      expect(mockMailService.enviarConfirmacaoEmail).not.toHaveBeenCalled();
+    });
+
+    it('conta não confirmada recebe novo token e e-mail', async () => {
+      mockPrisma.user.findUnique.mockResolvedValueOnce({
+        id: 'user-1',
+        email: 'carlos@email.com',
+        nomeCompleto: 'Carlos',
+        ativo: true,
+        emailConfirmadoEm: null,
+        emailConfirmacaoEnviadoEm: new Date(Date.now() - 120_000),
+      });
+
+      await service.reenviarConfirmacao({ email: 'Carlos@email.com ' });
+
+      const { data } = mockPrisma.user.update.mock.calls[0][0];
+      const [, , tokenCru] = mockMailService.enviarConfirmacaoEmail.mock.calls[0];
+      expect(sha256(tokenCru)).toBe(data.emailConfirmacaoTokenHash);
+    });
+  });
+
+  describe('perfil', () => {
+    const LINHA = {
+      id: 'user-1',
+      nomeCompleto: 'Carlos Eduardo',
+      cpf: CPF_VALIDO,
+      email: 'carlos@email.com',
+      dataNascimento: new Date('1995-05-14T00:00:00.000Z'),
+      telefone: '22998765432',
+      cidade: 'Saquarema',
+      genero: 'MASCULINO',
+    };
+
+    it('buscarPerfil devolve telefone, cidade, gênero e data AAAA-MM-DD', async () => {
+      mockPrisma.user.findUnique.mockResolvedValueOnce({ ...LINHA, ativo: true });
+
+      await expect(service.buscarPerfil('user-1')).resolves.toEqual({
+        ...LINHA,
+        dataNascimento: '1995-05-14',
+      });
+    });
+
+    it('atualizarPerfil grava só os campos enviados e devolve o perfil', async () => {
+      mockPrisma.user.update.mockResolvedValueOnce({ ...LINHA, cidade: 'Araruama' });
+
+      const res = await service.atualizarPerfil('user-1', { cidade: ' Araruama ' });
+
+      const args = mockPrisma.user.update.mock.calls[0][0];
+      expect(args.where).toEqual({ id: 'user-1' });
+      expect(args.data).toEqual({ cidade: 'Araruama' });
+      expect(res.cidade).toBe('Araruama');
+      expect(res.dataNascimento).toBe('1995-05-14');
+    });
+
+    it('atualizarPerfil guarda o telefone só com dígitos', async () => {
+      mockPrisma.user.update.mockResolvedValueOnce(LINHA);
+
+      await service.atualizarPerfil('user-1', { telefone: '(22) 99876-5432' });
+
+      expect(mockPrisma.user.update.mock.calls[0][0].data).toEqual({
+        telefone: '22998765432',
+      });
+    });
+
+    it('atualizarPerfil com telefone sem DDD responde 400', async () => {
+      await expect(
+        service.atualizarPerfil('user-1', { telefone: '9876-5432' }),
+      ).rejects.toThrow(new BadRequestException('Informe o telefone com DDD.'));
+      expect(mockPrisma.user.update).not.toHaveBeenCalled();
+    });
+
+    it('atualizarPerfil com nome de uma palavra responde 400', async () => {
+      await expect(
+        service.atualizarPerfil('user-1', { nomeCompleto: 'Carlos' }),
+      ).rejects.toThrow(new BadRequestException('Informe nome e sobrenome.'));
+      expect(mockPrisma.user.update).not.toHaveBeenCalled();
     });
   });
 

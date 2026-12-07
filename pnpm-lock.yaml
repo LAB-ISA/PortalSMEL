@@ -21,6 +21,9 @@ importers:
 
   apps/backend:
     dependencies:
+      '@festival-de-verao/shared-types':
+        specifier: workspace:^
+        version: link:../../packages/shared-types
       '@nestjs/common':
         specifier: ^11.1.0
         version: 11.2.12(class-transformer@0.5.1)(class-validator@0.14.4)(reflect-metadata@0.2.2)(rxjs@7.8.2)
@@ -63,6 +66,9 @@ importers:
       helmet:
         specifier: ^8.1.0
         version: 8.3.0
+      multer:
+        specifier: ^2.0.0
+        version: 2.5.0
       nodemailer:
         specifier: ^10.6.2
         version: 10.6.3
@@ -133,6 +139,9 @@ importers:
 
   apps/frontend:
     dependencies:
+      '@festival-de-verao/shared-types':
+        specifier: workspace:^
+        version: link:../../packages/shared-types
       next:
         specifier: 16.4.6
         version: 16.4.6(@babel/core@7.29.17)(@playwright/test@1.65.2)(@types/node@20.19.43)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
@@ -142,6 +151,9 @@ importers:
       react-dom:
         specifier: 19.3.0
         version: 19.3.0(react@19.3.0)
+      server-only:
+        specifier: ^0.0.1
+        version: 0.0.1
     devDependencies:
       '@axe-core/playwright':
         specifier: ^4.14.1
@@ -3583,6 +3595,9 @@ packages:
   serve-static@2.2.1:
     resolution: {integrity: sha512-xRXBn0pPqQTVQiC8wyQrKs2MOlX24zQ0POGaj0kultvoOCstBQM5yvOhAVSUwOMjQtTvsPWoNCHfPGwaaQJhTw==}
     engines: {node: '>= 18'}
+
+  server-only@0.0.1:
+    resolution: {integrity: sha512-qepMx2JxAa5jjfzxG79yPPq+8BuFToHd1hm7kI+Z4zAq1ftQiP7HcxMhDDItrbtwVeLg/cY2JnKnrcFkmiswNA==}
 
   set-function-length@1.2.2:
     resolution: {integrity: sha512-pgRc4hJ4/sNjWCSS9AmnS40x3bNMDTknHgL5UaMBTMyJnU90EgWh1Rz+MC9eFu4BuN/UwZjKQuY/1v3rM7HMfg==}
@@ -7988,6 +8003,8 @@ snapshots:
       send: 1.2.1
     transitivePeerDependencies:
       - supports-color
+
+  server-only@0.0.1: {}
 
   set-function-length@1.2.2:
     dependencies:

@@ -531,6 +531,158 @@
   }
 }
 
+/* Telas de acesso (entrar, senha, confirmação). No computador, o painel azul entra pela esquerda e o lado claro pela
+   direita até se encontrarem; só depois o conteúdo de cada lado aparece (--entrada atrasa tudo de dentro). No
+   celular não há painel: o conteúdo entra direto. Título revelado de baixo para cima, traço que cresce, círculos que
+   surgem e derivam e campos do formulário em cascata. */
+.acesso-painel {
+  --entrada: 0.75s;
+  animation: acesso-entra-esquerda 0.95s cubic-bezier(0.76, 0, 0.24, 1) both;
+}
+
+@keyframes acesso-entra-esquerda {
+  from {
+    transform: translateX(-100%);
+  }
+}
+
+@media (min-width: 64rem) {
+  .acesso-lado-claro {
+    --entrada: 0.75s;
+    animation: acesso-entra-direita 0.95s cubic-bezier(0.76, 0, 0.24, 1) both;
+  }
+}
+
+@keyframes acesso-entra-direita {
+  from {
+    transform: translateX(100%);
+  }
+}
+
+/* Brilho rápido na divisa quando os dois lados se encontram. */
+.acesso-encontro {
+  opacity: 0;
+  animation: acesso-encontro 0.7s ease-out 0.85s both;
+}
+
+@keyframes acesso-encontro {
+  0% {
+    opacity: 0;
+    transform: scaleY(0.2);
+  }
+  30% {
+    opacity: 1;
+    transform: scaleY(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scaleY(1);
+  }
+}
+
+.acesso-painel .entra-cima,
+.acesso-lado-claro .entra-cima {
+  animation-delay: calc(var(--entrada, 0s) + var(--atraso, 0s));
+}
+
+.acesso-lado-claro .entra-cartao {
+  animation-delay: calc(var(--entrada, 0s) + 0.25s);
+}
+
+.acesso-painel .linhas-desenha [pathLength] {
+  animation-delay: calc(var(--entrada, 0s) + 0.1s);
+}
+
+.acesso-revela {
+  display: block;
+  overflow: hidden;
+  padding-bottom: 0.08em;
+}
+
+.acesso-revela > span {
+  display: block;
+  animation: acesso-revela 0.9s cubic-bezier(0.2, 0.75, 0.15, 1) calc(var(--entrada, 0s) + var(--atraso, 0.05s)) both;
+}
+
+@keyframes acesso-revela {
+  from {
+    transform: translateY(110%);
+  }
+}
+
+.acesso-traco {
+  transform-origin: left;
+  animation: acesso-traco 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) calc(var(--entrada, 0s) + var(--atraso, 0s)) both;
+}
+
+@keyframes acesso-traco {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+.acesso-circulo {
+  animation: acesso-circulo 1.4s cubic-bezier(0.2, 0.8, 0.2, 1) calc(var(--entrada, 0s) + var(--atraso, 0s)) both;
+}
+
+@keyframes acesso-circulo {
+  from {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+}
+
+.acesso-logo {
+  animation: acesso-logo 1s cubic-bezier(0.2, 0.8, 0.25, 1.15) calc(var(--entrada, 0s) + var(--atraso, 0s)) both;
+}
+
+@keyframes acesso-logo {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.85);
+    filter: blur(6px);
+  }
+}
+
+.acesso-onda {
+  animation: acesso-onda 1.2s cubic-bezier(0.2, 0.7, 0.2, 1) calc(var(--entrada, 0s) + 0.2s) both;
+}
+
+@keyframes acesso-onda {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+.acesso-cascata > * {
+  animation: entra-cima 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) calc(var(--entrada, 0s) + var(--passo, 0.35s)) both;
+}
+
+.acesso-cascata > :nth-child(2) { --passo: 0.42s; }
+.acesso-cascata > :nth-child(3) { --passo: 0.49s; }
+.acesso-cascata > :nth-child(4) { --passo: 0.56s; }
+.acesso-cascata > :nth-child(5) { --passo: 0.63s; }
+.acesso-cascata > :nth-child(6) { --passo: 0.7s; }
+.acesso-cascata > :nth-child(n + 7) { --passo: 0.77s; }
+
+@media (prefers-reduced-motion: reduce) {
+  .acesso-painel,
+  .acesso-lado-claro,
+  .acesso-encontro,
+  .acesso-revela > span,
+  .acesso-traco,
+  .acesso-circulo,
+  .acesso-logo,
+  .acesso-onda,
+  .acesso-cascata > * {
+    animation: none;
+  }
+
+  .acesso-encontro {
+    display: none;
+  }
+}
+
 /* Página do Festival de Verão: identidade própria (letra Lilita e sombras duras), isolada do resto do portal. */
 .tema-festival {
   --shadow-solida: 0 4px 0 #231f20;

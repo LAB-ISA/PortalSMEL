@@ -1,9 +1,97 @@
 // Tipos compartilhados entre apps/backend e apps/frontend (contrato da API).
-// O front ainda usa a proposta de contrato em apps/frontend/src/lib/tipos.ts; ao integrar com a API,
-// mova para cá os tipos que os dois lados precisam enxergar iguais.
+// O front ainda usa a proposta de contrato em apps/frontend/src/lib/tipos.ts para o que não foi integrado;
+// a cada etapa de integração, os tipos que os dois lados precisam enxergar iguais vêm para cá.
 
 export interface ApiErrorBody {
   statusCode: number;
   message: string | string[];
   error?: string;
+  /** Código de máquina para o front decidir o que mostrar (ex.: EMAIL_NAO_CONFIRMADO). */
+  codigo?: string;
+}
+
+export interface MensagemApi {
+  message: string;
+}
+
+export const CODIGO_EMAIL_NAO_CONFIRMADO = 'EMAIL_NAO_CONFIRMADO';
+
+// ---------- conta do cidadão ----------
+
+export type Genero = 'FEMININO' | 'MASCULINO' | 'OUTRO' | 'NAO_INFORMADO';
+
+export interface PerfilUsuario {
+  id: string;
+  nomeCompleto: string;
+  cpf: string;
+  email: string;
+  /** AAAA-MM-DD */
+  dataNascimento: string;
+  telefone: string | null;
+  cidade: string | null;
+  genero: Genero | null;
+}
+
+export interface AuthUsuarioResposta {
+  accessToken: string;
+  user: PerfilUsuario;
+}
+
+export interface Dependente {
+  id: string;
+  nomeCompleto: string;
+  cpf: string;
+  /** AAAA-MM-DD */
+  dataNascimento: string;
+  genero: Genero | null;
+}
+
+// ---------- documentos do perfil ----------
+
+export type StatusDocumentoPessoa = 'EM_ANALISE' | 'APROVADO' | 'RECUSADO';
+
+export interface TipoDocumentoResumo {
+  id: string;
+  slug: string;
+  nome: string;
+  descricao: string | null;
+  reaproveitavel: boolean;
+}
+
+export interface DocumentoPessoaResumo {
+  id: string;
+  tipoSlug: string;
+  nomeArquivo: string;
+  /** ISO */
+  enviadoEm: string;
+  status: StatusDocumentoPessoa;
+  motivoRecusa: string | null;
+}
+
+export interface PessoaDoPerfil {
+  tipo: 'titular' | 'dependente';
+  id: string;
+  nome: string;
+}
+
+export interface DocumentosDoPerfil {
+  /** Só os tipos reaproveitáveis e ativos, na ordem de exibição. */
+  tipos: TipoDocumentoResumo[];
+  /** Titular primeiro, depois cada dependente. */
+  pessoas: { pessoa: PessoaDoPerfil; documentos: DocumentoPessoaResumo[] }[];
+  limiteBytes: number;
+}
+
+// ---------- painel ----------
+
+export interface AdminLogado {
+  id: string;
+  nome: string;
+  email: string;
+  role: 'ADMIN' | 'GESTOR_MODALIDADE';
+}
+
+export interface AuthAdminResposta {
+  accessToken: string;
+  admin: AdminLogado;
 }

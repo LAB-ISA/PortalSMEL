@@ -1,6 +1,52 @@
 import { expect, test } from "@playwright/test";
+import { gerarCpf, MARINA, SEM_SESSAO, SESSAO_USUARIO } from "./sessoes";
+
+test.describe("acesso sem sessão", () => {
+  test.use({ storageState: SEM_SESSAO });
+
+  test("sem sessão, /minha-conta manda para /entrar com volta", async ({ page }) => {
+    await page.goto("/minha-conta/documentos");
+    await expect(page).toHaveURL("/entrar?volta=%2Fminha-conta%2Fdocumentos");
+  });
+
+  test("login leva de volta à página pedida", async ({ page }) => {
+    await page.goto("/minha-conta/dados");
+    await page.getByLabel("E-mail").fill(MARINA.email);
+    await page.getByLabel("Senha", { exact: true }).fill(MARINA.senha);
+    await page.getByRole("button", { name: "Entrar", exact: true }).click();
+    await expect(page).toHaveURL("/minha-conta/dados");
+    await expect(page.getByRole("heading", { level: 1, name: "Meus dados" })).toBeVisible();
+  });
+
+  test("login com senha errada mostra o erro da API", async ({ page }) => {
+    await page.goto("/entrar");
+    await page.getByLabel("E-mail").fill(MARINA.email);
+    await page.getByLabel("Senha", { exact: true }).fill("senhaErrada1");
+    await page.getByRole("button", { name: "Entrar", exact: true }).click();
+    await expect(page.locator("p[role=alert]")).toBeVisible();
+    await expect(page).toHaveURL("/entrar");
+  });
+
+  test('criar conta mostra "Confira seu e-mail"', async ({ page }) => {
+    const email = `e2e.${Date.now()}.${Math.floor(Math.random() * 1e6)}@email.com`;
+    await page.goto("/entrar");
+    await page.getByRole("button", { name: "Criar conta" }).click();
+    await expect(page.getByRole("heading", { level: 1, name: "Criar conta" })).toBeVisible();
+    await page.getByLabel("Nome completo").fill("Pessoa de Teste");
+    await page.getByLabel("E-mail").fill(email);
+    await page.getByLabel("CPF").fill(gerarCpf());
+    await page.getByLabel("Data de nascimento").fill("10/02/1990");
+    await page.getByLabel("Senha", { exact: true }).fill("senhaForte1");
+    await page.getByLabel(/Li e aceito os/).check();
+    await page.getByRole("button", { name: "Criar conta" }).click();
+    await expect(page.getByRole("heading", { name: "Confira seu e-mail" })).toBeVisible();
+    await expect(page.getByText(email)).toBeVisible();
+  });
+});
 
 test.describe("minha conta", () => {
+  test.use({ storageState: SESSAO_USUARIO });
+
   test("menu da conta abre os atalhos e fecha com Esc", async ({ page }) => {
     await page.goto("/eventos");
     const botao = page.getByRole("button", { name: /Marina/ });
@@ -8,7 +54,7 @@ test.describe("minha conta", () => {
     await expect(botao).toHaveAttribute("aria-expanded", "true");
     const menu = page.getByRole("navigation", { name: "Atalhos da conta" });
     await expect(menu.getByRole("link", { name: "Meus dados" })).toBeVisible();
-    await expect(menu.getByRole("link", { name: "Sair" })).toBeVisible();
+    await expect(menu.getByRole("button", { name: "Sair" })).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(menu).toBeHidden();
     await expect(botao).toBeFocused();
@@ -18,13 +64,14 @@ test.describe("minha conta", () => {
     await expect(page).toHaveURL("/minha-conta");
   });
 
-  test("visão geral mostra os dados da pessoa, com CPF mascarado", async ({ page }) => {
+  test("visão geral mostra a Marina com CPF 529.***.***-25", async ({ page }) => {
     await page.goto("/minha-conta");
     const dados = page.getByRole("region", { name: "Seus dados" });
     await expect(dados.getByText("Marina Costa")).toBeVisible();
     await expect(dados.getByText("marina.costa@email.com")).toBeVisible();
-    await expect(dados.getByText("123.***.***-00")).toBeVisible();
-    await expect(page.getByText("123.456.789-00")).toHaveCount(0);
+    await expect(dados.getByText("529.***.***-25")).toBeVisible();
+    await expect(page.getByText("529.982.247-25")).toHaveCount(0);
+    await expect(page.getByText("52998224725")).toHaveCount(0);
   });
 
   test("abas levam às seções e marcam a atual", async ({ page }) => {
@@ -34,6 +81,8 @@ test.describe("minha conta", () => {
     await expect(page).toHaveURL("/minha-conta/inscricoes");
     await expect(page.getByRole("heading", { level: 1, name: "Minhas inscrições" })).toBeVisible();
     await expect(abas.getByRole("link", { name: "Minhas inscrições" })).toHaveAttribute("aria-current", "page");
+    await abas.getByRole("link", { name: "Dependentes" }).click();
+    await expect(page.getByRole("heading", { level: 1, name: "Dependentes" })).toBeVisible();
     await abas.getByRole("link", { name: "Meus documentos" }).click();
     await expect(page.getByRole("heading", { level: 1, name: "Meus documentos" })).toBeVisible();
   });
@@ -48,13 +97,49 @@ test.describe("minha conta", () => {
     await expect(page.getByText("Informe o telefone com DDD.")).toBeVisible();
     await expect(page.getByLabel("Nome completo")).toBeFocused();
 
-    await page.getByLabel("Nome completo").fill("Marina Costa Lima");
-    await telefone.fill("(22) 99999-0000");
+    // Volta ao nome original: outros testes conferem "Marina Costa".
+    await page.getByLabel("Nome completo").fill("Marina Costa");
+    await telefone.fill("(22) 99876-5432");
     await page.getByRole("button", { name: "Salvar alterações" }).click();
     await expect(page.getByText("Dados atualizados.")).toBeVisible();
   });
 
-  for (const caminho of ["/minha-conta", "/minha-conta/inscricoes", "/minha-conta/documentos", "/minha-conta/dados"]) {
+  test("dependentes: adiciona, edita e remove", async ({ page }) => {
+    const sobrenome = `Teste${Date.now().toString(36)}`;
+    const nome = `Lia ${sobrenome}`;
+    await page.goto("/minha-conta/dependentes");
+    await expect(page.getByText("Theo Costa")).toBeVisible();
+
+    await page.getByRole("button", { name: "Adicionar dependente" }).click();
+    await page.getByLabel("Nome completo").fill(nome);
+    await page.getByLabel("CPF").fill(gerarCpf());
+    await page.getByLabel("Data de nascimento").fill("01/08/2018");
+    await page.getByRole("button", { name: "Cadastrar dependente" }).click();
+    await expect(page.getByText("Dependente cadastrado.")).toBeVisible();
+    await expect(page.getByText(nome)).toBeVisible();
+
+    await page.getByRole("button", { name: `Editar ${nome}` }).click();
+    await page.getByLabel("Nome completo").fill(`${nome} Silva`);
+    await page.getByRole("button", { name: "Salvar alterações" }).click();
+    await expect(page.getByText("Dependente atualizado.")).toBeVisible();
+
+    await page.getByRole("button", { name: `Remover ${nome} Silva` }).click();
+    const dialogo = page.getByRole("dialog");
+    await expect(dialogo).toContainText("Os documentos enviados para essa pessoa também serão apagados.");
+    await dialogo.getByRole("button", { name: "Remover" }).click();
+    await expect(page.getByText("Dependente removido.")).toBeVisible();
+    await expect(page.getByText(`${nome} Silva`)).toHaveCount(0);
+  });
+
+  test("sair encerra a sessão", async ({ page }) => {
+    await page.goto("/minha-conta");
+    await page.getByRole("navigation", { name: "Seções da conta" }).getByRole("button", { name: "Sair" }).click();
+    await expect(page).toHaveURL("/");
+    await page.goto("/minha-conta");
+    await expect(page).toHaveURL(/\/entrar\?volta=/);
+  });
+
+  for (const caminho of ["/minha-conta", "/minha-conta/inscricoes", "/minha-conta/documentos", "/minha-conta/dependentes", "/minha-conta/dados"]) {
     test(`${caminho} não fica mais larga que a tela`, async ({ page }) => {
       await page.goto(caminho);
       const larguras = await page.evaluate(() => ({ pagina: document.documentElement.scrollWidth, tela: window.innerWidth }));
