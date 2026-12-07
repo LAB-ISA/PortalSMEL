@@ -1,60 +1,50 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useRef, useState } from "react";
+import { useActionState, useEffect, useState } from "react";
 import { Icone } from "@/components/ui/Icone";
 import { botao, cx } from "@/lib/estilos";
 import { LIMITE_DESCRICAO_FOTO, TIPOS_FOTO, validarDescricaoFoto, validarFoto } from "@/lib/fotos";
+import { estadoInicial, type EstadoFormulario } from "@/lib/formulario";
+import { removerFotoCapa, salvarFoto } from "@/app/admin/(painel)/acoes-conteudo";
 
-export type TipoItemFoto = "Evento" | "Projeto" | "Notícia";
+export type TipoItemFoto = "Evento" | "Projeto" | "Notícia" | "Página";
 
 export interface ItemFoto {
+  /** Chave única na lista. */
   id: string;
   tipo: TipoItemFoto;
+  /** Para onde a foto vai: capa de evento, projeto, notícia ou de uma página do site. */
+  alvo: "evento" | "projeto" | "noticia" | "pagina";
+  /** Id do evento, projeto ou notícia; nas páginas, a chave (eventos, projetos…). */
+  alvoId: string;
   nome: string;
-  /** Foto atual (fictícia por enquanto). */
   imagem: string | null;
   /** Onde a foto aparece no site. */
   href: string;
+  /** Só nas páginas: a organização já trocou a foto padrão. */
+  personalizada?: boolean;
 }
 
-interface FotoNova {
-  url: string;
-  descricao: string;
-  arquivo: string;
-}
+const filtros: ("Todos" | TipoItemFoto)[] = ["Todos", "Evento", "Projeto", "Notícia", "Página"];
+const rotuloFiltro: Record<(typeof filtros)[number], string> = {
+  Todos: "Todos",
+  Evento: "Eventos",
+  Projeto: "Projetos",
+  Notícia: "Notícias",
+  Página: "Páginas",
+};
 
-const filtros: ("Todos" | TipoItemFoto)[] = ["Todos", "Evento", "Projeto", "Notícia"];
-
-/**
- * Troca das fotos do site pela organização. Protótipo: a foto é validada e mostrada em prévia, mas ainda não é
- * enviada. Quando a API de fotos existir, o envio entra em `salvar` (multipart com o arquivo e a descrição).
- */
+/** Troca das fotos de capa do site pela organização. A foto é conferida aqui e enviada à API, que a converte em WebP. */
 export function GestaoFotos({ itens }: { itens: ItemFoto[] }) {
   const [filtro, setFiltro] = useState<(typeof filtros)[number]>("Todos");
-  const [novas, setNovas] = useState<Record<string, FotoNova>>({});
   const [editando, setEditando] = useState<string | null>(null);
-  const urls = useRef<string[]>([]);
-
-  // Libera as prévias da memória quando sai da página.
-  useEffect(() => {
-    const criadas = urls.current;
-    return () => criadas.forEach((u) => URL.revokeObjectURL(u));
-  }, []);
+  const [aviso, setAviso] = useState("");
 
   const visiveis = filtro === "Todos" ? itens : itens.filter((i) => i.tipo === filtro);
-  const prontas = Object.keys(novas).length;
 
   return (
     <div className="flex flex-col gap-6">
-      <p className="flex items-start gap-3 rounded-2xl border border-amarelo bg-amarelo/15 p-4 text-sm text-tinta">
-        <Icone nome="alerta" tamanho={20} className="mt-0.5 shrink-0" />
-        <span>
-          <strong>Protótipo.</strong> As fotos do site ainda são de exemplo. Você já pode escolher as fotos reais e conferir como
-          ficam; o envio para o site é ligado quando o servidor de fotos estiver pronto.
-        </span>
-      </p>
-
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div role="group" aria-label="Mostrar" className="flex flex-wrap gap-2">
           {filtros.map((f) => (
@@ -68,137 +58,135 @@ export function GestaoFotos({ itens }: { itens: ItemFoto[] }) {
                 filtro === f ? "bg-azul-escuro text-white" : "bg-white text-tinta-2 ring-1 ring-linha hover:ring-azul",
               )}
             >
-              {f === "Todos" ? "Todos" : `${f === "Notícia" ? "Notícias" : `${f}s`}`}
+              {rotuloFiltro[f]}
             </button>
           ))}
         </div>
-        <p aria-live="polite" className="text-sm font-semibold text-tinta-3">
-          {prontas > 0 ? `${prontas} ${prontas === 1 ? "foto pronta" : "fotos prontas"} para enviar` : "Nenhuma foto trocada ainda"}
+        <p role="status" className={cx("text-sm font-semibold text-verde-escuro", !aviso && "sr-only")}>
+          {aviso}
         </p>
       </div>
 
       <ul className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
-        {visiveis.map((item) => {
-          const nova = novas[item.id];
-          return (
-            <li key={item.id} className="flex flex-col overflow-hidden cartao">
-              <span className="relative block aspect-[16/10] bg-nevoa">
-                {nova ? (
-                  <Image src={nova.url} alt={nova.descricao} fill unoptimized className="object-cover" />
-                ) : item.imagem ? (
-                  <Image src={item.imagem} alt="" fill sizes="(min-width: 1280px) 360px, (min-width: 640px) 50vw, 100vw" className="object-cover" />
-                ) : (
-                  <span className="absolute inset-0 flex items-center justify-center text-sm font-semibold text-tinta-3">Sem foto</span>
-                )}
-                <span className="absolute left-3 top-3 rounded-full bg-white/90 px-2.5 py-0.5 text-xs font-bold text-azul-escuro">{item.tipo}</span>
-                {nova ? (
-                  <span className="absolute right-3 top-3 inline-flex items-center gap-1 rounded-full bg-verde-escuro px-2.5 py-0.5 text-xs font-bold text-white">
-                    <Icone nome="check" tamanho={13} /> Pronta para enviar
-                  </span>
-                ) : (
-                  <span className="absolute right-3 top-3 rounded-full bg-tinta/70 px-2.5 py-0.5 text-xs font-semibold text-white">Foto de exemplo</span>
-                )}
-              </span>
-              <div className="flex flex-1 flex-col gap-3 p-4">
-                <div className="flex flex-col gap-0.5">
-                  <h2 className="text-lg font-bold leading-snug text-tinta">{item.nome}</h2>
-                  <a href={item.href} target="_blank" rel="noopener noreferrer" className="self-start text-sm font-semibold text-azul hover:underline">
-                    Ver no site <span className="sr-only">(abre em nova aba)</span>
-                  </a>
-                </div>
-                {nova && <p className="text-sm text-tinta-2">Descrição: {nova.descricao}</p>}
-                {editando === item.id ? (
-                  <EditorFoto
-                    item={item}
-                    aoCancelar={() => setEditando(null)}
-                    aoSalvar={(foto) => {
-                      urls.current.push(foto.url);
-                      setNovas((n) => {
-                        if (n[item.id]) URL.revokeObjectURL(n[item.id].url);
-                        return { ...n, [item.id]: foto };
-                      });
-                      setEditando(null);
-                    }}
-                  />
-                ) : (
-                  <div className="mt-auto flex flex-wrap gap-2 pt-1">
-                    <button type="button" onClick={() => setEditando(item.id)} className={botao("secundario", "sm")}>
-                      <Icone nome="upload" tamanho={16} /> {nova ? "Escolher outra" : "Trocar foto"}
-                    </button>
-                    {nova && (
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setNovas((n) => {
-                            const { [item.id]: removida, ...resto } = n;
-                            URL.revokeObjectURL(removida.url);
-                            return resto;
-                          })
-                        }
-                        className={botao("fantasma", "sm")}
-                      >
-                        Desfazer
-                      </button>
-                    )}
-                  </div>
-                )}
+        {visiveis.map((item) => (
+          <li key={item.id} className="flex flex-col overflow-hidden cartao">
+            <span className="relative block aspect-[16/10] bg-nevoa">
+              {item.imagem ? (
+                <Image src={item.imagem} alt="" fill sizes="(min-width: 1280px) 360px, (min-width: 640px) 50vw, 100vw" className="object-cover" />
+              ) : (
+                <span className="absolute inset-0 flex items-center justify-center text-sm font-semibold text-tinta-3">Sem foto</span>
+              )}
+              <span className="absolute left-3 top-3 rounded-full bg-white/90 px-2.5 py-0.5 text-xs font-bold text-azul-escuro">{item.tipo}</span>
+              {item.alvo === "pagina" && !item.personalizada && (
+                <span className="absolute right-3 top-3 rounded-full bg-tinta/70 px-2.5 py-0.5 text-xs font-semibold text-white">Foto padrão</span>
+              )}
+            </span>
+            <div className="flex flex-1 flex-col gap-3 p-4">
+              <div className="flex flex-col gap-0.5">
+                <h2 className="text-lg font-bold leading-snug text-tinta">{item.nome}</h2>
+                <a href={item.href} target="_blank" rel="noopener noreferrer" className="self-start text-sm font-semibold text-azul hover:underline">
+                  Ver no site <span className="sr-only">(abre em nova aba)</span>
+                </a>
               </div>
-            </li>
-          );
-        })}
+              {editando === item.id ? (
+                <EditorFoto
+                  item={item}
+                  aoCancelar={() => setEditando(null)}
+                  aoConcluir={(mensagem) => {
+                    setAviso(`${item.nome}: ${mensagem}`);
+                    setEditando(null);
+                  }}
+                />
+              ) : (
+                <div className="mt-auto flex flex-wrap gap-2 pt-1">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAviso("");
+                      setEditando(item.id);
+                    }}
+                    className={botao("secundario", "sm")}
+                  >
+                    <Icone nome="upload" tamanho={16} /> Trocar foto
+                  </button>
+                  {item.alvo === "pagina" && item.personalizada && <VoltarPadrao item={item} aoConcluir={setAviso} />}
+                </div>
+              )}
+            </div>
+          </li>
+        ))}
       </ul>
     </div>
   );
 }
 
-function EditorFoto({ item, aoSalvar, aoCancelar }: { item: ItemFoto; aoSalvar: (f: FotoNova) => void; aoCancelar: () => void }) {
-  const [arquivo, setArquivo] = useState<File | null>(null);
+function VoltarPadrao({ item, aoConcluir }: { item: ItemFoto; aoConcluir: (mensagem: string) => void }) {
+  const [estado, enviar, enviando] = useActionState(async (anterior: EstadoFormulario, form: FormData) => {
+    const r = await removerFotoCapa(anterior, form);
+    if (r.ok) aoConcluir(`${item.nome}: ${r.mensagem}`);
+    return r;
+  }, estadoInicial);
+  return (
+    <form action={enviar}>
+      <input type="hidden" name="id" value={item.alvoId} />
+      <button type="submit" disabled={enviando} className={botao("fantasma", "sm")}>
+        Voltar à foto padrão
+      </button>
+      {estado.erro && <p className="text-sm font-semibold text-pink-profundo">{estado.erro}</p>}
+    </form>
+  );
+}
+
+function EditorFoto({ item, aoConcluir, aoCancelar }: { item: ItemFoto; aoConcluir: (mensagem: string) => void; aoCancelar: () => void }) {
   const [previa, setPrevia] = useState<string | null>(null);
+  const [temArquivo, setTemArquivo] = useState(false);
   const [descricao, setDescricao] = useState("");
   const [erroArquivo, setErroArquivo] = useState<string | undefined>();
   const [erroDescricao, setErroDescricao] = useState<string | undefined>();
-  const salvo = useRef(false);
+  const [estado, enviar, enviando] = useActionState(async (anterior: EstadoFormulario, form: FormData) => {
+    const r = await salvarFoto(anterior, form);
+    if (r.ok) aoConcluir(r.mensagem ?? "Foto trocada.");
+    return r;
+  }, estadoInicial);
   const idBase = `foto-${item.id}`;
 
-  // Se cancelar ou trocar de arquivo, a prévia que não foi salva é liberada.
+  // A prévia sai da memória quando troca de arquivo ou fecha o editor.
   useEffect(() => {
     return () => {
-      if (previa && !salvo.current) URL.revokeObjectURL(previa);
+      if (previa) URL.revokeObjectURL(previa);
     };
   }, [previa]);
 
   const escolher = (f: File | undefined) => {
-    setArquivo(null);
     setPrevia(null);
+    setTemArquivo(false);
     if (!f) return;
     const erro = validarFoto(f);
     setErroArquivo(erro);
     if (erro) return;
-    setArquivo(f);
+    setTemArquivo(true);
     setPrevia(URL.createObjectURL(f));
   };
 
-  const salvar = (e: React.FormEvent) => {
-    e.preventDefault();
+  // Confere antes de mandar; se faltar algo, nem chega ao servidor.
+  const conferir = (e: React.FormEvent) => {
     const erroD = validarDescricaoFoto(descricao);
     setErroDescricao(erroD);
-    if (!arquivo || !previa) {
-      setErroArquivo((atual) => atual ?? "Escolha a foto.");
-      return;
-    }
-    if (erroD) return;
-    salvo.current = true;
-    aoSalvar({ url: previa, descricao: descricao.trim(), arquivo: arquivo.name });
+    if (!temArquivo) setErroArquivo((atual) => atual ?? "Escolha a foto.");
+    if (!temArquivo || erroD) e.preventDefault();
   };
 
   return (
-    <form onSubmit={salvar} noValidate className="flex flex-col gap-3 rounded-2xl bg-nevoa p-3">
+    <form action={enviar} onSubmit={conferir} noValidate className="flex flex-col gap-3 rounded-2xl bg-nevoa p-3">
+      <input type="hidden" name="alvo" value={item.alvo} />
+      <input type="hidden" name="id" value={item.alvoId} />
       <div className="flex flex-col gap-1">
         <label htmlFor={`${idBase}-arquivo`} className="text-sm font-semibold text-tinta">
           Foto (JPG, PNG ou WebP, até 5 MB)
         </label>
         <input
           id={`${idBase}-arquivo`}
+          name="arquivo"
           type="file"
           accept={TIPOS_FOTO.join(",")}
           aria-invalid={Boolean(erroArquivo)}
@@ -223,6 +211,7 @@ function EditorFoto({ item, aoSalvar, aoCancelar }: { item: ItemFoto; aoSalvar: 
         </label>
         <textarea
           id={`${idBase}-descricao`}
+          name="descricao"
           rows={2}
           maxLength={LIMITE_DESCRICAO_FOTO}
           value={descricao}
@@ -236,9 +225,14 @@ function EditorFoto({ item, aoSalvar, aoCancelar }: { item: ItemFoto; aoSalvar: 
           {erroDescricao ?? `Lida por quem usa leitor de tela. ${descricao.length}/${LIMITE_DESCRICAO_FOTO}`}
         </p>
       </div>
+      {estado.erro && (
+        <p role="alert" className="text-sm font-semibold text-pink-profundo">
+          {estado.erro}
+        </p>
+      )}
       <div className="flex flex-wrap gap-2">
-        <button type="submit" className={botao("principal", "sm")}>
-          Usar esta foto
+        <button type="submit" disabled={enviando} className={botao("principal", "sm")}>
+          {enviando ? "Enviando…" : "Enviar foto"}
         </button>
         <button type="button" onClick={aoCancelar} className={botao("fantasma", "sm")}>
           Cancelar

@@ -1,84 +1,92 @@
 "use client";
 
-import { useState } from "react";
+import { useActionState } from "react";
 import { Icone } from "@/components/ui/Icone";
 import { botao, cx } from "@/lib/estilos";
+import { estadoInicial, type EstadoFormulario } from "@/lib/formulario";
 
 export interface CampoDados {
   id: string;
   rotulo: string;
   valor: string;
-  tipo?: "texto" | "longo" | "data" | "opcoes";
-  opcoes?: { valor: string; rotulo: string }[];
+  /** "leitura": só mostra o valor (é calculado ou definido pela equipe do site). */
+  tipo?: "texto" | "longo" | "data" | "leitura";
   ajuda?: string;
   /** Ocupa a linha inteira no computador. */
   largo?: boolean;
+  /** Pode ficar vazio. */
+  opcional?: boolean;
 }
 
-/**
- * Formulário dos dados básicos de um evento ou projeto (nome, datas, local, texto do site).
- * Protótipo: salvar confere os campos obrigatórios e avisa; a gravação entra quando a API do painel existir.
- */
-export function FormularioDados({ campos, rotuloSalvar = "Salvar dados" }: { campos: CampoDados[]; rotuloSalvar?: string }) {
-  const [valores, setValores] = useState(() => Object.fromEntries(campos.map((c) => [c.id, c.valor])));
-  const [faltando, setFaltando] = useState<string[]>([]);
-  const [aviso, setAviso] = useState("");
+type Acao = (estado: EstadoFormulario, form: FormData) => Promise<EstadoFormulario>;
 
-  function salvar(e: React.FormEvent) {
-    e.preventDefault();
-    const vazios = campos.filter((c) => !valores[c.id]?.trim()).map((c) => c.id);
-    setFaltando(vazios);
-    setAviso(vazios.length ? "" : "Dados conferidos. Vão para o site quando a gravação do painel estiver ligada.");
-  }
+/**
+ * Formulário dos dados básicos de um evento ou projeto (nome, datas, local, texto do site). Envia para a Server
+ * Action `acao`; `ocultos` vão junto (ex.: o id do evento).
+ */
+export function FormularioDados({
+  campos,
+  acao,
+  ocultos,
+  rotuloSalvar = "Salvar dados",
+}: {
+  campos: CampoDados[];
+  acao: Acao;
+  ocultos: Record<string, string>;
+  rotuloSalvar?: string;
+}) {
+  const [estado, enviar, enviando] = useActionState(acao, estadoInicial);
 
   return (
-    <form onSubmit={salvar} noValidate className="cartao grid gap-5 p-5 sm:p-6 md:grid-cols-2">
+    <form action={enviar} className="cartao grid gap-5 p-5 sm:p-6 md:grid-cols-2">
+      {Object.entries(ocultos).map(([nome, valor]) => (
+        <input key={nome} type="hidden" name={nome} value={valor} />
+      ))}
       {campos.map((c) => {
-        const erro = faltando.includes(c.id);
+        const valor = estado.valores?.[c.id] ?? c.valor;
+        const largo = c.largo || c.tipo === "longo";
+        if (c.tipo === "leitura") {
+          return (
+            <div key={c.id} className={cx("flex flex-col gap-1.5", largo && "md:col-span-2")}>
+              <span className="rotulo">{c.rotulo}</span>
+              <span className="flex min-h-12 items-center rounded-xl bg-nevoa px-4 text-tinta">{c.valor || "—"}</span>
+              {c.ajuda && <p className="text-sm text-tinta-3">{c.ajuda}</p>}
+            </div>
+          );
+        }
         const comum = {
           id: c.id,
-          value: valores[c.id] ?? "",
-          "aria-invalid": erro || undefined,
-          "aria-describedby": c.ajuda || erro ? `${c.id}-ajuda` : undefined,
-          onChange: (ev: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
-            setValores((v) => ({ ...v, [c.id]: ev.target.value }));
-            setFaltando((f) => f.filter((x) => x !== c.id));
-            setAviso("");
-          },
+          name: c.id,
+          // A chave muda quando o servidor devolve outro valor, para o campo não controlado mostrar o novo.
+          defaultValue: valor,
+          required: !c.opcional,
+          "aria-describedby": c.ajuda ? `${c.id}-ajuda` : undefined,
           className: "campo",
         };
         return (
-          <div key={c.id} className={cx("flex flex-col gap-1.5", (c.largo || c.tipo === "longo") && "md:col-span-2")}>
+          <div key={c.id} className={cx("flex flex-col gap-1.5", largo && "md:col-span-2")}>
             <label htmlFor={c.id} className="rotulo">
               {c.rotulo}
             </label>
             {c.tipo === "longo" ? (
-              <textarea rows={3} {...comum} />
-            ) : c.tipo === "opcoes" ? (
-              <select {...comum}>
-                {c.opcoes?.map((o) => (
-                  <option key={o.valor} value={o.valor}>
-                    {o.rotulo}
-                  </option>
-                ))}
-              </select>
+              <textarea key={valor} rows={3} {...comum} />
             ) : (
-              <input type={c.tipo === "data" ? "date" : "text"} {...comum} />
+              <input key={valor} type={c.tipo === "data" ? "date" : "text"} {...comum} />
             )}
-            {(c.ajuda || erro) && (
-              <p id={`${c.id}-ajuda`} className={cx("text-sm", erro ? "font-semibold text-pink-profundo" : "text-tinta-3")}>
-                {erro ? "Preencha este campo." : c.ajuda}
+            {c.ajuda && (
+              <p id={`${c.id}-ajuda`} className="text-sm text-tinta-3">
+                {c.ajuda}
               </p>
             )}
           </div>
         );
       })}
       <div className="flex flex-wrap items-center gap-3 border-t border-linha pt-5 md:col-span-2">
-        <button type="submit" className={botao("principal")}>
-          <Icone nome="check" tamanho={18} /> {rotuloSalvar}
+        <button type="submit" disabled={enviando} className={botao("principal")}>
+          <Icone nome="check" tamanho={18} /> {enviando ? "Salvando…" : rotuloSalvar}
         </button>
-        <p role="status" className={cx("text-sm font-semibold", faltando.length ? "text-pink-profundo" : "text-verde-escuro", !aviso && !faltando.length && "sr-only")}>
-          {faltando.length ? `Faltam ${faltando.length} ${faltando.length === 1 ? "campo" : "campos"}.` : aviso}
+        <p role="status" className={cx("text-sm font-semibold", estado.erro ? "text-pink-profundo" : "text-verde-escuro", !estado.erro && !estado.mensagem && "sr-only")}>
+          {estado.erro ?? estado.mensagem}
         </p>
       </div>
     </form>

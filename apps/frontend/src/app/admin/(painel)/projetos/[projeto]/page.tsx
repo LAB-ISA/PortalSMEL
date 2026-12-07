@@ -1,20 +1,25 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { cache } from "react";
 import { CabecalhoAdmin, Indicador } from "@/components/admin/CabecalhoAdmin";
 import { FormularioDados } from "@/components/admin/FormularioDados";
 import { Icone } from "@/components/ui/Icone";
 import { resumoProjeto } from "@/lib/admin";
 import { botao, cx } from "@/lib/estilos";
-import { buscarProjeto, projetos } from "@/lib/dados";
+import { exigirAdmin } from "@/lib/api/admin";
+import { buscarProjetoAdmin } from "@/lib/api/painel";
+import { salvarProjeto } from "../../acoes-conteudo";
 
-export function generateStaticParams() {
-  return projetos.map((p) => ({ projeto: p.slug }));
-}
+/** Uma busca por pedido (metadata e página pedem o mesmo projeto). */
+const projetoDoPainel = cache(async (slug: string) => {
+  const { token } = await exigirAdmin();
+  return buscarProjetoAdmin(token, slug);
+});
 
 async function carregar(params: PageProps<"/admin/projetos/[projeto]">["params"]) {
   const { projeto } = await params;
-  const p = buscarProjeto(projeto);
+  const p = await projetoDoPainel(projeto);
   if (!p) notFound();
   return p;
 }
@@ -107,13 +112,15 @@ export default async function PaginaProjeto({ params }: PageProps<"/admin/projet
           Dados do projeto
         </h2>
         <FormularioDados
+          acao={salvarProjeto}
+          ocultos={{ id: p.id }}
           campos={[
             { id: "nome", rotulo: "Nome do projeto", valor: p.nome },
             { id: "publico", rotulo: "Público", valor: p.publico },
             { id: "resumo", rotulo: "Resumo", valor: p.resumo, tipo: "longo", ajuda: "Uma ou duas frases para o cartão do projeto." },
             { id: "descricao", rotulo: "Descrição", valor: p.descricao, tipo: "longo" },
             { id: "responsavel", rotulo: "Responsável", valor: p.responsavel },
-            { id: "contato", rotulo: "WhatsApp para contato", valor: p.contatoWhatsapp, ajuda: "Com DDI e DDD, só números." },
+            { id: "contatoWhatsapp", rotulo: "WhatsApp para contato", valor: p.contatoWhatsapp ?? "", opcional: true, ajuda: "Com DDD, só números (ex.: 22999998888)." },
           ]}
         />
       </section>

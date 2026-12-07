@@ -1,0 +1,256 @@
+"use server";
+
+import { CHAVES_FOTO_CAPA, type Resultado } from "@festival-de-verao/shared-types";
+import { refresh, updateTag } from "next/cache";
+import { redirect } from "next/navigation";
+import { api, ErroApi } from "@/lib/api/cliente";
+import { lerToken } from "@/lib/api/sessao";
+import type { EstadoFormulario } from "@/lib/formulario";
+import { lerInstagram } from "@/lib/redes";
+import { urlSessaoExpirada } from "@/lib/rota-protegida";
+
+/**
+ * Envios do painel para a API. Cada ação confere a sessão, manda os dados, devolve `{ erro }` com a mensagem da API
+ * e, quando dá certo, expira as tags do cache do site que mostram aquele conteúdo e atualiza a tela do painel.
+ * Quem pode o quê (admin, gestor da modalidade) é decidido pela API.
+ */
+
+const texto = (form: FormData, campo: string) => String(form.get(campo) ?? "").trim();
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+
+async function token(): Promise<string> {
+  const t = await lerToken("admin");
+  if (!t) redirect(urlSessaoExpirada("admin", null));
+  return t;
+}
+
+function mensagemDeErro(e: unknown): string {
+  if (e instanceof ErroApi) {
+    if (e.status === 401) redirect(urlSessaoExpirada("admin", null));
+    return e.message;
+  }
+  throw e;
+}
+
+function concluir(tags: string[], mensagem: string, valores?: Record<string, string>): EstadoFormulario {
+  for (const tag of tags) updateTag(tag);
+  refresh();
+  return { ok: true, mensagem, valores };
+}
+
+/** Número inteiro do formulário, ou null quando vazio. */
+function inteiro(form: FormData, campo: string): number | null {
+  const v = texto(form, campo);
+  if (!v) return null;
+  const n = Number(v);
+  return Number.isInteger(n) ? n : NaN;
+}
+
+function idValido(form: FormData, campo = "id"): string | null {
+  const id = texto(form, campo);
+  return UUID.test(id) ? id : null;
+}
+
+export async function salvarEvento(_estado: EstadoFormulario, form: FormData): Promise<EstadoFormulario> {
+  const id = idValido(form);
+  const valores = Object.fromEntries(
+    ["nome", "edicao", "resumo", "periodo", "local", "dataInicio", "dataFim"].map((c) => [c, texto(form, c)]),
+  );
+  if (!id) return { erro: "Evento inválido.", valores };
+  try {
+    await api(`/admin/eventos/${id}`, { metodo: "PATCH", token: await token(), corpo: valores });
+  } catch (e) {
+    return { erro: mensagemDeErro(e), valores };
+  }
+  return concluir(["eventos"], "Dados do evento salvos. O site já mostra a versão nova.", valores);
+}
+
+export async function salvarProjeto(_estado: EstadoFormulario, form: FormData): Promise<EstadoFormulario> {
+  const id = idValido(form);
+  const valores = Object.fromEntries(
+    ["nome", "publico", "resumo", "descricao", "responsavel", "contatoWhatsapp"].map((c) => [c, texto(form, c)]),
+  );
+  if (!id) return { erro: "Projeto inválido.", valores };
+  // WhatsApp vazio fica como está (a API só aceita dígitos).
+  const { contatoWhatsapp, ...resto } = valores;
+  const corpo = { ...resto, ...(contatoWhatsapp ? { contatoWhatsapp: contatoWhatsapp.replace(/\D/g, "") } : {}) };
+  try {
+    await api(`/admin/projetos/${id}`, { metodo: "PATCH", token: await token(), corpo });
+  } catch (e) {
+    return { erro: mensagemDeErro(e), valores };
+  }
+  return concluir(["projetos"], "Dados do projeto salvos. O site já mostra a versão nova.", valores);
+}
+
+/** Cria a modalidade quando não vem `id`; depois de criar, abre as categorias dela. */
+export async function salvarModalidade(_estado: EstadoFormulario, form: FormData): Promise<EstadoFormulario> {
+  const id = texto(form, "id");
+  const eventoSlug = texto(form, "eventoSlug");
+  const valores = Object.fromEntries(
+    ["nome", "descricao", "local", "data", "horario", "responsavel", "dataProva"].map((c) => [c, texto(form, c)]),
+  );
+  const corpo = {
+    nome: valores.nome,
+    descricao: valores.descricao || null,
+    local: valores.local,
+    dataResumo: valores.data,
+    horarioResumo: valores.horario,
+    contatoNome: valores.responsavel || null,
+    dataProva: valores.dataProva || null,
+    documentos: form.getAll("documentos").map(String),
+  };
+  if (!SLUG.test(eventoSlug) || (id && !UUID.test(id))) return { erro: "Modalidade inválida.", valores };
+
+  let slug: string;
+  try {
+    if (id) {
+      ({ slug } = await api<{ slug: string }>(`/admin/modalidades/${id}`, { metodo: "PATCH", token: await token(), corpo }));
+    } else {
+      const eventoId = idValido(form, "eventoId");
+      if (!eventoId) return { erro: "Evento inválido.", valores };
+      ({ slug } = await api<{ slug: string }>("/admin/modalidades", { metodo: "POST", token: await token(), corpo: { ...corpo, eventoId } }));
+    }
+  } catch (e) {
+    return { erro: mensagemDeErro(e), valores };
+  }
+  if (!id) {
+    updateTag("eventos");
+    redirect(`/admin/eventos/${eventoSlug}/categorias/${slug}`);
+  }
+  return concluir(["eventos"], "Modalidade salva. O site já mostra a versão nova.", valores);
+}
+
+/** Campos numéricos da categoria: nome no formulário → nome na API. */
+const NUMEROS_CATEGORIA = { vagas: "limiteVagas", idadeMinima: "idadeMinima", idadeMaxima: "idadeMaxima", atletasMin: "atletasMin", atletasMax: "atletasMax" } as const;
+
+/**
+ * Cria a categoria quando não vem `id` (e então exige `modalidadeId`); com `id`, edita. Só vai para a API o que veio
+ * no formulário (a tela de vagas manda só `vagas`). Aumentar as vagas promove quem está na lista de espera: a tela
+ * avisa antes e manda `confirmarPromocaoFila`.
+ */
+export async function salvarCategoria(_estado: EstadoFormulario, form: FormData): Promise<EstadoFormulario> {
+  const id = texto(form, "id");
+  const valores = Object.fromEntries(
+    ["nome", "genero", ...Object.keys(NUMEROS_CATEGORIA)].filter((c) => form.has(c)).map((c) => [c, texto(form, c)]),
+  );
+  const corpo: Record<string, string | number | boolean | null> = {};
+  if (form.has("nome")) corpo.nome = valores.nome;
+  if (form.has("genero")) corpo.genero = valores.genero;
+  for (const [campo, nomeApi] of Object.entries(NUMEROS_CATEGORIA)) {
+    if (!form.has(campo)) continue;
+    const n = inteiro(form, campo);
+    if (Number.isNaN(n)) return { erro: "Use números inteiros nas vagas, idades e atletas.", valores };
+    corpo[nomeApi] = n;
+  }
+  if (form.get("confirmarPromocaoFila") === "sim") corpo.confirmarPromocaoFila = true;
+
+  try {
+    if (id) {
+      if (!UUID.test(id)) return { erro: "Categoria inválida.", valores };
+      await api(`/admin/categorias/${id}`, { metodo: "PATCH", token: await token(), corpo });
+    } else {
+      const modalidadeId = idValido(form, "modalidadeId");
+      if (!modalidadeId) return { erro: "Modalidade inválida.", valores };
+      await api(`/admin/modalidades/${modalidadeId}/categorias`, { metodo: "POST", token: await token(), corpo });
+    }
+  } catch (e) {
+    return { erro: mensagemDeErro(e), valores };
+  }
+  return concluir(["eventos"], id ? "Categoria salva." : `Categoria ${valores.nome} criada.`, id ? valores : undefined);
+}
+
+export async function removerCategoria(_estado: EstadoFormulario, form: FormData): Promise<EstadoFormulario> {
+  const id = idValido(form);
+  if (!id) return { erro: "Categoria inválida." };
+  try {
+    await api(`/admin/categorias/${id}`, { metodo: "DELETE", token: await token() });
+  } catch (e) {
+    return { erro: mensagemDeErro(e) };
+  }
+  return concluir(["eventos", "resultados"], "Categoria removida.");
+}
+
+const ALVOS_FOTO = {
+  evento: { caminho: "/admin/eventos", tag: "eventos" },
+  projeto: { caminho: "/admin/projetos", tag: "projetos" },
+  noticia: { caminho: "/admin/noticias", tag: "noticias" },
+} as const;
+
+/** Foto de capa de um evento, projeto, notícia (`alvo` + `id`) ou de uma página do site (`alvo=pagina`, `id` = chave). */
+export async function salvarFoto(_estado: EstadoFormulario, form: FormData): Promise<EstadoFormulario> {
+  const alvo = texto(form, "alvo");
+  const id = texto(form, "id");
+  const arquivo = form.get("arquivo");
+  const descricao = texto(form, "descricao");
+  if (!(arquivo instanceof File) || arquivo.size === 0) return { erro: "Escolha a foto." };
+
+  let caminho: `/${string}`;
+  let tag: string;
+  if (alvo === "pagina") {
+    if (!(CHAVES_FOTO_CAPA as readonly string[]).includes(id)) return { erro: "Página inválida." };
+    caminho = `/admin/fotos/${id}`;
+    tag = "fotos";
+  } else if (alvo in ALVOS_FOTO && UUID.test(id)) {
+    const a = ALVOS_FOTO[alvo as keyof typeof ALVOS_FOTO];
+    caminho = `${a.caminho}/${id}/imagem`;
+    tag = a.tag;
+  } else {
+    return { erro: "Foto inválida." };
+  }
+
+  const corpo = new FormData();
+  corpo.set("arquivo", arquivo);
+  corpo.set("descricao", descricao);
+  try {
+    await api(caminho, { metodo: "PUT", token: await token(), corpo });
+  } catch (e) {
+    return { erro: mensagemDeErro(e) };
+  }
+  return concluir([tag], "Foto trocada. O site já mostra a nova.");
+}
+
+/** Volta a foto de uma página do site para a padrão. */
+export async function removerFotoCapa(_estado: EstadoFormulario, form: FormData): Promise<EstadoFormulario> {
+  const chave = texto(form, "id");
+  if (!(CHAVES_FOTO_CAPA as readonly string[]).includes(chave)) return { erro: "Página inválida." };
+  try {
+    await api(`/admin/fotos/${chave}`, { metodo: "DELETE", token: await token() });
+  } catch (e) {
+    return { erro: mensagemDeErro(e) };
+  }
+  return concluir(["fotos"], "A página voltou para a foto padrão.");
+}
+
+export async function salvarRedes(_estado: EstadoFormulario, form: FormData): Promise<EstadoFormulario> {
+  const entrada = texto(form, "instagram");
+  const lido = lerInstagram(entrada);
+  if ("erro" in lido) return { erro: lido.erro, valores: { instagram: entrada } };
+  try {
+    await api("/admin/redes", { metodo: "PUT", token: await token(), corpo: { instagram: lido.usuario ?? null } });
+  } catch (e) {
+    return { erro: mensagemDeErro(e), valores: { instagram: entrada } };
+  }
+  return concluir(
+    ["redes"],
+    lido.usuario ? `Instagram @${lido.usuario} salvo. O site já mostra.` : "Instagram removido. O site não mostra mais Instagram.",
+    { instagram: lido.usuario ? `@${lido.usuario}` : "" },
+  );
+}
+
+/** Lança ou corrige o resultado de uma categoria. A validação é a mesma do back (`validarResultado`). */
+export async function salvarResultado(categoriaId: string, resultado: Resultado, publicado: boolean): Promise<EstadoFormulario> {
+  if (!UUID.test(categoriaId)) return { erro: "Categoria inválida." };
+  const { classificacao, grupos, mataMata } = resultado;
+  try {
+    await api(`/admin/categorias/${categoriaId}/resultado`, {
+      metodo: "PUT",
+      token: await token(),
+      corpo: { classificacao, grupos, mataMata, publicado },
+    });
+  } catch (e) {
+    return { erro: mensagemDeErro(e) };
+  }
+  updateTag("resultados");
+  return { ok: true, mensagem: publicado ? "Resultado publicado no site." : "Resultado salvo fora do site." };
+}

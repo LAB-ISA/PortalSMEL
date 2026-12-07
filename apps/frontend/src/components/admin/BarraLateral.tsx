@@ -36,8 +36,12 @@ interface Props {
  * Menu do painel. Na tela inicial mostra o que vale para o portal inteiro; dentro de um evento ou projeto,
  * mostra só as seções dele, com o caminho de volta para a lista e o nome de onde a pessoa está.
  */
-export function BarraLateral({ usuario, eventos, projetos }: Props) {
-  const pathname = usePathname();
+export function BarraLateral(props: Props) {
+  return <BarraLateralBase {...props} pathname={usePathname()} />;
+}
+
+/** O menu com o caminho por prop: nas rotas dinâmicas o layout mostra esta versão (`pathname=""`) até o caminho chegar. */
+export function BarraLateralBase({ usuario, eventos, projetos, pathname }: Props & { pathname: string }) {
   const [aberto, setAberto] = useState(false);
   const area = areaAtual(pathname);
   const atual = area ? (area.tipo === "evento" ? eventos : projetos).find((a) => a.slug === area.slug) : undefined;
