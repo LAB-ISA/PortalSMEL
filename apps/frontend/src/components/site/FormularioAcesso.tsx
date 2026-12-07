@@ -73,8 +73,8 @@ function FormCriar({ aoCriar }: { aoCriar: (email: string) => void }) {
       <CampoAcesso id="nome" rotulo="Nome completo" autoComplete="name" placeholder="Como está no documento" defaultValue={v.nome} erro={erros.nome} />
       <CampoAcesso id="email" rotulo="E-mail" type="email" autoComplete="email" inputMode="email" defaultValue={estado.email} erro={erros.email} />
       <div className="grid gap-4 sm:grid-cols-2">
-        <CampoAcesso id="cpf" rotulo="CPF" inputMode="numeric" placeholder="000.000.000-00" autoComplete="off" defaultValue={v.cpf} erro={erros.cpf} />
-        <CampoAcesso id="nascimento" rotulo="Data de nascimento" inputMode="numeric" placeholder="dd/mm/aaaa" autoComplete="bday" defaultValue={v.nascimento} erro={erros.nascimento} />
+        <CampoAcesso id="cpf" rotulo="CPF" mascara="cpf" inputMode="numeric" placeholder="000.000.000-00" autoComplete="off" defaultValue={v.cpf} erro={erros.cpf} />
+        <CampoAcesso id="nascimento" rotulo="Data de nascimento" mascara="data" inputMode="numeric" placeholder="dd/mm/aaaa" autoComplete="bday" defaultValue={v.nascimento} erro={erros.nascimento} />
       </div>
       <CampoSenha id="senha" rotulo="Senha" autoComplete="new-password" ajuda="Pelo menos 8 caracteres, com letras e números." erro={erros.senha} />
       <div className="flex flex-col gap-1">
@@ -82,6 +82,7 @@ function FormCriar({ aoCriar }: { aoCriar: (email: string) => void }) {
           <input
             type="checkbox"
             name="termos"
+            defaultChecked={v.termos === "on"}
             className="mt-0.5 h-5 w-5 shrink-0 accent-azul"
             aria-invalid={Boolean(erros.termos)}
             aria-describedby={erros.termos ? "termos-erro" : undefined}

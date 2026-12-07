@@ -56,8 +56,15 @@ export async function criarConta(_estado: EstadoFormulario, dados: FormData): Pr
     senha: String(dados.get("senha") ?? ""),
   };
   const erros: Record<string, string> = { ...validarCadastro(campos) };
-  if (dados.get("termos") !== "on") erros.termos = "Aceite os termos para continuar.";
-  const valores = { nome: campos.nome, email: campos.email, cpf: campos.cpf, nascimento: campos.nascimento };
+  const termosAceitos = dados.get("termos") === "on";
+  if (!termosAceitos) erros.termos = "Aceite os termos para continuar.";
+  const valores = {
+    nome: campos.nome,
+    email: campos.email,
+    cpf: campos.cpf,
+    nascimento: campos.nascimento,
+    termos: termosAceitos ? "on" : "",
+  };
   if (Object.keys(erros).length > 0) return { erros, email: campos.email, valores };
 
   try {
