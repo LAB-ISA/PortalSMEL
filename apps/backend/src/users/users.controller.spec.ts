@@ -11,6 +11,8 @@ describe('UsersController', () => {
     buscarPerfil: jest.fn(),
     solicitarRecuperacaoSenha: jest.fn(),
     redefinirSenha: jest.fn(),
+    confirmarEmail: jest.fn(),
+    reenviarConfirmacao: jest.fn(),
   };
 
   beforeEach(async () => {
@@ -32,7 +34,7 @@ describe('UsersController', () => {
       dataNascimento: '1995-05-14',
       senha: 'SenhaForte123',
     };
-    const expected = { accessToken: 'tok', user: { id: 'u1' } };
+    const expected = { message: 'Conta criada.' };
     mockUsersService.cadastrar.mockResolvedValueOnce(expected);
 
     await expect(controller.cadastrar(dto)).resolves.toEqual(expected);
@@ -77,5 +79,23 @@ describe('UsersController', () => {
     await expect(
       controller.redefinirSenha({ token: 'x'.repeat(64), novaSenha: 'NovaSenha123' }),
     ).resolves.toEqual({ message: 'redefinida' });
+  });
+
+  it('delega confirmar-email e reenviar-confirmacao para UsersService', async () => {
+    mockUsersService.confirmarEmail.mockResolvedValueOnce({ accessToken: 't' });
+    mockUsersService.reenviarConfirmacao.mockResolvedValueOnce({ message: 'ok' });
+
+    await expect(
+      controller.confirmarEmail({ token: 'a'.repeat(64) }),
+    ).resolves.toEqual({ accessToken: 't' });
+    await expect(
+      controller.reenviarConfirmacao({ email: 'a@b.com' }),
+    ).resolves.toEqual({ message: 'ok' });
+    expect(mockUsersService.confirmarEmail).toHaveBeenCalledWith({
+      token: 'a'.repeat(64),
+    });
+    expect(mockUsersService.reenviarConfirmacao).toHaveBeenCalledWith({
+      email: 'a@b.com',
+    });
   });
 });

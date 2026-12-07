@@ -9,14 +9,21 @@ import {
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
+import {
+  AuthUsuarioResposta,
+  MensagemApi,
+  PerfilUsuario,
+} from '@festival-de-verao/shared-types';
 import { CurrentUser } from './decorators/current-user.decorator';
+import { ConfirmarEmailDto } from './dtos/confirmar-email.dto';
 import { CreateUserDto } from './dtos/create-user.dto';
 import { ForgotPasswordDto } from './dtos/forgot-password.dto';
 import { LoginUserDto } from './dtos/login-user.dto';
+import { ReenviarConfirmacaoDto } from './dtos/reenviar-confirmacao.dto';
 import { ResetPasswordDto } from './dtos/reset-password.dto';
 import { UserJwtGuard } from './guards/user-jwt.guard';
 import { AuthenticatedUser } from './strategies/user-jwt.strategy';
-import { AuthUserResponse, UsersService } from './users.service';
+import { UsersService } from './users.service';
 
 @ApiTags('Usuários (Representante 18+)')
 @Controller('users')
@@ -26,9 +33,10 @@ export class UsersController {
   @Post('cadastro')
   @HttpCode(HttpStatus.CREATED)
   @ApiOperation({
-    summary: 'Cadastra uma conta de representante (obrigatório >= 18 anos)',
+    summary:
+      'Cadastra uma conta (obrigatório >= 18 anos) e envia o link de confirmação de e-mail',
   })
-  cadastrar(@Body() dto: CreateUserDto): Promise<AuthUserResponse> {
+  cadastrar(@Body() dto: CreateUserDto): Promise<MensagemApi> {
     return this.usersService.cadastrar(dto);
   }
 
@@ -37,8 +45,30 @@ export class UsersController {
   @ApiOperation({
     summary: 'Autentica o representante e retorna o JWT de acesso',
   })
-  login(@Body() dto: LoginUserDto): Promise<AuthUserResponse> {
+  login(@Body() dto: LoginUserDto): Promise<AuthUsuarioResposta> {
     return this.usersService.login(dto);
+  }
+
+  @Post('confirmar-email')
+  @HttpCode(HttpStatus.OK)
+  @Throttle({ default: { limit: 10, ttl: 900_000 } })
+  @ApiOperation({
+    summary: 'Confirma o e-mail com o token recebido e já devolve o JWT',
+  })
+  confirmarEmail(@Body() dto: ConfirmarEmailDto): Promise<AuthUsuarioResposta> {
+    return this.usersService.confirmarEmail(dto);
+  }
+
+  @Post('reenviar-confirmacao')
+  @HttpCode(HttpStatus.OK)
+  @Throttle({ default: { limit: 5, ttl: 900_000 } })
+  @ApiOperation({
+    summary: 'Reenvia o link de confirmação (resposta igual exista ou não a conta)',
+  })
+  reenviarConfirmacao(
+    @Body() dto: ReenviarConfirmacaoDto,
+  ): Promise<MensagemApi> {
+    return this.usersService.reenviarConfirmacao(dto);
   }
 
   @Get('me')
@@ -47,7 +77,7 @@ export class UsersController {
   @ApiOperation({
     summary: 'Retorna os dados do representante autenticado',
   })
-  perfil(@CurrentUser() user: AuthenticatedUser): Promise<AuthenticatedUser> {
+  perfil(@CurrentUser() user: AuthenticatedUser): Promise<PerfilUsuario> {
     return this.usersService.buscarPerfil(user.id);
   }
 

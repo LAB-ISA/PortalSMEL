@@ -1,9 +1,16 @@
 import {
   BadRequestException,
+  ForbiddenException,
   Injectable,
   Logger,
   UnauthorizedException,
 } from '@nestjs/common';
+import {
+  AuthUsuarioResposta,
+  CODIGO_EMAIL_NAO_CONFIRMADO,
+  MensagemApi,
+  PerfilUsuario,
+} from '@festival-de-verao/shared-types';
 import { JwtService } from '@nestjs/jwt';
 import { Prisma } from '@prisma/client';
 import * as bcrypt from 'bcryptjs';
@@ -15,14 +22,13 @@ import {
 } from '../common/utils/idade.util';
 import { MailService } from '../mail/mail.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { ConfirmarEmailDto } from './dtos/confirmar-email.dto';
 import { CreateUserDto } from './dtos/create-user.dto';
 import { ForgotPasswordDto } from './dtos/forgot-password.dto';
 import { LoginUserDto } from './dtos/login-user.dto';
+import { ReenviarConfirmacaoDto } from './dtos/reenviar-confirmacao.dto';
 import { ResetPasswordDto } from './dtos/reset-password.dto';
-import {
-  AuthenticatedUser,
-  UserJwtPayload,
-} from './strategies/user-jwt.strategy';
+import { UserJwtPayload } from './strategies/user-jwt.strategy';
 
 const BCRYPT_ROUNDS = 12;
 const DUMMY_BCRYPT_HASH = bcrypt.hashSync(
@@ -30,11 +36,25 @@ const DUMMY_BCRYPT_HASH = bcrypt.hashSync(
   BCRYPT_ROUNDS,
 );
 const RESET_TOKEN_TTL_MS = 30 * 60 * 1000;
+const CONFIRMACAO_TTL_MS = 24 * 60 * 60 * 1000;
+const INTERVALO_REENVIO_MS = 60 * 1000;
 
-export interface AuthUserResponse {
-  accessToken: string;
-  user: AuthenticatedUser;
-}
+const MENSAGEM_REENVIO =
+  'Se o e-mail estiver cadastrado e ainda não confirmado, enviamos um novo link.';
+
+/** Campos do usuário que viram `PerfilUsuario`. */
+const SELECT_PERFIL = {
+  id: true,
+  nomeCompleto: true,
+  cpf: true,
+  email: true,
+  dataNascimento: true,
+  telefone: true,
+  cidade: true,
+  genero: true,
+} as const;
+
+type UsuarioPerfil = Prisma.UserGetPayload<{ select: typeof SELECT_PERFIL }>;
 
 @Injectable()
 export class UsersService {
@@ -46,7 +66,7 @@ export class UsersService {
     private readonly mailService: MailService,
   ) {}
 
-  async cadastrar(dto: CreateUserDto): Promise<AuthUserResponse> {
+  async cadastrar(dto: CreateUserDto): Promise<MensagemApi> {
     const nomeCompleto = dto.nomeCompleto.trim();
     if (nomeCompleto.length < 3) {
       throw new BadRequestException(
@@ -85,6 +105,8 @@ export class UsersService {
     }
 
     const passwordHash = await bcrypt.hash(dto.senha, BCRYPT_ROUNDS);
+    const token = this.gerarToken();
+    const agora = new Date();
 
     try {
       const user = await this.prisma.user.create({
@@ -94,17 +116,25 @@ export class UsersService {
           email,
           passwordHash,
           dataNascimento,
+          emailConfirmacaoTokenHash: token.hash,
+          emailConfirmacaoExpiraEm: new Date(
+            agora.getTime() + CONFIRMACAO_TTL_MS,
+          ),
+          emailConfirmacaoEnviadoEm: agora,
         },
-        select: {
-          id: true,
-          nomeCompleto: true,
-          cpf: true,
-          email: true,
-          dataNascimento: true,
-        },
+        select: { id: true, nomeCompleto: true, email: true },
       });
 
-      return this.montarAuthResponse(user);
+      this.enviarConfirmacaoSemBloquear(
+        user.email,
+        user.nomeCompleto,
+        token.cru,
+      );
+
+      return {
+        message:
+          'Conta criada. Enviamos um link de confirmação para o seu e-mail.',
+      };
     } catch (error) {
       if (
         error instanceof Prisma.PrismaClientKnownRequestError &&
@@ -118,18 +148,15 @@ export class UsersService {
     }
   }
 
-  async login(dto: LoginUserDto): Promise<AuthUserResponse> {
+  async login(dto: LoginUserDto): Promise<AuthUsuarioResposta> {
     const email = dto.email.trim().toLowerCase();
     const user = await this.prisma.user.findUnique({
       where: { email },
       select: {
-        id: true,
-        nomeCompleto: true,
-        cpf: true,
-        email: true,
-        dataNascimento: true,
+        ...SELECT_PERFIL,
         passwordHash: true,
         ativo: true,
+        emailConfirmadoEm: true,
       },
     });
 
@@ -143,27 +170,94 @@ export class UsersService {
       throw new UnauthorizedException('E-mail ou senha inválidos.');
     }
 
+    // Só depois da senha certa: não revela a quem não sabe a senha que a conta existe
+    if (!user.emailConfirmadoEm) {
+      throw new ForbiddenException({
+        message:
+          'Confirme seu e-mail para entrar. Se não achar o link, peça outro.',
+        codigo: CODIGO_EMAIL_NAO_CONFIRMADO,
+      });
+    }
+
     return this.montarAuthResponse(user);
   }
 
-  async buscarPerfil(userId: string): Promise<AuthenticatedUser> {
+  async confirmarEmail(dto: ConfirmarEmailDto): Promise<AuthUsuarioResposta> {
+    const user = await this.prisma.user.findFirst({
+      where: {
+        emailConfirmacaoTokenHash: this.hashToken(dto.token),
+        ativo: true,
+        emailConfirmacaoExpiraEm: { gt: new Date() },
+      },
+      select: { id: true },
+    });
+
+    if (!user) {
+      throw new BadRequestException('Link de confirmação inválido ou expirado.');
+    }
+
+    const confirmado = await this.prisma.user.update({
+      where: { id: user.id },
+      data: {
+        emailConfirmadoEm: new Date(),
+        emailConfirmacaoTokenHash: null,
+        emailConfirmacaoExpiraEm: null,
+      },
+      select: SELECT_PERFIL,
+    });
+
+    return this.montarAuthResponse(confirmado);
+  }
+
+  async reenviarConfirmacao(dto: ReenviarConfirmacaoDto): Promise<MensagemApi> {
+    const email = dto.email.trim().toLowerCase();
     const user = await this.prisma.user.findUnique({
-      where: { id: userId },
+      where: { email },
       select: {
         id: true,
-        nomeCompleto: true,
-        cpf: true,
         email: true,
-        dataNascimento: true,
+        nomeCompleto: true,
         ativo: true,
+        emailConfirmadoEm: true,
+        emailConfirmacaoEnviadoEm: true,
       },
+    });
+
+    const recente =
+      user?.emailConfirmacaoEnviadoEm &&
+      Date.now() - user.emailConfirmacaoEnviadoEm.getTime() <
+        INTERVALO_REENVIO_MS;
+
+    if (user && user.ativo && !user.emailConfirmadoEm && !recente) {
+      const token = this.gerarToken();
+      const agora = new Date();
+      await this.prisma.user.update({
+        where: { id: user.id },
+        data: {
+          emailConfirmacaoTokenHash: token.hash,
+          emailConfirmacaoExpiraEm: new Date(
+            agora.getTime() + CONFIRMACAO_TTL_MS,
+          ),
+          emailConfirmacaoEnviadoEm: agora,
+        },
+      });
+      this.enviarConfirmacaoSemBloquear(user.email, user.nomeCompleto, token.cru);
+    }
+
+    return { message: MENSAGEM_REENVIO };
+  }
+
+  async buscarPerfil(userId: string): Promise<PerfilUsuario> {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { ...SELECT_PERFIL, ativo: true },
     });
 
     if (!user || !user.ativo) {
       throw new UnauthorizedException('Sessão inválida.');
     }
 
-    return this.serializarUsuario(user);
+    return this.serializarPerfil(user);
   }
 
   async solicitarRecuperacaoSenha(
@@ -185,11 +279,7 @@ export class UsersService {
       },
     });
 
-    const rawToken = crypto.randomBytes(32).toString('hex');
-    const tokenHash = crypto
-      .createHash('sha256')
-      .update(rawToken)
-      .digest('hex');
+    const { cru: rawToken, hash: tokenHash } = this.gerarToken();
 
     if (user && user.ativo) {
       await this.prisma.user.update({
@@ -218,10 +308,7 @@ export class UsersService {
   }
 
   async redefinirSenha(dto: ResetPasswordDto): Promise<{ message: string }> {
-    const tokenHash = crypto
-      .createHash('sha256')
-      .update(dto.token)
-      .digest('hex');
+    const tokenHash = this.hashToken(dto.token);
 
     const user = await this.prisma.user.findFirst({
       where: {
@@ -254,7 +341,33 @@ export class UsersService {
     return { message: 'Senha redefinida com sucesso.' };
   }
 
-  private montarAuthResponse(user: AuthenticatedUser): AuthUserResponse {
+  private gerarToken(): { cru: string; hash: string } {
+    const cru = crypto.randomBytes(32).toString('hex');
+    return { cru, hash: this.hashToken(cru) };
+  }
+
+  private hashToken(token: string): string {
+    return crypto.createHash('sha256').update(token).digest('hex');
+  }
+
+  private enviarConfirmacaoSemBloquear(
+    email: string,
+    nomeCompleto: string,
+    tokenCru: string,
+  ): void {
+    void Promise.resolve()
+      .then(() =>
+        this.mailService.enviarConfirmacaoEmail(email, nomeCompleto, tokenCru),
+      )
+      .catch(() => {
+        // SMTP indisponível nunca pode alterar status HTTP nem vazar token em logs
+        this.logger.error(
+          'Falha operacional ao enviar e-mail de confirmação de conta.',
+        );
+      });
+  }
+
+  private montarAuthResponse(user: UsuarioPerfil): AuthUsuarioResposta {
     const payload: UserJwtPayload = {
       sub: user.id,
       email: user.email,
@@ -263,17 +376,20 @@ export class UsersService {
 
     return {
       accessToken: this.jwtService.sign(payload),
-      user: this.serializarUsuario(user),
+      user: this.serializarPerfil(user),
     };
   }
 
-  private serializarUsuario(user: AuthenticatedUser): AuthenticatedUser {
+  private serializarPerfil(user: UsuarioPerfil): PerfilUsuario {
     return {
       id: user.id,
       nomeCompleto: user.nomeCompleto,
       cpf: user.cpf,
       email: user.email,
-      dataNascimento: user.dataNascimento,
+      dataNascimento: user.dataNascimento.toISOString().slice(0, 10),
+      telefone: user.telefone,
+      cidade: user.cidade,
+      genero: user.genero,
     };
   }
 }

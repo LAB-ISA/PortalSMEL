@@ -20,6 +20,13 @@ function resolverBaseFrontendSegura(valorBruto?: string): string {
   return primeiraOrigem || 'http://localhost:3000';
 }
 
+interface MensagemEmail {
+  to: string;
+  subject: string;
+  text: string;
+  html: string;
+}
+
 @Injectable()
 export class MailService {
   private readonly logger = new Logger(MailService.name);
@@ -31,13 +38,78 @@ export class MailService {
     nomeCompleto: string,
     rawToken: string,
   ): Promise<void> {
+    const resetLink = `${this.baseFrontend()}/redefinir-senha?token=${encodeURIComponent(rawToken)}`;
+    const nomeSeguro = escaparHtml(nomeCompleto);
+
+    await this.enviar(
+      {
+        to: email,
+        subject: 'Recuperação de senha — Festival de Verão de Saquarema',
+        text: [
+          `Olá, ${nomeCompleto}!`,
+          '',
+          'Recebemos uma solicitação para redefinir a senha da sua conta de representante no Festival de Verão de Saquarema.',
+          `Acesse o link abaixo nos próximos 30 minutos para criar uma nova senha:\n${resetLink}`,
+          '',
+          'Se você não solicitou esta alteração, ignore este e-mail.',
+        ].join('\n'),
+        html: [
+          `<p>Olá, <strong>${nomeSeguro}</strong>!</p>`,
+          '<p>Recebemos uma solicitação para redefinir a senha da sua conta de representante no Festival de Verão de Saquarema.</p>',
+          `<p><a href="${resetLink}">Clique aqui para redefinir sua senha</a> (o link é válido por <strong>30 minutos</strong>).</p>`,
+          '<p>Se você não solicitou esta alteração, apenas ignore este e-mail.</p>',
+        ].join('\n'),
+      },
+      'SMTP_HOST não configurado — envio de e-mail de recuperação ignorado em ambiente local.',
+    );
+  }
+
+  async enviarConfirmacaoEmail(
+    email: string,
+    nomeCompleto: string,
+    rawToken: string,
+  ): Promise<void> {
+    const link = `${this.baseFrontend()}/confirmar-email?token=${encodeURIComponent(rawToken)}`;
+    const nomeSeguro = escaparHtml(nomeCompleto);
+
+    await this.enviar(
+      {
+        to: email,
+        subject: 'Confirme seu e-mail — Esporte e Lazer Saquarema',
+        text: [
+          `Olá, ${nomeCompleto}!`,
+          '',
+          'Sua conta no portal da Secretaria de Esporte e Lazer de Saquarema foi criada.',
+          `Para ativá-la, abra o link abaixo nas próximas 24 horas:\n${link}`,
+          '',
+          'Se você não criou esta conta, ignore este e-mail.',
+        ].join('\n'),
+        html: [
+          `<p>Olá, <strong>${nomeSeguro}</strong>!</p>`,
+          '<p>Sua conta no portal da Secretaria de Esporte e Lazer de Saquarema foi criada.</p>',
+          `<p><a href="${link}">Clique aqui para confirmar seu e-mail</a> (o link vale por <strong>24 horas</strong>).</p>`,
+          '<p>Se você não criou esta conta, apenas ignore este e-mail.</p>',
+        ].join('\n'),
+      },
+      'SMTP_HOST não configurado — envio de e-mail de confirmação ignorado em ambiente local.',
+    );
+  }
+
+  private baseFrontend(): string {
+    return resolverBaseFrontendSegura(
+      this.configService.get<string>('FRONTEND_URL'),
+    );
+  }
+
+  private async enviar(
+    mensagem: MensagemEmail,
+    avisoSemSmtp: string,
+  ): Promise<void> {
     const smtpHost = (this.configService.get<string>('SMTP_HOST') || '').trim();
 
     if (!smtpHost) {
       // Não logar token, link com token ou credenciais quando SMTP estiver ausente
-      this.logger.warn(
-        'SMTP_HOST não configurado — envio de e-mail de recuperação ignorado em ambiente local.',
-      );
+      this.logger.warn(avisoSemSmtp);
       return;
     }
 
@@ -50,13 +122,6 @@ export class MailService {
       (this.configService.get<string>('SMTP_FROM') || '').trim() ||
       'Festival de Verão Saquarema <no-reply@saquarema.rj.gov.br>';
 
-    const frontendUrl = resolverBaseFrontendSegura(
-      this.configService.get<string>('FRONTEND_URL'),
-    );
-
-    const resetLink = `${frontendUrl}/redefinir-senha?token=${encodeURIComponent(rawToken)}`;
-    const nomeSeguro = escaparHtml(nomeCompleto);
-
     const transporter = nodemailer.createTransport({
       host: smtpHost,
       port: smtpPort,
@@ -67,24 +132,6 @@ export class MailService {
           : undefined,
     });
 
-    await transporter.sendMail({
-      from: smtpFrom,
-      to: email,
-      subject: 'Recuperação de senha — Festival de Verão de Saquarema',
-      text: [
-        `Olá, ${nomeCompleto}!`,
-        '',
-        'Recebemos uma solicitação para redefinir a senha da sua conta de representante no Festival de Verão de Saquarema.',
-        `Acesse o link abaixo nos próximos 30 minutos para criar uma nova senha:\n${resetLink}`,
-        '',
-        'Se você não solicitou esta alteração, ignore este e-mail.',
-      ].join('\n'),
-      html: [
-        `<p>Olá, <strong>${nomeSeguro}</strong>!</p>`,
-        '<p>Recebemos uma solicitação para redefinir a senha da sua conta de representante no Festival de Verão de Saquarema.</p>',
-        `<p><a href="${resetLink}">Clique aqui para redefinir sua senha</a> (o link é válido por <strong>30 minutos</strong>).</p>`,
-        '<p>Se você não solicitou esta alteração, apenas ignore este e-mail.</p>',
-      ].join('\n'),
-    });
+    await transporter.sendMail({ from: smtpFrom, ...mensagem });
   }
 }

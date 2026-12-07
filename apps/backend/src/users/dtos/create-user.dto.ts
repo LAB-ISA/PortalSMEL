@@ -5,6 +5,7 @@ import {
   IsNotEmpty,
   IsString,
   MaxLength,
+  Matches,
   MinLength,
 } from 'class-validator';
 
@@ -58,5 +59,8 @@ export class CreateUserDto {
   @IsString({ message: 'Informe uma senha em formato de texto.' })
   @MinLength(8, { message: 'A senha deve ter no mínimo 8 caracteres.' })
   @MaxLength(100, { message: 'A senha deve ter no máximo 100 caracteres.' })
+  @Matches(/^(?=.*[A-Za-z])(?=.*\d).+$/, {
+    message: 'A senha precisa ter letras e números.',
+  })
   senha!: string;
 }
