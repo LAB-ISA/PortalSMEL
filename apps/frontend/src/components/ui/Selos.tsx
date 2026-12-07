@@ -1,7 +1,7 @@
 import { Icone } from "./Icone";
 import { cx, nomeFormato, statusDocumento, statusInscricao } from "@/lib/estilos";
 import type { Categoria, Formato, Modalidade, StatusDocumento, StatusInscricao } from "@/lib/tipos";
-import { unidadeVaga, vagasRestantes } from "@/lib/dados";
+import { unidadeVaga, vagasRestantes } from "@/lib/portal";
 
 export function StatusSelo({ status, className }: { status: StatusInscricao; className?: string }) {
   const s = statusInscricao[status];

@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { vencedor } from "./tabela";
-import { buscarNoticia, buscarProjeto, eventos, festival, noticias, projetos, resultados, resultadosDoEvento } from "./dados";
+import { buscarProjeto, eventos, festival, noticias, projetos, resultados, resultadosDoEvento } from "./dados";
 
 const iso = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -70,7 +70,5 @@ describe("dados de exemplo do portal", () => {
   test("buscas por slug acham e devolvem undefined quando não existe", () => {
     expect(buscarProjeto(projetos[0].slug)).toBe(projetos[0]);
     expect(buscarProjeto("nao-existe")).toBeUndefined();
-    expect(buscarNoticia(noticias[0].slug)).toBe(noticias[0]);
-    expect(buscarNoticia("nao-existe")).toBeUndefined();
   });
 });

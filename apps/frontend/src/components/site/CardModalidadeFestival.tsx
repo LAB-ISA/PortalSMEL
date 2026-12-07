@@ -3,9 +3,8 @@ import Link from "next/link";
 import { PictogramaModalidade } from "@/components/site/PictogramaModalidade";
 import { Icone } from "@/components/ui/Icone";
 import { corOnda, cx, nomeFormato, textoFaixa } from "@/lib/estilos";
-import { totaisModalidade, unidadeVaga } from "@/lib/dados";
 import type { Modalidade } from "@/lib/tipos";
-import { hrefModalidade } from "@/lib/portal";
+import { hrefModalidade, totaisModalidade, unidadeVaga } from "@/lib/portal";
 import { fotoModalidade } from "@/lib/visualModalidade";
 
 const sombra =

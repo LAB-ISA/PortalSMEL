@@ -1,13 +1,12 @@
 import Link from "next/link";
 import { CardModalidade } from "@/components/site/CardModalidade";
 import { Icone } from "@/components/ui/Icone";
-import { resultadosDoEvento } from "@/lib/dados";
 import type { Evento } from "@/lib/tipos";
 import { botaoTopo, CabecalhoEvento } from "./CabecalhoEvento";
 
 /** Página padrão de um evento do portal (os que não têm página própria, como o Festival). */
-export function PaginaEvento({ evento }: { evento: Evento }) {
-  const temResultados = evento.situacao === "encerrado" && resultadosDoEvento(evento.slug).length > 0;
+export function PaginaEvento({ evento, totalResultados }: { evento: Evento; totalResultados: number }) {
+  const temResultados = evento.situacao === "encerrado" && totalResultados > 0;
 
   return (
     <>

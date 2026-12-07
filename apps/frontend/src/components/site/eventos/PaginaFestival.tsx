@@ -8,11 +8,13 @@ import { ParallaxInicio } from "@/components/site/inicio/ParallaxInicio";
 import { Icone } from "@/components/ui/Icone";
 import { StatusSelo } from "@/components/ui/Selos";
 import { botaoFestival } from "@/lib/estilos";
-import { festival, minhasInscricoes, modalidades, participante, totaisModalidade } from "@/lib/dados";
-import { formatarData } from "@/lib/portal";
+import { minhasInscricoes, participante } from "@/lib/dados";
+import type { Evento } from "@/lib/tipos";
+import { formatarData, totaisModalidade } from "@/lib/portal";
 
 /** Página do Festival de Verão: mantém a identidade própria do Festival (rosa, ondas, Lilita), isolada em .tema-festival. */
-export function PaginaFestival() {
+export function PaginaFestival({ evento: festival }: { evento: Evento }) {
+  const modalidades = festival.modalidades;
   const abertas = modalidades.filter((m) => m.situacao === "aberta");
   const vagasLivres = abertas.reduce((s, m) => s + totaisModalidade(m).restantes, 0);
   const pendencias = minhasInscricoes.filter((i) => i.status !== "confirmada").length;

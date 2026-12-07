@@ -14,9 +14,8 @@ import {
   modalidades,
   nomeProva,
   resumoStatus,
-  totaisModalidade,
 } from "@/lib/dados";
-import { formatarData } from "@/lib/portal";
+import { formatarData, totaisModalidade } from "@/lib/portal";
 
 /**
  * Visão geral do Festival: números das inscrições, gráfico, pendências e últimas inscrições.

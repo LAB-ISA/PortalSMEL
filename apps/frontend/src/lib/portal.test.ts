@@ -27,6 +27,9 @@ import {
   buscarNoticias,
   locaisDosProjetos,
   filtrarProjetos,
+  totaisModalidade,
+  unidadeVaga,
+  vagasRestantes,
 } from "./portal";
 import type { Categoria, Evento, Modalidade, Noticia, Projeto, Turma } from "./tipos";
 
@@ -374,5 +377,29 @@ describe("compartilhar resultado", () => {
   test("notícias do evento, mais recentes primeiro", () => {
     const n = (slug: string, dataISO: string, eventoSlug?: string) => ({ slug, dataISO, eventoSlug }) as Noticia;
     expect(noticiasDoEvento([n("a", "2026-01-01", "c"), n("b", "2026-02-01"), n("c", "2026-03-01", "c")], "c").map((x) => x.slug)).toEqual(["c", "a"]);
+  });
+});
+
+describe("vagas da modalidade", () => {
+  test("vagasRestantes nunca fica negativo", () => {
+    expect(vagasRestantes(categoria(10, 4))).toBe(6);
+    expect(vagasRestantes(categoria(10, 12))).toBe(0);
+  });
+
+  test("totaisModalidade soma as categorias", () => {
+    const m = modalidade({ slug: "surf", nome: "Surf", eventoSlug: "festival", dataISO: "2027-01-10", categorias: [categoria(10, 4), { ...categoria(5, 5), listaEspera: 3 }] });
+    expect(totaisModalidade(m)).toEqual({ vagas: 15, inscritos: 9, espera: 3, restantes: 6 });
+  });
+
+  test("totaisModalidade de modalidade sem categoria é tudo zero", () => {
+    const m = modalidade({ slug: "surf", nome: "Surf", eventoSlug: "festival", dataISO: "2027-01-10", categorias: [] });
+    expect(totaisModalidade(m)).toEqual({ vagas: 0, inscritos: 0, espera: 0, restantes: 0 });
+  });
+
+  test("unidadeVaga segue o formato e o número", () => {
+    const base = { slug: "x", nome: "X", eventoSlug: "e", dataISO: "2027-01-10" };
+    expect(unidadeVaga(modalidade({ ...base, formato: "individual" }), 1)).toBe("vaga");
+    expect(unidadeVaga(modalidade({ ...base, formato: "dupla" }), 2)).toBe("duplas");
+    expect(unidadeVaga(modalidade({ ...base, formato: "equipe" }), 1)).toBe("equipe");
   });
 });

@@ -2,6 +2,7 @@ import { PictogramaModalidade } from "@/components/site/PictogramaModalidade";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { connection } from "next/server";
 import { AcompanheEvento } from "@/components/site/resultados/AcompanheEvento";
 import { ChaveMataMata } from "@/components/site/resultados/ChaveMataMata";
 import { JogosPorRodada } from "@/components/site/resultados/JogosPorRodada";
@@ -9,23 +10,25 @@ import { ClassificacaoFinal } from "@/components/site/resultados/ClassificacaoFi
 import { LegendaTabela, TabelaClassificacao } from "@/components/site/resultados/TabelaClassificacao";
 import { TopoPagina } from "@/components/ui/Topo";
 import { corOnda, cx } from "@/lib/estilos";
-import { eventos, noticias, resultadosDoEvento } from "@/lib/dados";
-import { buscarEvento, buscarModalidadeDoEvento, noticiasDoEvento, textoCompartilharResultado } from "@/lib/portal";
-
-export function generateStaticParams() {
-  return eventos.filter((e) => resultadosDoEvento(e.slug).length > 0).map((e) => ({ evento: e.slug }));
-}
+import { buscarEventoPorSlug, buscarNoticias, buscarRedes, buscarResultados } from "@/lib/api/conteudo";
+import { buscarModalidadeDoEvento, noticiasDoEvento, textoCompartilharResultado } from "@/lib/portal";
 
 export async function generateMetadata({ params }: PageProps<"/resultados/[evento]">): Promise<Metadata> {
+  await connection();
   const { evento } = await params;
-  const e = buscarEvento(eventos, evento);
+  const e = await buscarEventoPorSlug(evento);
   return { title: e ? `Resultados · ${e.nome} ${e.edicao}` : "Resultados" };
 }
 
 export default async function PaginaResultadosEvento({ params }: PageProps<"/resultados/[evento]">) {
+  await connection();
   const { evento: slug } = await params;
-  const evento = buscarEvento(eventos, slug);
-  const resultados = evento ? resultadosDoEvento(evento.slug) : [];
+  const [evento, resultados, noticias, redes] = await Promise.all([
+    buscarEventoPorSlug(slug),
+    buscarResultados(slug),
+    buscarNoticias(),
+    buscarRedes(),
+  ]);
   if (!evento || resultados.length === 0) notFound();
 
   return (
@@ -91,6 +94,7 @@ export default async function PaginaResultadosEvento({ params }: PageProps<"/res
           evento={evento}
           noticias={noticiasDoEvento(noticias, evento.slug)}
           textoCompartilhar={textoCompartilharResultado(evento, resultados)}
+          instagram={redes.instagram}
         />
 
         <Link

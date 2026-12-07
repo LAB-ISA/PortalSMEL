@@ -3,14 +3,23 @@ import Link from "next/link";
 import { Foto } from "@/components/ui/Foto";
 import { Icone } from "@/components/ui/Icone";
 import { TopoPagina } from "@/components/ui/Topo";
-import { eventos, resultadosDoEvento } from "@/lib/dados";
+import { connection } from "next/server";
+import { fotoDaPagina } from "@/lib/api/capa";
+import { buscarEventos, buscarResultados } from "@/lib/api/conteudo";
 import { buscarModalidadeDoEvento, separarPodio } from "@/lib/portal";
 
 export const metadata: Metadata = { title: "Resultados" };
 
-export default function PaginaResultados() {
-  const comResultados = eventos
-    .filter((e) => e.situacao === "encerrado" && resultadosDoEvento(e.slug).length > 0)
+export default async function PaginaResultados() {
+  await connection();
+  const [eventos, foto] = await Promise.all([buscarEventos(), fotoDaPagina("resultados")]);
+  const encerrados = eventos.filter((e) => e.situacao === "encerrado");
+  const porEvento = new Map(
+    await Promise.all(encerrados.map(async (e) => [e.slug, await buscarResultados(e.slug)] as const)),
+  );
+  const resultadosDoEvento = (slug: string) => porEvento.get(slug) ?? [];
+  const comResultados = encerrados
+    .filter((e) => resultadosDoEvento(e.slug).length > 0)
     .sort((a, b) => b.dataInicio.localeCompare(a.dataInicio));
 
   return (
@@ -19,7 +28,7 @@ export default function PaginaResultados() {
         titulo="Resultados"
         subtitulo="Classificação e campeões dos eventos já realizados."
         trilha={[{ href: "/", rotulo: "Início" }]}
-        imagem="/fotos/resultados-bodysurf.webp"
+        imagem={foto}
         onda
       />
       <div className="mx-auto w-full max-w-6xl px-4 pb-16 pt-4 sm:px-6">

@@ -1,8 +1,9 @@
 // Dados fictícios do protótipo. Nada aqui vem de um banco ou de uma API.
 // Quando o back-end existir, estas funções serão trocadas por chamadas à API.
 
+import { totaisModalidade } from "./portal";
+
 import type {
-  Categoria,
   DocumentoAnalise,
   DocumentoParticipante,
   Evento,
@@ -573,10 +574,6 @@ export function buscarProjeto(slug: string) {
   return projetos.find((p) => p.slug === slug);
 }
 
-export function buscarNoticia(slug: string) {
-  return noticias.find((n) => n.slug === slug);
-}
-
 export function resultadosDoEvento(eventoSlug: string) {
   return resultados.filter((r) => r.eventoSlug === eventoSlug);
 }
@@ -591,31 +588,6 @@ export function buscarCategoria(slug: string, categoriaId: string) {
   const modalidade = buscarModalidade(slug);
   const categoria = modalidade?.categorias.find((c) => c.id === categoriaId);
   return modalidade && categoria ? { modalidade, categoria } : undefined;
-}
-
-export function categoriaPorId(categoriaId: string) {
-  for (const m of modalidades) {
-    const c = m.categorias.find((x) => x.id === categoriaId);
-    if (c) return { modalidade: m, categoria: c };
-  }
-  return undefined;
-}
-
-export function vagasRestantes(c: Categoria) {
-  return Math.max(0, c.vagas - c.inscritos);
-}
-
-export function totaisModalidade(m: Modalidade) {
-  const vagas = m.categorias.reduce((s, c) => s + c.vagas, 0);
-  const inscritos = m.categorias.reduce((s, c) => s + c.inscritos, 0);
-  const espera = m.categorias.reduce((s, c) => s + c.listaEspera, 0);
-  return { vagas, inscritos, espera, restantes: Math.max(0, vagas - inscritos) };
-}
-
-export function unidadeVaga(m: Modalidade, n: number) {
-  if (m.formato === "dupla") return n === 1 ? "dupla" : "duplas";
-  if (m.formato === "equipe") return n === 1 ? "equipe" : "equipes";
-  return n === 1 ? "vaga" : "vagas";
 }
 
 // ---------- participante logado (fictício) ----------
@@ -851,12 +823,3 @@ export function nomeProva(modalidadeSlug: string, categoriaId: string) {
   const achado = buscarCategoria(modalidadeSlug, categoriaId);
   return achado ? `${achado.modalidade.nome} · ${achado.categoria.nome}` : categoriaId;
 }
-
-// ---------- pessoa da organização logada (fictícia) ----------
-
-export const administrador = {
-  nome: "Carla Menezes",
-  iniciais: "CM",
-  papel: "Coordenação geral",
-  email: "carla.menezes@organizacao.exemplo",
-};

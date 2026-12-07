@@ -31,7 +31,14 @@ const ROLAGEM_SOLIDO = 64;
  * Nas outras páginas nada muda.
  */
 export function Cabecalho({ conta }: { conta: React.ReactNode }) {
-  const pathname = usePathname();
+  return <CabecalhoBase pathname={usePathname()} conta={conta} />;
+}
+
+/**
+ * O cabeçalho com o caminho recebido por prop. Nas rotas dinâmicas o caminho só existe na hora do pedido, então o
+ * layout mostra esta versão sem link ativo (`pathname=""`) enquanto o `Cabecalho` de verdade chega.
+ */
+export function CabecalhoBase({ pathname, conta }: { pathname: string; conta: React.ReactNode }) {
   const [aberto, setAberto] = useState(false);
   const [rolou, setRolou] = useState(false);
   const [passouTopo, setPassouTopo] = useState(false);
