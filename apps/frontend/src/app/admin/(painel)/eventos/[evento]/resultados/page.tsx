@@ -14,7 +14,7 @@ export default async function PaginaEditarResultados({ params }: PageProps<"/adm
     m.categorias.map((c) => {
       const resultado = existentes.find((r) => r.modalidadeSlug === m.slug && r.categoria === c.nome);
       return {
-        modalidade: m.nome,
+        modalidade: { slug: m.slug, nome: m.nome, cor: m.cor, icone: m.icone, pictograma: m.pictograma, formato: m.formato },
         categoria: c.nome,
         publicado: Boolean(resultado),
         resultado: resultado ?? { eventoSlug: evento.slug, modalidadeSlug: m.slug, categoria: c.nome, classificacao: [] },
@@ -24,7 +24,7 @@ export default async function PaginaEditarResultados({ params }: PageProps<"/adm
 
   return (
     <>
-      <CabecalhoAdmin titulo="Resultados" descricao="Escolha a categoria, lance os dados e salve. A tabela do site é calculada a partir dos placares." />
+      <CabecalhoAdmin titulo="Resultados" descricao="Escolha a modalidade e a categoria, lance a classificação e salve. Nas modalidades com jogos, a tabela é calculada pelos placares." />
       <EditorResultados eventoSlug={evento.slug} local={evento.local} categorias={categorias} />
     </>
   );

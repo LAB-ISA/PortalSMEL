@@ -12,7 +12,7 @@ export function PictogramaModalidade({
   tamanho = 24,
   className,
 }: {
-  modalidade: Pick<Modalidade, "slug" | "icone">;
+  modalidade: Pick<Modalidade, "pictograma" | "icone">;
   tamanho?: number;
   className?: string;
 }) {

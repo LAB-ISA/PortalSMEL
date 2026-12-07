@@ -1,3 +1,4 @@
+import { PictogramaModalidade } from "@/components/site/PictogramaModalidade";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -6,7 +7,6 @@ import { ChaveMataMata } from "@/components/site/resultados/ChaveMataMata";
 import { JogosPorRodada } from "@/components/site/resultados/JogosPorRodada";
 import { ClassificacaoFinal } from "@/components/site/resultados/ClassificacaoFinal";
 import { LegendaTabela, TabelaClassificacao } from "@/components/site/resultados/TabelaClassificacao";
-import { Icone } from "@/components/ui/Icone";
 import { TopoPagina } from "@/components/ui/Topo";
 import { corOnda, cx } from "@/lib/estilos";
 import { eventos, noticias, resultadosDoEvento } from "@/lib/dados";
@@ -50,7 +50,7 @@ export default async function PaginaResultadosEvento({ params }: PageProps<"/res
               <div className="mb-6 flex items-center gap-3 border-b-2 border-marinho pb-2">
                 {modalidade && (
                   <span aria-hidden className={cx("flex h-11 w-11 shrink-0 items-center justify-center rounded-full", cores?.claro, cores?.texto)}>
-                    <Icone nome={modalidade.icone} tamanho={22} />
+                    <PictogramaModalidade modalidade={modalidade} tamanho={22} />
                   </span>
                 )}
                 <h2 id={id} className="flex flex-col text-4xl font-bold leading-none text-marinho">

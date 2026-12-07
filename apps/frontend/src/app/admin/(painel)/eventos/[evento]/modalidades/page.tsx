@@ -1,3 +1,4 @@
+import { PictogramaModalidade } from "@/components/site/PictogramaModalidade";
 import type { Metadata } from "next";
 import { eventoDaRota } from "@/components/admin/areaEvento";
 import Link from "next/link";
@@ -41,7 +42,7 @@ export default async function PaginaAdminModalidades({ params }: PageProps<"/adm
               <article className="flex h-full flex-col gap-4 cartao p-5">
                 <div className="flex items-start gap-3">
                   <span className={cx("flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl", corOnda[m.cor].faixa, m.cor === "roxo" ? "text-white" : "text-tinta")}>
-                    <Icone nome={m.icone} tamanho={24} />
+                    <PictogramaModalidade modalidade={m} tamanho={24} />
                   </span>
                   <div className="flex min-w-0 flex-1 flex-col gap-1">
                     <h2 className="text-xl font-bold leading-tight text-marinho">{m.nome}</h2>

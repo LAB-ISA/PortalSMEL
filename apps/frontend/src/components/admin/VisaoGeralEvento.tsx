@@ -1,3 +1,4 @@
+import { PictogramaModalidade } from "@/components/site/PictogramaModalidade";
 import Link from "next/link";
 import { CabecalhoAdmin, Indicador, SemDados } from "@/components/admin/CabecalhoAdmin";
 import { Icone } from "@/components/ui/Icone";
@@ -51,7 +52,7 @@ export function VisaoGeralEvento({ evento, base }: { evento: Evento; base: strin
             return (
               <li key={m.slug} className="grid grid-cols-[auto_1fr] items-center gap-x-3 gap-y-1.5 py-3 first:pt-0 last:pb-0">
                 <span className={cx("row-span-2 flex size-10 items-center justify-center rounded-xl", corOnda[m.cor].faixa, m.cor === "roxo" ? "text-white" : "text-tinta")}>
-                  <Icone nome={m.icone} tamanho={20} />
+                  <PictogramaModalidade modalidade={m} tamanho={20} />
                 </span>
                 <div className="flex flex-wrap items-baseline justify-between gap-x-3 text-sm">
                   <span className="font-bold">

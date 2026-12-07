@@ -1,7 +1,7 @@
+import { PictogramaModalidade } from "@/components/site/PictogramaModalidade";
 import Link from "next/link";
 import { CabecalhoAdmin } from "@/components/admin/CabecalhoAdmin";
 import { EditorCategorias } from "@/components/admin/EditorCategorias";
-import { Icone } from "@/components/ui/Icone";
 import { corOnda, cx } from "@/lib/estilos";
 import type { Evento, Modalidade } from "@/lib/tipos";
 
@@ -28,7 +28,7 @@ export function GestaoCategorias({ evento, modalidade, base }: { evento: Evento;
                   )}
                 >
                   <span className={cx("flex h-8 w-8 items-center justify-center rounded-full", corOnda[m.cor].faixa, m.cor === "roxo" ? "text-white" : "text-tinta")}>
-                    <Icone nome={m.icone} tamanho={16} />
+                    <PictogramaModalidade modalidade={m} tamanho={16} />
                   </span>
                   {m.nome}
                 </Link>

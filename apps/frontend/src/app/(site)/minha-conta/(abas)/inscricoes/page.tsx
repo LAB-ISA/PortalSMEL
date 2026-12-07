@@ -1,3 +1,4 @@
+import { PictogramaModalidade } from "@/components/site/PictogramaModalidade";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Foto } from "@/components/ui/Foto";
@@ -92,7 +93,7 @@ export default function PaginaMinhasInscricoes() {
                     <article className={cx("flex flex-col gap-3 rounded-lg border border-l-4 border-linha bg-white p-4", corOnda[m.cor].borda)}>
                       <div className="flex items-start gap-3">
                         <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-nevoa text-marinho">
-                          <Icone nome={m.icone} tamanho={22} />
+                          <PictogramaModalidade modalidade={m} tamanho={22} />
                         </span>
                         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                           <h4 className="font-bold leading-snug text-marinho">
