@@ -18,7 +18,7 @@ export default function LayoutAcesso({ children }: { children: React.ReactNode }
         {children}
       </main>
       <Image src="/marca/ondas.png" alt="" width={1600} height={554} className="-mb-px h-auto w-full" />
-      <footer className="bg-areia px-4 py-4 text-center text-xs text-tinta-3">Protótipo visual com dados fictícios. Nada é enviado ou gravado.</footer>
+      <footer className="bg-areia px-4 py-4 text-center text-xs text-tinta-3">Secretaria de Esporte e Lazer · Prefeitura de Saquarema</footer>
     </div>
   );
 }

@@ -1,19 +1,112 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useActionState, useState } from "react";
+import { criarConta, entrar, reenviarConfirmacao } from "@/app/(acesso)/acoes";
+import { AvisoErro, AvisoOk, CampoAcesso, CampoSenha } from "@/components/site/acesso/CampoAcesso";
 import { Icone } from "@/components/ui/Icone";
 import { botao, cx } from "@/lib/estilos";
+import { estadoInicial } from "@/lib/formulario";
 
 type Aba = "entrar" | "criar";
 
-export function FormularioAcesso() {
-  const router = useRouter();
+/** Botão "reenviar link de confirmação" para um e-mail; mostra o retorno da API. */
+function ReenviarConfirmacao({ email, rotulo }: { email: string; rotulo: string }) {
+  const [estado, acao, enviando] = useActionState(reenviarConfirmacao, estadoInicial);
+  return (
+    <form action={acao} className="flex flex-col gap-2">
+      <input type="hidden" name="email" value={email} />
+      <button type="submit" disabled={enviando} className={botao("fantasma")}>
+        {enviando ? "Enviando…" : rotulo}
+      </button>
+      <AvisoOk texto={estado.mensagem} />
+      <AvisoErro texto={estado.erro} />
+    </form>
+  );
+}
+
+function FormEntrar({ volta, senhaRedefinida }: { volta?: string; senhaRedefinida?: boolean }) {
+  const [estado, acao, enviando] = useActionState(entrar, estadoInicial);
+  return (
+    <div className="flex flex-col gap-4">
+      {senhaRedefinida && <AvisoOk texto="Senha redefinida. Entre com a nova senha." />}
+      <form action={acao} className="flex flex-col gap-4" noValidate>
+        <input type="hidden" name="volta" value={volta ?? ""} />
+        <CampoAcesso id="email" rotulo="E-mail" type="email" autoComplete="email" inputMode="email" defaultValue={estado.email} required />
+        <CampoSenha
+          id="senha"
+          rotulo="Senha"
+          autoComplete="current-password"
+          extra={
+            <Link href="/esqueci-senha" className="text-sm font-semibold text-pink-escuro hover:underline">
+              Esqueci minha senha
+            </Link>
+          }
+        />
+        {!estado.naoConfirmado && <AvisoErro texto={estado.erro} />}
+        <button type="submit" disabled={enviando} className={cx(botao("principal", "lg"), "mt-2")}>
+          {enviando ? "Entrando…" : "Entrar"}
+        </button>
+      </form>
+      {estado.naoConfirmado && estado.email && (
+        <div className="flex flex-col gap-2 rounded-md border border-laranja bg-laranja-claro p-4 text-sm text-laranja-profundo">
+          <p className="font-semibold">{estado.erro}</p>
+          <ReenviarConfirmacao email={estado.email} rotulo="Reenviar link de confirmação" />
+        </div>
+      )}
+    </div>
+  );
+}
+
+function FormCriar({ aoCriar }: { aoCriar: (email: string) => void }) {
+  const [estado, acao, enviando] = useActionState(async (anterior: typeof estadoInicial, dados: FormData) => {
+    const novo = await criarConta(anterior, dados);
+    if (novo.ok && novo.email) aoCriar(novo.email);
+    return novo;
+  }, estadoInicial);
+  const erros = estado.erros ?? {};
+  const v = estado.valores ?? {};
+
+  return (
+    <form action={acao} className="flex flex-col gap-4" noValidate>
+      <CampoAcesso id="nome" rotulo="Nome completo" autoComplete="name" placeholder="Como está no documento" defaultValue={v.nome} erro={erros.nome} />
+      <CampoAcesso id="email" rotulo="E-mail" type="email" autoComplete="email" inputMode="email" defaultValue={estado.email} erro={erros.email} />
+      <div className="grid gap-4 sm:grid-cols-2">
+        <CampoAcesso id="cpf" rotulo="CPF" inputMode="numeric" placeholder="000.000.000-00" autoComplete="off" defaultValue={v.cpf} erro={erros.cpf} />
+        <CampoAcesso id="nascimento" rotulo="Data de nascimento" inputMode="numeric" placeholder="dd/mm/aaaa" autoComplete="bday" defaultValue={v.nascimento} erro={erros.nascimento} />
+      </div>
+      <CampoSenha id="senha" rotulo="Senha" autoComplete="new-password" ajuda="Pelo menos 8 caracteres, com letras e números." erro={erros.senha} />
+      <div className="flex flex-col gap-1">
+        <label className="flex items-start gap-3 text-sm">
+          <input
+            type="checkbox"
+            name="termos"
+            className="mt-0.5 h-5 w-5 shrink-0 accent-pink-escuro"
+            aria-invalid={Boolean(erros.termos)}
+            aria-describedby={erros.termos ? "termos-erro" : undefined}
+          />
+          <span>
+            Li e aceito os <a href="#" className="font-semibold text-pink-escuro underline">termos de uso</a> e a{" "}
+            <a href="#" className="font-semibold text-pink-escuro underline">política de privacidade</a>.
+          </span>
+        </label>
+        {erros.termos && (
+          <p id="termos-erro" className="text-sm font-semibold text-pink-profundo">
+            {erros.termos}
+          </p>
+        )}
+      </div>
+      <AvisoErro texto={estado.erro} />
+      <button type="submit" disabled={enviando} className={cx(botao("principal", "lg"), "mt-2")}>
+        {enviando ? "Criando…" : "Criar conta"}
+      </button>
+    </form>
+  );
+}
+
+export function FormularioAcesso({ volta, senhaRedefinida }: { volta?: string; senhaRedefinida?: boolean }) {
   const [aba, setAba] = useState<Aba>("entrar");
-  const [verSenha, setVerSenha] = useState(false);
   const [emailEnviado, setEmailEnviado] = useState<string | null>(null);
-  const [email, setEmail] = useState("marina.costa@email.com");
 
   if (emailEnviado) {
     return (
@@ -27,12 +120,17 @@ export function FormularioAcesso() {
         </p>
         <p className="ajuda">Não chegou? Veja a caixa de spam ou peça outro link.</p>
         <div className="flex w-full flex-col gap-2">
-          <button type="button" onClick={() => router.push("/minha-conta")} className={botao("principal")}>
-            Já confirmei, entrar
+          <button
+            type="button"
+            onClick={() => {
+              setEmailEnviado(null);
+              setAba("entrar");
+            }}
+            className={botao("principal")}
+          >
+            Ir para o login
           </button>
-          <button type="button" className={botao("fantasma")}>
-            Reenviar e-mail
-          </button>
+          <ReenviarConfirmacao email={emailEnviado} rotulo="Reenviar e-mail" />
         </div>
       </div>
     );
@@ -65,93 +163,11 @@ export function FormularioAcesso() {
         <p className="text-sm text-tinta-2">
           {aba === "entrar"
             ? "Entre para acompanhar suas inscrições e enviar documentos."
-            : "Uma conta serve para todas as provas do festival. É grátis."}
+            : "Uma conta serve para todas as inscrições e matrículas do portal. É grátis."}
         </p>
       </div>
 
-      <form
-        className="flex flex-col gap-4"
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (aba === "entrar") router.push("/minha-conta");
-          else setEmailEnviado(email || "seu e-mail");
-        }}
-      >
-        {aba === "criar" && (
-          <div className="flex flex-col gap-1.5">
-            <label htmlFor="nome" className="rotulo">
-              Nome completo
-            </label>
-            <input id="nome" className="campo" autoComplete="name" placeholder="Como está no documento" />
-          </div>
-        )}
-        <div className="flex flex-col gap-1.5">
-          <label htmlFor="email" className="rotulo">
-            E-mail
-          </label>
-          <input id="email" type="email" className="campo" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
-        </div>
-        {aba === "criar" && (
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div className="flex flex-col gap-1.5">
-              <label htmlFor="cpf" className="rotulo">
-                CPF
-              </label>
-              <input id="cpf" className="campo" inputMode="numeric" placeholder="000.000.000-00" />
-            </div>
-            <div className="flex flex-col gap-1.5">
-              <label htmlFor="nascimento" className="rotulo">
-                Data de nascimento
-              </label>
-              <input id="nascimento" className="campo" inputMode="numeric" placeholder="dd/mm/aaaa" />
-            </div>
-          </div>
-        )}
-        <div className="flex flex-col gap-1.5">
-          <div className="flex items-center justify-between">
-            <label htmlFor="senha" className="rotulo">
-              Senha
-            </label>
-            {aba === "entrar" && (
-              <a href="#" className="text-sm font-semibold text-pink-escuro hover:underline">
-                Esqueci minha senha
-              </a>
-            )}
-          </div>
-          <div className="relative">
-            <input
-              id="senha"
-              type={verSenha ? "text" : "password"}
-              className="campo w-full pr-14"
-              autoComplete={aba === "entrar" ? "current-password" : "new-password"}
-              defaultValue="festival2027"
-            />
-            <button
-              type="button"
-              onClick={() => setVerSenha((v) => !v)}
-              aria-label={verSenha ? "Esconder senha" : "Mostrar senha"}
-              className="absolute right-1 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-xl text-tinta-3 hover:bg-areia"
-            >
-              <Icone nome="olho" tamanho={20} />
-            </button>
-          </div>
-          {aba === "criar" && <p className="ajuda">Pelo menos 8 caracteres, com letras e números.</p>}
-        </div>
-
-        {aba === "criar" && (
-          <label className="flex items-start gap-3 text-sm">
-            <input type="checkbox" required className="mt-0.5 h-5 w-5 shrink-0 accent-pink-escuro" />
-            <span>
-              Li e aceito os <a href="#" className="font-semibold text-pink-escuro underline">termos de uso</a> e a{" "}
-              <a href="#" className="font-semibold text-pink-escuro underline">política de privacidade</a>.
-            </span>
-          </label>
-        )}
-
-        <button type="submit" className={cx(botao("principal", "lg"), "mt-2")}>
-          {aba === "entrar" ? "Entrar" : "Criar conta"}
-        </button>
-      </form>
+      {aba === "entrar" ? <FormEntrar volta={volta} senhaRedefinida={senhaRedefinida} /> : <FormCriar aoCriar={setEmailEnviado} />}
 
       <p className="text-center text-sm text-tinta-3">
         É da organização?{" "}
