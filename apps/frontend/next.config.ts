@@ -11,6 +11,11 @@ const nextConfig: NextConfig = {
     ];
   },
   partialPrefetching: true,
+  // Envio de documentos passa por Server Action: limite de upload da API (MAX_UPLOAD_SIZE_BYTES, 10 MB) + 1 MB de folga
+  // para o multipart. Quem passa disso é barrado antes, no navegador, com a mensagem de limite.
+  experimental: {
+    serverActions: { bodySizeLimit: "11mb" },
+  },
   // Fotos fictícias do protótipo (picsum.photos redireciona para fastly.picsum.photos). Sair daqui com as fotos reais.
   images: {
     remotePatterns: [

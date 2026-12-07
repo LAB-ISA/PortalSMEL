@@ -683,10 +683,10 @@ export const minhasInscricoes: InscricaoParticipante[] = [
 ];
 
 export const meusDocumentos: DocumentoParticipante[] = [
-  { id: "d1", tipo: "Documento de identidade (RG ou CNH)", arquivo: "rg-marina.pdf", enviadoEm: "18/11/2026", status: "aprovado", inscricoes: ["i1", "i2", "i3", "i4"] },
-  { id: "d2", tipo: "Atestado médico", arquivo: "atestado-foto.jpg", enviadoEm: "26/11/2026", status: "recusado", motivo: "Arquivo ilegível: a assinatura e o CRM do médico não aparecem.", inscricoes: ["i2", "i3"] },
-  { id: "d3", tipo: "Termo de responsabilidade assinado", arquivo: "termo-assinado.pdf", enviadoEm: "29/11/2026", status: "em_analise", inscricoes: ["i2", "i3"] },
-  { id: "d4", tipo: "Comprovante de habilidade em natação", status: "pendente", inscricoes: ["i2"] },
+  { id: "d1", tipoSlug: "rg", pessoaId: "u1", exigido: true, tipo: "Documento de identidade (RG ou CNH)", arquivo: "rg-marina.pdf", enviadoEm: "18/11/2026", status: "aprovado", inscricoes: ["i1", "i2", "i3", "i4"] },
+  { id: "d2", tipoSlug: "atestado-medico", pessoaId: "u1", exigido: true, tipo: "Atestado médico", arquivo: "atestado-foto.jpg", enviadoEm: "26/11/2026", status: "recusado", motivo: "Arquivo ilegível: a assinatura e o CRM do médico não aparecem.", inscricoes: ["i2", "i3"] },
+  { id: "d3", tipoSlug: "termo-responsabilidade", pessoaId: "u1", exigido: true, tipo: "Termo de responsabilidade assinado", arquivo: "termo-assinado.pdf", enviadoEm: "29/11/2026", status: "em_analise", inscricoes: ["i2", "i3"] },
+  { id: "d4", tipoSlug: "comprovante-natacao", pessoaId: "u1", exigido: true, tipo: "Comprovante de habilidade em natação", status: "pendente", inscricoes: ["i2"] },
 ];
 
 // ---------- dados da administração ----------

@@ -1,11 +1,12 @@
 "use server";
 
-import type { Dependente, Genero, PerfilUsuario } from "@festival-de-verao/shared-types";
+import type { Dependente, DocumentoPessoaResumo, Genero, PerfilUsuario } from "@festival-de-verao/shared-types";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { api, ErroApi } from "@/lib/api/cliente";
 import { lerToken, limparSessao } from "@/lib/api/sessao";
 import { dataBrParaIso, validarDadosPessoais, validarDependente } from "@/lib/conta";
+import { formatarMb } from "@/lib/documentos";
 import type { EstadoFormulario } from "@/lib/formulario";
 
 const texto = (dados: FormData, campo: string) => String(dados.get(campo) ?? "").trim();
@@ -96,4 +97,31 @@ export async function removerDependente(id: string): Promise<EstadoFormulario> {
   }
   revalidatePath("/minha-conta", "layout");
   return { ok: true, mensagem: "Dependente removido." };
+}
+
+/**
+ * Envia (ou substitui) um documento do perfil. O tamanho é conferido aqui contra o limite que a página recebeu da API,
+ * só para dar a mensagem certa sem subir o arquivo; a API sempre confere de novo tamanho e conteúdo.
+ */
+export async function enviarDocumento(_estado: EstadoFormulario, dados: FormData): Promise<EstadoFormulario> {
+  const tipoSlug = texto(dados, "tipoSlug");
+  const dependenteId = texto(dados, "dependenteId");
+  const limite = Number(dados.get("limiteBytes"));
+  const arquivo = dados.get("arquivo");
+  if (!/^[a-z0-9-]+$/.test(tipoSlug)) return { erro: "Tipo de documento inválido." };
+  if (!(arquivo instanceof File) || arquivo.size === 0) return { erro: "Escolha um arquivo para enviar." };
+  if (Number.isFinite(limite) && limite > 0 && arquivo.size > limite) {
+    return { erro: `O arquivo passa do limite de ${formatarMb(limite)}. Envie um arquivo menor.` };
+  }
+
+  const corpo = new FormData();
+  if (dependenteId) corpo.set("dependenteId", dependenteId);
+  corpo.set("arquivo", arquivo, arquivo.name);
+  try {
+    await api<DocumentoPessoaResumo>(`/users/me/documentos/${encodeURIComponent(tipoSlug)}`, { metodo: "PUT", token: await token(), corpo });
+  } catch (e) {
+    return { erro: mensagemDeErro(e) };
+  }
+  revalidatePath("/minha-conta", "layout");
+  return { ok: true, mensagem: "Documento enviado. A análise leva até 2 dias úteis e você recebe o resultado por e-mail." };
 }

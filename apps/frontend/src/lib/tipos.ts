@@ -164,6 +164,11 @@ export type StatusDocumento = "aprovado" | "em_analise" | "recusado" | "pendente
 export interface DocumentoParticipante {
   id: string;
   tipo: string;
+  tipoSlug: string;
+  /** Titular ou dependente dono do documento. */
+  pessoaId: string;
+  /** Pedido por alguma inscrição ativa: só esses entram no aviso de envio pendente. */
+  exigido: boolean;
   arquivo?: string;
   enviadoEm?: string;
   status: StatusDocumento;

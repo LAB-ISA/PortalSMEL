@@ -1,29 +1,151 @@
 "use client";
 
-import { useState } from "react";
+import { useActionState, useRef, useState } from "react";
+import { enviarDocumento } from "@/app/(site)/minha-conta/acoes";
 import { Icone } from "@/components/ui/Icone";
 import { DocumentoSelo } from "@/components/ui/Selos";
+import { formatarMb } from "@/lib/documentos";
 import { botao, cx, statusDocumento } from "@/lib/estilos";
+import { estadoInicial, type EstadoFormulario } from "@/lib/formulario";
 import type { DocumentoParticipante, StatusDocumento } from "@/lib/tipos";
 
 const ordem: StatusDocumento[] = ["recusado", "pendente", "em_analise", "aprovado"];
+const ACEITOS = ".pdf,.jpg,.jpeg,.png,.webp";
 
-export function PainelDocumentos({ documentos, provas }: { documentos: DocumentoParticipante[]; provas: Record<string, string> }) {
-  const [docs, setDocs] = useState(documentos);
-  const [aviso, setAviso] = useState<string | null>(null);
+/** Uma linha do painel: dados do documento, link do arquivo e o envio (o arquivo sobe assim que é escolhido). */
+function LinhaDocumento({
+  doc,
+  dependenteId,
+  limiteBytes,
+  provas,
+  aoResponder,
+}: {
+  doc: DocumentoParticipante;
+  dependenteId?: string;
+  limiteBytes: number;
+  provas: Record<string, string>;
+  aoResponder: (estado: EstadoFormulario) => void;
+}) {
+  const form = useRef<HTMLFormElement>(null);
+  const [, acao, enviando] = useActionState(async (anterior: EstadoFormulario, dados: FormData) => {
+    const novo = await enviarDocumento(anterior, dados);
+    aoResponder({ ...novo, mensagem: novo.ok ? `${doc.tipo}: ${novo.mensagem}` : undefined, erro: novo.erro ? `${doc.tipo}: ${novo.erro}` : undefined });
+    return novo;
+  }, estadoInicial);
 
-  function enviar(id: string, arquivo: File | undefined) {
+  const alerta = doc.exigido && (doc.status === "recusado" || doc.status === "pendente");
+  const naoExigidoPendente = doc.status === "pendente" && !doc.exigido;
+
+  function escolher(arquivo: File | undefined) {
     if (!arquivo) return;
-    setDocs((atual) =>
-      atual.map((d) => (d.id === id ? { ...d, arquivo: arquivo.name, enviadoEm: "agora", status: "em_analise", motivo: undefined } : d)),
-    );
-    const doc = docs.find((d) => d.id === id);
-    setAviso(`${doc?.tipo ?? "Documento"} enviado. A análise leva até 2 dias úteis e você recebe o resultado por e-mail.`);
+    // Barrado aqui para o arquivo grande nem sair do navegador (o servidor do Next recusaria antes da mensagem).
+    if (arquivo.size > limiteBytes) {
+      aoResponder({ erro: `${doc.tipo}: o arquivo passa do limite de ${formatarMb(limiteBytes)}. Envie um arquivo menor.` });
+      if (form.current) form.current.reset();
+      return;
+    }
+    form.current?.requestSubmit();
   }
 
-  const contagem = ordem.map((s) => ({ status: s, total: docs.filter((d) => d.status === s).length }));
-  const atencao = docs.filter((d) => d.status === "recusado" || d.status === "pendente").length;
-  const ordenados = [...docs].sort((a, b) => ordem.indexOf(a.status) - ordem.indexOf(b.status));
+  return (
+    <li>
+      <article className={cx("flex flex-col gap-4 rounded-md border-2 bg-white p-5", alerta ? "border-tinta" : "border-linha")}>
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="flex items-start gap-3">
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md bg-nevoa text-tinta-2">
+              <Icone nome="documento" />
+            </span>
+            <div className="flex flex-col">
+              <h3 className="font-bold">{doc.tipo}</h3>
+              <p className="text-sm text-tinta-3">{doc.arquivo ? `${doc.arquivo} · enviado em ${doc.enviadoEm}` : "Nenhum arquivo enviado"}</p>
+            </div>
+          </div>
+          {naoExigidoPendente ? (
+            <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-sm bg-nevoa px-2 py-0.5 text-xs font-bold text-tinta-2 ring-1 ring-inset ring-linha">
+              {statusDocumento.pendente.rotulo}
+            </span>
+          ) : (
+            <DocumentoSelo status={doc.status} />
+          )}
+        </div>
+
+        {doc.status === "recusado" && doc.motivo && (
+          <p className="flex items-start gap-2 rounded-md bg-pink-claro p-3 text-sm text-pink-profundo">
+            <Icone nome="alerta" tamanho={18} className="mt-0.5 shrink-0" />
+            <span>
+              <strong>Motivo da recusa:</strong> {doc.motivo}
+            </span>
+          </p>
+        )}
+
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-linha pt-4">
+          <div className="flex flex-wrap items-center gap-1.5 text-xs">
+            {doc.inscricoes.length > 0 && (
+              <>
+                <span className="font-semibold text-tinta-3">Usado em:</span>
+                {doc.inscricoes.map((id) => (
+                  <span key={id} className="rounded-full bg-nevoa px-2 py-1 font-semibold text-tinta-2">
+                    {provas[id]}
+                  </span>
+                ))}
+              </>
+            )}
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {doc.arquivo && (
+              <a href={`/arquivos/documentos/${encodeURIComponent(doc.id)}`} target="_blank" rel="noopener" className={botao("fantasma", "sm")}>
+                <Icone nome="olho" tamanho={16} /> Ver arquivo
+              </a>
+            )}
+            {doc.status !== "aprovado" && (
+              <form ref={form} action={acao}>
+                <input type="hidden" name="tipoSlug" value={doc.tipoSlug} />
+                {dependenteId && <input type="hidden" name="dependenteId" value={dependenteId} />}
+                <input type="hidden" name="limiteBytes" value={limiteBytes} />
+                <label
+                  className={cx(
+                    botao(alerta ? "principal" : "secundario", "sm"),
+                    "cursor-pointer has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-azul",
+                    enviando && "pointer-events-none opacity-60",
+                  )}
+                >
+                  <input
+                    type="file"
+                    name="arquivo"
+                    accept={ACEITOS}
+                    className="sr-only"
+                    disabled={enviando}
+                    aria-label={`Enviar arquivo: ${doc.tipo}`}
+                    onChange={(e) => escolher(e.target.files?.[0])}
+                  />
+                  <Icone nome="upload" tamanho={16} />
+                  {enviando ? "Enviando…" : doc.status === "recusado" ? "Reenviar arquivo" : doc.status === "pendente" ? "Enviar arquivo" : "Substituir"}
+                </label>
+              </form>
+            )}
+          </div>
+        </div>
+      </article>
+    </li>
+  );
+}
+
+export function PainelDocumentos({
+  documentos,
+  provas = {},
+  dependenteId,
+  limiteBytes,
+}: {
+  documentos: DocumentoParticipante[];
+  provas?: Record<string, string>;
+  dependenteId?: string;
+  limiteBytes: number;
+}) {
+  const [aviso, setAviso] = useState<EstadoFormulario | null>(null);
+
+  const contagem = ordem.map((s) => ({ status: s, total: documentos.filter((d) => d.status === s).length }));
+  const atencao = documentos.filter((d) => d.exigido && (d.status === "recusado" || d.status === "pendente")).length;
+  const ordenados = [...documentos].sort((a, b) => ordem.indexOf(a.status) - ordem.indexOf(b.status));
 
   return (
     <div className="flex flex-col gap-6">
@@ -42,10 +164,18 @@ export function PainelDocumentos({ documentos, provas }: { documentos: Documento
       </dl>
 
       <div aria-live="polite">
-        {aviso ? (
+        {aviso?.erro ? (
+          <p role="alert" className="flex items-start gap-3 rounded-md border border-pink-escuro bg-pink-claro p-4 text-sm font-semibold text-pink-profundo">
+            <Icone nome="alerta" className="mt-0.5 shrink-0" />
+            <span className="flex-1">{aviso.erro}</span>
+            <button type="button" onClick={() => setAviso(null)} aria-label="Fechar aviso" className="-m-2 flex h-10 w-10 items-center justify-center rounded-full hover:bg-white/60">
+              <Icone nome="fechar" tamanho={18} />
+            </button>
+          </p>
+        ) : aviso?.ok ? (
           <p className="flex items-start gap-3 rounded-md border border-verde bg-verde-claro p-4 text-sm font-semibold text-verde-escuro">
             <Icone nome="check" className="mt-0.5 shrink-0" />
-            <span className="flex-1">{aviso}</span>
+            <span className="flex-1">{aviso.mensagem}</span>
             <button type="button" onClick={() => setAviso(null)} aria-label="Fechar aviso" className="-m-2 flex h-10 w-10 items-center justify-center rounded-full hover:bg-white/60">
               <Icone nome="fechar" tamanho={18} />
             </button>
@@ -59,79 +189,9 @@ export function PainelDocumentos({ documentos, provas }: { documentos: Documento
       </div>
 
       <ul className="flex flex-col gap-4">
-        {ordenados.map((d) => {
-          const precisa = d.status === "recusado" || d.status === "pendente";
-          return (
-            <li key={d.id}>
-              <article className={cx("flex flex-col gap-4 rounded-md border-2 bg-white p-5", precisa ? "border-tinta" : "border-linha")}>
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div className="flex items-start gap-3">
-                    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md bg-nevoa text-tinta-2">
-                      <Icone nome="documento" />
-                    </span>
-                    <div className="flex flex-col">
-                      <h3 className="font-bold">{d.tipo}</h3>
-                      <p className="text-sm text-tinta-3">
-                        {d.arquivo ? (
-                          <>
-                            {d.arquivo} · enviado {d.enviadoEm === "agora" ? "agora" : `em ${d.enviadoEm}`}
-                          </>
-                        ) : (
-                          "Nenhum arquivo enviado"
-                        )}
-                      </p>
-                    </div>
-                  </div>
-                  <DocumentoSelo status={d.status} />
-                </div>
-
-                {d.status === "recusado" && d.motivo && (
-                  <p className="flex items-start gap-2 rounded-md bg-pink-claro p-3 text-sm text-pink-profundo">
-                    <Icone nome="alerta" tamanho={18} className="mt-0.5 shrink-0" />
-                    <span>
-                      <strong>Motivo da recusa:</strong> {d.motivo}
-                    </span>
-                  </p>
-                )}
-
-                <div className="flex flex-wrap items-center justify-between gap-3 border-t border-linha pt-4">
-                  <div className="flex flex-wrap items-center gap-1.5 text-xs">
-                    <span className="font-semibold text-tinta-3">Usado em:</span>
-                    {d.inscricoes.map((id) => (
-                      <span key={id} className="rounded-full bg-nevoa px-2 py-1 font-semibold text-tinta-2">
-                        {provas[id]}
-                      </span>
-                    ))}
-                  </div>
-                  <div className="flex flex-wrap gap-2">
-                    {d.arquivo && (
-                      <button type="button" className={botao("fantasma", "sm")}>
-                        <Icone nome="olho" tamanho={16} /> Ver arquivo
-                      </button>
-                    )}
-                    {d.status !== "aprovado" && (
-                      <label
-                        className={cx(
-                          botao(precisa ? "principal" : "secundario", "sm"),
-                          "cursor-pointer has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-azul",
-                        )}
-                      >
-                        <input
-                          type="file"
-                          accept=".pdf,.jpg,.jpeg,.png"
-                          className="sr-only"
-                          onChange={(e) => enviar(d.id, e.target.files?.[0])}
-                        />
-                        <Icone nome="upload" tamanho={16} />
-                        {d.status === "recusado" ? "Reenviar arquivo" : d.status === "pendente" ? "Enviar arquivo" : "Substituir"}
-                      </label>
-                    )}
-                  </div>
-                </div>
-              </article>
-            </li>
-          );
-        })}
+        {ordenados.map((d) => (
+          <LinhaDocumento key={d.id} doc={d} dependenteId={dependenteId} limiteBytes={limiteBytes} provas={provas} aoResponder={setAviso} />
+        ))}
       </ul>
     </div>
   );
