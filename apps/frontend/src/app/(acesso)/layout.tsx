@@ -10,13 +10,13 @@ function PainelBoasVindas() {
       aria-hidden
       className="acesso-painel relative isolate hidden min-h-dvh overflow-hidden bg-linear-to-br from-marinho via-azul-escuro to-azul text-white lg:flex lg:flex-col lg:items-center lg:justify-center"
     >
-      <span className="acesso-circulo absolute -left-24 -top-24 -z-10 [--atraso:0.3s]">
+      <span className="acesso-circulo absolute -left-24 -top-24 -z-10 [--atraso:0s]">
         <span className="deriva block h-80 w-80 rounded-full bg-white/8" />
       </span>
-      <span className="acesso-circulo absolute left-1/2 top-1/2 -z-10 -translate-x-1/2 -translate-y-1/2 [--atraso:0.45s]">
+      <span className="acesso-circulo absolute left-1/2 top-1/2 -z-10 -translate-x-1/2 -translate-y-1/2 [--atraso:0.1s]">
         <span className="block h-[30rem] w-[30rem] rounded-full bg-white/6 ring-1 ring-white/10" />
       </span>
-      <span className="acesso-circulo absolute -bottom-20 -right-24 -z-10 [--atraso:0.6s]">
+      <span className="acesso-circulo absolute -bottom-20 -right-24 -z-10 [--atraso:0.2s]">
         <span className="deriva block h-80 w-80 rounded-full bg-verde/25 [animation-delay:-6s]" />
       </span>
       <LinhasQuadra desenhar className="absolute left-1/2 top-1/2 -z-10 h-[44rem] w-[44rem] -translate-x-1/2 -translate-y-1/2 text-white/10" />
@@ -28,20 +28,20 @@ function PainelBoasVindas() {
           width={1704}
           height={428}
           priority
-          className="acesso-logo h-16 w-auto [--atraso:0.55s]"
+          className="acesso-logo h-16 w-auto [--atraso:0.1s]"
         />
         <p className="flex flex-col gap-1 font-placar font-bold uppercase leading-none">
           <span className="acesso-revela text-3xl tracking-tight">
-            <span style={{ "--atraso": "0.7s" } as React.CSSProperties}>Bem-vindo ao portal</span>
+            <span style={{ "--atraso": "0.25s" } as React.CSSProperties}>Bem-vindo ao portal</span>
           </span>
           <span className="acesso-revela whitespace-nowrap text-5xl tracking-tight text-amarelo xl:text-6xl">
-            <span style={{ "--atraso": "0.82s" } as React.CSSProperties}>Esporte e Lazer</span>
+            <span style={{ "--atraso": "0.37s" } as React.CSSProperties}>Esporte e Lazer</span>
           </span>
         </p>
-        <p className="entra-cima max-w-sm text-base font-medium text-white/85 [--atraso:1s]">
+        <p className="entra-cima max-w-sm text-base font-medium text-white/85 [--atraso:0.5s]">
           Inscrições nos eventos, matrículas nas escolinhas e seus documentos, num lugar só.
         </p>
-        <p className="entra-cima flex items-center gap-2 text-sm font-semibold text-verde-claro [--atraso:1.1s]">
+        <p className="entra-cima flex items-center gap-2 text-sm font-semibold text-verde-claro [--atraso:0.6s]">
           <Icone nome="ondas" tamanho={18} /> Saquarema, cidade do esporte <Icone nome="ondas" tamanho={18} />
         </p>
       </div>
@@ -56,9 +56,10 @@ function PainelBoasVindas() {
 /** Páginas curtas fora do site (entrar, senha, confirmação, convite, autorização), com a identidade da Secretaria. */
 export default function LayoutAcesso({ children }: { children: React.ReactNode }) {
   return (
-    <div className="grid min-h-dvh bg-nevoa lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1fr)]">
+    <div className="relative grid min-h-dvh overflow-x-clip bg-nevoa lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1fr)] lg:bg-marinho">
       <PainelBoasVindas />
-      <div className="flex min-h-dvh flex-col">
+      <div className="acesso-lado-claro relative flex min-h-dvh flex-col bg-nevoa">
+        <span aria-hidden className="acesso-encontro absolute inset-y-0 -left-px hidden w-1 bg-linear-to-b from-transparent via-white to-transparent shadow-[0_0_24px_6px_rgba(255,255,255,0.6)] lg:block" />
         <main id="conteudo" className="flex flex-1 flex-col items-center px-4 py-8 sm:px-6 sm:py-12 lg:justify-center">
           <Link href="/" aria-label="Secretaria de Esporte e Lazer de Saquarema, página inicial" className="acesso-logo mb-8 rounded-lg lg:hidden">
             <Image src="/marca/secretaria-esporte-lazer.png" alt="" width={1704} height={428} priority className="h-12 w-auto" />
