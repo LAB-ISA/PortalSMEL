@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="37.3 34.7 437.3 437.3">
+  <g fill="none" stroke="#1F4E8C" stroke-linecap="round" stroke-linejoin="round">
+    <!-- Bola -->
+    <g stroke-width="20.5">
+      <circle cx="256" cy="158.6" r="102"/>
+      <path d="M256 102.8L300.79 135.35L283.68 188L228.32 188L211.21 135.35Z"/>
+      <path d="M256 102.8L256 56.6M211.21 135.35L154.25 135.35M300.79 135.35L357.75 135.35M228.32 188L198.68 249.1M283.68 188L313.32 249.1"/>
+    </g>
+    <!-- Postes da rede -->
+    <path stroke-width="25" d="M74.2 269.6V395.8M437.8 269.6V395.8"/>
+    <!-- Onda -->
+    <path stroke-width="32.3" d="M76.4 450.2C121.77 450.2 120.88 414.1 166.25 414.1C212.02 414.1 210.23 450.2 256 450.2C301.77 450.2 299.98 414.1 345.75 414.1C391.12 414.1 390.23 450.2 435.6 450.2"/>
+  </g>
+  <!-- Malha da rede -->
+  <g fill="#1F4E8C">
+    <rect x="74.2" y="279.25" width="363.6" height="15.7"/>
+    <rect x="74.2" y="314.45" width="363.6" height="15.7"/>
+    <rect x="74.2" y="349.65" width="363.6" height="15.7"/>
+    <rect x="93.68" y="279.25" width="15.6" height="86.1"/>
+    <rect x="132.31" y="279.25" width="15.6" height="86.1"/>
+    <rect x="170.94" y="279.25" width="15.6" height="86.1"/>
+    <rect x="209.57" y="279.25" width="15.6" height="86.1"/>
+    <rect x="248.2" y="279.25" width="15.6" height="86.1"/>
+    <rect x="286.83" y="279.25" width="15.6" height="86.1"/>
+    <rect x="325.46" y="279.25" width="15.6" height="86.1"/>
+    <rect x="364.09" y="279.25" width="15.6" height="86.1"/>
+    <rect x="402.72" y="279.25" width="15.6" height="86.1"/>
+  </g>
+</svg>
