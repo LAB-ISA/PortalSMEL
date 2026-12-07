@@ -49,6 +49,7 @@ export function envE2e(databaseUrl) {
     ADMIN_INITIAL_EMAIL: "carla.menezes@organizacao.exemplo",
     ADMIN_INITIAL_PASSWORD: "painel2027",
     PRIVATE_STORAGE_PATH: "./storage-e2e",
+    PUBLIC_STORAGE_PATH: "./storage-e2e-publico",
     MAX_UPLOAD_SIZE_BYTES: "10485760",
     SMTP_HOST: "",
   };

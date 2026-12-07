@@ -89,3 +89,4 @@ next-env.d.ts
 # Testes de tela: sessões gravadas e arquivos enviados na API de teste
 apps/frontend/e2e/.auth/
 apps/backend/storage-e2e/
+apps/backend/storage-e2e-publico/
