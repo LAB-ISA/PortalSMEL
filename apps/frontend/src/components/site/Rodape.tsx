@@ -15,7 +15,6 @@ const secoes = [
 const conta = [
   { href: "/minha-conta", rotulo: "Minhas inscrições" },
   { href: "/minha-conta/documentos", rotulo: "Meus documentos" },
-  { href: "/admin/login", rotulo: "Área administrativa" },
 ];
 
 /** Rodapé da Secretaria de Esporte e Lazer, com a identidade da Prefeitura. */

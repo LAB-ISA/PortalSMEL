@@ -161,14 +161,6 @@ export function FormularioAcesso({ volta, senhaRedefinida }: { volta?: string; s
             {entrando ? "Criar conta" : "Entrar"}
           </button>
         </p>
-        {entrando && (
-          <p className="mt-2 text-center text-xs text-tinta-3">
-            É da organização?{" "}
-            <Link href="/admin/login" className="font-semibold text-tinta-2 underline underline-offset-2 hover:text-marinho">
-              Acesse a área administrativa
-            </Link>
-          </p>
-        )}
       </CaixaAcesso>
     </>
   );

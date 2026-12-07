@@ -10,8 +10,8 @@ setup("entra como Marina (cidadã)", async ({ page }) => {
   await page.context().storageState({ path: SESSAO_USUARIO });
 });
 
-setup("entra como Carla (painel)", async ({ page }) => {
-  await page.goto("/admin/login");
+setup("entra como Carla (painel pelo login único)", async ({ page }) => {
+  await page.goto("/entrar");
   await page.getByLabel("E-mail").fill(CARLA.email);
   await page.getByLabel("Senha", { exact: true }).fill(CARLA.senha);
   await page.getByRole("button", { name: "Entrar", exact: true }).click();
