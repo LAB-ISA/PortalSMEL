@@ -3,8 +3,15 @@
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Eventos, modalidades e categorias, projetos e turmas, notícias, resultados, fotos e Instagram passam a vir
-da API no site e no painel. As telas de fotos, resultados e redes do painel começam a salvar de verdade, e o painel
-ganha as telas novas de eventos, projetos/turmas e notícias.
+da API no site e no painel. As telas do painel que já existem passam a salvar de verdade, e o painel ganha só a tela
+de notícias.
+
+**Quem cria o quê (decisão de 2026-12-07):** eventos, modalidades, categorias, projetos e turmas são criados **pela
+equipe de desenvolvimento**, no código (seed), para cada página ser montada e estilizada à mão. O painel da
+organização **não cria nem apaga** nada disso: só edita os dados de texto do evento, da modalidade e do projeto, as
+vagas, idades, preço e prazos das categorias que já existem, os resultados, as fotos, as notícias (essas sim criadas e
+apagadas pelo painel) e o Instagram. Cor, ícone, pictograma, logo, formato, documentos exigidos, slug, `publicado`,
+`destaque` e `ativo` ficam só no código.
 
 **Architecture:** O back ganha os modelos de conteúdo (Prisma), uma API pública sem login (`@SkipThrottle`, só o que
 está publicado) e as rotas `/admin/...` de edição. Imagens públicas são gravadas em `PUBLIC_STORAGE_PATH` já
@@ -36,9 +43,15 @@ Next (`/arquivos/publicos/[nome]`), como os documentos privados da etapa 1.
   a mudança afeta (mudar modalidade/categoria ⇒ `eventos` e `resultados`).
 - Conteúdo não publicado (evento `publicado = false`, modalidade `ativa = false`, projeto `ativo = false`, notícia
   `publicada = false`, resultado `publicado = false`) nunca sai na API pública: 404 no detalhe, ausente nas listas.
-- Painel: só `ADMIN` cria e edita eventos, modalidades, projetos, turmas, notícias, fotos e redes. `GESTOR_MODALIDADE`
-  edita categorias e resultados **só** das modalidades que coordena, checado no serviço; fora disso, 404
-  "não encontrado" (como a etapa 1 faz com recurso de outra pessoa).
+- Painel: só `ADMIN` edita evento, modalidade, projeto, fotos e redes, e cria/edita/apaga notícias.
+  `GESTOR_MODALIDADE` edita categorias e resultados **só** das modalidades que coordena, checado no serviço; fora
+  disso, 404 "não encontrado" (como a etapa 1 faz com recurso de outra pessoa). Nenhuma rota nova cria ou apaga
+  evento, modalidade, categoria, projeto ou turma, e as telas do painel não oferecem isso.
+- **Seed não desfaz o que a organização editou.** Os seeds rodam de novo a cada evento novo, inclusive em produção. No
+  `upsert`, o `create` leva tudo, e o `update` só leva os campos que são do código (cor, ícone, pictograma, logo,
+  identidade, `formato`/atletas, documentos exigidos, `ordem`, `publicado`, `destaque`, `ativo`). Os campos que o
+  painel edita (textos do evento/modalidade/projeto, vagas, idades, preço, prazos, resultados, fotos, notícias) nunca
+  entram no `update`.
 - Datas de dia (`dataInicio`, `dataFim`, `dataProva`, `data` da notícia) são `@db.Date` e trafegam como `AAAA-MM-DD`.
   "Hoje" é o dia em `America/Sao_Paulo`.
 - Imagens públicas: só JPEG, PNG ou WebP **reais** (bytes iniciais), até 5 MB (`LIMITE_FOTO_BYTES` do front), saída
@@ -72,6 +85,9 @@ Next (`/arquivos/publicos/[nome]`), como os documentos privados da etapa 1.
    Route Handler do front. Resposta 404 sem tocar o disco nem chamar a API. Testes nas Tasks 3 e 10.
 5. **Gestor fora da sua modalidade:** gestor troca o id na URL para editar a categoria ou o resultado de outra
    modalidade. Precisa receber 404. Testes nas Tasks 5 e 8.
+6. **Seed apagando edição do painel:** a organização muda o resumo do Festival e as vagas de uma categoria; a equipe
+   adiciona um evento novo ao seed e roda `pnpm db:seed` em produção. O resumo e as vagas editados continuam. Teste no
+   spec dos seeds (Task 2).
 
 ---
 
@@ -122,7 +138,9 @@ Next (`/arquivos/publicos/[nome]`), como os documentos privados da etapa 1.
   `apps/backend/src/seed-exemplo.spec.ts`, os usos de `tamanhoEquipe` em `apps/backend/src/inscricoes/**` e
   `apps/backend/src/modalidades/**` (com specs)
 - Create: `apps/backend/prisma/migrations/20261208120000_conteudo_publico/migration.sql`,
-  `apps/backend/src/common/utils/slug.util.ts` (+ spec), `apps/backend/src/common/utils/hoje.util.ts` (+ spec)
+  `apps/backend/src/common/utils/slug.util.ts` (+ spec), `apps/backend/src/common/utils/hoje.util.ts` (+ spec),
+  `apps/backend/prisma/conteudo/semear.ts` (+ `semear.spec.ts`), `apps/backend/prisma/conteudo/festival-2027.ts` e
+  os arquivos de dados dos eventos/projetos de exemplo (`prisma/conteudo/exemplo/*.ts`)
 
 **Interfaces:**
 - Produces (Prisma):
@@ -190,8 +208,17 @@ Next (`/arquivos/publicos/[nome]`), como os documentos privados da etapa 1.
       `dados.ts`;
     - tudo sem imagem e idempotente (upsert por slug).
 
+  Os dois seeds seguem a regra "seed não desfaz o que a organização editou" (Global Constraints): `create` completo e
+  `update` só com os campos do código. Para isso, o conteúdo de cada evento/projeto fica num objeto de dados
+  (`prisma/conteudo/festival-2027.ts` etc.), e uma função `semearEvento(prisma, dados)` /
+  `semearProjeto(prisma, dados)` em `prisma/conteudo/semear.ts` faz os upserts. Evento novo = arquivo novo de dados
+  + uma linha no seed.
+
   Atualize o `seed-exemplo.spec.ts`: recusa em produção, e rodar duas vezes não duplica nada (conferir que as chamadas
-  são `upsert`).
+  são `upsert`). Crie `prisma/conteudo/semear.spec.ts`: o `update` do upsert do evento não tem `resumo`, `periodo`,
+  `local`, `dataInicio` nem `dataFim`; o da categoria não tem `vagas`, `idadeMinima`, `idadeMaxima`, `preco`,
+  `inscricoesInicio` nem `inscricoesFim`; o do projeto não tem `resumo`, `descricao`, `responsavel` nem
+  `contatoWhatsapp`; o da turma não tem `vagas` nem `matriculasAbertas`.
 - [ ] **Step 6:** Run `pnpm db:seed && pnpm --filter festival-verao-back db:seed:exemplo && pnpm --filter festival-verao-back test`.
   Expected: seeds sem erro e testes PASS.
 - [ ] **Step 7: Commit** `feat(back): modelos de eventos, projetos, notícias, resultados, fotos e configurações`
@@ -262,10 +289,10 @@ Next (`/arquivos/publicos/[nome]`), como os documentos privados da etapa 1.
 - [ ] **Step 2:** Implemente. Run de novo. Expected: PASS.
 - [ ] **Step 3: Commit** `feat(back): API pública de eventos e modalidades`
 
-### Task 5: Painel de eventos, modalidades e categorias
+### Task 5: Painel edita evento, modalidade e categorias
 
 **Files:**
-- Create: `apps/backend/src/eventos/admin-eventos.controller.ts`, `apps/backend/src/eventos/dtos/salvar-evento.dto.ts`
+- Create: `apps/backend/src/eventos/admin-eventos.controller.ts`, `apps/backend/src/eventos/dtos/editar-evento.dto.ts`
   (+ specs)
 - Modify: `apps/backend/src/modalidades/modalidades.service.ts`, `admin-modalidades.controller.ts`, DTOs de
   modalidade e categoria (+ specs)
@@ -274,29 +301,29 @@ Next (`/arquivos/publicos/[nome]`), como os documentos privados da etapa 1.
 - Produces:
   - Eventos (só `ADMIN`):
     - `GET /admin/eventos` → `Evento[]`, inclusive os despublicados;
-    - `POST /admin/eventos` e `PATCH /admin/eventos/:id`. Campos: nome, edição, resumo, período, local,
-      `dataInicio`, `dataFim`, destaque, publicado e cores `#rrggbb` opcionais. Slug gerado do nome + edição. Recusa
-      `dataFim < dataInicio`. Só um evento pode ter `destaque` (marcar um desmarca os outros, numa transação);
+    - `PATCH /admin/eventos/:id`, só com nome, edição, resumo, período, local, `dataInicio` e `dataFim` (todos
+      opcionais; `forbidNonWhitelisted` recusa o resto). Não muda o slug. Recusa `dataFim < dataInicio` com
+      "A data de término não pode ser antes do início.";
     - `PUT /admin/eventos/:id/imagem` (multipart `arquivo` + `descricao` 1–160).
-  - Modalidades: os DTOs ganham `eventoId` (só na criação), `cor` (`@IsIn(CORES_ONDA)`), `icone`
-    (`@IsIn(ICONES_CONTEUDO)`), `pictograma?` (`@IsIn(PICTOGRAMAS)`), `dataProva?` (AAAA-MM-DD) e `documentos?:
-    string[]` (slugs de `TipoDocumento` ativos; slug desconhecido dá 400 "Tipo de documento desconhecido: {slug}.").
-    `GET /admin/modalidades?evento=<slug>` filtra pelo evento.
-  - Categorias: os DTOs ganham `descricao?` e `genero` (`@IsIn` de `GeneroCategoria`). `PATCH /admin/categorias/:id`
-    passa a aceitar `GESTOR_MODALIDADE`, e o serviço confere `modalidade.coordenadorId === admin.id`; se não for,
-    404 "Categoria não encontrada.".
+  - Modalidades: `PATCH /admin/modalidades/:id` passa a aceitar só descrição, local, responsável (`contatoNome`),
+    `dataResumo`, `horarioResumo` e `dataProva?` (AAAA-MM-DD). Os campos visuais e de formato **não** entram no DTO.
+    `GET /admin/modalidades?evento=<slug>` filtra pelo evento. As rotas de criar e apagar modalidade e categoria
+    que já existem no back ficam como estão (não são usadas pelo painel; saem quando alguém precisar mexer nelas).
+  - Categorias: `PATCH /admin/categorias/:id` aceita só `vagas`, `idadeMinima`, `idadeMaxima`, `preco`,
+    `inscricoesInicio` e `inscricoesFim`, e passa a aceitar `GESTOR_MODALIDADE`: o serviço confere
+    `modalidade.coordenadorId === admin.id`; se não for, 404 "Categoria não encontrada.". Mantém a trava atual de
+    não baixar vagas abaixo dos inscritos.
 
 - [ ] **Step 1: Testes.**
-  - Criar evento com `dataFim` antes de `dataInicio` dá 400.
-  - Marcar `destaque` desmarca os outros dentro de `$transaction`.
+  - Editar evento com `dataFim` antes de `dataInicio` dá 400.
+  - `PATCH /admin/eventos/:id` com `slug`, `cor` ou `publicado` no corpo dá 400 (whitelist).
   - Gestor editando a categoria de outra modalidade dá 404; editando a sua, passa.
-  - Modalidade com `documentos: ["nao-existe"]` dá 400.
   - Trocar a imagem chama `ImagensPublicasService.excluir` com o nome antigo.
   - Rotas de evento sem `ADMIN` são barradas pelo `AdminRolesGuard` (metadado `@AdminRoles(AdminRole.ADMIN)`).
 
   Run `pnpm --filter festival-verao-back test -- eventos modalidades`. Expected: FAIL.
 - [ ] **Step 2:** Implemente. Run de novo e depois a suíte toda. Expected: PASS.
-- [ ] **Step 3: Commit** `feat(back): painel edita eventos, modalidades com documentos exigidos e categorias`
+- [ ] **Step 3: Commit** `feat(back): painel edita dados do evento, da modalidade e das categorias`
 
 ### Task 6: Projetos e turmas
 
@@ -309,17 +336,17 @@ Next (`/arquivos/publicos/[nome]`), como os documentos privados da etapa 1.
 - Produces:
   - Público com `@SkipThrottle()`: `GET /projetos` → `Projeto[]` (ativos, com turmas em `ordem`, `inscritos: 0` e
     `listaEspera: 0` até a etapa 4); `GET /projetos/:slug` → `Projeto`.
-  - Painel (`ADMIN`): `GET /admin/projetos`, `POST /admin/projetos`, `PATCH /admin/projetos/:id`,
-    `PUT /admin/projetos/:id/imagem`, `POST /admin/projetos/:id/turmas`, `PATCH /admin/turmas/:id`,
-    `DELETE /admin/turmas/:id`.
-- Validação: `contatoWhatsapp` só dígitos, 10–13; `diasSemana` não vazia, cada um em `["segunda", "terça", "quarta",
-  "quinta", "sexta", "sábado", "domingo"]`; `vagas` 1–500; `idadeMinima <= idadeMaxima` quando as duas vêm.
+  - Painel (`ADMIN`): `GET /admin/projetos`, `PATCH /admin/projetos/:id` (só nome, público, resumo, descrição,
+    responsável e `contatoWhatsapp`), `PUT /admin/projetos/:id/imagem`. Projetos e turmas são criados pelo seed; o
+    painel não cria, não apaga e não edita turma nesta etapa (vagas e matrícula da turma entram na etapa 4).
+- Validação: `contatoWhatsapp` só dígitos, 10–13; resumo 10–300; descrição ≥ 20.
 
 - [ ] **Step 1: Testes.** Projeto inativo pelo slug dá 404 "Projeto não encontrado."; a lista pública filtra
-  `ativo: true`; turma com dia inválido dá 400; idades invertidas dão 400; `DELETE` de turma de id inexistente dá 404;
-  o controller público tem `SkipThrottle`. Run `pnpm --filter festival-verao-back test -- projetos`. Expected: FAIL.
+  `ativo: true` e traz as turmas em `ordem`; WhatsApp com letras dá 400; `PATCH` com `ativo` no corpo dá 400
+  (whitelist); o controller público tem `SkipThrottle`. Run `pnpm --filter festival-verao-back test -- projetos`.
+  Expected: FAIL.
 - [ ] **Step 2:** Implemente. Run de novo. Expected: PASS.
-- [ ] **Step 3: Commit** `feat(back): projetos e turmas na API pública e no painel`
+- [ ] **Step 3: Commit** `feat(back): projetos e turmas na API pública e dados do projeto no painel`
 
 ### Task 7: Notícias
 
@@ -464,7 +491,7 @@ Next (`/arquivos/publicos/[nome]`), como os documentos privados da etapa 1.
 - [ ] **Step 6:** Run `pnpm --filter frontend test && pnpm --filter frontend lint`. Expected: PASS.
 - [ ] **Step 7: Commit** `feat(front): site lê eventos, projetos, notícias, resultados, fotos e Instagram da API`
 
-### Task 11: Painel salvando eventos, modalidades, categorias, resultados, fotos e redes
+### Task 11: Painel salvando dados do evento, modalidades, categorias, projeto, resultados, fotos e redes
 
 **Files:**
 - Create: `apps/frontend/src/lib/api/painel.ts` (+ teste), `apps/frontend/src/app/admin/(painel)/acoes-conteudo.ts`
@@ -472,7 +499,8 @@ Next (`/arquivos/publicos/[nome]`), como os documentos privados da etapa 1.
 - Modify: `src/components/admin/areaEvento.ts`, `FormularioDados.tsx`, `FormularioModalidade.tsx`,
   `EditorCategorias.tsx`, `GestaoCategorias.tsx`, `GestaoFotos.tsx`, `FormularioRedes.tsx`,
   `resultados/EditorResultados.tsx`, e as páginas `admin/(painel)/eventos/[evento]/{layout,dados,modalidades/**,
-  categorias/**,resultados}`, `fotos` e `redes`
+  categorias/**,resultados}`, `projetos/[projeto]`, `fotos` e `redes`
+- Delete: `admin/(painel)/eventos/[evento]/modalidades/nova/page.tsx`
 
 **Interfaces:**
 - Consumes: `exigirAdmin()` e `lerToken("admin")` (etapa 1), `EstadoFormulario` (`src/lib/formulario.ts`).
@@ -482,8 +510,8 @@ Next (`/arquivos/publicos/[nome]`), como os documentos privados da etapa 1.
   - `listarResultadosAdmin(token, eventoSlug)`;
   - `buscarRedesAdmin()` = `buscarRedes`.
 - Produces (ações, todas `(estado: EstadoFormulario, form: FormData) => Promise<EstadoFormulario>`):
-  - `salvarEvento`, `salvarModalidade`, `salvarCategoria`, `salvarFoto` (para a capa de evento, projeto, notícia ou
-    página), `removerFotoCapa`, `salvarRedes`;
+  - `salvarEvento`, `salvarModalidade`, `salvarCategoria`, `salvarProjeto`, `salvarFoto` (para a capa de evento,
+    projeto, notícia ou página), `removerFotoCapa`, `salvarRedes`;
   - `salvarResultado(categoriaId: string, resultado: Resultado, publicado: boolean): Promise<EstadoFormulario>`.
 
   Cada uma lê o token, chama a API, devolve `{ erro }` com a mensagem da `ErroApi` e chama `updateTag` das tags
@@ -491,6 +519,14 @@ Next (`/arquivos/publicos/[nome]`), como os documentos privados da etapa 1.
 - `FormularioDados` passa a receber `acao` e a usar `useActionState`. Some o aviso "Protótipo" de fotos, redes,
   resultados e dados. A situação do evento deixa de ser campo editável (é calculada) e vira texto. O mesmo vale para
   "Inscrições até".
+- O que sai das telas porque é da equipe de desenvolvimento:
+  - botões "Nova modalidade" de `modalidades/page.tsx` (os dois) e a página `modalidades/nova`;
+  - em `FormularioModalidade`, as seções "Formato da inscrição", "Documentos exigidos", "Aparência no site" e
+    "Situação" viram texto só de leitura (ou somem, quando o site já mostra a mesma coisa). Fica editável só
+    "Informações", sem o nome;
+  - em `EditorCategorias`/`GestaoCategorias`, o bloco de criar categoria e o botão de remover; ficam editáveis vagas,
+    idades, preço e prazos de inscrição;
+  - em `projetos/[projeto]`, as turmas continuam só para ver; "Dados do projeto" salva com `salvarProjeto`.
 
 - [ ] **Step 1: Testes (Vitest).** `buscarEventoAdmin` devolve `null` para slug que não está na lista;
   `listarResultadosAdmin` chama `/admin/resultados?evento=` com o slug em `encodeURIComponent`. Run
@@ -508,37 +544,33 @@ Next (`/arquivos/publicos/[nome]`), como os documentos privados da etapa 1.
   Run `pnpm --filter frontend lint && pnpm --filter frontend build`. Expected: PASS.
 - [ ] **Step 5: Commit** `feat(painel): dados do evento, modalidades, categorias, resultados, fotos e redes salvam na API`
 
-### Task 12: Telas novas do painel: evento novo, projetos/turmas e notícias
+### Task 12: Notícias no painel e lista de eventos e projetos da API
 
 **Files:**
-- Create: `apps/frontend/src/app/admin/(painel)/eventos/novo/page.tsx`, `projetos/novo/page.tsx`,
-  `noticias/page.tsx`, `noticias/nova/page.tsx`, `noticias/[noticia]/page.tsx`,
-  `src/components/admin/FormularioNoticia.tsx`, `src/components/admin/EditorTurmas.tsx`
-- Modify: `admin/(painel)/page.tsx` (botões "Novo evento" e "Novo projeto"; cards de eventos e projetos da API, com
-  selo "Não publicado"), `admin/(painel)/layout.tsx` e `BarraLateral.tsx` (eventos e projetos da API; item
-  "Notícias"), `admin/(painel)/projetos/[projeto]/page.tsx` (dados do projeto e turmas reais),
-  `acoes-conteudo.ts` e `painel.ts` (`listarProjetosAdmin`, `listarNoticiasAdmin`, `salvarProjeto`, `salvarTurma`,
-  `removerTurma`, `salvarNoticia`, `removerNoticia`)
+- Create: `apps/frontend/src/app/admin/(painel)/noticias/page.tsx`, `noticias/nova/page.tsx`,
+  `noticias/[noticia]/page.tsx`, `src/components/admin/FormularioNoticia.tsx`
+- Modify: `admin/(painel)/page.tsx` (cards de eventos e projetos da API, com selo "Não publicado"; sem botão de criar
+  evento ou projeto), `admin/(painel)/layout.tsx` e `BarraLateral.tsx` (eventos e projetos da API; item "Notícias"),
+  `acoes-conteudo.ts` e `painel.ts` (`listarProjetosAdmin`, `listarNoticiasAdmin`, `salvarNoticia`, `removerNoticia`)
 
 **Interfaces:**
 - Consumes: componentes atuais do painel (`CabecalhoAdmin`, `FormularioDados`, classes de `src/lib/estilos.ts`).
-- As telas novas seguem o visual das existentes. A notícia tem título, data, resumo, corpo (textarea, um parágrafo por
-  linha em branco), evento opcional (select dos eventos), "Publicada" e foto com descrição. Remover notícia ou turma
-  pede confirmação antes (`<dialog>` ou o padrão de confirmação que o painel já tiver).
+- A tela de notícia segue o visual das existentes: título, data, resumo, corpo (textarea, um parágrafo por linha em
+  branco), evento opcional (select dos eventos), "Publicada" e foto com descrição. Remover notícia pede confirmação
+  antes (`<dialog>` ou o padrão de confirmação que o painel já tiver).
 - Os contadores de documentos e lista de espera do layout continuam de `dados.ts` (etapa 5).
 
 - [ ] **Step 1:** Implemente as ações novas e as telas.
-- [ ] **Step 2:** Confira à mão: criar um evento despublicado (não aparece em `/eventos`), publicar (aparece); criar
-  um projeto com duas turmas e remover uma; criar uma notícia em rascunho (não aparece em `/noticias`), publicar
-  (aparece na home). Run `pnpm --filter frontend lint && pnpm --filter frontend build`. Expected: PASS.
-- [ ] **Step 3: Commit** `feat(painel): telas de evento novo, projetos com turmas e notícias`
+- [ ] **Step 2:** Confira à mão: criar uma notícia em rascunho (não aparece em `/noticias`), publicar (aparece na
+  home), remover. Run `pnpm --filter frontend lint && pnpm --filter frontend build`. Expected: PASS.
+- [ ] **Step 3: Commit** `feat(painel): notícias e lista de eventos e projetos vindas da API`
 
 ### Task 13: Testes de tela, documentação e verificação final
 
 **Files:**
 - Modify: `apps/frontend/e2e/portal.spec.ts`, `festival.spec.ts`, `resultados.spec.ts`, `admin.spec.ts`,
   `acessibilidade.spec.ts`; `scripts/e2e-api.mjs` (o `db:seed:exemplo` já roda, agora com conteúdo); `CLAUDE.md`,
-  `docs/roadmap.md`, `.env.example`, `apps/frontend/.env.example`, `deploy/README.md` (nginx pode servir
+  `docs/roadmap.md`, `docs/operacao.md`, `.env.example`, `apps/frontend/.env.example`, `deploy/README.md` (nginx pode servir
   `PUBLIC_STORAGE_PATH` direto em `/arquivos/publicos/`)
 
 - [ ] **Step 1:** Ajuste os specs existentes aos dados do seed + seed de exemplo: as modalidades do Festival agora são
@@ -551,7 +583,11 @@ Next (`/arquivos/publicos/[nome]`), como os documentos privados da etapa 1.
 - [ ] **Step 2:** Run `pnpm --filter frontend test:e2e`. Expected: PASS nos projetos computador e celular.
 - [ ] **Step 3:** Atualize os documentos:
   - `CLAUDE.md`: endpoints novos, variáveis `PUBLIC_STORAGE_PATH`/`PUBLIC_FILES_URL`, a regra "sem busca no build"
-    (`connection()`), as tags de cache e o que ainda usa `dados.ts`;
+    (`connection()`), as tags de cache, o que ainda usa `dados.ts` e **como criar um evento ou projeto novo**
+    (arquivo de dados em `prisma/conteudo/`, linha no seed, página própria no front se precisar, `pnpm db:seed`; o
+    painel não cria);
+  - `docs/operacao.md`: o passo a passo de publicar um evento novo em produção (deploy + `db:seed`), com o aviso de
+    que o seed não sobrescreve o que a organização editou;
   - `docs/roadmap.md`: etapa 2 em "Feito";
   - `.env.example`: as variáveis novas.
 
