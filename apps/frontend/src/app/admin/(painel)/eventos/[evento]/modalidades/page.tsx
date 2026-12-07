@@ -1,47 +1,50 @@
 import type { Metadata } from "next";
+import { eventoDaRota } from "@/components/admin/areaEvento";
 import Link from "next/link";
 import { CabecalhoAdmin } from "@/components/admin/CabecalhoAdmin";
 import { Icone } from "@/components/ui/Icone";
 import { FormatoSelo } from "@/components/ui/Selos";
 import { botao, corOnda, cx } from "@/lib/estilos";
-import { modalidades, totaisModalidade, unidadeVaga } from "@/lib/dados";
+import { totaisModalidade, unidadeVaga } from "@/lib/dados";
+import { hrefModalidade } from "@/lib/portal";
 import type { SituacaoModalidade } from "@/lib/tipos";
 
 export const metadata: Metadata = { title: "Modalidades" };
 
 const situacao: Record<SituacaoModalidade, { rotulo: string; classe: string; icone: "check" | "relogio" | "parar" }> = {
   aberta: { rotulo: "Inscrições abertas", classe: "bg-turquesa-claro text-turquesa-profundo", icone: "check" },
-  em_breve: { rotulo: "Em breve", classe: "bg-roxo-claro text-roxo", icone: "relogio" },
+  em_breve: { rotulo: "Em breve", classe: "bg-azul-claro text-azul-escuro", icone: "relogio" },
   encerrada: { rotulo: "Encerrada", classe: "bg-areia text-tinta-2", icone: "parar" },
 };
 
-export default function PaginaAdminModalidades() {
+export default async function PaginaAdminModalidades({ params }: PageProps<"/admin/eventos/[evento]/modalidades">) {
+  const { evento, base } = await eventoDaRota(params);
   return (
     <>
       <CabecalhoAdmin
         titulo="Modalidades"
         descricao="Cada modalidade define o formato (individual, dupla ou equipe), os documentos exigidos e suas categorias."
         acoes={
-          <Link href="/admin/modalidades/nova" className={botao("principal", "sm")}>
+          <Link href={`${base}/modalidades/nova`} className={botao("principal", "sm")}>
             <Icone nome="mais" tamanho={16} /> Nova modalidade
           </Link>
         }
       />
 
       <ul className="grid gap-4 md:grid-cols-2 2xl:grid-cols-3">
-        {modalidades.map((m) => {
+        {evento.modalidades.map((m) => {
           const t = totaisModalidade(m);
           const s = situacao[m.situacao];
           const pct = t.vagas ? Math.round((t.inscritos / t.vagas) * 100) : 0;
           return (
             <li key={m.slug}>
-              <article className="flex h-full flex-col gap-4 rounded-3xl border border-linha bg-white p-5">
+              <article className="flex h-full flex-col gap-4 cartao p-5">
                 <div className="flex items-start gap-3">
-                  <span className={cx("flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl ring-2 ring-tinta", corOnda[m.cor].faixa, m.cor === "roxo" ? "text-white" : "text-tinta")}>
+                  <span className={cx("flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl", corOnda[m.cor].faixa, m.cor === "roxo" ? "text-white" : "text-tinta")}>
                     <Icone nome={m.icone} tamanho={24} />
                   </span>
                   <div className="flex min-w-0 flex-1 flex-col gap-1">
-                    <h2 className="titulo text-2xl leading-tight">{m.nome}</h2>
+                    <h2 className="text-xl font-bold leading-tight text-marinho">{m.nome}</h2>
                     <p className="text-sm text-tinta-3">
                       {m.data} · {m.local}
                     </p>
@@ -59,15 +62,15 @@ export default function PaginaAdminModalidades() {
                 </div>
 
                 <dl className="grid grid-cols-3 gap-2 text-sm">
-                  <div className="rounded-2xl bg-areia-2 p-3">
+                  <div className="rounded-2xl bg-nevoa p-3">
                     <dt className="text-xs text-tinta-3">Categorias</dt>
                     <dd className="text-lg font-bold">{m.categorias.length}</dd>
                   </div>
-                  <div className="rounded-2xl bg-areia-2 p-3">
+                  <div className="rounded-2xl bg-nevoa p-3">
                     <dt className="text-xs text-tinta-3">Vagas</dt>
                     <dd className="text-lg font-bold">{t.vagas}</dd>
                   </div>
-                  <div className="rounded-2xl bg-areia-2 p-3">
+                  <div className="rounded-2xl bg-nevoa p-3">
                     <dt className="text-xs text-tinta-3">Na fila</dt>
                     <dd className="text-lg font-bold">{t.espera}</dd>
                   </div>
@@ -86,17 +89,17 @@ export default function PaginaAdminModalidades() {
                     </div>
                   </div>
                 ) : (
-                  <p className="text-sm font-semibold text-roxo">Inscrições abrem em 15/12</p>
+                  <p className="text-sm font-semibold text-azul-escuro">{m.situacao === "encerrada" ? "Inscrições encerradas" : "Inscrições ainda não abriram"}</p>
                 )}
 
                 <div className="mt-auto flex flex-wrap gap-2 border-t border-linha pt-4">
-                  <Link href={`/admin/modalidades/${m.slug}`} className={botao("secundario", "sm")}>
+                  <Link href={`${base}/modalidades/${m.slug}`} className={botao("secundario", "sm")}>
                     <Icone nome="editar" tamanho={16} /> Editar
                   </Link>
-                  <Link href={`/admin/categorias/${m.slug}`} className={botao("fantasma", "sm")}>
+                  <Link href={`${base}/categorias/${m.slug}`} className={botao("fantasma", "sm")}>
                     <Icone nome="camadas" tamanho={16} /> Categorias
                   </Link>
-                  <Link href={`/modalidades/${m.slug}`} className={cx(botao("fantasma", "sm"), "ml-auto")} aria-label={`Ver ${m.nome} no site`}>
+                  <Link href={hrefModalidade(m)} className={cx(botao("fantasma", "sm"), "ml-auto")} aria-label={`Ver ${m.nome} no site`}>
                     <Icone nome="olho" tamanho={16} />
                   </Link>
                 </div>
@@ -106,10 +109,10 @@ export default function PaginaAdminModalidades() {
         })}
         <li>
           <Link
-            href="/admin/modalidades/nova"
-            className="flex h-full min-h-60 flex-col items-center justify-center gap-3 rounded-3xl border-2 border-dashed border-borda p-5 text-center text-tinta-2 hover:border-tinta hover:bg-white"
+            href={`${base}/modalidades/nova`}
+            className="flex h-full min-h-60 flex-col items-center justify-center gap-3 rounded-2xl border-2 border-dashed border-borda p-5 text-center text-tinta-2 hover:border-azul hover:bg-white"
           >
-            <span className="flex h-12 w-12 items-center justify-center rounded-full bg-pink-claro text-pink-escuro">
+            <span className="flex h-12 w-12 items-center justify-center rounded-full bg-azul-claro text-azul-escuro">
               <Icone nome="mais" />
             </span>
             <span className="font-bold text-tinta">Cadastrar modalidade</span>

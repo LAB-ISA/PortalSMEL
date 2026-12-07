@@ -38,7 +38,8 @@ const situacoes: { id: SituacaoModalidade; rotulo: string }[] = [
   { id: "encerrada", rotulo: "Encerrada" },
 ];
 
-export function FormularioModalidade({ inicial }: { inicial?: Modalidade }) {
+/** `base`: endereço da área do evento no painel (ex.: /admin/eventos/festival-de-verao-2027). */
+export function FormularioModalidade({ inicial, base }: { inicial?: Modalidade; base: string }) {
   const [f, setF] = useState({
     nome: inicial?.nome ?? "",
     descricao: inicial?.descricao ?? "",
@@ -101,7 +102,7 @@ export function FormularioModalidade({ inicial }: { inicial?: Modalidade }) {
   };
 
   const todasOpcoes = [...opcoesDocumentos, ...extras];
-  const cartao = "flex flex-col gap-4 rounded-3xl border border-linha bg-white p-5 sm:p-6";
+  const cartao = "flex flex-col gap-4 cartao p-5 sm:p-6";
 
   return (
     <form
@@ -169,13 +170,13 @@ export function FormularioModalidade({ inicial }: { inicial?: Modalidade }) {
                 key={o.id}
                 className={cx(
                   "flex cursor-pointer flex-col gap-2 rounded-2xl border-2 p-4 has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-turquesa",
-                  f.formato === o.id ? "border-tinta bg-pink-claro shadow-solida-sm" : "border-linha hover:border-borda",
+                  f.formato === o.id ? "border-azul bg-azul-claro" : "border-linha hover:border-borda",
                 )}
               >
                 <input type="radio" name="formato" className="sr-only" checked={f.formato === o.id} onChange={() => escolherFormato(o.id)} />
                 <span className="flex items-center justify-between">
                   <Icone nome={o.icone} />
-                  {f.formato === o.id && <Icone nome="check" tamanho={18} traco={2.6} className="text-pink-escuro" />}
+                  {f.formato === o.id && <Icone nome="check" tamanho={18} traco={2.6} className="text-azul" />}
                 </span>
                 <span className="font-bold">{o.titulo}</span>
                 <span className="text-sm text-tinta-2">{o.texto}</span>
@@ -308,7 +309,7 @@ export function FormularioModalidade({ inicial }: { inicial?: Modalidade }) {
                 <span
                   className={cx(
                     "flex min-h-11 items-center rounded-full border-2 px-4 text-sm font-bold",
-                    f.situacao === s.id ? "border-tinta bg-tinta text-white" : "border-linha text-tinta-2",
+                    f.situacao === s.id ? "border-marinho bg-marinho text-white" : "border-linha text-tinta-2",
                   )}
                 >
                   {s.rotulo}
@@ -319,7 +320,7 @@ export function FormularioModalidade({ inicial }: { inicial?: Modalidade }) {
           {inicial && (
             <p className="text-sm text-tinta-2">
               Esta modalidade tem {inicial.categorias.length} categorias.{" "}
-              <Link href={`/admin/categorias/${inicial.slug}`} className="font-bold text-pink-escuro hover:underline">
+              <Link href={`${base}/categorias/${inicial.slug}`} className="font-bold text-azul hover:underline">
                 Gerenciar categorias e vagas
               </Link>
             </p>
@@ -327,7 +328,7 @@ export function FormularioModalidade({ inicial }: { inicial?: Modalidade }) {
         </fieldset>
 
         <div className="flex flex-wrap justify-end gap-2">
-          <Link href="/admin/modalidades" className={botao("fantasma")}>
+          <Link href={`${base}/modalidades`} className={botao("fantasma")}>
             Cancelar
           </Link>
           <button type="submit" className={botao("principal")}>

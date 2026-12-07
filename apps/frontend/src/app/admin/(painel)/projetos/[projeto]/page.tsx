@@ -1,0 +1,122 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { CabecalhoAdmin, Indicador } from "@/components/admin/CabecalhoAdmin";
+import { FormularioDados } from "@/components/admin/FormularioDados";
+import { Icone } from "@/components/ui/Icone";
+import { resumoProjeto } from "@/lib/admin";
+import { botao, cx } from "@/lib/estilos";
+import { buscarProjeto, projetos } from "@/lib/dados";
+
+export function generateStaticParams() {
+  return projetos.map((p) => ({ projeto: p.slug }));
+}
+
+async function carregar(params: PageProps<"/admin/projetos/[projeto]">["params"]) {
+  const { projeto } = await params;
+  const p = buscarProjeto(projeto);
+  if (!p) notFound();
+  return p;
+}
+
+export async function generateMetadata({ params }: PageProps<"/admin/projetos/[projeto]">): Promise<Metadata> {
+  return { title: (await carregar(params)).nome };
+}
+
+/** Área de um projeto (escolinha): turmas com vagas e matrículas, e os dados que aparecem no site. */
+export default async function PaginaProjeto({ params }: PageProps<"/admin/projetos/[projeto]">) {
+  const p = await carregar(params);
+  const r = resumoProjeto(p);
+
+  return (
+    <>
+      <nav aria-label="Você está em" className="flex flex-wrap items-center gap-1.5 text-sm text-tinta-2">
+        <Link href="/admin" className="inline-flex min-h-10 items-center gap-1.5 font-semibold text-azul hover:underline">
+          <Icone nome="seta" tamanho={16} className="rotate-180" /> Eventos e projetos
+        </Link>
+        <Icone nome="seta" tamanho={13} className="text-tinta-3" />
+        <span aria-current="page" className="font-semibold text-tinta">
+          {p.nome}
+        </span>
+      </nav>
+      <CabecalhoAdmin
+        rotuloAcima="Projeto"
+        titulo={p.nome}
+        descricao={p.resumo}
+        acoes={
+          <Link href={`/projetos/${p.slug}`} className={botao("secundario", "sm")}>
+            <Icone nome="olho" tamanho={16} /> Ver no site
+          </Link>
+        }
+      />
+
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+        <Indicador rotulo="Turmas" valor={String(r.turmas)} detalhe={`${r.abertas} com matrícula aberta`} />
+        <Indicador rotulo="Vagas" valor={String(r.vagas)} />
+        <Indicador rotulo="Vagas ocupadas" valor={`${r.ocupacao}%`} detalhe={`${r.inscritos} de ${r.vagas}`} />
+        <Indicador rotulo="Na lista de espera" valor={String(r.espera)} tom={r.espera ? "atencao" : "neutro"} />
+      </div>
+
+      <section aria-labelledby="titulo-turmas" className="flex flex-col gap-4">
+        <h2 id="titulo-turmas" className="text-2xl font-bold text-marinho">
+          Turmas
+        </h2>
+        <ul className="grid gap-4 md:grid-cols-2">
+          {p.turmas.map((t) => {
+            const pct = t.vagas ? Math.round((Math.min(t.inscritos, t.vagas) / t.vagas) * 100) : 0;
+            return (
+              <li key={t.id} className="cartao flex flex-col gap-3 p-5">
+                <div className="flex items-start justify-between gap-3">
+                  <h3 className="text-lg font-bold leading-tight text-marinho">{t.nome}</h3>
+                  <span
+                    className={cx(
+                      "shrink-0 rounded-full px-2.5 py-0.5 text-xs font-bold",
+                      t.matriculasAbertas ? "bg-verde-claro text-verde-escuro" : "bg-nevoa text-tinta-2",
+                    )}
+                  >
+                    {t.matriculasAbertas ? "Matrículas abertas" : "Matrículas fechadas"}
+                  </span>
+                </div>
+                <ul className="flex flex-col gap-1 text-sm text-tinta-2">
+                  <li className="flex items-center gap-2">
+                    <Icone nome="calendario" tamanho={15} className="text-azul" /> {t.diasSemana.join(" e ")}, {t.horario}
+                  </li>
+                  <li className="flex items-center gap-2">
+                    <Icone nome="pino" tamanho={15} className="text-azul" /> {t.local}
+                  </li>
+                </ul>
+                <div className="flex flex-col gap-1.5">
+                  <div className="flex justify-between text-sm">
+                    <span className="font-semibold">
+                      {t.inscritos} de {t.vagas} vagas
+                    </span>
+                    <span className="tabular-nums text-tinta-3">{t.listaEspera ? `${t.listaEspera} na fila` : `${pct}%`}</span>
+                  </div>
+                  <div className="h-2 rounded-full bg-nevoa">
+                    <div className={cx("h-full rounded-full", pct >= 100 ? "bg-laranja" : "bg-azul")} style={{ width: `${pct}%` }} />
+                  </div>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+
+      <section aria-labelledby="titulo-dados" className="flex flex-col gap-4">
+        <h2 id="titulo-dados" className="text-2xl font-bold text-marinho">
+          Dados do projeto
+        </h2>
+        <FormularioDados
+          campos={[
+            { id: "nome", rotulo: "Nome do projeto", valor: p.nome },
+            { id: "publico", rotulo: "Público", valor: p.publico },
+            { id: "resumo", rotulo: "Resumo", valor: p.resumo, tipo: "longo", ajuda: "Uma ou duas frases para o cartão do projeto." },
+            { id: "descricao", rotulo: "Descrição", valor: p.descricao, tipo: "longo" },
+            { id: "responsavel", rotulo: "Responsável", valor: p.responsavel },
+            { id: "contato", rotulo: "WhatsApp para contato", valor: p.contatoWhatsapp, ajuda: "Com DDI e DDD, só números." },
+          ]}
+        />
+      </section>
+    </>
+  );
+}

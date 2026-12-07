@@ -2,18 +2,20 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { CabecalhoAdmin } from "@/components/admin/CabecalhoAdmin";
 import { FormularioModalidade } from "@/components/admin/FormularioModalidade";
+import { eventoDaRota } from "@/components/admin/areaEvento";
 import { Icone } from "@/components/ui/Icone";
 
 export const metadata: Metadata = { title: "Nova modalidade" };
 
-export default function PaginaNovaModalidade() {
+export default async function PaginaNovaModalidade({ params }: PageProps<"/admin/eventos/[evento]/modalidades/nova">) {
+  const { base } = await eventoDaRota(params);
   return (
     <>
-      <Link href="/admin/modalidades" className="inline-flex min-h-11 items-center gap-1 self-start text-sm font-bold text-tinta-2 hover:underline">
+      <Link href={`${base}/modalidades`} className="inline-flex min-h-11 items-center gap-1 self-start text-sm font-bold text-tinta-2 hover:underline">
         <Icone nome="seta" tamanho={16} className="rotate-180" /> Modalidades
       </Link>
       <CabecalhoAdmin titulo="Nova modalidade" descricao="Depois de criar, cadastre as categorias e o limite de vagas de cada uma." />
-      <FormularioModalidade />
+      <FormularioModalidade base={base} />
     </>
   );
 }

@@ -78,7 +78,7 @@ export function EditorResultados({ eventoSlug, local, categorias }: { eventoSlug
 
   return (
     <div className="flex flex-col gap-6">
-      <p className="flex items-start gap-3 rounded-3xl border border-amarelo bg-amarelo/15 p-4 text-sm text-tinta">
+      <p className="flex items-start gap-3 rounded-2xl border border-amarelo bg-amarelo/15 p-4 text-sm text-tinta">
         <Icone nome="alerta" tamanho={20} className="mt-0.5 shrink-0" />
         <span>
           <strong>Protótipo.</strong> Você já pode lançar e conferir os resultados. A publicação no site é ligada quando o servidor de
@@ -120,7 +120,7 @@ export function EditorResultados({ eventoSlug, local, categorias }: { eventoSlug
       </div>
 
       {erros.length > 0 && (
-        <div role="alert" className="rounded-3xl border border-pink-escuro bg-pink-claro p-4 text-sm text-pink-profundo">
+        <div role="alert" className="rounded-2xl border border-pink-escuro bg-pink-claro p-4 text-sm text-pink-profundo">
           <p className="font-bold">Corrija antes de salvar:</p>
           <ul className="mt-2 list-disc pl-5">
             {erros.map((e) => (

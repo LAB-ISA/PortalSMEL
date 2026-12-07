@@ -47,7 +47,7 @@ export function GestaoFotos({ itens }: { itens: ItemFoto[] }) {
 
   return (
     <div className="flex flex-col gap-6">
-      <p className="flex items-start gap-3 rounded-3xl border border-amarelo bg-amarelo/15 p-4 text-sm text-tinta">
+      <p className="flex items-start gap-3 rounded-2xl border border-amarelo bg-amarelo/15 p-4 text-sm text-tinta">
         <Icone nome="alerta" tamanho={20} className="mt-0.5 shrink-0" />
         <span>
           <strong>Protótipo.</strong> As fotos do site ainda são de exemplo. Você já pode escolher as fotos reais e conferir como
@@ -81,7 +81,7 @@ export function GestaoFotos({ itens }: { itens: ItemFoto[] }) {
         {visiveis.map((item) => {
           const nova = novas[item.id];
           return (
-            <li key={item.id} className="flex flex-col overflow-hidden rounded-3xl border border-linha bg-white">
+            <li key={item.id} className="flex flex-col overflow-hidden cartao">
               <span className="relative block aspect-[16/10] bg-nevoa">
                 {nova ? (
                   <Image src={nova.url} alt={nova.descricao} fill unoptimized className="object-cover" />

@@ -3,7 +3,7 @@ import { Icone } from "@/components/ui/Icone";
 import { cx } from "@/lib/estilos";
 import type { Jogo, NomeIcone } from "@/lib/tipos";
 
-export const cartao = "flex flex-col gap-4 rounded-3xl border border-linha bg-white p-5";
+export const cartao = "flex flex-col gap-4 cartao p-5";
 
 /** Rótulo + campo. `children` recebe o id para ligar o rótulo ao campo. */
 export function Campo({ rotulo, className, children }: { rotulo: string; className?: string; children: (id: string) => React.ReactNode }) {

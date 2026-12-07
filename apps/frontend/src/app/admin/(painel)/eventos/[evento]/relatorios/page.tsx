@@ -1,13 +1,24 @@
 import type { Metadata } from "next";
-import { CabecalhoAdmin, Indicador } from "@/components/admin/CabecalhoAdmin";
+import { CabecalhoAdmin, Indicador, SemDados } from "@/components/admin/CabecalhoAdmin";
+import { eventoDaRota } from "@/components/admin/areaEvento";
 import { Exportacoes } from "@/components/admin/Exportacoes";
 import { CartaoGrafico, GraficoBarras, GraficoColunas, GraficoEmpilhado, GraficoLinha } from "@/components/admin/Graficos";
-import { cidadesTop, faixasEtarias, generoPorModalidade, inscricoesPorDia, modalidades, resumoStatus } from "@/lib/dados";
+import { cidadesTop, faixasEtarias, festival, generoPorModalidade, inscricoesPorDia, modalidades, resumoStatus } from "@/lib/dados";
 import { coresGrafico, statusInscricao } from "@/lib/estilos";
 
 export const metadata: Metadata = { title: "Relatórios" };
 
-export default function PaginaRelatorios() {
+export default async function PaginaRelatorios({ params }: PageProps<"/admin/eventos/[evento]/relatorios">) {
+  const { evento } = await eventoDaRota(params);
+  // Os números de exemplo são todos do Festival; os outros eventos ficam com o aviso até terem inscrições.
+  if (evento.slug !== festival.slug) {
+    return (
+      <>
+        <CabecalhoAdmin titulo="Relatórios" descricao="Números das inscrições para acompanhar o evento e prestar contas." />
+        <SemDados titulo="Ainda sem números" texto="Os gráficos e as exportações aparecem quando este evento tiver inscrições." />
+      </>
+    );
+  }
   const total = resumoStatus.reduce((s, x) => s + x.total, 0);
   const confirmadas = resumoStatus.find((s) => s.status === "confirmada")?.total ?? 0;
   const menores = faixasEtarias.find((f) => f.faixa === "12 a 17")?.total ?? 0;
