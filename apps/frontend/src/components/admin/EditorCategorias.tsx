@@ -33,7 +33,7 @@ export function EditorCategorias({ modalidade: m }: { modalidade: Modalidade }) 
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-col gap-3 rounded-3xl border border-linha bg-white p-5 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-3 cartao p-5 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex flex-wrap gap-x-6 gap-y-2 text-sm">
           <span>
             <span className="text-tinta-3">Formato </span>
@@ -80,7 +80,7 @@ export function EditorCategorias({ modalidade: m }: { modalidade: Modalidade }) 
           const abaixo = c.vagas < c.inscritos;
           return (
             <li key={c.id}>
-              <article className={cx("flex h-full flex-col gap-4 rounded-3xl border-2 bg-white p-5", alteradas.has(c.id) ? "border-pink-escuro" : "border-linha")}>
+              <article className={cx("flex h-full flex-col gap-4 rounded-2xl border-2 bg-white p-5", alteradas.has(c.id) ? "border-pink-escuro" : "border-linha")}>
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex flex-col">
                     <h3 className="titulo text-2xl leading-tight">{c.nome}</h3>
@@ -108,7 +108,7 @@ export function EditorCategorias({ modalidade: m }: { modalidade: Modalidade }) 
                       type="button"
                       aria-label="Diminuir vagas"
                       onClick={() => atualiza(c.id, { vagas: Math.max(1, c.vagas - 1) })}
-                      className="flex h-12 w-12 items-center justify-center rounded-xl border-2 border-tinta text-xl font-bold hover:bg-areia"
+                      className="flex h-12 w-12 items-center justify-center rounded-xl border border-marinho/25 text-xl font-bold text-marinho hover:bg-nevoa"
                     >
                       −
                     </button>
@@ -125,7 +125,7 @@ export function EditorCategorias({ modalidade: m }: { modalidade: Modalidade }) 
                       type="button"
                       aria-label="Aumentar vagas"
                       onClick={() => atualiza(c.id, { vagas: c.vagas + 1 })}
-                      className="flex h-12 w-12 items-center justify-center rounded-xl border-2 border-tinta text-xl font-bold hover:bg-areia"
+                      className="flex h-12 w-12 items-center justify-center rounded-xl border border-marinho/25 text-xl font-bold text-marinho hover:bg-nevoa"
                     >
                       +
                     </button>
@@ -183,7 +183,7 @@ export function EditorCategorias({ modalidade: m }: { modalidade: Modalidade }) 
       </ul>
 
       <form
-        className="flex flex-col gap-4 rounded-3xl border-2 border-dashed border-borda bg-white p-5"
+        className="flex flex-col gap-4 rounded-2xl border-2 border-dashed border-borda bg-white p-5"
         onSubmit={(e) => {
           e.preventDefault();
           if (!nova.nome.trim()) return;

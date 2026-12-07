@@ -58,6 +58,11 @@ export const textoFaixa: Record<CorOnda, string> = {
   ciano: "text-tinta",
 };
 
+/** Círculo do ícone da modalidade sobre fundo roxo (faixa e topo do Festival): o roxo sumiria, então essa cor vira preto. */
+export function circuloSobreRoxo(cor: CorOnda) {
+  return cor === "roxo" ? "bg-tinta text-white" : cx(corOnda[cor].faixa, textoFaixa[cor]);
+}
+
 export const nomeFormato: Record<Formato, string> = {
   individual: "Individual",
   dupla: "Dupla",

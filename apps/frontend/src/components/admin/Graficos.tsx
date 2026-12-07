@@ -66,7 +66,7 @@ export function CartaoGrafico({
 }) {
   const [verTabela, setVerTabela] = useState(false);
   return (
-    <figure className={cx("flex min-w-0 flex-col gap-4 rounded-3xl border border-linha bg-white p-5", className)}>
+    <figure className={cx("flex min-w-0 flex-col gap-4 cartao p-5", className)}>
       <div className="flex items-start justify-between gap-3">
         <figcaption className="flex flex-col gap-0.5">
           <span className="text-lg font-bold">{titulo}</span>

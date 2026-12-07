@@ -1,5 +1,5 @@
+import { PictogramaModalidade } from "@/components/site/PictogramaModalidade";
 import Link from "next/link";
-import { Icone } from "@/components/ui/Icone";
 import { FormatoSelo } from "@/components/ui/Selos";
 import { corOnda, cx } from "@/lib/estilos";
 import { totaisModalidade, unidadeVaga } from "@/lib/dados";
@@ -24,7 +24,7 @@ export function CardModalidade({ modalidade: m }: { modalidade: Modalidade }) {
           <span className="text-sm font-semibold text-tinta-2">{m.data}</span>
         </div>
         <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-md bg-nevoa text-marinho">
-          <Icone nome={m.icone} tamanho={26} />
+          <PictogramaModalidade modalidade={m} tamanho={26} />
         </span>
       </div>
       <div className="flex flex-1 flex-col gap-4 p-5">

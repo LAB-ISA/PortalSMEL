@@ -30,14 +30,14 @@ export function FormularioRedes({ instagramAtual }: { instagramAtual?: string })
 
   return (
     <div className="flex max-w-2xl flex-col gap-6">
-      <p className="flex items-start gap-3 rounded-3xl border border-amarelo bg-amarelo/15 p-4 text-sm text-tinta">
+      <p className="flex items-start gap-3 rounded-2xl border border-amarelo bg-amarelo/15 p-4 text-sm text-tinta">
         <Icone nome="alerta" tamanho={20} className="mt-0.5 shrink-0" />
         <span>
           <strong>Protótipo.</strong> O perfil já é conferido aqui; a publicação no site é ligada quando o servidor estiver pronto.
         </span>
       </p>
 
-      <form onSubmit={salvar} noValidate className="flex flex-col gap-4 rounded-3xl border border-linha bg-white p-5">
+      <form onSubmit={salvar} noValidate className="flex flex-col gap-4 cartao p-5">
         <div className="flex flex-col gap-1.5">
           <label htmlFor="instagram" className="rotulo">
             Instagram da Secretaria

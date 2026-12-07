@@ -29,7 +29,7 @@ export function Exportacoes() {
   }
 
   return (
-    <section aria-labelledby="titulo-exportar" className="flex flex-col gap-4 rounded-3xl border border-linha bg-white p-5">
+    <section aria-labelledby="titulo-exportar" className="flex flex-col gap-4 cartao p-5">
       <div className="flex flex-col gap-0.5">
         <h2 id="titulo-exportar" className="text-lg font-bold">
           Exportar
@@ -47,7 +47,7 @@ export function Exportacoes() {
         {relatorios.map((r) => (
           <li key={r.id} className="flex flex-col gap-3 py-4 first:pt-0 last:pb-0 md:flex-row md:items-center md:justify-between">
             <div className="flex items-start gap-3">
-              <Icone nome="documento" className="mt-0.5 shrink-0 text-pink-escuro" />
+              <Icone nome="documento" className="mt-0.5 shrink-0 text-azul" />
               <div className="flex flex-col">
                 <span className="font-bold">{r.titulo}</span>
                 <span className="text-sm text-tinta-3">{r.texto}</span>

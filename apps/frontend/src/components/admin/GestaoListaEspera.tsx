@@ -47,8 +47,8 @@ export function GestaoListaEspera({ pessoas, grupos }: { pessoas: PessoaEspera[]
                 setAviso(null);
               }}
               className={cx(
-                "flex flex-col gap-1 rounded-3xl border-2 p-4 text-left",
-                sel ? "border-tinta bg-white shadow-solida-sm" : "border-linha bg-white hover:border-borda",
+                "flex flex-col gap-1 rounded-2xl border-2 p-4 text-left",
+                sel ? "border-azul bg-azul-claro/40" : "border-linha bg-white hover:border-borda",
               )}
             >
               <span className="text-sm font-bold leading-tight">{g.prova}</span>
@@ -61,7 +61,7 @@ export function GestaoListaEspera({ pessoas, grupos }: { pessoas: PessoaEspera[]
         })}
       </div>
 
-      <div className="flex flex-col gap-3 rounded-3xl border border-linha bg-white p-5 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-3 cartao p-5 sm:flex-row sm:items-center sm:justify-between">
         <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm">
           <input type="checkbox" role="switch" checked={automatica} onChange={(e) => setAutomatica(e.target.checked)} className="peer sr-only" />
           <span aria-hidden className={cx("relative h-7 w-12 shrink-0 rounded-full transition-colors peer-focus-visible:outline-3 peer-focus-visible:outline-turquesa", automatica ? "bg-turquesa-escuro" : "bg-borda")}>
@@ -86,13 +86,13 @@ export function GestaoListaEspera({ pessoas, grupos }: { pessoas: PessoaEspera[]
         </p>
       )}
 
-      <section aria-label={`Fila de ${grupo?.prova}`} className="overflow-hidden rounded-3xl border border-linha bg-white">
+      <section aria-label={`Fila de ${grupo?.prova}`} className="overflow-hidden cartao">
         <ol>
           {fila.map((p) => {
             const s = sit(p.id);
             return (
               <li key={p.id} className={cx("flex flex-wrap items-center gap-3 border-b border-linha p-4 last:border-0", s === "removido" && "opacity-50")}>
-                <span className="titulo flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-areia text-xl text-roxo ring-2 ring-tinta">{p.posicao}</span>
+                <span className="titulo flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-areia text-xl text-roxo">{p.posicao}</span>
                 <div className="flex min-w-0 flex-1 flex-col">
                   <span className={cx("font-bold", s === "removido" && "line-through")}>{p.equipe ?? p.atleta}</span>
                   <span className="text-sm text-tinta-3">

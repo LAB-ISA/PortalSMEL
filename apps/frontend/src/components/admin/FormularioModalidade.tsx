@@ -3,9 +3,12 @@
 import Link from "next/link";
 import { useState } from "react";
 import { CardModalidade } from "@/components/site/CardModalidade";
+import { CardModalidadeFestival } from "@/components/site/CardModalidadeFestival";
+import { PictogramaModalidade } from "@/components/site/PictogramaModalidade";
 import { Icone } from "@/components/ui/Icone";
 import { botao, corOnda, cx } from "@/lib/estilos";
-import type { CorOnda, Formato, Modalidade, NomeIcone, SituacaoModalidade } from "@/lib/tipos";
+import type { CorOnda, Formato, IdPictograma, Modalidade, NomeIcone, SituacaoModalidade } from "@/lib/tipos";
+import { iconesGenericos, pictogramasEsporte } from "@/lib/visualModalidade";
 
 const opcoesDocumentos = [
   "Documento de identidade (RG ou CNH)",
@@ -30,15 +33,14 @@ const cores: { id: CorOnda; nome: string }[] = [
   { id: "roxo", nome: "Roxo" },
 ];
 
-const icones: NomeIcone[] = ["ondas", "bola", "remo", "raquete", "pessoas", "sol"];
-
 const situacoes: { id: SituacaoModalidade; rotulo: string }[] = [
   { id: "em_breve", rotulo: "Em breve" },
   { id: "aberta", rotulo: "Inscrições abertas" },
   { id: "encerrada", rotulo: "Encerrada" },
 ];
 
-export function FormularioModalidade({ inicial }: { inicial?: Modalidade }) {
+/** `base`: endereço da área do evento no painel (ex.: /admin/eventos/festival-de-verao-2027). */
+export function FormularioModalidade({ inicial, base }: { inicial?: Modalidade; base: string }) {
   const [f, setF] = useState({
     nome: inicial?.nome ?? "",
     descricao: inicial?.descricao ?? "",
@@ -52,6 +54,7 @@ export function FormularioModalidade({ inicial }: { inicial?: Modalidade }) {
     atletasMax: inicial?.atletasMax ?? 1,
     cor: inicial?.cor ?? ("turquesa" as CorOnda),
     icone: inicial?.icone ?? ("ondas" as NomeIcone),
+    pictograma: inicial?.pictograma as IdPictograma | undefined,
     situacao: inicial?.situacao ?? ("em_breve" as SituacaoModalidade),
   });
   const [docs, setDocs] = useState<string[]>(inicial?.documentos ?? opcoesDocumentos.slice(0, 3));
@@ -88,11 +91,11 @@ export function FormularioModalidade({ inicial }: { inicial?: Modalidade }) {
     idadeMinima: f.idadeMinima,
     cor: f.cor,
     icone: f.icone,
+    pictograma: f.pictograma,
     situacao: f.situacao,
     documentos: docs,
     responsavel: f.responsavel,
-    // O painel ainda é só do Festival (fase 4 do portal leva o admin para todos os eventos).
-    eventoSlug: inicial?.eventoSlug ?? "festival-de-verao-2027",
+    eventoSlug: inicial?.eventoSlug ?? base.split("/").pop() ?? "",
     dataISO: inicial?.dataISO ?? "2027-01-09",
     categorias: inicial?.categorias ?? [
       { id: "a", nome: "Categoria A", descricao: "", faixaEtaria: "18+", genero: "livre", vagas: 20, inscritos: 0, listaEspera: 0 },
@@ -101,7 +104,7 @@ export function FormularioModalidade({ inicial }: { inicial?: Modalidade }) {
   };
 
   const todasOpcoes = [...opcoesDocumentos, ...extras];
-  const cartao = "flex flex-col gap-4 rounded-3xl border border-linha bg-white p-5 sm:p-6";
+  const cartao = "flex flex-col gap-4 cartao p-5 sm:p-6";
 
   return (
     <form
@@ -169,13 +172,13 @@ export function FormularioModalidade({ inicial }: { inicial?: Modalidade }) {
                 key={o.id}
                 className={cx(
                   "flex cursor-pointer flex-col gap-2 rounded-2xl border-2 p-4 has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-turquesa",
-                  f.formato === o.id ? "border-tinta bg-pink-claro shadow-solida-sm" : "border-linha hover:border-borda",
+                  f.formato === o.id ? "border-azul bg-azul-claro" : "border-linha hover:border-borda",
                 )}
               >
                 <input type="radio" name="formato" className="sr-only" checked={f.formato === o.id} onChange={() => escolherFormato(o.id)} />
                 <span className="flex items-center justify-between">
                   <Icone nome={o.icone} />
-                  {f.formato === o.id && <Icone nome="check" tamanho={18} traco={2.6} className="text-pink-escuro" />}
+                  {f.formato === o.id && <Icone nome="check" tamanho={18} traco={2.6} className="text-azul" />}
                 </span>
                 <span className="font-bold">{o.titulo}</span>
                 <span className="text-sm text-tinta-2">{o.texto}</span>
@@ -274,7 +277,7 @@ export function FormularioModalidade({ inicial }: { inicial?: Modalidade }) {
                   <span
                     className={cx(
                       "flex min-h-11 items-center gap-2 rounded-full border-2 py-1 pl-1 pr-3 text-sm font-semibold",
-                      f.cor === c.id ? "border-tinta" : "border-linha",
+                      f.cor === c.id ? "border-marinho" : "border-linha",
                     )}
                   >
                     <span className={cx("h-8 w-8 rounded-full ring-1 ring-tinta/30", corOnda[c.id].faixa)} />
@@ -284,16 +287,39 @@ export function FormularioModalidade({ inicial }: { inicial?: Modalidade }) {
               ))}
             </div>
           </div>
-          <div className="flex flex-col gap-2">
+          <div className="flex flex-col gap-3">
             <span className="rotulo">Ícone</span>
-            <div className="flex flex-wrap gap-2">
-              {icones.map((ic) => (
-                <label key={ic} className="cursor-pointer rounded-2xl has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-turquesa">
-                  <input type="radio" name="icone" className="sr-only" checked={f.icone === ic} onChange={() => muda("icone", ic)} aria-label={ic} />
-                  <span className={cx("flex h-12 w-12 items-center justify-center rounded-2xl border-2", f.icone === ic ? "border-tinta bg-areia" : "border-linha")}>
-                    <Icone nome={ic} />
-                  </span>
-                </label>
+            <p className="ajuda -mt-2">Aparece no card, no carrossel da página inicial e no topo da modalidade.</p>
+            <span className="text-xs font-bold uppercase tracking-wide text-tinta-3">Esportes</span>
+            <div className="grid grid-cols-[repeat(auto-fill,minmax(6.5rem,1fr))] gap-2">
+              {pictogramasEsporte.map((p) => (
+                <OpcaoIcone
+                  key={p.id}
+                  rotulo={p.rotulo}
+                  marcado={f.pictograma === p.id}
+                  escolher={() => {
+                    setSalvo(false);
+                    setF((x) => ({ ...x, pictograma: p.id }));
+                  }}
+                >
+                  <PictogramaModalidade modalidade={{ pictograma: p.id, icone: f.icone }} tamanho={34} />
+                </OpcaoIcone>
+              ))}
+            </div>
+            <span className="mt-1 text-xs font-bold uppercase tracking-wide text-tinta-3">Outros, para esporte sem desenho próprio</span>
+            <div className="grid grid-cols-[repeat(auto-fill,minmax(6.5rem,1fr))] gap-2">
+              {iconesGenericos.map((ic) => (
+                <OpcaoIcone
+                  key={ic.id}
+                  rotulo={ic.rotulo}
+                  marcado={!f.pictograma && f.icone === ic.id}
+                  escolher={() => {
+                    setSalvo(false);
+                    setF((x) => ({ ...x, icone: ic.id, pictograma: undefined }));
+                  }}
+                >
+                  <Icone nome={ic.id} tamanho={30} traco={2} />
+                </OpcaoIcone>
               ))}
             </div>
           </div>
@@ -308,7 +334,7 @@ export function FormularioModalidade({ inicial }: { inicial?: Modalidade }) {
                 <span
                   className={cx(
                     "flex min-h-11 items-center rounded-full border-2 px-4 text-sm font-bold",
-                    f.situacao === s.id ? "border-tinta bg-tinta text-white" : "border-linha text-tinta-2",
+                    f.situacao === s.id ? "border-marinho bg-marinho text-white" : "border-linha text-tinta-2",
                   )}
                 >
                   {s.rotulo}
@@ -319,7 +345,7 @@ export function FormularioModalidade({ inicial }: { inicial?: Modalidade }) {
           {inicial && (
             <p className="text-sm text-tinta-2">
               Esta modalidade tem {inicial.categorias.length} categorias.{" "}
-              <Link href={`/admin/categorias/${inicial.slug}`} className="font-bold text-pink-escuro hover:underline">
+              <Link href={`${base}/categorias/${inicial.slug}`} className="font-bold text-azul hover:underline">
                 Gerenciar categorias e vagas
               </Link>
             </p>
@@ -327,7 +353,7 @@ export function FormularioModalidade({ inicial }: { inicial?: Modalidade }) {
         </fieldset>
 
         <div className="flex flex-wrap justify-end gap-2">
-          <Link href="/admin/modalidades" className={botao("fantasma")}>
+          <Link href={`${base}/modalidades`} className={botao("fantasma")}>
             Cancelar
           </Link>
           <button type="submit" className={botao("principal")}>
@@ -339,10 +365,33 @@ export function FormularioModalidade({ inicial }: { inicial?: Modalidade }) {
       <aside className="flex flex-col gap-3 lg:sticky lg:top-8 lg:self-start">
         <span className="text-sm font-bold text-tinta-3">Prévia no site</span>
         <div inert className="pointer-events-none">
-          <CardModalidade modalidade={previa} />
+          {previa.eventoSlug === "festival-de-verao-2027" ? <CardModalidadeFestival modalidade={previa} /> : <CardModalidade modalidade={previa} />}
         </div>
         <p className="ajuda">É assim que o card aparece na página de modalidades.</p>
       </aside>
     </form>
+  );
+}
+
+/** Uma opção do ícone: quadro com o desenho e o nome embaixo. Rádio de verdade, então as setas do teclado trocam a escolha. */
+function OpcaoIcone({ rotulo, marcado, escolher, children }: { rotulo: string; marcado: boolean; escolher: () => void; children: React.ReactNode }) {
+  return (
+    <label className="cursor-pointer rounded-xl has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-turquesa">
+      <input type="radio" name="icone" className="sr-only" checked={marcado} onChange={escolher} />
+      <span
+        className={cx(
+          "relative flex min-h-24 flex-col items-center justify-center gap-2 rounded-xl border-2 px-2 py-3 text-center text-xs font-semibold transition-colors",
+          marcado ? "border-marinho bg-azul-claro/40 text-marinho" : "border-linha bg-white text-tinta-2 hover:border-azul hover:text-marinho",
+        )}
+      >
+        {marcado && (
+          <span className="absolute right-1.5 top-1.5 flex size-5 items-center justify-center rounded-full bg-marinho text-white">
+            <Icone nome="check" tamanho={13} traco={3} />
+          </span>
+        )}
+        {children}
+        {rotulo}
+      </span>
+    </label>
   );
 }

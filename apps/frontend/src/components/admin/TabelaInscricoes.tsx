@@ -53,7 +53,7 @@ export function TabelaInscricoes({ inscricoes, provas, modalidades }: Props) {
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-col gap-3 rounded-3xl border border-linha bg-white p-4 lg:flex-row lg:items-end">
+      <div className="flex flex-col gap-3 cartao p-4 lg:flex-row lg:items-end">
         <div className="flex flex-1 flex-col gap-1">
           <label htmlFor="busca" className="text-xs font-semibold text-tinta-3">
             Buscar
@@ -153,7 +153,7 @@ export function TabelaInscricoes({ inscricoes, provas, modalidades }: Props) {
       )}
 
       {filtradas.length === 0 ? (
-        <div className="flex flex-col items-center gap-2 rounded-3xl border border-linha bg-white p-10 text-center">
+        <div className="flex flex-col items-center gap-2 cartao p-10 text-center">
           <Icone nome="busca" tamanho={32} className="text-tinta-3" />
           <p className="font-bold">Nenhuma inscrição encontrada</p>
           <p className="text-sm text-tinta-3">Tente outro nome ou limpe os filtros.</p>
@@ -161,7 +161,7 @@ export function TabelaInscricoes({ inscricoes, provas, modalidades }: Props) {
       ) : (
         <>
           {/* Tabela em telas largas */}
-          <div className="hidden overflow-hidden rounded-3xl border border-linha bg-white xl:block">
+          <div className="hidden overflow-hidden cartao xl:block">
             <table className="w-full text-sm">
               <thead className="bg-areia-2">
                 <tr className="text-left text-tinta-3">
@@ -219,7 +219,7 @@ export function TabelaInscricoes({ inscricoes, provas, modalidades }: Props) {
           <ul className="grid gap-3 md:grid-cols-2 xl:hidden">
             {visiveis.map((i) => (
               <li key={i.id}>
-                <button type="button" onClick={() => setAberta(i)} className="flex h-full w-full flex-col gap-2 rounded-3xl border border-linha bg-white p-4 text-left hover:border-borda">
+                <button type="button" onClick={() => setAberta(i)} className="flex h-full w-full flex-col gap-2 cartao p-4 text-left hover:border-borda">
                   <span className="flex items-start justify-between gap-2">
                     <span className="flex flex-col">
                       <span className="font-bold">{i.atleta}</span>
