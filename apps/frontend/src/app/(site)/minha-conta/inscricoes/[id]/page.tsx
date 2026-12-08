@@ -192,11 +192,17 @@ export default async function PaginaInscricaoDetalhe({ params }: PageProps<"/min
                 {i.integrantes.length} de {i.atletasMin === i.atletasMax ? i.atletasMax : `${i.atletasMin} a ${i.atletasMax}`} atletas
               </span>
             </div>
-            <ul className="flex flex-col divide-y divide-linha overflow-hidden rounded-md border border-linha bg-white">
-              {i.integrantes.map((g) => (
-                <Integrante key={g.id} g={g} i={i} />
-              ))}
-            </ul>
+            {i.integrantes.length > 0 ? (
+              <ul className="flex flex-col divide-y divide-linha overflow-hidden rounded-md border border-linha bg-white">
+                {i.integrantes.map((g) => (
+                  <Integrante key={g.id} g={g} i={i} />
+                ))}
+              </ul>
+            ) : (
+              <p className="rounded-md border border-linha bg-white p-5 text-sm text-tinta-2">
+                Nenhum atleta entrou ainda. Compartilhe o link acima com quem vai competir{podeIncluir ? " ou inclua um dependente/menor abaixo." : "."}
+              </p>
+            )}
             {podeIncluir && <IncluirAtleta id={i.id} dependentes={dependentes.map((d) => ({ id: d.id, nome: d.nomeCompleto }))} />}
             {!i.souResponsavel && <p className="text-sm text-tinta-3">Você vê só os seus documentos; os dos outros atletas ficam com cada um.</p>}
           </section>

@@ -115,7 +115,7 @@ export function montarCorpoInscricao(
 ): { corpo: CorpoInscricao } | { erro: string } {
   const formato = formatoDe(categoria.atletasMax);
   const total = (r.compete ? 1 : 0) + r.atletas.length;
-  if (total === 0) return { erro: "Inclua pelo menos um atleta." };
+  if (formato === "individual" && total === 0) return { erro: "Inclua pelo menos um atleta." };
   if (formato === "individual" && total !== 1) return { erro: "A inscrição individual é de um atleta só." };
   if (total > categoria.atletasMax) return { erro: `Esta categoria aceita no máximo ${categoria.atletasMax} atletas.` };
   if (formato === "equipe" && !r.nomeEquipe.trim()) return { erro: "Dê um nome para a equipe." };
