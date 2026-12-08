@@ -1,7 +1,10 @@
 import { Module } from '@nestjs/common';
+import { AdminAuthModule } from '../admin-auth/admin-auth.module';
 import { DocumentosPessoaModule } from '../documentos-pessoa/documentos-pessoa.module';
 import { MailModule } from '../mail/mail.module';
 import { UsersModule } from '../users/users.module';
+import { AdminPainelController } from './admin-painel.controller';
+import { AdminPainelService } from './admin-painel.service';
 import { ConvitesController } from './convites.controller';
 import { ConvitesService } from './convites.service';
 import { FilaEsperaService } from './fila-espera.service';
@@ -11,9 +14,16 @@ import { InscricoesService } from './inscricoes.service';
 import { PrazosService } from './prazos.service';
 
 @Module({
-  imports: [UsersModule, DocumentosPessoaModule, MailModule],
-  controllers: [InscricoesController, ConvitesController],
-  providers: [InscricaoEstadoService, InscricoesService, FilaEsperaService, ConvitesService, PrazosService],
-  exports: [InscricoesService, FilaEsperaService, PrazosService],
+  imports: [UsersModule, AdminAuthModule, DocumentosPessoaModule, MailModule],
+  controllers: [InscricoesController, ConvitesController, AdminPainelController],
+  providers: [
+    InscricaoEstadoService,
+    InscricoesService,
+    FilaEsperaService,
+    ConvitesService,
+    PrazosService,
+    AdminPainelService,
+  ],
+  exports: [InscricoesService, FilaEsperaService, PrazosService, InscricaoEstadoService],
 })
 export class InscricoesModule {}

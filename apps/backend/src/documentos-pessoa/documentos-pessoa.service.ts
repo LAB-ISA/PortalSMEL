@@ -1,17 +1,22 @@
 import {
   BadRequestException,
+  ForbiddenException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
 import {
+  DocumentoAnaliseAdmin,
   DocumentoPessoaResumo,
   DocumentosDoPerfil,
   TipoDocumentoResumo,
 } from '@festival-de-verao/shared-types';
+import { AdminRole, DocumentoPessoaStatus, Prisma } from '@prisma/client';
 import { ReadStream } from 'fs';
+import { AuthenticatedAdmin } from '../admin-auth/strategies/admin-jwt.strategy';
 import { StorageService } from '../common/storage/storage.service';
 import { DependentesService } from '../dependentes/dependentes.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { AvaliarDocumentoPessoaDto } from './dtos/avaliar-documento-pessoa.dto';
 
 const MAX_NOME_ARQUIVO = 150;
 const EXTENSOES: Record<string, string> = {
@@ -301,6 +306,192 @@ export class DocumentosPessoaService {
       enviadoEm: d.updatedAt.toISOString(),
       status: d.status,
       motivoRecusa: d.motivoRecusa,
+    };
+  }
+
+  async listarParaAdmin(
+    admin: AuthenticatedAdmin,
+  ): Promise<DocumentoAnaliseAdmin[]> {
+    const where: Prisma.DocumentoPessoaWhereInput =
+      admin.role === AdminRole.GESTOR_MODALIDADE
+        ? this.filtroGestor(admin.id)
+        : {};
+
+    const docs = await this.prisma.documentoPessoa.findMany({
+      where,
+      orderBy: [{ status: 'asc' }, { updatedAt: 'asc' }],
+      select: {
+        id: true,
+        status: true,
+        motivoRecusa: true,
+        mimeType: true,
+        nomeArquivo: true,
+        updatedAt: true,
+        tipo: { select: { nome: true } },
+        usuario: { select: { nomeCompleto: true } },
+        dependente: {
+          select: {
+            nomeCompleto: true,
+            responsavel: { select: { nomeCompleto: true } },
+          },
+        },
+      },
+    });
+
+    return docs.map((d) => this.serializarParaAdmin(d));
+  }
+
+  async obterArquivoParaAdmin(
+    admin: AuthenticatedAdmin,
+    id: string,
+  ): Promise<ArquivoAberto> {
+    const doc = await this.prisma.documentoPessoa.findUnique({
+      where: { id },
+      select: {
+        id: true,
+        caminhoArquivo: true,
+        mimeType: true,
+        nomeArquivo: true,
+        usuarioId: true,
+        dependente: { select: { responsavelId: true } },
+      },
+    });
+    if (!doc) throw new NotFoundException('Documento não encontrado.');
+    await this.garantirPermissaoGestor(
+      admin,
+      doc.usuarioId ?? doc.dependente?.responsavelId ?? null,
+    );
+    return {
+      stream: this.storage.abrirStreamLeitura(doc.caminhoArquivo),
+      mimeType: doc.mimeType,
+      nomeArquivo: doc.nomeArquivo,
+    };
+  }
+
+  async avaliarPorAdmin(
+    admin: AuthenticatedAdmin,
+    id: string,
+    dto: AvaliarDocumentoPessoaDto,
+  ): Promise<DocumentoAnaliseAdmin> {
+    let motivoRecusaFinal: string | null = null;
+    if (dto.status === DocumentoPessoaStatus.RECUSADO) {
+      const limpo = (dto.motivoRecusa || '').trim();
+      if (limpo.length < 5) {
+        throw new BadRequestException(
+          'Informe o motivo da recusa com pelo menos 5 caracteres.',
+        );
+      }
+      motivoRecusaFinal = limpo;
+    }
+
+    const existente = await this.prisma.documentoPessoa.findUnique({
+      where: { id },
+      select: {
+        id: true,
+        usuarioId: true,
+        dependente: { select: { responsavelId: true } },
+      },
+    });
+    if (!existente) throw new NotFoundException('Documento não encontrado.');
+    await this.garantirPermissaoGestor(
+      admin,
+      existente.usuarioId ?? existente.dependente?.responsavelId ?? null,
+    );
+
+    const atualizado = await this.prisma.documentoPessoa.update({
+      where: { id },
+      data: {
+        status: dto.status,
+        motivoRecusa: motivoRecusaFinal,
+        avaliadoPorId: admin.id,
+        avaliadoEm: new Date(),
+      },
+      select: {
+        id: true,
+        status: true,
+        motivoRecusa: true,
+        mimeType: true,
+        nomeArquivo: true,
+        updatedAt: true,
+        tipo: { select: { nome: true } },
+        usuario: { select: { nomeCompleto: true } },
+        dependente: {
+          select: {
+            nomeCompleto: true,
+            responsavel: { select: { nomeCompleto: true } },
+          },
+        },
+      },
+    });
+
+    return this.serializarParaAdmin(atualizado);
+  }
+
+  private filtroGestor(coordenadorId: string): Prisma.DocumentoPessoaWhereInput {
+    const inscritoNaModalidade: Prisma.UserWhereInput = {
+      inscricoes: {
+        some: { categoria: { modalidade: { coordenadorId } } },
+      },
+    };
+    return {
+      OR: [
+        { usuario: inscritoNaModalidade },
+        { dependente: { responsavel: inscritoNaModalidade } },
+      ],
+    };
+  }
+
+  private async garantirPermissaoGestor(
+    admin: AuthenticatedAdmin,
+    titularId: string | null,
+  ): Promise<void> {
+    if (admin.role !== AdminRole.GESTOR_MODALIDADE) return;
+    if (!titularId) {
+      throw new ForbiddenException(
+        'Você não tem permissão para acessar este documento.',
+      );
+    }
+    const vinculo = await this.prisma.inscricao.findFirst({
+      where: {
+        userId: titularId,
+        categoria: { modalidade: { coordenadorId: admin.id } },
+      },
+      select: { id: true },
+    });
+    if (!vinculo) {
+      throw new ForbiddenException(
+        'Você não tem permissão para acessar documentos fora das suas modalidades.',
+      );
+    }
+  }
+
+  private serializarParaAdmin(d: {
+    id: string;
+    status: DocumentoPessoaStatus;
+    motivoRecusa: string | null;
+    mimeType: string;
+    nomeArquivo: string;
+    updatedAt: Date;
+    tipo: { nome: string };
+    usuario: { nomeCompleto: string } | null;
+    dependente: {
+      nomeCompleto: string;
+      responsavel: { nomeCompleto: string };
+    } | null;
+  }): DocumentoAnaliseAdmin {
+    const atleta = d.dependente
+      ? `${d.dependente.nomeCompleto} (dependente de ${d.dependente.responsavel.nomeCompleto})`
+      : (d.usuario?.nomeCompleto ?? 'Participante');
+
+    return {
+      id: d.id,
+      tipo: d.tipo.nome,
+      atleta,
+      status: d.status,
+      motivoRecusa: d.motivoRecusa,
+      mimeType: d.mimeType,
+      nomeArquivo: d.nomeArquivo,
+      enviadoEm: d.updatedAt.toISOString(),
     };
   }
 }
