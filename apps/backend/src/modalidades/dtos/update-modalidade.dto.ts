@@ -3,6 +3,7 @@ import {
   ArrayMaxSize,
   ArrayUnique,
   IsArray,
+  IsBoolean,
   IsISO8601,
   IsOptional,
   IsString,
@@ -112,4 +113,13 @@ export class UpdateModalidadeDto {
   @IsString({ each: true, message: 'Cada documento deve ser o identificador do tipo.' })
   @MaxLength(60, { each: true, message: 'Identificador de documento muito longo.' })
   documentos?: string[];
+
+  @ApiPropertyOptional({
+    example: false,
+    description:
+      'Confirma a mudança de documentos quando ela pede um documento novo a quem já está inscrito (e avisa por e-mail)',
+  })
+  @IsOptional()
+  @IsBoolean({ message: 'confirmarDocumentos deve ser verdadeiro ou falso.' })
+  confirmarDocumentos?: boolean;
 }
