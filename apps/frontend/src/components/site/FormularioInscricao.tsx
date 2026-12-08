@@ -209,7 +209,12 @@ export function FormularioInscricao({ modalidade: m, categoria: c, conta, depend
                 Inscrição em nome de <strong>{conta.nome}</strong> ({conta.email}). Os dados vêm da sua conta.
               </p>
               <div className="flex flex-col gap-2" role="radiogroup" aria-label="Você vai competir?">
-                <Opcao marcado={r.compete} onChange={() => mudar({ compete: true })} nome="compete">
+                <Opcao
+                  marcado={r.compete}
+                  // Na individual, quem compete é o próprio responsável: o passo de atletas some, então não pode sobrar ninguém nele.
+                  onChange={() => mudar({ compete: true, ...(formato === "individual" ? { atletas: [] } : {}) })}
+                  nome="compete"
+                >
                   <strong>Vou competir.</strong>
                   {formato !== "individual" && " Você entra como responsável e chama o resto pelo link."}
                 </Opcao>
