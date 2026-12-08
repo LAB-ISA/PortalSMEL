@@ -6,10 +6,12 @@ import {
 } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { AdminRole, Genero, InscricaoStatus } from '@prisma/client';
+import { MailService } from '../mail/mail.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { AdminPainelService } from './admin-painel.service';
 import { FilaEsperaService } from './fila-espera.service';
 import { InscricaoEstadoService } from './inscricao-estado.service';
+import { InscricoesService } from './inscricoes.service';
 
 describe('AdminPainelService', () => {
   let service: AdminPainelService;
@@ -25,20 +27,29 @@ describe('AdminPainelService', () => {
 
   const mockPrisma = {
     evento: { findMany: jest.fn(), findUnique: jest.fn() },
-    documentoPessoa: { count: jest.fn(), findMany: jest.fn() },
+    documentoPessoa: { findMany: jest.fn() },
     inscricao: { findUnique: jest.fn(), findMany: jest.fn(), update: jest.fn() },
     categoria: { findUnique: jest.fn() },
     $transaction: jest.fn((cb: (tx: typeof mockTx) => unknown) => cb(mockTx)),
   };
 
   const mockEstado = {
+    carregar: jest.fn(),
     registrar: jest.fn(),
     recalcular: jest.fn(),
+  };
+
+  const mockInscricoes = {
+    encerrar: jest.fn(),
   };
 
   const mockFila = {
     preencherVagas: jest.fn(),
     avisarPromovidos: jest.fn(),
+  };
+
+  const mockMail = {
+    avisar: jest.fn(),
   };
 
   const admin = {
@@ -62,24 +73,51 @@ describe('AdminPainelService', () => {
         AdminPainelService,
         { provide: PrismaService, useValue: mockPrisma },
         { provide: InscricaoEstadoService, useValue: mockEstado },
+        { provide: InscricoesService, useValue: mockInscricoes },
         { provide: FilaEsperaService, useValue: mockFila },
+        { provide: MailService, useValue: mockMail },
       ],
     }).compile();
     service = module.get(AdminPainelService);
   });
 
-  it('obterPendenciasPorEvento agrega documentos pendentes e fila por evento', async () => {
+  it('obterPendenciasPorEvento conta documentos pendentes reais por evento inclusive para GESTOR_MODALIDADE', async () => {
     mockPrisma.evento.findMany.mockResolvedValueOnce([
       {
         slug: 'festival-de-verao-2027',
-        destaque: true,
         modalidades: [
           {
             categorias: [
               {
                 inscricoes: [
-                  { status: InscricaoStatus.LISTA_ESPERA },
-                  { status: InscricaoStatus.EM_ANALISE },
+                  {
+                    id: 'insc-1',
+                    status: InscricaoStatus.LISTA_ESPERA,
+                    integrantes: [{ userId: 'u-1', dependenteId: null, cpf: '111' }],
+                  },
+                  {
+                    id: 'insc-2',
+                    status: InscricaoStatus.EM_ANALISE,
+                    integrantes: [{ userId: null, dependenteId: null, cpf: '222' }],
+                  },
+                ],
+              },
+            ],
+          },
+        ],
+      },
+      {
+        slug: 'corrida-inverno',
+        modalidades: [
+          {
+            categorias: [
+              {
+                inscricoes: [
+                  {
+                    id: 'insc-3',
+                    status: InscricaoStatus.EM_ANALISE,
+                    integrantes: [{ userId: 'u-3', dependenteId: null, cpf: '333' }],
+                  },
                 ],
               },
             ],
@@ -87,17 +125,72 @@ describe('AdminPainelService', () => {
         ],
       },
     ]);
-    mockPrisma.documentoPessoa.count.mockResolvedValueOnce(4);
+    mockPrisma.documentoPessoa.findMany.mockResolvedValueOnce([
+      { donoChave: 'U:u-1', escopo: 'PERFIL' },
+      { donoChave: 'C:222', escopo: 'insc-2' },
+      { donoChave: 'U:u-3', escopo: 'PERFIL' },
+    ]);
 
-    const res = await service.obterPendenciasPorEvento(admin);
+    const res = await service.obterPendenciasPorEvento(gestor);
     expect(res).toEqual([
       {
         eventoSlug: 'festival-de-verao-2027',
-        documentosPendentes: 4,
+        documentosPendentes: 2,
         listaEspera: 1,
         inscricoesTotal: 2,
       },
+      {
+        eventoSlug: 'corrida-inverno',
+        documentosPendentes: 1,
+        listaEspera: 0,
+        inscricoesTotal: 1,
+      },
     ]);
+  });
+
+  it('cancelarPorAdmin chama inscricoes.encerrar (limpando tokens), promove fila e envia e-mail ao responsável', async () => {
+    mockPrisma.inscricao.findUnique.mockResolvedValueOnce({
+      id: 'i-1',
+      categoriaId: 'cat-1',
+      categoria: { modalidade: { coordenadorId: null } },
+    });
+    mockEstado.carregar.mockResolvedValueOnce({
+      id: 'i-1',
+      protocolo: 'FV27-CANCEL',
+      status: InscricaoStatus.CONFIRMADA,
+      categoriaId: 'cat-1',
+      user: { email: 'atleta@test.com', nomeCompleto: 'Marina' },
+      categoria: {
+        nome: 'Open',
+        modalidade: { nome: 'Surf', evento: {}, documentos: [] },
+      },
+    });
+    mockFila.preencherVagas.mockResolvedValueOnce([
+      {
+        inscricaoId: 'i-2',
+        protocolo: 'FV27-FILA01',
+        novoStatus: InscricaoStatus.EM_ANALISE,
+      },
+    ]);
+
+    const res = await service.cancelarPorAdmin(admin, 'i-1', {
+      motivo: 'Solicitação do participante',
+    });
+
+    expect(mockInscricoes.encerrar).toHaveBeenCalledWith(
+      mockTx,
+      'i-1',
+      'Cancelada pela organização: Solicitação do participante',
+      expect.any(Date),
+    );
+    expect(mockMail.avisar).toHaveBeenCalledWith(
+      expect.objectContaining({
+        para: 'atleta@test.com',
+        assunto: 'Inscrição cancelada pela organização',
+      }),
+    );
+    expect(mockFila.avisarPromovidos).toHaveBeenCalledTimes(1);
+    expect(res.status).toBe('cancelada');
   });
 
   it('promoverDaFilaManual promove quando há vaga e avisa o responsável', async () => {
@@ -164,7 +257,7 @@ describe('AdminPainelService', () => {
     );
   });
 
-  it('obterRelatorioEvento agrega métricas reais e sanitiza CSV contra formula injection', async () => {
+  it('obterRelatorioEvento usa integrantes reais (ex.: pai inscrevendo filho) e CSV exporta 1 linha por atleta sanitizada', async () => {
     mockPrisma.evento.findUnique.mockResolvedValueOnce(null);
     await expect(
       service.obterRelatorioEvento(admin, 'inexistente', {}),
@@ -179,11 +272,19 @@ describe('AdminPainelService', () => {
         status: InscricaoStatus.CONFIRMADA,
         createdAt: new Date('2026-12-01T12:00:00Z'),
         user: {
-          dataNascimento: new Date('1996-03-14T00:00:00Z'),
+          // Pai de 42 anos que não compete
+          dataNascimento: new Date('1984-03-14T00:00:00Z'),
           cidade: 'Saquarema',
-          genero: Genero.FEMININO,
+          genero: Genero.MASCULINO,
         },
-        integrantes: [{ dataNascimento: new Date('1996-03-14T00:00:00Z') }],
+        integrantes: [
+          {
+            // Filha de 14 anos que realmente compete
+            dataNascimento: new Date('2012-05-10T00:00:00Z'),
+            user: null,
+            dependente: { genero: Genero.FEMININO },
+          },
+        ],
         categoria: { genero: 'FEMININO', modalidade: { nome: 'Surf' } },
       },
     ]);
@@ -194,8 +295,14 @@ describe('AdminPainelService', () => {
       {},
     );
     expect(rel.totalInscricoes).toBe(1);
-    expect(rel.confirmadas).toBe(1);
-    expect(rel.moradoresSaquarema).toBe(1);
+    expect(rel.menores).toBe(1);
+    expect(rel.faixasEtarias.find((f) => f.faixa === 'Menores (< 18)')?.total).toBe(1);
+    expect(rel.faixasEtarias.find((f) => f.faixa === '40 a 49')?.total).toBe(0);
+    expect(rel.generoPorModalidade[0]).toEqual({
+      modalidade: 'Surf',
+      feminino: 1,
+      masculino: 0,
+    });
 
     mockPrisma.categoria.findUnique.mockResolvedValueOnce({
       id: 'cat-1',
@@ -215,10 +322,29 @@ describe('AdminPainelService', () => {
             telefone: '22998765432',
             cidade: 'Saquarema',
           },
+          integrantes: [
+            {
+              nomeCompleto: 'Marina Costa',
+              cpf: '11122233344',
+              dataNascimento: new Date('1996-03-14T00:00:00Z'),
+              camiseta: 'M',
+              situacao: 'CONFIRMADO',
+            },
+            {
+              nomeCompleto: 'Parceiro Dois',
+              cpf: '55566677788',
+              dataNascimento: new Date('1995-08-20T00:00:00Z'),
+              camiseta: 'G',
+              situacao: 'CONFIRMADO',
+            },
+          ],
         },
       ],
     });
     const csv = await service.exportarCategoriaCsv(admin, 'cat-1');
-    expect(csv.buffer.toString('utf8')).toContain(`"'=CMD|calc"`);
+    const textoCsv = csv.buffer.toString('utf8');
+    expect(textoCsv).toContain(`"'=CMD|calc"`);
+    expect(textoCsv).toContain('Parceiro Dois');
+    expect(textoCsv).toContain('55566677788');
   });
 });

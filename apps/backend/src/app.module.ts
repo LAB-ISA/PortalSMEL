@@ -4,6 +4,7 @@ import { ConfigModule } from '@nestjs/config';
 import { APP_GUARD } from '@nestjs/core';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { AdminAuthModule } from './admin-auth/admin-auth.module';
+import { AdminDocumentosModule } from './admin-documentos/admin-documentos.module';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { AuthModule } from './auth/auth.module';
@@ -62,6 +63,7 @@ import { UsersModule } from './users/users.module';
     MatriculasModule,
     DependentesModule,
     DocumentosPessoaModule,
+    AdminDocumentosModule,
     EventosModule,
     ProjetosModule,
     NoticiasModule,

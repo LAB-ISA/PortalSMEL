@@ -259,35 +259,6 @@ export class ModalidadesService {
     private readonly filaEsperaService: FilaEsperaService,
   ) {}
 
-  async listarPublicas(): Promise<ModalidadePublicaDto[]> {
-    // Evento ainda não publicado pela equipe não aparece no site.
-    const modalidades = await this.prisma.modalidade.findMany({
-      where: { ativa: true, evento: { publicado: true } },
-      orderBy: { nome: 'asc' },
-      select: MODALIDADE_PUBLICA_SELECT,
-    });
-
-    const agora = new Date();
-    return modalidades.map((mod) => this.mapearModalidadePublica(mod, agora));
-  }
-
-  async buscarPublicaPorSlug(slug: string): Promise<ModalidadePublicaDto> {
-    const modalidade = await this.prisma.modalidade.findFirst({
-      where: {
-        slug,
-        ativa: true,
-        evento: { publicado: true },
-      },
-      select: MODALIDADE_PUBLICA_SELECT,
-    });
-
-    if (!modalidade) {
-      throw new NotFoundException('Modalidade não encontrada.');
-    }
-
-    return this.mapearModalidadePublica(modalidade, new Date());
-  }
-
   async listarAdmin(
     admin: AuthenticatedAdmin,
     eventoSlug?: string,

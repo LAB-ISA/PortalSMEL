@@ -4,6 +4,7 @@ import {
   Get,
   Param,
   Patch,
+  Query,
   Res,
   StreamableFile,
   UseGuards,
@@ -18,8 +19,11 @@ import { AdminJwtGuard } from '../admin-auth/guards/admin-jwt.guard';
 import { AdminRolesGuard } from '../admin-auth/guards/admin-roles.guard';
 import { AuthenticatedAdmin } from '../admin-auth/strategies/admin-jwt.strategy';
 import { ParseUuidPtPipe } from '../common/pipes/parse-uuid-pt.pipe';
-import { DocumentosPessoaService } from './documentos-pessoa.service';
-import { AvaliarDocumentoPessoaDto } from './dtos/avaliar-documento-pessoa.dto';
+import { AdminDocumentosService } from './admin-documentos.service';
+import {
+  AdminListarDocumentosQueryDto,
+  AvaliarDocumentoPessoaDto,
+} from './dtos/admin-documentos.dto';
 
 function contentDisposition(nome: string): string {
   const ascii = nome.replace(/[^\x20-\x7e]/g, '_').replace(/["\\]/g, '_');
@@ -32,16 +36,18 @@ function contentDisposition(nome: string): string {
 @AdminRoles(AdminRole.ADMIN, AdminRole.GESTOR_MODALIDADE)
 @Controller('admin/documentos-pessoa')
 export class AdminDocumentosPessoaController {
-  constructor(private readonly service: DocumentosPessoaService) {}
+  constructor(private readonly service: AdminDocumentosService) {}
 
   @Get()
   @ApiOperation({
-    summary: 'Lista documentos enviados (perfil, dependentes e inscrições) para análise',
+    summary:
+      'Lista documentos enviados (perfil, dependentes, menores autorizados, inscrições e matrículas) para análise',
   })
   listar(
     @CurrentAdmin() admin: AuthenticatedAdmin,
+    @Query() query: AdminListarDocumentosQueryDto = {},
   ): Promise<DocumentoAnaliseAdmin[]> {
-    return this.service.listarParaAdmin(admin);
+    return this.service.listar(admin, query);
   }
 
   @Get(':id/arquivo')
@@ -53,7 +59,7 @@ export class AdminDocumentosPessoaController {
     @Param('id', ParseUuidPtPipe) id: string,
     @Res({ passthrough: true }) res: Response,
   ): Promise<StreamableFile> {
-    const arquivo = await this.service.obterArquivoParaAdmin(admin, id);
+    const arquivo = await this.service.obterArquivo(admin, id);
     res.setHeader('Content-Type', arquivo.mimeType);
     res.setHeader(
       'Content-Disposition',
@@ -66,13 +72,14 @@ export class AdminDocumentosPessoaController {
 
   @Patch(':id/avaliar')
   @ApiOperation({
-    summary: 'Aprova ou recusa um documento com motivo obrigatório na recusa',
+    summary:
+      'Aprova ou recusa um documento, recalculando inscrições e matrículas afetadas e enviando e-mail',
   })
   avaliar(
     @CurrentAdmin() admin: AuthenticatedAdmin,
     @Param('id', ParseUuidPtPipe) id: string,
     @Body() dto: AvaliarDocumentoPessoaDto,
   ): Promise<DocumentoAnaliseAdmin> {
-    return this.service.avaliarPorAdmin(admin, id, dto);
+    return this.service.avaliar(admin, id, dto);
   }
 }

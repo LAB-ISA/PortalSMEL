@@ -18,12 +18,16 @@ import {
   DocumentoPessoaStatus,
   Genero,
   InscricaoStatus,
-  PresencaStatus,
   Prisma,
 } from '@prisma/client';
 import { AuthenticatedAdmin } from '../admin-auth/strategies/admin-jwt.strategy';
-import { STATUS_QUE_OCUPAM_VAGA } from '../common/constants/inscricao-vagas.constants';
+import {
+  STATUS_ATIVOS,
+  STATUS_QUE_OCUPAM_VAGA,
+} from '../common/constants/inscricao-vagas.constants';
 import { calcularIdadeExataEmData } from '../common/utils/idade.util';
+import { ESCOPO_PERFIL } from '../documentos-pessoa/documentos-pessoa.service';
+import { MailService } from '../mail/mail.service';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   AdminAtualizarPresencaDto,
@@ -35,8 +39,14 @@ import { FilaEsperaService } from './fila-espera.service';
 import {
   donoChaveDoIntegrante,
   InscricaoEstadoService,
+  prova,
 } from './inscricao-estado.service';
-import { FILA_CONFIRMAR_HORAS, limiteConfirmacaoFila } from './inscricao-regras';
+import {
+  documentosExigidos,
+  FILA_CONFIRMAR_HORAS,
+  limiteConfirmacaoFila,
+} from './inscricao-regras';
+import { InscricoesService } from './inscricoes.service';
 
 const UM_DIA_MS = 24 * 60 * 60 * 1000;
 const TRES_DIAS_MS = 3 * UM_DIA_MS;
@@ -52,12 +62,22 @@ function celulaCsv(valor: string | number | null | undefined): string {
   return `"${seguro.replace(/"/g, '""')}"`;
 }
 
+function acumularFaixaEtaria(faixas: Record<string, number>, idade: number): void {
+  if (idade < 18) faixas['Menores (< 18)'] += 1;
+  else if (idade <= 29) faixas['18 a 29'] += 1;
+  else if (idade <= 39) faixas['30 a 39'] += 1;
+  else if (idade <= 49) faixas['40 a 49'] += 1;
+  else faixas['50+'] += 1;
+}
+
 @Injectable()
 export class AdminPainelService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly estado: InscricaoEstadoService,
+    private readonly inscricoes: InscricoesService,
     private readonly filaEspera: FilaEsperaService,
+    private readonly mail: MailService,
   ) {}
 
   async obterPendenciasPorEvento(
@@ -68,55 +88,109 @@ export class AdminPainelService {
         ? { coordenadorId: admin.id }
         : {};
 
-    const [eventos, docsPendentes] = await Promise.all([
-      this.prisma.evento.findMany({
-        orderBy: [{ destaque: 'desc' }, { dataInicio: 'desc' }],
-        select: {
-          slug: true,
-          destaque: true,
-          modalidades: {
-            where: filtroModalidade,
-            select: {
-              categorias: {
-                select: {
-                  inscricoes: {
-                    where: { status: { not: InscricaoStatus.CANCELADA } },
-                    select: { status: true },
+    const eventos = await this.prisma.evento.findMany({
+      orderBy: [{ destaque: 'desc' }, { dataInicio: 'desc' }],
+      select: {
+        slug: true,
+        modalidades: {
+          where: filtroModalidade,
+          select: {
+            categorias: {
+              select: {
+                inscricoes: {
+                  where: { status: { in: STATUS_ATIVOS } },
+                  select: {
+                    id: true,
+                    status: true,
+                    integrantes: {
+                      select: { userId: true, dependenteId: true, cpf: true },
+                    },
                   },
                 },
               },
             },
           },
         },
-      }),
-      admin.role === AdminRole.ADMIN
-        ? this.prisma.documentoPessoa.count({
-            where: { status: DocumentoPessoaStatus.EM_ANALISE },
-          })
-        : Promise.resolve(0),
-    ]);
+      },
+    });
 
-    const slugDestaque =
-      eventos.find((e) => e.destaque)?.slug ?? eventos[0]?.slug ?? null;
-
-    return eventos.map((evento) => {
+    const dadosPorEvento = eventos.map((evento) => {
       let listaEspera = 0;
       let inscricoesTotal = 0;
+      const inscricaoIds = new Set<string>();
+      const chavesDonos = new Set<string>();
+
       for (const mod of evento.modalidades) {
         for (const cat of mod.categorias) {
           for (const insc of cat.inscricoes) {
             inscricoesTotal += 1;
+            inscricaoIds.add(insc.id);
             if (insc.status === InscricaoStatus.LISTA_ESPERA) {
               listaEspera += 1;
+            }
+            for (const integ of insc.integrantes) {
+              chavesDonos.add(donoChaveDoIntegrante(integ));
             }
           }
         }
       }
+
       return {
         eventoSlug: evento.slug,
-        documentosPendentes: evento.slug === slugDestaque ? docsPendentes : 0,
         listaEspera,
         inscricoesTotal,
+        inscricaoIds,
+        chavesDonos,
+      };
+    });
+
+    const todasInscricaoIds = new Set<string>();
+    const todasChavesDonos = new Set<string>();
+    for (const d of dadosPorEvento) {
+      for (const id of d.inscricaoIds) todasInscricaoIds.add(id);
+      for (const chave of d.chavesDonos) todasChavesDonos.add(chave);
+    }
+
+    const docsPendentes =
+      todasInscricaoIds.size > 0 || todasChavesDonos.size > 0
+        ? await this.prisma.documentoPessoa.findMany({
+            where: {
+              status: DocumentoPessoaStatus.EM_ANALISE,
+              OR: [
+                ...(todasInscricaoIds.size > 0
+                  ? [{ escopo: { in: [...todasInscricaoIds] } }]
+                  : []),
+                ...(todasChavesDonos.size > 0
+                  ? [
+                      {
+                        escopo: ESCOPO_PERFIL,
+                        donoChave: { in: [...todasChavesDonos] },
+                      },
+                    ]
+                  : []),
+              ],
+            },
+            select: { donoChave: true, escopo: true },
+          })
+        : [];
+
+    return dadosPorEvento.map((d) => {
+      let documentosPendentes = 0;
+      for (const doc of docsPendentes) {
+        const pertencePorEscopo =
+          doc.escopo !== ESCOPO_PERFIL && d.inscricaoIds.has(doc.escopo);
+        const pertencePorPerfil =
+          doc.escopo === ESCOPO_PERFIL && d.chavesDonos.has(doc.donoChave);
+        if (pertencePorEscopo || pertencePorPerfil) {
+          documentosPendentes += 1;
+        }
+      }
+
+      return {
+        eventoSlug: d.eventoSlug,
+        documentosPendentes,
+        listaEspera: d.listaEspera,
+        inscricoesTotal: d.inscricoesTotal,
       };
     });
   }
@@ -230,11 +304,19 @@ export class AdminPainelService {
         status: true,
         presencaDia: true,
         nomeEquipe: true,
+        representanteNaEquipe: true,
         motivoCancelamento: true,
+        prazoEm: true,
+        filaConfirmarAte: true,
         createdAt: true,
         user: { select: { nomeCompleto: true, email: true } },
         integrantes: {
+          orderBy: { ordem: 'asc' },
           select: {
+            id: true,
+            nomeCompleto: true,
+            situacao: true,
+            ehResponsavel: true,
             userId: true,
             dependenteId: true,
             cpf: true,
@@ -249,7 +331,20 @@ export class AdminPainelService {
               select: {
                 slug: true,
                 nome: true,
-                documentos: { select: { tipoId: true } },
+                documentos: {
+                  orderBy: { ordem: 'asc' },
+                  select: {
+                    tipo: {
+                      select: {
+                        id: true,
+                        slug: true,
+                        nome: true,
+                        reaproveitavel: true,
+                        ativo: true,
+                      },
+                    },
+                  },
+                },
               },
             },
           },
@@ -259,21 +354,36 @@ export class AdminPainelService {
 
     const hoje = new Date();
     const chavesDonos = new Set<string>();
+    const inscricaoIds = inscricoes.map((i) => i.id);
     for (const i of inscricoes) {
       for (const integ of i.integrantes) {
         chavesDonos.add(donoChaveDoIntegrante(integ));
       }
     }
 
-    const docsAprovados = chavesDonos.size
+    const docs = chavesDonos.size
       ? await this.prisma.documentoPessoa.findMany({
           where: {
             donoChave: { in: [...chavesDonos] },
-            status: DocumentoPessoaStatus.APROVADO,
+            escopo: { in: [ESCOPO_PERFIL, ...inscricaoIds] },
           },
-          select: { donoChave: true, tipoId: true, escopo: true },
+          select: {
+            id: true,
+            donoChave: true,
+            tipoId: true,
+            escopo: true,
+            status: true,
+            motivoRecusa: true,
+          },
         })
       : [];
+
+    const docsPorChave = new Map<string, typeof docs>();
+    for (const d of docs) {
+      const lista = docsPorChave.get(d.donoChave) ?? [];
+      lista.push(d);
+      docsPorChave.set(d.donoChave, lista);
+    }
 
     const posPorCategoria = new Map<string, number>();
 
@@ -285,23 +395,25 @@ export class AdminPainelService {
         posicaoFilaEspera = atual;
       }
 
-      const tipos = i.categoria.modalidade.documentos.map((d) => d.tipoId);
-      const documentosTotal = tipos.length * Math.max(1, i.integrantes.length);
+      const tiposAtivos = i.categoria.modalidade.documentos
+        .filter((d) => d.tipo.ativo)
+        .map((d) => ({
+          id: d.tipo.id,
+          slug: d.tipo.slug,
+          nome: d.tipo.nome,
+          reaproveitavel: d.tipo.reaproveitavel,
+        }));
+
+      let documentosTotal = 0;
       let documentosOk = 0;
       for (const integ of i.integrantes) {
-        const chave = donoChaveDoIntegrante(integ);
-        for (const tipoId of tipos) {
-          if (
-            docsAprovados.some(
-              (d) =>
-                d.donoChave === chave &&
-                d.tipoId === tipoId &&
-                (d.escopo === 'PERFIL' || d.escopo === i.id),
-            )
-          ) {
-            documentosOk += 1;
-          }
-        }
+        const exigidos = documentosExigidos(
+          tiposAtivos,
+          docsPorChave.get(donoChaveDoIntegrante(integ)) ?? [],
+          i.id,
+        );
+        documentosTotal += exigidos.length;
+        documentosOk += exigidos.filter((d) => d.status === 'aprovado').length;
       }
 
       const temMenor = i.integrantes.some(
@@ -317,6 +429,7 @@ export class AdminPainelService {
         atleta: i.user.nomeCompleto,
         email: i.user.email,
         equipe: i.nomeEquipe,
+        representanteNaEquipe: i.representanteNaEquipe,
         modalidadeSlug: i.categoria.modalidade.slug,
         modalidadeNome: i.categoria.modalidade.nome,
         categoriaId: i.categoria.id,
@@ -324,8 +437,20 @@ export class AdminPainelService {
         temMenor,
         motivoCancelamento: i.motivoCancelamento,
         criadaEm: i.createdAt.toISOString(),
+        prazoEm: i.prazoEm ? i.prazoEm.toISOString() : null,
+        filaConfirmarAte: i.filaConfirmarAte
+          ? i.filaConfirmarAte.toISOString()
+          : null,
         documentosOk,
         documentosTotal,
+        integrantes: i.integrantes.map((m) => ({
+          id: m.id,
+          nome: m.nomeCompleto,
+          situacao: m.situacao,
+          ehResponsavel: m.ehResponsavel,
+          menor: !m.userId && !m.dependenteId,
+          dependente: Boolean(m.dependenteId),
+        })),
       };
     });
   }
@@ -346,49 +471,56 @@ export class AdminPainelService {
     if (!referencia) throw new NotFoundException('Inscrição não encontrada.');
     this.garantirCoordenador(admin, referencia.categoria.modalidade.coordenadorId);
 
-    const { resposta, promovidas } = await this.prisma.$transaction(async (tx) => {
-      await tx.$queryRaw`SELECT id FROM categorias WHERE id = ${referencia.categoriaId} FOR UPDATE`;
+    const motivo = dto.motivo.trim();
+    const agora = new Date();
+    const { resposta, promovidas, aviso } = await this.prisma.$transaction(
+      async (tx) => {
+        await tx.$queryRaw`SELECT id FROM categorias WHERE id = ${referencia.categoriaId} FOR UPDATE`;
 
-      const atual = await tx.inscricao.findUnique({
-        where: { id: inscricaoId },
-        select: { id: true, protocolo: true, status: true, categoriaId: true },
-      });
-      if (!atual) throw new NotFoundException('Inscrição não encontrada.');
-      if (atual.status === InscricaoStatus.CANCELADA) {
-        throw new BadRequestException('Esta inscrição já está cancelada.');
-      }
+        const atual = await this.estado.carregar(tx, inscricaoId);
+        if (atual.status === InscricaoStatus.CANCELADA) {
+          throw new BadRequestException('Esta inscrição já está cancelada.');
+        }
 
-      const ocupavaVaga = STATUS_QUE_OCUPAM_VAGA.includes(atual.status);
-      const motivo = dto.motivo.trim();
-      const cancelada = await tx.inscricao.update({
-        where: { id: inscricaoId },
-        data: {
-          status: InscricaoStatus.CANCELADA,
-          motivoCancelamento: motivo,
-          canceladaEm: new Date(),
-          prazoEm: null,
-          filaConfirmarAte: null,
-        },
-        select: { id: true, protocolo: true, status: true, motivoCancelamento: true },
-      });
+        const ocupavaVaga = STATUS_QUE_OCUPAM_VAGA.includes(atual.status);
+        await this.inscricoes.encerrar(
+          tx,
+          inscricaoId,
+          `Cancelada pela organização: ${motivo}`,
+          agora,
+        );
+        const inscricoesPromovidas = ocupavaVaga
+          ? await this.filaEspera.preencherVagas(tx, atual.categoriaId, agora)
+          : [];
 
-      await this.estado.registrar(tx, inscricaoId, 'cancelada', `Cancelada pela organização: ${motivo}`);
-      const inscricoesPromovidas = ocupavaVaga
-        ? await this.filaEspera.preencherVagas(tx, atual.categoriaId)
-        : [];
+        return {
+          resposta: {
+            id: atual.id,
+            protocolo: atual.protocolo,
+            status: 'cancelada' as StatusInscricao,
+            motivoCancelamento: `Cancelada pela organização: ${motivo}`.slice(
+              0,
+              300,
+            ),
+            inscricoesPromovidas,
+          },
+          promovidas: inscricoesPromovidas,
+          aviso: {
+            para: atual.user.email,
+            nome: atual.user.nomeCompleto,
+            assunto: 'Inscrição cancelada pela organização',
+            paragrafos: [
+              `A inscrição ${atual.protocolo} em ${prova(atual.categoria)} foi cancelada pela organização.`,
+              `Motivo informado: ${motivo}.`,
+            ],
+            caminho: `/minha-conta/inscricoes/${atual.id}`,
+            rotuloLink: 'Ver a inscrição',
+          },
+        };
+      },
+    );
 
-      return {
-        resposta: {
-          id: cancelada.id,
-          protocolo: cancelada.protocolo,
-          status: mapStatus(cancelada.status),
-          motivoCancelamento: cancelada.motivoCancelamento,
-          inscricoesPromovidas,
-        },
-        promovidas: inscricoesPromovidas,
-      };
-    });
-
+    await this.mail.avisar(aviso);
     if (promovidas.length > 0) {
       await this.filaEspera.avisarPromovidos(promovidas);
     }
@@ -542,7 +674,13 @@ export class AdminPainelService {
         status: true,
         createdAt: true,
         user: { select: { dataNascimento: true, cidade: true, genero: true } },
-        integrantes: { select: { dataNascimento: true } },
+        integrantes: {
+          select: {
+            dataNascimento: true,
+            user: { select: { genero: true } },
+            dependente: { select: { genero: true } },
+          },
+        },
         categoria: {
           select: {
             genero: true,
@@ -587,35 +725,46 @@ export class AdminPainelService {
         feminino: 0,
         masculino: 0,
       };
-      if (
-        insc.user.genero === Genero.FEMININO ||
-        (!insc.user.genero && insc.categoria.genero === 'FEMININO')
-      ) {
-        atualMod.feminino += 1;
-      } else if (
-        insc.user.genero === Genero.MASCULINO ||
-        (!insc.user.genero && insc.categoria.genero === 'MASCULINO')
-      ) {
-        atualMod.masculino += 1;
+
+      const atletas = insc.integrantes;
+      if (atletas.length > 0) {
+        let inscricaoTemMenor = false;
+        for (const atleta of atletas) {
+          const idade = calcularIdadeExataEmData(atleta.dataNascimento, hoje);
+          if (idade < 18) inscricaoTemMenor = true;
+          acumularFaixaEtaria(faixas, idade);
+
+          const generoAtleta = atleta.user?.genero ?? atleta.dependente?.genero ?? null;
+          if (
+            generoAtleta === Genero.FEMININO ||
+            (!generoAtleta && insc.categoria.genero === 'FEMININO')
+          ) {
+            atualMod.feminino += 1;
+          } else if (
+            generoAtleta === Genero.MASCULINO ||
+            (!generoAtleta && insc.categoria.genero === 'MASCULINO')
+          ) {
+            atualMod.masculino += 1;
+          }
+        }
+        if (inscricaoTemMenor) menores += 1;
+      } else {
+        const idadeResp = calcularIdadeExataEmData(insc.user.dataNascimento, hoje);
+        if (idadeResp < 18) menores += 1;
+        acumularFaixaEtaria(faixas, idadeResp);
+        if (
+          insc.user.genero === Genero.FEMININO ||
+          (!insc.user.genero && insc.categoria.genero === 'FEMININO')
+        ) {
+          atualMod.feminino += 1;
+        } else if (
+          insc.user.genero === Genero.MASCULINO ||
+          (!insc.user.genero && insc.categoria.genero === 'MASCULINO')
+        ) {
+          atualMod.masculino += 1;
+        }
       }
       porModalidadeGenero.set(modNome, atualMod);
-
-      const temMenor = insc.integrantes.some(
-        (m) => calcularIdadeExataEmData(m.dataNascimento, hoje) < 18,
-      );
-      const idade = calcularIdadeExataEmData(insc.user.dataNascimento, hoje);
-      if (temMenor || idade < 18) {
-        menores += 1;
-        faixas['Menores (< 18)'] += 1;
-      } else if (idade <= 29) {
-        faixas['18 a 29'] += 1;
-      } else if (idade <= 39) {
-        faixas['30 a 39'] += 1;
-      } else if (idade <= 49) {
-        faixas['40 a 49'] += 1;
-      } else {
-        faixas['50+'] += 1;
-      }
 
       const cidadeLimpa = insc.user.cidade?.trim() || 'Não informada';
       cidades.set(cidadeLimpa, (cidades.get(cidadeLimpa) ?? 0) + 1);
@@ -681,6 +830,16 @@ export class AdminPainelService {
                 cidade: true,
               },
             },
+            integrantes: {
+              orderBy: { ordem: 'asc' },
+              select: {
+                nomeCompleto: true,
+                cpf: true,
+                dataNascimento: true,
+                camiseta: true,
+                situacao: true,
+              },
+            },
           },
         },
       },
@@ -691,33 +850,71 @@ export class AdminPainelService {
 
     const cabecalho = [
       'Protocolo',
-      'Situacao',
+      'SituacaoInscricao',
       'Presenca',
-      'Atleta',
       'Equipe',
-      'Email',
+      'Atleta',
+      'CPF',
+      'Nascimento',
+      'Camiseta',
+      'SituacaoAtleta',
+      'Responsavel',
+      'EmailResponsavel',
       'Telefone',
       'Cidade',
-      'Data',
+      'DataInscricao',
     ];
-    const linhas = [
-      cabecalho.map(celulaCsv).join(';'),
-      ...categoria.inscricoes.map((i) =>
-        [
-          i.protocolo,
-          i.status,
-          i.presencaDia,
-          i.user.nomeCompleto,
-          i.nomeEquipe ?? '',
-          i.user.email,
-          i.user.telefone ?? '',
-          i.user.cidade ?? '',
-          i.createdAt.toISOString().slice(0, 10),
-        ]
-          .map(celulaCsv)
-          .join(';'),
-      ),
-    ];
+
+    const linhas = [cabecalho.map(celulaCsv).join(';')];
+    for (const i of categoria.inscricoes) {
+      const dataInsc = i.createdAt.toISOString().slice(0, 10);
+      if (i.integrantes.length === 0) {
+        linhas.push(
+          [
+            i.protocolo,
+            i.status,
+            i.presencaDia,
+            i.nomeEquipe ?? '',
+            i.user.nomeCompleto,
+            '',
+            '',
+            '',
+            'RESPONSAVEL',
+            i.user.nomeCompleto,
+            i.user.email,
+            i.user.telefone ?? '',
+            i.user.cidade ?? '',
+            dataInsc,
+          ]
+            .map(celulaCsv)
+            .join(';'),
+        );
+        continue;
+      }
+
+      for (const atleta of i.integrantes) {
+        linhas.push(
+          [
+            i.protocolo,
+            i.status,
+            i.presencaDia,
+            i.nomeEquipe ?? '',
+            atleta.nomeCompleto,
+            atleta.cpf,
+            atleta.dataNascimento.toISOString().slice(0, 10),
+            atleta.camiseta ?? '',
+            atleta.situacao,
+            i.user.nomeCompleto,
+            i.user.email,
+            i.user.telefone ?? '',
+            i.user.cidade ?? '',
+            dataInsc,
+          ]
+            .map(celulaCsv)
+            .join(';'),
+        );
+      }
+    }
 
     const nomeArquivo = `inscritos-${categoria.slug.replace(/[^a-z0-9-]/gi, '_')}.csv`;
     return {
