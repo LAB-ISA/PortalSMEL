@@ -41,7 +41,8 @@ export function BarraLateral(props: Props) {
 }
 
 /** O menu com o caminho por prop: nas rotas dinâmicas o layout mostra esta versão (`pathname=""`) até o caminho chegar. */
-export function BarraLateralBase({ usuario, eventos, projetos, pathname }: Props & { pathname: string }) {
+/** `carregando`: versão provisória enquanto a sessão e o menu chegam; o botão do menu fica desligado para o toque não se perder. */
+export function BarraLateralBase({ usuario, eventos, projetos, pathname, carregando = false }: Props & { pathname: string; carregando?: boolean }) {
   const [aberto, setAberto] = useState(false);
   const area = areaAtual(pathname);
   const atual = area ? (area.tipo === "evento" ? eventos : projetos).find((a) => a.slug === area.slug) : undefined;
@@ -155,10 +156,11 @@ export function BarraLateralBase({ usuario, eventos, projetos, pathname }: Props
         <button
           type="button"
           onClick={() => setAberto(true)}
+          disabled={carregando}
           aria-expanded={aberto}
           aria-controls="gaveta-admin"
           aria-label="Abrir menu"
-          className="flex h-11 w-11 items-center justify-center rounded-xl bg-white/10 text-white"
+          className="flex h-11 w-11 items-center justify-center rounded-xl bg-white/10 text-white disabled:opacity-60"
         >
           <Icone nome="menu" tamanho={24} traco={2.4} />
         </button>

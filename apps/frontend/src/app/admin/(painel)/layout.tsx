@@ -15,7 +15,7 @@ export default function LayoutPainel({ children }: { children: React.ReactNode }
         Pular para o conteúdo
       </a>
       {/* O menu lê a sessão e a API, e o caminho das rotas dinâmicas só existe no pedido: fica dentro do Suspense. */}
-      <Suspense fallback={<BarraLateralBase pathname="" usuario={<UsuarioPainelCarregando />} eventos={[]} projetos={[]} />}>
+      <Suspense fallback={<BarraLateralBase carregando pathname="" usuario={<UsuarioPainelCarregando />} eventos={[]} projetos={[]} />}>
         <MenuPainel />
       </Suspense>
       <main id="conteudo" className="flex min-w-0 flex-1 flex-col">

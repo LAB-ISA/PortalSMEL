@@ -17,13 +17,18 @@
   no perfil do responsável, documentos do perfil reaproveitáveis (envio e consulta) e login real do painel. Testes de
   tela rodam com a API de verdade (banco `festival_verao_e2e`). Design:
   `docs/superpowers/specs/2026-12-07-dados-reais-design.md`.
+- Dados reais, etapa 2 (`feat/conteudo-publico`): eventos, modalidades, categorias, projetos e turmas, notícias,
+  resultados, fotos de capa e Instagram vêm da API (site sem busca no build: `connection()` + cache com tags). Eventos
+  e projetos nascem no código (`apps/backend/prisma/conteudo/`, passo a passo em `docs/operacao.md`); o painel edita
+  os dados deles, cria modalidades e categorias (sem mexer na aparência), lança resultados (mesma validação no back e
+  no front), troca fotos e cuida das notícias e do Instagram. Ficaram para depois: `GET /calendario` (o calendário é
+  montado de `GET /eventos`, que já traz as modalidades com a data), o `exigeModelo` de `TipoDocumento` (só a
+  inscrição usa, etapa 3) e os documentos exigidos da turma (só a matrícula usa, etapa 4).
 
 ## Próximos passos
 
 Dados reais (próximas etapas do design `2026-12-07-dados-reais-design.md`, uma branch por etapa):
 
-- Etapa 2 `feat/conteudo-publico`: eventos, modalidades, projetos e turmas, notícias, resultados, fotos e redes
-  (público + painel).
 - Etapa 3 `feat/inscricao-festival`: inscrição com convite de equipe (prazo de 7 dias), autorização do responsável
   por link, documentos do perfil e lista de espera. Aqui os documentos passam a ser "exigidos" por inscrição.
 - Etapa 4 `feat/matricula-turmas`: matrícula em turma para si ou para um dependente.
@@ -37,7 +42,6 @@ Portal (fases seguintes do design):
 - Fase 3: Minhas inscrições com a situação de cada documento (Meus documentos reaproveitados e dependentes no perfil
   do responsável já existem).
 - Fase 4: painel admin para eventos, projetos e turmas, notícias e resultados.
-- Combinar com o back-end o contrato de `apps/frontend/src/lib/tipos.ts` (Evento, Projeto, Turma, Noticia, Resultado).
 
 Geral:
 

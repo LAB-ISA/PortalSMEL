@@ -24,6 +24,8 @@ const doPainel = [
   "/admin",
   "/admin/fotos",
   "/admin/redes",
+  "/admin/noticias",
+  "/admin/noticias/nova",
   "/admin/eventos/copa-de-futsal-2026",
   "/admin/eventos/copa-de-futsal-2026/resultados",
 ];
