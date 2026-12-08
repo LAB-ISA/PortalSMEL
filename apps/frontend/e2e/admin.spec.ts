@@ -194,4 +194,26 @@ test.describe("painel da organização", () => {
     await expect(page).toHaveURL("/admin/noticias");
     await expect(page.getByRole("link", { name: new RegExp(titulo) })).toHaveCount(0);
   });
+
+  test("painel do festival carrega telas operacionais da API real e exporta CSV", async ({ page }) => {
+    for (const rota of [
+      "/admin/eventos/festival-de-verao-2027",
+      "/admin/eventos/festival-de-verao-2027/inscricoes",
+      "/admin/eventos/festival-de-verao-2027/documentos",
+      "/admin/eventos/festival-de-verao-2027/lista-de-espera",
+    ]) {
+      await page.goto(rota);
+      await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    }
+
+    await page.goto("/admin/eventos/festival-de-verao-2027/relatorios");
+    await expect(page.getByRole("heading", { level: 1, name: "Relatórios" })).toBeVisible();
+    const linkCsv = page.getByRole("link", { name: "Baixar CSV" });
+    await expect(linkCsv).toBeVisible();
+    const href = await linkCsv.getAttribute("href");
+    expect(href).toMatch(/^\/admin\/arquivos\/exportar\/.+$/);
+    const resp = await page.request.get(href!);
+    expect(resp.status()).toBe(200);
+    expect(resp.headers()["content-type"]).toContain("text/csv");
+  });
 });

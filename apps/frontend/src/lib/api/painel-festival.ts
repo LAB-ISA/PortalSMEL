@@ -1,0 +1,48 @@
+import "server-only";
+import type {
+  DashboardEventoResumo,
+  DocumentoAnaliseAdmin,
+  InscricaoPainelItem,
+  RelatorioEventoAdmin,
+  ResumoPendenciasEvento,
+} from "@festival-de-verao/shared-types";
+import { api } from "./cliente";
+
+export function buscarPendenciasEventos(token: string): Promise<ResumoPendenciasEvento[]> {
+  return api<ResumoPendenciasEvento[]>("/admin/dashboard/pendencias-eventos", { token });
+}
+
+export function buscarResumoEvento(token: string, eventoSlug: string): Promise<DashboardEventoResumo> {
+  return api<DashboardEventoResumo>(`/admin/dashboard/resumo?eventoSlug=${encodeURIComponent(eventoSlug)}`, { token });
+}
+
+export function listarInscricoesPainel(
+  token: string,
+  eventoSlug: string,
+  opcoes: { incluirCanceladas?: boolean; status?: string } = {},
+): Promise<InscricaoPainelItem[]> {
+  const qs = new URLSearchParams({ eventoSlug });
+  if (opcoes.incluirCanceladas) qs.set("incluirCanceladas", "true");
+  if (opcoes.status) qs.set("status", opcoes.status);
+  return api<InscricaoPainelItem[]>(`/admin/inscricoes?${qs.toString()}`, { token });
+}
+
+export function listarDocumentosParaAnalise(token: string): Promise<DocumentoAnaliseAdmin[]> {
+  return api<DocumentoAnaliseAdmin[]>("/admin/documentos-pessoa", { token });
+}
+
+export function buscarRelatorioEvento(
+  token: string,
+  eventoSlug: string,
+  filtros: { periodo?: string; modalidadeSlug?: string; status?: string } = {},
+): Promise<RelatorioEventoAdmin> {
+  const qs = new URLSearchParams();
+  if (filtros.periodo && ["abertura", "7", "30"].includes(filtros.periodo)) qs.set("periodo", filtros.periodo);
+  if (filtros.modalidadeSlug && filtros.modalidadeSlug !== "todas") qs.set("modalidadeSlug", filtros.modalidadeSlug);
+  if (filtros.status && filtros.status !== "todas") qs.set("status", filtros.status);
+  const query = qs.toString();
+  return api<RelatorioEventoAdmin>(
+    `/admin/eventos/${encodeURIComponent(eventoSlug)}/relatorios${query ? `?${query}` : ""}`,
+    { token },
+  );
+}

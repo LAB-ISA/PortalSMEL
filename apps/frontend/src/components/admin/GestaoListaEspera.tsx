@@ -1,11 +1,20 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useTransition } from "react";
+import { cancelarInscricaoAdmin, promoverListaEsperaAdmin } from "@/app/admin/(painel)/acoes-festival";
 import { Icone } from "@/components/ui/Icone";
 import { botao, cx } from "@/lib/estilos";
-import type { PessoaEspera } from "@/lib/tipos";
 
-type Situacao = "aguardando" | "convocado" | "removido";
+export interface ItemListaEsperaPainel {
+  id: string;
+  protocolo: string;
+  posicao: number;
+  atleta: string;
+  email: string;
+  equipe?: string;
+  categoriaId: string;
+  entrouEm: string;
+}
 
 interface Grupo {
   categoriaId: string;
@@ -14,28 +23,47 @@ interface Grupo {
   inscritos: number;
 }
 
-export function GestaoListaEspera({ pessoas, grupos }: { pessoas: PessoaEspera[]; grupos: Grupo[] }) {
+export function GestaoListaEspera({ pessoas, grupos }: { pessoas: ItemListaEsperaPainel[]; grupos: Grupo[] }) {
+  const [lista, setLista] = useState(pessoas);
   const [categoria, setCategoria] = useState(grupos[0]?.categoriaId);
-  const [situacao, setSituacao] = useState<Record<string, Situacao>>({});
-  const [automatica, setAutomatica] = useState(true);
-  const [aviso, setAviso] = useState<string | null>(null);
+  const [aviso, setAviso] = useState<{ tipo: "ok" | "erro"; texto: string } | null>(null);
+  const [salvando, iniciar] = useTransition();
 
   const grupo = grupos.find((g) => g.categoriaId === categoria);
-  const fila = pessoas.filter((p) => p.categoriaId === categoria).sort((a, b) => a.posicao - b.posicao);
-  const sit = (id: string): Situacao => situacao[id] ?? "aguardando";
-  const ativos = fila.filter((p) => sit(p.id) !== "removido");
-  const proximo = ativos.find((p) => sit(p.id) === "aguardando");
+  const fila = lista.filter((p) => p.categoriaId === categoria).sort((a, b) => a.posicao - b.posicao);
+  const proximo = fila[0];
 
-  function convocar(p: PessoaEspera) {
-    setSituacao((s) => ({ ...s, [p.id]: "convocado" }));
-    setAviso(`Chamamos ${p.equipe ?? p.atleta}. O e-mail com o link de confirmação vale por 48 horas.`);
+  function convocar(p: ItemListaEsperaPainel) {
+    setAviso(null);
+    iniciar(async () => {
+      const res = await promoverListaEsperaAdmin(p.id);
+      if (!res.ok) {
+        setAviso({ tipo: "erro", texto: res.erro ?? "Não foi possível convocar da fila." });
+        return;
+      }
+      setLista((curr) => curr.filter((x) => x.id !== p.id));
+      setAviso({ tipo: "ok", texto: res.mensagem ?? `Inscrição ${p.protocolo} convocada.` });
+    });
+  }
+
+  function remover(p: ItemListaEsperaPainel) {
+    setAviso(null);
+    iniciar(async () => {
+      const res = await cancelarInscricaoAdmin(p.id, "Removida da lista de espera pela organização.");
+      if (!res.ok) {
+        setAviso({ tipo: "erro", texto: res.erro ?? "Não foi possível remover da fila." });
+        return;
+      }
+      setLista((curr) => curr.filter((x) => x.id !== p.id));
+      setAviso({ tipo: "ok", texto: `${p.protocolo} removida da fila.` });
+    });
   }
 
   return (
     <div className="flex flex-col gap-4">
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {grupos.map((g) => {
-          const n = pessoas.filter((p) => p.categoriaId === g.categoriaId && sit(p.id) !== "removido").length;
+          const n = lista.filter((p) => p.categoriaId === g.categoriaId).length;
           const sel = g.categoriaId === categoria;
           return (
             <button
@@ -62,79 +90,72 @@ export function GestaoListaEspera({ pessoas, grupos }: { pessoas: PessoaEspera[]
       </div>
 
       <div className="flex flex-col gap-3 cartao p-5 sm:flex-row sm:items-center sm:justify-between">
-        <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm">
-          <input type="checkbox" role="switch" checked={automatica} onChange={(e) => setAutomatica(e.target.checked)} className="peer sr-only" />
-          <span aria-hidden className={cx("relative h-7 w-12 shrink-0 rounded-full transition-colors peer-focus-visible:outline-3 peer-focus-visible:outline-turquesa", automatica ? "bg-turquesa-escuro" : "bg-borda")}>
-            <span className={cx("absolute top-1 h-5 w-5 rounded-full bg-white transition-all", automatica ? "left-6" : "left-1")} />
-          </span>
-          <span>
-            <span className="font-bold">Chamada automática</span>
-            <span className="block text-tinta-3">Quando uma vaga abre, o próximo da fila recebe o convite sozinho.</span>
-          </span>
-        </label>
-        <button type="button" disabled={!proximo} onClick={() => proximo && convocar(proximo)} className={botao("principal", "sm")}>
-          <Icone nome="email" tamanho={16} /> Chamar o próximo
+        <div className="text-sm">
+          <p className="font-bold text-marinho">Promoção automática ativa ao cancelar inscrições</p>
+          <p className="text-tinta-3">
+            Se uma vaga estiver disponível (ex.: após aumentar o limite da categoria), você também pode chamar o próximo manualmente.
+          </p>
+        </div>
+        <button
+          type="button"
+          disabled={!proximo || salvando}
+          onClick={() => proximo && convocar(proximo)}
+          className={botao("principal", "sm")}
+        >
+          <Icone nome="email" tamanho={16} /> {salvando ? "Convocando…" : "Chamar o próximo"}
         </button>
       </div>
 
       {aviso && (
-        <p role="status" className="flex items-center gap-3 rounded-2xl border-2 border-turquesa bg-turquesa-claro p-3 text-sm font-semibold text-turquesa-profundo">
-          <Icone nome="check" /> <span className="flex-1">{aviso}</span>
-          <button type="button" aria-label="Fechar aviso" onClick={() => setAviso(null)} className="flex h-10 w-10 items-center justify-center rounded-full hover:bg-white/60">
-            <Icone nome="fechar" tamanho={16} />
-          </button>
+        <p
+          role={aviso.tipo === "erro" ? "alert" : "status"}
+          className={cx(
+            "flex items-center gap-2 rounded-2xl border-2 p-3 text-sm font-semibold",
+            aviso.tipo === "erro"
+              ? "border-pink-escuro bg-pink-claro text-pink-profundo"
+              : "border-turquesa bg-turquesa-claro text-turquesa-profundo",
+          )}
+        >
+          <Icone nome={aviso.tipo === "erro" ? "alerta" : "check"} /> {aviso.texto}
         </p>
       )}
 
-      <section aria-label={`Fila de ${grupo?.prova}`} className="overflow-hidden cartao">
-        <ol>
-          {fila.map((p) => {
-            const s = sit(p.id);
-            return (
-              <li key={p.id} className={cx("flex flex-wrap items-center gap-3 border-b border-linha p-4 last:border-0", s === "removido" && "opacity-50")}>
-                <span className="titulo flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-areia text-xl text-roxo">{p.posicao}</span>
-                <div className="flex min-w-0 flex-1 flex-col">
-                  <span className={cx("font-bold", s === "removido" && "line-through")}>{p.equipe ?? p.atleta}</span>
-                  <span className="text-sm text-tinta-3">
-                    {p.equipe ? `${p.atleta} · ` : ""}
-                    {p.contato} · entrou {p.entrouEm}
+      <section className="cartao flex flex-col gap-3 p-5">
+        <div className="flex items-baseline justify-between gap-2">
+          <h2 className="text-lg font-bold text-marinho">{grupo?.prova ?? "Fila"}</h2>
+          <span className="text-xs font-semibold text-tinta-3">{fila.length} na fila</span>
+        </div>
+        {fila.length === 0 ? (
+          <p className="text-sm text-tinta-2">Ninguém restante na fila desta categoria.</p>
+        ) : (
+          <ol className="flex flex-col divide-y divide-linha">
+            {fila.map((p, idx) => (
+              <li key={p.id} className="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-0 last:pb-0">
+                <div className="flex items-center gap-3">
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-azul-claro font-bold text-azul-escuro tabular-nums">
+                    {idx + 1}º
                   </span>
+                  <div>
+                    <p className="font-bold text-marinho">
+                      {p.equipe ? `${p.equipe} · ${p.atleta}` : p.atleta}
+                    </p>
+                    <p className="text-xs text-tinta-3">
+                      {p.protocolo} · {p.email} · entrou em {p.entrouEm}
+                    </p>
+                  </div>
                 </div>
-                {s === "convocado" ? (
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-amarelo-claro px-2.5 py-1 text-xs font-bold text-amarelo-profundo">
-                    <Icone nome="relogio" tamanho={14} traco={2.2} /> Chamado · 48h para confirmar
-                  </span>
-                ) : s === "removido" ? (
-                  <span className="text-xs font-semibold text-tinta-3">Removido</span>
-                ) : (
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-areia px-2.5 py-1 text-xs font-bold text-tinta-2">
-                    <Icone nome="fila" tamanho={14} traco={2.2} /> Aguardando
-                  </span>
-                )}
-                <div className="flex w-full gap-2 sm:w-auto">
-                  {s === "aguardando" && (
-                    <button type="button" onClick={() => convocar(p)} className={cx(botao("secundario", "sm"), "flex-1 sm:flex-none")}>
-                      Chamar
-                    </button>
-                  )}
-                  {s !== "removido" ? (
-                    <button
-                      type="button"
-                      onClick={() => setSituacao((x) => ({ ...x, [p.id]: "removido" }))}
-                      className={cx(botao("fantasma", "sm"), "flex-1 text-pink-profundo sm:flex-none")}
-                    >
-                      Remover
-                    </button>
-                  ) : (
-                    <button type="button" onClick={() => setSituacao((x) => ({ ...x, [p.id]: "aguardando" }))} className={cx(botao("fantasma", "sm"), "flex-1 sm:flex-none")}>
-                      Desfazer
-                    </button>
-                  )}
+                <div className="flex gap-2">
+                  <button type="button" disabled={salvando} onClick={() => convocar(p)} className={botao("secundario", "sm")}>
+                    Convocar
+                  </button>
+                  <button type="button" disabled={salvando} onClick={() => remover(p)} className={botao("fantasma", "sm")}>
+                    Remover
+                  </button>
                 </div>
               </li>
-            );
-          })}
-        </ol>
+            ))}
+          </ol>
+        )}
       </section>
     </div>
   );

@@ -1,15 +1,27 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import type { InscricaoPainelItem, PresencaDiaApi, StatusInscricao } from "@festival-de-verao/shared-types";
+import { useEffect, useMemo, useState, useTransition } from "react";
+import { atualizarPresencaAdmin, cancelarInscricaoAdmin } from "@/app/admin/(painel)/acoes-festival";
 import { Icone } from "@/components/ui/Icone";
 import { StatusSelo } from "@/components/ui/Selos";
 import { botao, cx, statusInscricao } from "@/lib/estilos";
-import type { InscricaoAdmin, StatusInscricao } from "@/lib/tipos";
 
 const POR_PAGINA = 10;
 
+const ROTULO_PRESENCA: Record<PresencaDiaApi, string> = {
+  PENDENTE: "Não registrada",
+  PRESENTE: "Presente",
+  FALTOU: "Faltou",
+};
+
+function formatarDia(iso: string): string {
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? iso : d.toLocaleDateString("pt-BR");
+}
+
 interface Props {
-  inscricoes: InscricaoAdmin[];
+  inscricoes: InscricaoPainelItem[];
   provas: Record<string, string>;
   modalidades: { slug: string; nome: string }[];
 }
@@ -20,8 +32,11 @@ export function TabelaInscricoes({ inscricoes, provas, modalidades }: Props) {
   const [modalidade, setModalidade] = useState("todas");
   const [status, setStatus] = useState<StatusInscricao | "todos">("todos");
   const [pagina, setPagina] = useState(0);
-  const [aberta, setAberta] = useState<InscricaoAdmin | null>(null);
-  const [aviso, setAviso] = useState<string | null>(null);
+  const [aberta, setAberta] = useState<InscricaoPainelItem | null>(null);
+  const [cancelando, setCancelando] = useState(false);
+  const [motivo, setMotivo] = useState("");
+  const [aviso, setAviso] = useState<{ tipo: "ok" | "erro"; texto: string } | null>(null);
+  const [salvando, iniciar] = useTransition();
 
   const filtradas = useMemo(() => {
     const q = busca.trim().toLowerCase();
@@ -29,7 +44,10 @@ export function TabelaInscricoes({ inscricoes, provas, modalidades }: Props) {
       (i) =>
         (modalidade === "todas" || i.modalidadeSlug === modalidade) &&
         (status === "todos" || i.status === status) &&
-        (!q || i.atleta.toLowerCase().includes(q) || i.protocolo.toLowerCase().includes(q) || (i.equipe ?? "").toLowerCase().includes(q)),
+        (!q ||
+          i.atleta.toLowerCase().includes(q) ||
+          i.protocolo.toLowerCase().includes(q) ||
+          (i.equipe ?? "").toLowerCase().includes(q)),
     );
   }, [lista, busca, modalidade, status]);
 
@@ -40,15 +58,47 @@ export function TabelaInscricoes({ inscricoes, provas, modalidades }: Props) {
 
   useEffect(() => {
     if (!aberta) return;
-    const fechar = (e: KeyboardEvent) => e.key === "Escape" && setAberta(null);
+    const fechar = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setAberta(null);
+        setCancelando(false);
+        setMotivo("");
+      }
+    };
     window.addEventListener("keydown", fechar);
     return () => window.removeEventListener("keydown", fechar);
   }, [aberta]);
 
-  function mudarStatus(i: InscricaoAdmin, novo: StatusInscricao, mensagem: string) {
-    setLista((x) => x.map((y) => (y.id === i.id ? { ...y, status: novo } : y)));
-    setAberta(null);
-    setAviso(`${i.protocolo} · ${mensagem}`);
+  function registrarPresenca(item: InscricaoPainelItem, presenca: PresencaDiaApi) {
+    setAviso(null);
+    iniciar(async () => {
+      const res = await atualizarPresencaAdmin(item.id, presenca);
+      if (!res.ok) {
+        setAviso({ tipo: "erro", texto: res.erro ?? "Erro ao registrar presença." });
+        return;
+      }
+      setLista((x) => x.map((y) => (y.id === item.id ? { ...y, presencaDia: presenca } : y)));
+      setAberta((curr) => (curr && curr.id === item.id ? { ...curr, presencaDia: presenca } : curr));
+      setAviso({ tipo: "ok", texto: `${item.protocolo} · Presença marcada como ${ROTULO_PRESENCA[presenca].toLowerCase()}.` });
+    });
+  }
+
+  function confirmarCancelamento(item: InscricaoPainelItem) {
+    setAviso(null);
+    iniciar(async () => {
+      const res = await cancelarInscricaoAdmin(item.id, motivo);
+      if (!res.ok) {
+        setAviso({ tipo: "erro", texto: res.erro ?? "Erro ao cancelar inscrição." });
+        return;
+      }
+      setLista((x) =>
+        x.map((y) => (y.id === item.id ? { ...y, status: "cancelada", motivoCancelamento: motivo.trim() } : y)),
+      );
+      setAberta(null);
+      setCancelando(false);
+      setMotivo("");
+      setAviso({ tipo: "ok", texto: `${item.protocolo} · ${res.mensagem ?? "Inscrição cancelada."}` });
+    });
   }
 
   return (
@@ -80,7 +130,7 @@ export function TabelaInscricoes({ inscricoes, provas, modalidades }: Props) {
             </label>
             <select
               id="f-mod"
-              className="campo"
+              className="campo text-sm"
               value={modalidade}
               onChange={(e) => {
                 setModalidade(e.target.value);
@@ -101,7 +151,7 @@ export function TabelaInscricoes({ inscricoes, provas, modalidades }: Props) {
             </label>
             <select
               id="f-status"
-              className="campo"
+              className="campo text-sm"
               value={status}
               onChange={(e) => {
                 setStatus(e.target.value as StatusInscricao | "todos");
@@ -109,7 +159,17 @@ export function TabelaInscricoes({ inscricoes, provas, modalidades }: Props) {
               }}
             >
               <option value="todos">Todas</option>
-              {(Object.keys(statusInscricao) as StatusInscricao[]).map((s) => (
+              {(
+                [
+                  "confirmada",
+                  "em_analise",
+                  "pendente_documentos",
+                  "aguardando_equipe",
+                  "aguardando_autorizacao",
+                  "lista_espera",
+                  "cancelada",
+                ] as const
+              ).map((s) => (
                 <option key={s} value={s}>
                   {statusInscricao[s].rotulo}
                 </option>
@@ -120,124 +180,97 @@ export function TabelaInscricoes({ inscricoes, provas, modalidades }: Props) {
         {temFiltro && (
           <button
             type="button"
-            className={botao("fantasma", "sm")}
             onClick={() => {
               setBusca("");
               setModalidade("todas");
               setStatus("todos");
               setPagina(0);
             }}
+            className={botao("fantasma", "sm")}
           >
-            <Icone nome="fechar" tamanho={16} /> Limpar
+            Limpar filtros
           </button>
         )}
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-sm text-tinta-2" aria-live="polite">
-          <strong>{filtradas.length}</strong> {filtradas.length === 1 ? "inscrição" : "inscrições"}
-          {temFiltro && " com esses filtros"}
-        </p>
-        <button type="button" className={botao("secundario", "sm")} onClick={() => setAviso(`Planilha com ${filtradas.length} inscrições gerada (fictícia).`)}>
-          <Icone nome="baixar" tamanho={16} /> Exportar CSV
-        </button>
-      </div>
-
       {aviso && (
-        <p role="status" className="flex items-center gap-3 rounded-2xl border-2 border-turquesa bg-turquesa-claro p-3 text-sm font-semibold text-turquesa-profundo">
-          <Icone nome="check" /> <span className="flex-1">{aviso}</span>
-          <button type="button" aria-label="Fechar aviso" onClick={() => setAviso(null)} className="flex h-10 w-10 items-center justify-center rounded-full hover:bg-white/60">
-            <Icone nome="fechar" tamanho={16} />
-          </button>
+        <p
+          role={aviso.tipo === "erro" ? "alert" : "status"}
+          className={cx(
+            "flex items-center gap-2 rounded-2xl border-2 p-3 text-sm font-semibold",
+            aviso.tipo === "erro"
+              ? "border-pink-escuro bg-pink-claro text-pink-profundo"
+              : "border-turquesa bg-turquesa-claro text-turquesa-profundo",
+          )}
+        >
+          <Icone nome={aviso.tipo === "erro" ? "alerta" : "check"} /> {aviso.texto}
         </p>
       )}
 
       {filtradas.length === 0 ? (
-        <div className="flex flex-col items-center gap-2 cartao p-10 text-center">
-          <Icone nome="busca" tamanho={32} className="text-tinta-3" />
-          <p className="font-bold">Nenhuma inscrição encontrada</p>
-          <p className="text-sm text-tinta-3">Tente outro nome ou limpe os filtros.</p>
-        </div>
+        <div className="cartao p-8 text-center text-sm text-tinta-2">Nenhuma inscrição encontrada para esses filtros.</div>
       ) : (
         <>
-          {/* Tabela em telas largas */}
-          <div className="hidden overflow-hidden cartao xl:block">
+          <div className="hidden overflow-x-auto cartao md:block">
             <table className="w-full text-sm">
-              <thead className="bg-areia-2">
-                <tr className="text-left text-tinta-3">
+              <thead>
+                <tr className="border-b border-linha text-left text-tinta-3">
                   <th scope="col" className="px-4 py-3 font-semibold">Protocolo</th>
                   <th scope="col" className="px-4 py-3 font-semibold">Atleta</th>
                   <th scope="col" className="px-4 py-3 font-semibold">Prova</th>
-                  <th scope="col" className="px-4 py-3 font-semibold">Docs</th>
                   <th scope="col" className="px-4 py-3 font-semibold">Situação</th>
-                  <th scope="col" className="px-4 py-3 text-right font-semibold">
-                    <span className="sr-only">Ações</span>
-                  </th>
+                  <th scope="col" className="px-4 py-3 font-semibold">Presença</th>
+                  <th scope="col" className="px-4 py-3 text-right font-semibold">Data</th>
                 </tr>
               </thead>
               <tbody>
                 {visiveis.map((i) => (
-                  <tr key={i.id} className="border-t border-linha hover:bg-areia-2">
+                  <tr
+                    key={i.id}
+                    onClick={() => {
+                      setAberta(i);
+                      setCancelando(false);
+                      setMotivo("");
+                    }}
+                    className="cursor-pointer border-b border-linha last:border-0 hover:bg-nevoa"
+                  >
+                    <td className="whitespace-nowrap px-4 py-3 font-semibold tabular-nums">{i.protocolo}</td>
                     <td className="px-4 py-3">
-                      <span className="whitespace-nowrap font-semibold tabular-nums">{i.protocolo}</span>
-                      <span className="block text-xs text-tinta-3">{i.criadaEm}</span>
-                    </td>
-                    <td className="px-4 py-3">
-                      <span className="flex items-center gap-2 font-semibold">
-                        {i.atleta}
-                        {i.idade < 18 && <span className="rounded-full bg-laranja-claro px-1.5 py-0.5 text-[0.7rem] font-bold text-laranja-profundo">Menor</span>}
-                      </span>
-                      <span className="block text-xs text-tinta-3">
-                        {i.idade} anos · {i.cidade}
-                      </span>
-                    </td>
-                    <td className="px-4 py-3">
-                      <span className="block">{provas[i.categoriaId]}</span>
+                      <span className="font-semibold">{i.atleta}</span>
                       {i.equipe && <span className="block text-xs text-tinta-3">{i.equipe}</span>}
                     </td>
-                    <td className="px-4 py-3 tabular-nums">
-                      <span className={cx("inline-flex items-center gap-1 font-semibold", i.documentos.ok === i.documentos.total ? "text-turquesa-escuro" : "text-tinta-2")}>
-                        <Icone nome={i.documentos.ok === i.documentos.total ? "check" : "documento"} tamanho={15} />
-                        {i.documentos.ok}/{i.documentos.total}
-                      </span>
-                    </td>
+                    <td className="px-4 py-3 text-tinta-2">{provas[i.categoriaId] ?? `${i.modalidadeNome} · ${i.categoriaNome}`}</td>
                     <td className="px-4 py-3">
                       <StatusSelo status={i.status} />
                     </td>
-                    <td className="px-4 py-3 text-right">
-                      <button type="button" onClick={() => setAberta(i)} className={botao("fantasma", "sm")}>
-                        Abrir <span className="sr-only">inscrição de {i.atleta}</span>
-                      </button>
-                    </td>
+                    <td className="px-4 py-3 text-xs font-semibold text-tinta-2">{ROTULO_PRESENCA[i.presencaDia]}</td>
+                    <td className="px-4 py-3 text-right tabular-nums text-tinta-3">{formatarDia(i.criadaEm)}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
 
-          {/* Cards no celular e no tablet */}
-          <ul className="grid gap-3 md:grid-cols-2 xl:hidden">
+          <ul className="flex flex-col gap-3 md:hidden">
             {visiveis.map((i) => (
               <li key={i.id}>
-                <button type="button" onClick={() => setAberta(i)} className="flex h-full w-full flex-col gap-2 cartao p-4 text-left hover:border-borda">
-                  <span className="flex items-start justify-between gap-2">
-                    <span className="flex flex-col">
-                      <span className="font-bold">{i.atleta}</span>
-                      <span className="text-xs text-tinta-3">
-                        {i.protocolo} · {i.idade} anos · {i.cidade}
-                      </span>
-                    </span>
-                    <Icone nome="seta" tamanho={18} className="mt-1 shrink-0" />
-                  </span>
-                  <span className="text-sm text-tinta-2">
-                    {provas[i.categoriaId]}
-                    {i.equipe && ` · ${i.equipe}`}
-                  </span>
-                  <span className="flex items-center justify-between gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAberta(i);
+                    setCancelando(false);
+                    setMotivo("");
+                  }}
+                  className="cartao flex w-full flex-col gap-2 p-4 text-left"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-semibold tabular-nums text-tinta-3">{i.protocolo}</span>
                     <StatusSelo status={i.status} />
-                    <span className="text-xs font-semibold tabular-nums text-tinta-3">
-                      Docs {i.documentos.ok}/{i.documentos.total}
-                    </span>
+                  </div>
+                  <span className="font-bold text-marinho">{i.atleta}</span>
+                  <span className="text-sm text-tinta-2">{provas[i.categoriaId] ?? `${i.modalidadeNome} · ${i.categoriaNome}`}</span>
+                  <span className="text-xs text-tinta-3">
+                    Presença: {ROTULO_PRESENCA[i.presencaDia]} · {formatarDia(i.criadaEm)}
                   </span>
                 </button>
               </li>
@@ -260,7 +293,15 @@ export function TabelaInscricoes({ inscricoes, provas, modalidades }: Props) {
 
       {aberta && (
         <div className="fixed inset-0 z-50" role="dialog" aria-modal="true" aria-labelledby="titulo-detalhe">
-          <button type="button" aria-label="Fechar" className="absolute inset-0 bg-tinta/50" onClick={() => setAberta(null)} />
+          <button
+            type="button"
+            aria-label="Fechar"
+            className="absolute inset-0 bg-tinta/50"
+            onClick={() => {
+              setAberta(null);
+              setCancelando(false);
+            }}
+          />
           <div className="absolute inset-x-0 bottom-0 flex max-h-[90dvh] flex-col overflow-y-auto rounded-t-3xl bg-white sm:inset-y-0 sm:left-auto sm:right-0 sm:max-h-none sm:w-[440px] sm:rounded-none sm:rounded-l-3xl">
             <div className="flex items-start justify-between gap-3 border-b border-linha p-5">
               <div className="flex flex-col gap-1">
@@ -270,14 +311,27 @@ export function TabelaInscricoes({ inscricoes, provas, modalidades }: Props) {
                 </h2>
                 <StatusSelo status={aberta.status} className="self-start" />
               </div>
-              <button type="button" autoFocus onClick={() => setAberta(null)} aria-label="Fechar" className="flex h-11 w-11 items-center justify-center rounded-xl hover:bg-areia">
+              <button
+                type="button"
+                autoFocus
+                onClick={() => {
+                  setAberta(null);
+                  setCancelando(false);
+                }}
+                aria-label="Fechar"
+                className="flex h-11 w-11 items-center justify-center rounded-xl hover:bg-areia"
+              >
                 <Icone nome="fechar" />
               </button>
             </div>
             <dl className="grid grid-cols-2 gap-4 p-5 text-sm">
               <div className="col-span-2">
                 <dt className="text-tinta-3">Prova</dt>
-                <dd className="font-semibold">{provas[aberta.categoriaId]}</dd>
+                <dd className="font-semibold">{provas[aberta.categoriaId] ?? `${aberta.modalidadeNome} · ${aberta.categoriaNome}`}</dd>
+              </div>
+              <div className="col-span-2">
+                <dt className="text-tinta-3">E-mail do representante</dt>
+                <dd className="break-all font-semibold">{aberta.email}</dd>
               </div>
               {aberta.equipe && (
                 <div className="col-span-2">
@@ -286,41 +340,87 @@ export function TabelaInscricoes({ inscricoes, provas, modalidades }: Props) {
                 </div>
               )}
               <div>
-                <dt className="text-tinta-3">Idade</dt>
-                <dd className="font-semibold">{aberta.idade} anos</dd>
-              </div>
-              <div>
-                <dt className="text-tinta-3">Cidade</dt>
-                <dd className="font-semibold">{aberta.cidade}</dd>
-              </div>
-              <div>
                 <dt className="text-tinta-3">Inscrição feita em</dt>
-                <dd className="font-semibold">{aberta.criadaEm}</dd>
+                <dd className="font-semibold">{formatarDia(aberta.criadaEm)}</dd>
               </div>
               <div>
                 <dt className="text-tinta-3">Documentos</dt>
                 <dd className="font-semibold">
-                  {aberta.documentos.ok} de {aberta.documentos.total} aprovados
+                  {aberta.documentosOk} de {aberta.documentosTotal} aprovados
                 </dd>
               </div>
+              <div className="col-span-2">
+                <dt className="text-tinta-3">Presença no dia</dt>
+                <dd className="font-semibold">{ROTULO_PRESENCA[aberta.presencaDia]}</dd>
+              </div>
+              {aberta.motivoCancelamento && (
+                <div className="col-span-2">
+                  <dt className="text-tinta-3">Motivo do cancelamento</dt>
+                  <dd className="font-semibold text-pink-profundo">{aberta.motivoCancelamento}</dd>
+                </div>
+              )}
             </dl>
-            {aberta.idade < 18 && (
-              <p className="mx-5 flex items-start gap-2 rounded-2xl bg-laranja-claro p-3 text-sm text-laranja-profundo">
+            {aberta.temMenor && (
+              <p className="mx-5 mb-4 flex items-start gap-2 rounded-2xl bg-laranja-claro p-3 text-sm text-laranja-profundo">
                 <Icone nome="escudo" tamanho={18} className="mt-0.5 shrink-0" />
-                Menor de idade: a confirmação depende da autorização do responsável.
+                Inscrição com menor de idade: exige documentação de responsável.
               </p>
             )}
-            <div className="mt-auto flex flex-col gap-2 border-t border-linha p-5">
-              <button type="button" onClick={() => mudarStatus(aberta, "confirmada", "inscrição confirmada.")} className={botao("sucesso")}>
-                <Icone nome="check" tamanho={18} /> Confirmar inscrição
-              </button>
-              <button type="button" onClick={() => mudarStatus(aberta, "pendente_documentos", "pedido de correção enviado por e-mail.")} className={botao("secundario")}>
-                <Icone nome="email" tamanho={18} /> Pedir correção de documentos
-              </button>
-              <button type="button" onClick={() => mudarStatus(aberta, "cancelada", "inscrição cancelada. A vaga foi para a lista de espera.")} className={botao("perigo")}>
-                Cancelar inscrição
-              </button>
-            </div>
+            {aberta.status !== "cancelada" && (
+              <div className="mt-auto flex flex-col gap-3 border-t border-linha p-5">
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    disabled={salvando}
+                    onClick={() => registrarPresenca(aberta, "PRESENTE")}
+                    className={botao("sucesso", "sm")}
+                  >
+                    <Icone nome="check" tamanho={16} /> Presente
+                  </button>
+                  <button
+                    type="button"
+                    disabled={salvando}
+                    onClick={() => registrarPresenca(aberta, "FALTOU")}
+                    className={botao("secundario", "sm")}
+                  >
+                    Faltou
+                  </button>
+                </div>
+
+                {!cancelando ? (
+                  <button type="button" disabled={salvando} onClick={() => setCancelando(true)} className={botao("perigo")}>
+                    Cancelar inscrição
+                  </button>
+                ) : (
+                  <div className="flex flex-col gap-2 rounded-2xl border border-pink-escuro bg-pink-claro/40 p-3">
+                    <label htmlFor="motivo-cancelamento" className="text-xs font-bold text-pink-profundo">
+                      Motivo do cancelamento (mínimo 5 caracteres)
+                    </label>
+                    <textarea
+                      id="motivo-cancelamento"
+                      rows={2}
+                      value={motivo}
+                      onChange={(e) => setMotivo(e.target.value)}
+                      className="campo text-sm"
+                      placeholder="Ex.: Desistência solicitada pelo participante"
+                    />
+                    <div className="flex gap-2">
+                      <button
+                        type="button"
+                        disabled={salvando || motivo.trim().length < 5}
+                        onClick={() => confirmarCancelamento(aberta)}
+                        className={botao("perigo", "sm")}
+                      >
+                        {salvando ? "Cancelando…" : "Confirmar cancelamento"}
+                      </button>
+                      <button type="button" onClick={() => setCancelando(false)} className={botao("fantasma", "sm")}>
+                        Voltar
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
           </div>
         </div>
       )}

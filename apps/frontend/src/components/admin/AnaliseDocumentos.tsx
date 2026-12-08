@@ -1,15 +1,17 @@
 "use client";
 
-import { useState } from "react";
+import type { DocumentoAnaliseAdmin, StatusDocumentoPessoa } from "@festival-de-verao/shared-types";
+import { useState, useTransition } from "react";
+import { avaliarDocumentoAdmin } from "@/app/admin/(painel)/acoes-festival";
 import { Icone } from "@/components/ui/Icone";
 import { DocumentoSelo } from "@/components/ui/Selos";
 import { botao, cx } from "@/lib/estilos";
-import type { DocumentoAnalise, StatusDocumento } from "@/lib/tipos";
+import type { StatusDocumento } from "@/lib/tipos";
 
-const abas: { id: StatusDocumento; rotulo: string }[] = [
-  { id: "em_analise", rotulo: "Para analisar" },
-  { id: "aprovado", rotulo: "Aprovados" },
-  { id: "recusado", rotulo: "Recusados" },
+const abas: { id: StatusDocumentoPessoa; rotulo: string }[] = [
+  { id: "EM_ANALISE", rotulo: "Para analisar" },
+  { id: "APROVADO", rotulo: "Aprovados" },
+  { id: "RECUSADO", rotulo: "Recusados" },
 ];
 
 const motivos = [
@@ -20,46 +22,67 @@ const motivos = [
   "Falta assinatura",
 ];
 
-const conferencia = ["Arquivo legível", "Nome confere com o cadastro", "Dentro da validade", "Assinatura presente"];
+function mapStatusSelo(status: StatusDocumentoPessoa): StatusDocumento {
+  if (status === "APROVADO") return "aprovado";
+  if (status === "RECUSADO") return "recusado";
+  return "em_analise";
+}
 
-export function AnaliseDocumentos({ documentos, provas }: { documentos: DocumentoAnalise[]; provas: Record<string, string> }) {
+function formatarData(iso: string): string {
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? iso : d.toLocaleDateString("pt-BR");
+}
+
+export function AnaliseDocumentos({ documentos }: { documentos: DocumentoAnaliseAdmin[] }) {
   const [docs, setDocs] = useState(documentos);
-  const [aba, setAba] = useState<StatusDocumento>("em_analise");
-  const [selId, setSelId] = useState<string | null>(documentos.find((d) => d.status === "em_analise")?.id ?? null);
-  const [foco, setFoco] = useState<"lista" | "documento">("lista");
+  const [aba, setAba] = useState<StatusDocumentoPessoa>("EM_ANALISE");
+  const [selId, setSelId] = useState<string | null>(
+    documentos.find((d) => d.status === "EM_ANALISE")?.id ?? documentos[0]?.id ?? null,
+  );
   const [recusando, setRecusando] = useState(false);
   const [motivo, setMotivo] = useState(motivos[0]);
-  const [mensagem, setMensagem] = useState("");
-  const [checks, setChecks] = useState<boolean[]>(conferencia.map(() => false));
-  const [aviso, setAviso] = useState<string | null>(null);
+  const [detalhe, setDetalhe] = useState("");
+  const [aviso, setAviso] = useState<{ tipo: "ok" | "erro"; texto: string } | null>(null);
+  const [salvando, iniciar] = useTransition();
 
   const daAba = docs.filter((d) => d.status === aba);
   const sel = docs.find((d) => d.id === selId) ?? null;
 
   function selecionar(id: string) {
     setSelId(id);
-    setFoco("documento");
     setRecusando(false);
-    setChecks(conferencia.map(() => false));
+    setDetalhe("");
   }
 
-  function decidir(status: StatusDocumento, texto?: string) {
+  function decidir(status: "APROVADO" | "RECUSADO") {
     if (!sel) return;
-    const restantes = docs.filter((d) => d.status === "em_analise" && d.id !== sel.id);
-    setDocs((x) => x.map((d) => (d.id === sel.id ? { ...d, status, motivo: texto } : d)));
-    setAviso(
-      status === "aprovado"
-        ? `Aprovado: ${sel.tipo} de ${sel.atleta}.`
-        : status === "recusado"
-          ? `Recusado: ${sel.tipo} de ${sel.atleta}. Avisamos por e-mail.`
-          : `${sel.tipo} de ${sel.atleta} voltou para análise.`,
-    );
-    setRecusando(false);
-    setChecks(conferencia.map(() => false));
-    if (aba === "em_analise" && restantes[0]) setSelId(restantes[0].id);
-    else setSelId(null);
-    setFoco("lista");
+    const motivoFinal = status === "RECUSADO" ? [motivo, detalhe.trim()].filter(Boolean).join(" — ") : undefined;
+    setAviso(null);
+    iniciar(async () => {
+      const res = await avaliarDocumentoAdmin(sel.id, status, motivoFinal);
+      if (!res.ok) {
+        setAviso({ tipo: "erro", texto: res.erro ?? "Não foi possível salvar a avaliação." });
+        return;
+      }
+      const restantes = docs.filter((d) => d.status === "EM_ANALISE" && d.id !== sel.id);
+      setDocs((x) =>
+        x.map((d) =>
+          d.id === sel.id ? { ...d, status, motivoRecusa: status === "RECUSADO" ? (motivoFinal ?? null) : null } : d,
+        ),
+      );
+      setAviso({
+        tipo: "ok",
+        texto: status === "APROVADO" ? `Aprovado: ${sel.tipo} de ${sel.atleta}.` : `Recusado: ${sel.tipo} de ${sel.atleta}.`,
+      });
+      setRecusando(false);
+      setDetalhe("");
+      if (aba === "EM_ANALISE" && restantes[0]) setSelId(restantes[0].id);
+      else setSelId(null);
+    });
   }
+
+  const urlArquivo = sel ? `/admin/arquivos/documentos/${encodeURIComponent(sel.id)}` : null;
+  const ehImagem = sel?.mimeType.startsWith("image/") ?? false;
 
   return (
     <div className="flex flex-col gap-4">
@@ -75,196 +98,145 @@ export function AnaliseDocumentos({ documentos, provas }: { documentos: Document
               onClick={() => {
                 setAba(a.id);
                 setSelId(docs.find((d) => d.status === a.id)?.id ?? null);
-                setFoco("lista");
                 setRecusando(false);
               }}
               className={cx(
-                "flex min-h-11 shrink-0 items-center gap-2 rounded-full border-2 px-4 text-sm font-bold",
-                aba === a.id ? "border-marinho bg-marinho text-white" : "border-linha bg-white text-tinta-2 hover:border-borda",
+                "flex min-h-11 items-center gap-2 rounded-full px-4 text-sm font-bold whitespace-nowrap transition-colors",
+                aba === a.id ? "bg-marinho text-white" : "bg-white text-tinta-2 ring-1 ring-linha hover:bg-nevoa",
               )}
             >
               {a.rotulo}
-              <span className={cx("rounded-full px-1.5 text-xs", aba === a.id ? "bg-amarelo text-tinta" : "bg-areia")}>{n}</span>
+              <span className={cx("rounded-full px-2 py-0.5 text-xs tabular-nums", aba === a.id ? "bg-white/20" : "bg-nevoa text-tinta-3")}>
+                {n}
+              </span>
             </button>
           );
         })}
       </div>
 
       {aviso && (
-        <p role="status" className="flex items-center gap-3 rounded-2xl border-2 border-turquesa bg-turquesa-claro p-3 text-sm font-semibold text-turquesa-profundo">
-          <Icone nome="check" /> <span className="flex-1">{aviso}</span>
-          <button type="button" aria-label="Fechar aviso" onClick={() => setAviso(null)} className="flex h-10 w-10 items-center justify-center rounded-full hover:bg-white/60">
-            <Icone nome="fechar" tamanho={16} />
-          </button>
+        <p
+          role={aviso.tipo === "erro" ? "alert" : "status"}
+          className={cx(
+            "flex items-center gap-2 rounded-2xl border-2 p-3 text-sm font-semibold",
+            aviso.tipo === "erro"
+              ? "border-pink-escuro bg-pink-claro text-pink-profundo"
+              : "border-turquesa bg-turquesa-claro text-turquesa-profundo",
+          )}
+        >
+          <Icone nome={aviso.tipo === "erro" ? "alerta" : "check"} /> {aviso.texto}
         </p>
       )}
 
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(280px,360px)_minmax(0,1fr)]">
-        <ul className={cx("flex-col gap-2", foco === "documento" ? "hidden lg:flex" : "flex")}>
-          {daAba.length === 0 && (
-            <li className="cartao p-8 text-center text-sm text-tinta-3">
-              <Icone nome="joinha" tamanho={28} className="mx-auto mb-2 text-turquesa-escuro" />
-              Nada por aqui. Fila em dia!
-            </li>
-          )}
-          {daAba.map((d) => (
-            <li key={d.id}>
-              <button
-                type="button"
-                onClick={() => selecionar(d.id)}
-                aria-current={d.id === selId ? "true" : undefined}
-                className={cx(
-                  "flex w-full items-start gap-3 rounded-2xl border-2 bg-white p-4 text-left",
-                  d.id === selId ? "border-azul bg-azul-claro/40" : "border-linha hover:border-borda",
-                )}
-              >
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-areia text-tinta-2">
-                  <Icone nome={d.tipo.startsWith("Autorização") ? "escudo" : "documento"} tamanho={20} />
-                </span>
-                <span className="flex min-w-0 flex-1 flex-col">
-                  <span className="flex items-center gap-2 font-bold">
-                    {d.atleta}
-                    {d.idade < 18 && <span className="rounded-full bg-laranja-claro px-1.5 py-0.5 text-[0.7rem] font-bold text-laranja-profundo">Menor</span>}
-                  </span>
-                  <span className="truncate text-sm text-tinta-2">{d.tipo}</span>
-                  <span className="text-xs text-tinta-3">Enviado {d.enviadoEm}</span>
-                </span>
-              </button>
-            </li>
-          ))}
-        </ul>
+      {daAba.length === 0 ? (
+        <div className="cartao p-8 text-center text-sm text-tinta-2">Nenhum documento nesta aba.</div>
+      ) : (
+        <div className="grid gap-4 lg:grid-cols-[340px_1fr]">
+          <ul className="flex flex-col gap-2">
+            {daAba.map((d) => {
+              const ativo = sel?.id === d.id;
+              return (
+                <li key={d.id}>
+                  <button
+                    type="button"
+                    onClick={() => selecionar(d.id)}
+                    className={cx(
+                      "flex w-full flex-col gap-1 rounded-2xl border-2 p-4 text-left transition-colors",
+                      ativo ? "border-azul bg-azul-claro/35" : "border-linha bg-white hover:border-borda",
+                    )}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-bold text-marinho">{d.tipo}</span>
+                      <DocumentoSelo status={mapStatusSelo(d.status)} />
+                    </div>
+                    <span className="text-sm text-tinta-2">{d.atleta}</span>
+                    <span className="text-xs text-tinta-3">Enviado em {formatarData(d.enviadoEm)}</span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
 
-        <section aria-label="Documento selecionado" className={cx("min-w-0 flex-col gap-4 cartao p-5", foco === "lista" ? "hidden lg:flex" : "flex")}>
-          {!sel ? (
-            <div className="flex flex-1 flex-col items-center justify-center gap-2 py-16 text-center text-tinta-3">
-              <Icone nome="documento" tamanho={36} />
-              <p>Escolha um documento na fila.</p>
-            </div>
-          ) : (
-            <>
-              <button type="button" onClick={() => setFoco("lista")} className="inline-flex min-h-11 items-center gap-1 self-start text-sm font-bold text-tinta-2 lg:hidden">
-                <Icone nome="seta" tamanho={16} className="rotate-180" /> Voltar à fila
-              </button>
-              <div className="flex flex-wrap items-start justify-between gap-3">
-                <div className="flex flex-col gap-1">
-                  <h2 className="titulo text-3xl leading-tight">{sel.tipo}</h2>
+          {sel && urlArquivo ? (
+            <section className="cartao flex flex-col gap-4 p-5">
+              <div className="flex flex-wrap items-start justify-between gap-3 border-b border-linha pb-4">
+                <div>
+                  <h2 className="text-xl font-bold text-marinho">{sel.tipo}</h2>
                   <p className="text-sm text-tinta-2">
-                    <strong>{sel.atleta}</strong>, {sel.idade} anos · {provas[sel.categoriaId]}
+                    {sel.atleta} · {sel.nomeArquivo}
                   </p>
-                  <p className="text-xs text-tinta-3">Enviado {sel.enviadoEm}</p>
                 </div>
-                <DocumentoSelo status={sel.status} />
+                <a href={urlArquivo} target="_blank" rel="noopener noreferrer" className={botao("secundario", "sm")}>
+                  <Icone nome="baixar" tamanho={16} /> Abrir arquivo
+                </a>
               </div>
 
-              <div className="grid gap-4 xl:grid-cols-[1fr_260px]">
-                <div className="flex flex-col gap-2">
-                  <div className="flex items-center justify-between gap-2 rounded-xl bg-areia px-3 py-1.5 text-sm">
-                    <span className="truncate font-semibold">{sel.arquivo}</span>
-                    <span className="flex gap-1">
-                      <button type="button" aria-label="Ampliar" className="flex h-10 w-10 items-center justify-center rounded-lg hover:bg-white">
-                        <Icone nome="busca" tamanho={18} />
-                      </button>
-                      <button type="button" aria-label="Baixar" className="flex h-10 w-10 items-center justify-center rounded-lg hover:bg-white">
-                        <Icone nome="baixar" tamanho={18} />
-                      </button>
-                    </span>
-                  </div>
-                  {/* Documento de mentira para dar a ideia do visualizador */}
-                  <div className="flex aspect-[3/4] max-h-[520px] w-full flex-col gap-3 self-center rounded-xl border border-linha bg-[repeating-linear-gradient(0deg,#faf8f5,#faf8f5_22px,#f3efe9_22px,#f3efe9_23px)] p-6 shadow-inner sm:p-10">
-                    <span className="h-4 w-2/3 rounded bg-tinta/80" />
-                    <span className="h-2.5 w-1/2 rounded bg-tinta-3/50" />
-                    <span className="mt-4 h-2.5 w-full rounded bg-tinta-3/30" />
-                    <span className="h-2.5 w-11/12 rounded bg-tinta-3/30" />
-                    <span className="h-2.5 w-full rounded bg-tinta-3/30" />
-                    <span className="h-2.5 w-4/5 rounded bg-tinta-3/30" />
-                    <span className="h-2.5 w-full rounded bg-tinta-3/30" />
-                    <span className="h-2.5 w-2/3 rounded bg-tinta-3/30" />
-                    <div className="mt-auto flex items-end justify-between gap-4">
-                      <svg viewBox="0 0 120 40" className="h-10 w-28 text-tinta" aria-hidden>
-                        <path d="M4 30 C20 4, 30 40, 44 18 S70 30, 80 12 S104 30, 116 20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-                      </svg>
-                      <span className="rotate-[-8deg] rounded-lg border-2 border-roxo/60 px-2 py-1 text-[0.65rem] font-bold uppercase text-roxo/70">Documento fictício</span>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="flex flex-col gap-4">
-                  <fieldset className="flex flex-col gap-2">
-                    <legend className="mb-2 text-sm font-bold">Conferência</legend>
-                    {conferencia.map((c, k) => (
-                      <label key={c} className="flex min-h-11 cursor-pointer items-center gap-3 rounded-xl border border-linha px-3 text-sm">
-                        <input
-                          type="checkbox"
-                          checked={checks[k]}
-                          onChange={(e) => setChecks((x) => x.map((v, j) => (j === k ? e.target.checked : v)))}
-                          className="h-5 w-5 accent-turquesa-escuro"
-                          disabled={sel.status !== "em_analise"}
-                        />
-                        {c}
-                      </label>
-                    ))}
-                  </fieldset>
-
-                  {sel.status === "em_analise" ? (
-                    recusando ? (
-                      <form
-                        className="flex flex-col gap-3 rounded-2xl border-2 border-pink-escuro bg-pink-claro p-4"
-                        onSubmit={(e) => {
-                          e.preventDefault();
-                          decidir("recusado", mensagem.trim() ? `${motivo}. ${mensagem.trim()}` : motivo);
-                        }}
-                      >
-                        <fieldset className="flex flex-col gap-1">
-                          <legend className="mb-2 text-sm font-bold text-pink-profundo">Motivo da recusa</legend>
-                          {motivos.map((m) => (
-                            <label key={m} className="flex min-h-10 cursor-pointer items-center gap-2 text-sm">
-                              <input type="radio" name="motivo" checked={motivo === m} onChange={() => setMotivo(m)} className="h-4 w-4 accent-pink-escuro" />
-                              {m}
-                            </label>
-                          ))}
-                        </fieldset>
-                        <label htmlFor="msg" className="text-sm font-bold text-pink-profundo">
-                          Mensagem para o atleta (opcional)
-                        </label>
-                        <textarea id="msg" rows={3} value={mensagem} onChange={(e) => setMensagem(e.target.value)} className="campo bg-white py-2 text-sm" placeholder="Ex.: envie uma foto com o CRM visível." />
-                        <div className="flex gap-2">
-                          <button type="button" onClick={() => setRecusando(false)} className={cx(botao("fantasma", "sm"), "flex-1")}>
-                            Voltar
-                          </button>
-                          <button type="submit" className={cx(botao("principal", "sm"), "flex-1")}>
-                            Enviar recusa
-                          </button>
-                        </div>
-                      </form>
-                    ) : (
-                      <div className="flex flex-col gap-2">
-                        <button type="button" onClick={() => decidir("aprovado")} className={botao("sucesso")}>
-                          <Icone nome="check" tamanho={18} /> Aprovar
-                        </button>
-                        <button type="button" onClick={() => setRecusando(true)} className={botao("perigo")}>
-                          <Icone nome="fechar" tamanho={18} /> Recusar
-                        </button>
-                        <p className="ajuda">A decisão chega por e-mail para o atleta{sel.idade < 18 ? " e o responsável" : ""}.</p>
-                      </div>
-                    )
-                  ) : (
-                    <div className="flex flex-col gap-2">
-                      {sel.motivo && (
-                        <p className="rounded-2xl bg-pink-claro p-3 text-sm text-pink-profundo">
-                          <strong>Motivo:</strong> {sel.motivo}
-                        </p>
-                      )}
-                      <button type="button" onClick={() => decidir("em_analise")} className={botao("secundario", "sm")}>
-                        Voltar para análise
-                      </button>
-                    </div>
-                  )}
-                </div>
+              <div className="overflow-hidden rounded-xl border border-linha bg-nevoa">
+                {ehImagem ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={urlArquivo} alt={`${sel.tipo} de ${sel.atleta}`} className="mx-auto max-h-[420px] w-auto object-contain" />
+                ) : (
+                  <iframe src={urlArquivo} title={`${sel.tipo} de ${sel.atleta}`} className="h-[420px] w-full bg-white" />
+                )}
               </div>
-            </>
+
+              {sel.motivoRecusa && (
+                <p className="rounded-xl bg-pink-claro p-3 text-sm font-semibold text-pink-profundo">
+                  Motivo da recusa: {sel.motivoRecusa}
+                </p>
+              )}
+
+              {!recusando ? (
+                <div className="flex flex-wrap gap-3 border-t border-linha pt-4">
+                  <button type="button" disabled={salvando} onClick={() => decidir("APROVADO")} className={botao("sucesso")}>
+                    <Icone nome="check" tamanho={18} /> {salvando ? "Salvando…" : "Aprovar documento"}
+                  </button>
+                  <button type="button" disabled={salvando} onClick={() => setRecusando(true)} className={botao("perigo")}>
+                    Recusar com motivo
+                  </button>
+                </div>
+              ) : (
+                <div className="flex flex-col gap-3 rounded-2xl border border-pink-escuro bg-pink-claro/40 p-4">
+                  <div className="flex flex-col gap-1">
+                    <label htmlFor="motivo-recusa" className="text-xs font-bold text-pink-profundo">
+                      Motivo principal
+                    </label>
+                    <select id="motivo-recusa" value={motivo} onChange={(e) => setMotivo(e.target.value)} className="campo text-sm">
+                      {motivos.map((m) => (
+                        <option key={m}>{m}</option>
+                      ))}
+                    </select>
+                  </div>
+                  <div className="flex flex-col gap-1">
+                    <label htmlFor="detalhe-recusa" className="text-xs font-bold text-pink-profundo">
+                      Observação adicional (opcional)
+                    </label>
+                    <input
+                      id="detalhe-recusa"
+                      value={detalhe}
+                      onChange={(e) => setDetalhe(e.target.value)}
+                      className="campo text-sm"
+                      placeholder="Ex.: Reenvie frente e verso em boa iluminação"
+                    />
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    <button type="button" disabled={salvando} onClick={() => decidir("RECUSADO")} className={botao("perigo", "sm")}>
+                      {salvando ? "Recusando…" : "Confirmar recusa"}
+                    </button>
+                    <button type="button" onClick={() => setRecusando(false)} className={botao("fantasma", "sm")}>
+                      Cancelar
+                    </button>
+                  </div>
+                </div>
+              )}
+            </section>
+          ) : (
+            <div className="cartao flex items-center justify-center p-8 text-sm text-tinta-3">
+              Selecione um documento à esquerda para conferir e avaliar.
+            </div>
           )}
-        </section>
-      </div>
+        </div>
+      )}
     </div>
   );
 }

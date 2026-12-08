@@ -1,14 +1,38 @@
 import type { Metadata } from "next";
 import { eventoDaRota } from "@/components/admin/areaEvento";
+import { PainelFestival } from "@/components/admin/PainelFestival";
 import { VisaoGeralEvento } from "@/components/admin/VisaoGeralEvento";
+import { exigirAdmin } from "@/lib/api/admin";
+import {
+  buscarRelatorioEvento,
+  buscarResumoEvento,
+  listarDocumentosParaAnalise,
+  listarInscricoesPainel,
+} from "@/lib/api/painel-festival";
 
-export async function generateMetadata({ params }: PageProps<"/admin/eventos/[evento]">): Promise<Metadata> {
-  const { nome } = await eventoDaRota(params);
-  return { title: nome };
-}
+export const metadata: Metadata = { title: "Visão geral" };
 
-/** Visão geral do evento (o Festival também): vagas, ocupação e fila de cada modalidade, com os números reais da API. */
 export default async function PaginaVisaoGeral({ params }: PageProps<"/admin/eventos/[evento]">) {
-  const { evento, base } = await eventoDaRota(params);
-  return <VisaoGeralEvento evento={evento} base={base} />;
+  const [{ evento, base }, { token }] = await Promise.all([eventoDaRota(params), exigirAdmin()]);
+  const [resumo, relatorio, inscricoes, documentos] = await Promise.all([
+    buscarResumoEvento(token, evento.slug),
+    buscarRelatorioEvento(token, evento.slug),
+    listarInscricoesPainel(token, evento.slug),
+    evento.destaque ? listarDocumentosParaAnalise(token) : Promise.resolve([]),
+  ]);
+
+  if (relatorio.totalInscricoes === 0 && documentos.length === 0) {
+    return <VisaoGeralEvento evento={evento} base={base} />;
+  }
+
+  return (
+    <PainelFestival
+      evento={evento}
+      base={base}
+      resumo={resumo}
+      relatorio={relatorio}
+      inscricoes={inscricoes}
+      documentosPendentes={documentos.filter((d) => d.status === "EM_ANALISE").length}
+    />
+  );
 }

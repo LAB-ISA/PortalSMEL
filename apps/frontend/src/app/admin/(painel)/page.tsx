@@ -4,10 +4,10 @@ import { CabecalhoAdmin } from "@/components/admin/CabecalhoAdmin";
 import { CartaoArea } from "@/components/admin/CartaoArea";
 import { rotuloSituacao } from "@/components/site/eventos/CardEvento";
 import { Icone } from "@/components/ui/Icone";
-import { baseEvento, baseProjeto, doEvento, resumoEvento, resumoProjeto } from "@/lib/admin";
+import { baseEvento, baseProjeto, resumoEvento, resumoProjeto } from "@/lib/admin";
 import { exigirAdmin } from "@/lib/api/admin";
 import { listarEventosAdmin, listarProjetosAdmin } from "@/lib/api/painel";
-import { documentosAnalise, listaEspera } from "@/lib/dados";
+import { buscarPendenciasEventos } from "@/lib/api/painel-festival";
 import { ordenarEventos } from "@/lib/portal";
 
 export const metadata: Metadata = { title: "Eventos e projetos" };
@@ -24,7 +24,12 @@ const plural = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um :
  */
 export default async function PaginaInicioAdmin() {
   const { token } = await exigirAdmin();
-  const [eventos, projetos] = await Promise.all([listarEventosAdmin(token), listarProjetosAdmin(token)]);
+  const [eventos, projetos, pendencias] = await Promise.all([
+    listarEventosAdmin(token),
+    listarProjetosAdmin(token),
+    buscarPendenciasEventos(token).catch(() => []),
+  ]);
+  const pendenciasPorEvento = new Map(pendencias.map((p) => [p.eventoSlug, p]));
   return (
     <>
       <CabecalhoAdmin
@@ -39,8 +44,9 @@ export default async function PaginaInicioAdmin() {
         <ul className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
           {ordenarEventos(eventos).map((e) => {
             const r = resumoEvento(e);
-            const docs = doEvento(documentosAnalise, e).filter((d) => d.status === "em_analise").length;
-            const fila = doEvento(listaEspera, e).length;
+            const p = pendenciasPorEvento.get(e.slug);
+            const docs = p?.documentosPendentes ?? 0;
+            const fila = p?.listaEspera ?? 0;
             return (
               <li key={e.slug}>
                 <CartaoArea

@@ -1,6 +1,36 @@
+import type { Evento, Projeto } from "@festival-de-verao/shared-types";
 import { describe, expect, test } from "vitest";
 import { areaAtual, baseEvento, doEvento, itemAtivo, provasDoEvento, resumoEvento, resumoProjeto, rotuloSecao, secoesEvento } from "./admin";
-import { documentosAnalise, eventos, festival, inscricoesAdmin, listaEspera, projetos } from "./dados";
+
+const eventoTeste = {
+  slug: "festival-de-verao-2027",
+  modalidades: [
+    {
+      nome: "Surf",
+      categorias: [
+        { id: "cat-1", nome: "Open Masculino", vagas: 32, inscritos: 20 },
+        { id: "cat-2", nome: "Sub-18", vagas: 16, inscritos: 16 },
+      ],
+    },
+  ],
+} as unknown as Evento;
+
+const outroEvento = {
+  slug: "corrida-2027",
+  modalidades: [
+    {
+      nome: "Corrida 5km",
+      categorias: [{ id: "cat-3", nome: "Geral", vagas: 100, inscritos: 40 }],
+    },
+  ],
+} as unknown as Evento;
+
+const projetoTeste = {
+  turmas: [
+    { vagas: 20, inscritos: 18, listaEspera: 2, aberta: true },
+    { vagas: 10, inscritos: 10, listaEspera: 3, aberta: false },
+  ],
+} as unknown as Projeto;
 
 describe("área administrativa por evento", () => {
   test("lê o evento ou projeto aberto pelo endereço", () => {
@@ -26,34 +56,26 @@ describe("área administrativa por evento", () => {
     expect(rotuloSecao("/nada")).toBeUndefined();
   });
 
-  test("inscrições, documentos e fila do Festival ficam no Festival; os outros eventos não herdam", () => {
-    expect(doEvento(inscricoesAdmin, festival)).toHaveLength(inscricoesAdmin.length);
-    expect(doEvento(documentosAnalise, festival)).toHaveLength(documentosAnalise.length);
-    expect(doEvento(listaEspera, festival)).toHaveLength(listaEspera.length);
-    for (const e of eventos.filter((x) => x.slug !== festival.slug)) {
-      expect(doEvento(inscricoesAdmin, e)).toHaveLength(0);
-      expect(doEvento(listaEspera, e)).toHaveLength(0);
-    }
+  test("doEvento filtra itens apenas pelas categorias do evento", () => {
+    const itens = [{ categoriaId: "cat-1" }, { categoriaId: "cat-2" }];
+    expect(doEvento(itens, eventoTeste)).toHaveLength(2);
+    expect(doEvento(itens, outroEvento)).toHaveLength(0);
   });
 
   test("nome da prova junta modalidade e categoria", () => {
-    const provas = provasDoEvento(festival);
-    const m = festival.modalidades[0];
-    expect(provas[m.categorias[0].id]).toBe(`${m.nome} · ${m.categorias[0].nome}`);
+    const provas = provasDoEvento(eventoTeste);
+    expect(provas["cat-1"]).toBe("Surf · Open Masculino");
+    expect(provas["cat-2"]).toBe("Surf · Sub-18");
   });
 
   test("resumo do evento e do projeto não passa de 100% e soma a fila", () => {
-    for (const e of eventos) {
-      const r = resumoEvento(e);
-      expect(r.ocupacao).toBeGreaterThanOrEqual(0);
-      expect(r.ocupacao).toBeLessThanOrEqual(100);
-      expect(r.categorias).toBe(e.modalidades.reduce((s, m) => s + m.categorias.length, 0));
-    }
-    for (const p of projetos) {
-      const r = resumoProjeto(p);
-      expect(r.ocupacao).toBeLessThanOrEqual(100);
-      expect(r.espera).toBe(p.turmas.reduce((s, t) => s + t.listaEspera, 0));
-    }
+    const rEv = resumoEvento(eventoTeste);
+    expect(rEv.ocupacao).toBe(75);
+    expect(rEv.categorias).toBe(2);
+
+    const rProj = resumoProjeto(projetoTeste);
+    expect(rProj.ocupacao).toBeLessThanOrEqual(100);
+    expect(rProj.espera).toBe(5);
     expect(resumoEvento({ modalidades: [] }).ocupacao).toBe(0);
   });
 });
