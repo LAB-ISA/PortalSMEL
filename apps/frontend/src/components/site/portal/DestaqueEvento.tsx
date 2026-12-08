@@ -1,7 +1,5 @@
-import Image from "next/image";
 import Link from "next/link";
-import { OndaSaquarema } from "@/components/site/inicio/OndaSaquarema";
-import { ParallaxInicio } from "@/components/site/inicio/ParallaxInicio";
+import { CarrosselDestaque, type LaminaDestaque } from "@/components/site/inicio/CarrosselDestaque";
 import { Icone } from "@/components/ui/Icone";
 import { hrefModalidade, nomesMeses } from "@/lib/portal";
 import type { Evento } from "@/lib/tipos";
@@ -13,87 +11,30 @@ function diaMes(iso: string) {
 }
 
 /**
- * Destaque da home: a foto ocupa a tela inteira, o cabeçalho fica transparente por cima (ver Cabecalho) e,
- * na rolagem, a foto anda mais devagar que o texto (parallax pelas variáveis do ParallaxInicio, regras no globals.css).
- * Logo abaixo, a faixa das próximas provas. É a peça marcante do portal; o resto da página fica sóbrio.
+ * Destaque da home: o carrossel dos eventos (ver CarrosselDestaque e eventosDoCarrossel) ocupa a tela inteira,
+ * com o cabeçalho transparente por cima. Logo abaixo, a faixa das próximas provas do primeiro evento.
+ * `foto` troca a foto do primeiro evento (a da home); os outros usam a foto de capa de cada um.
  */
-export function DestaqueEvento({ evento, foto }: { evento: Evento; foto?: string }) {
+export function DestaqueEvento({ eventos, foto }: { eventos: Evento[]; foto?: string }) {
+  const evento = eventos[0];
   const provas = [...evento.modalidades].sort((a, b) => a.dataISO.localeCompare(b.dataISO)).slice(0, 5);
-  const aberto = evento.situacao === "aberto";
-  const imagem = foto ?? evento.imagem;
+  const laminas: LaminaDestaque[] = eventos.map((e, i) => ({
+    slug: e.slug,
+    nome: e.nome,
+    edicao: e.edicao,
+    resumo: e.resumo,
+    periodo: e.periodo,
+    local: e.local,
+    situacao: e.situacao,
+    imagem: (i === 0 && foto) || e.imagem || undefined,
+    // A foto da home (igreja de Itaúna) tem enquadramento próprio para a igreja ficar inteira.
+    enquadramento: i === 0 && foto ? "object-[27%_center] md:object-[50%_22%]" : undefined,
+    logo: e.identidade?.logo,
+  }));
 
   return (
     <>
-      <ParallaxInicio
-        rotulo="titulo-destaque"
-        className="hero-inicio relative isolate flex min-h-[100svh] flex-col overflow-hidden bg-marinho text-white"
-      >
-        {imagem && (
-          <span aria-hidden className="hero-foto absolute inset-x-0 top-0 -z-20 h-[68%] md:bottom-0 md:h-auto">
-            <Image src={imagem} alt="" fill sizes="100vw" priority className="object-cover object-[27%_center] md:object-[50%_22%]" />
-          </span>
-        )}
-        {/* Véus: escurecem o céu atrás do cabeçalho e a base, onde fica o texto; a igreja e o pôr do sol ficam livres no meio. */}
-        <span aria-hidden className="absolute inset-0 -z-10 bg-linear-to-b from-marinho/75 via-transparent via-35% to-marinho/80" />
-        <span aria-hidden className="absolute inset-x-0 bottom-0 -z-10 h-2/3 bg-linear-to-t from-marinho/70 to-transparent" />
-        {/* No celular a foto ocupa só a parte de cima (a igreja fica inteira) e se dissolve no marinho, onde fica o texto. */}
-        <span aria-hidden className="absolute inset-x-0 top-[36%] -z-10 h-[42%] bg-linear-to-b from-transparent to-marinho md:hidden" />
-        {/* No computador o texto fica no meio da foto: um véu redondo atrás dele garante a leitura sobre a igreja iluminada. */}
-        <span
-          aria-hidden
-          className="absolute inset-0 -z-10 hidden bg-[radial-gradient(ellipse_48%_40%_at_50%_46%,color-mix(in_srgb,var(--color-marinho)_72%,transparent),transparent)] md:block"
-        />
-
-        <div className="hero-conteudo mx-auto flex w-full max-w-5xl flex-1 flex-col justify-end px-4 pb-28 pt-36 sm:px-6 md:justify-center md:pb-44 md:pt-28">
-          <div className="flex flex-col items-center gap-4 text-center sm:gap-5">
-            <p className="inline-flex items-center gap-2.5 rounded-full bg-marinho/70 px-4 py-1.5 text-xs font-bold uppercase tracking-[0.28em] text-white backdrop-blur-sm sm:text-sm">
-              <span className="h-2 w-2 shrink-0 rounded-full bg-amarelo" aria-hidden />
-              {aberto ? "Inscrições abertas" : "Em destaque"}
-              <span className="hidden font-medium text-white/85 sm:inline">· Secretaria de Esporte e Lazer</span>
-            </p>
-            <h1 id="titulo-destaque" className="[text-shadow:0_2px_18px_rgb(15_47_87/0.55)] text-[2.15rem] font-extrabold uppercase leading-[0.98] tracking-[-0.02em] sm:text-6xl lg:text-[4.5rem]">
-              {evento.nome} <span className="text-amarelo">{evento.edicao}</span>
-            </h1>
-            <p className="max-w-xl text-base text-white sm:text-xl">{evento.resumo}</p>
-            <dl className="flex flex-wrap justify-center gap-x-6 gap-y-3 text-sm sm:gap-x-10">
-              <div className="flex flex-col gap-0.5">
-                <dt className="text-xs font-semibold uppercase tracking-[0.18em] text-white/85">Quando</dt>
-                <dd className="font-semibold">{evento.periodo}</dd>
-              </div>
-              <div className="flex flex-col gap-0.5">
-                <dt className="text-xs font-semibold uppercase tracking-[0.18em] text-white/85">Onde</dt>
-                <dd className="font-semibold">{evento.local}</dd>
-              </div>
-            </dl>
-            <div className="mt-2 flex flex-wrap justify-center gap-3">
-              <Link
-                href={`/eventos/${evento.slug}`}
-                className="inline-flex min-h-12 items-center gap-2 rounded-full bg-amarelo px-5 font-bold sm:px-7 text-marinho transition-colors duration-200 hover:bg-white"
-              >
-                {aberto ? "Fazer inscrição" : "Conhecer o evento"}
-                <Icone nome="seta" tamanho={18} traco={2.2} />
-              </Link>
-              <Link
-                href="/calendario"
-                className="inline-flex min-h-12 items-center rounded-full border border-white/60 bg-white/10 px-5 sm:px-7 font-semibold text-white backdrop-blur-sm transition-colors duration-200 hover:border-white hover:bg-white/20"
-              >
-                Ver calendário
-              </Link>
-            </div>
-          </div>
-        </div>
-
-        {provas.length > 0 && (
-          <a
-            href="#proximas-provas"
-            className="hero-seta absolute bottom-16 left-1/2 z-10 flex h-11 w-11 -translate-x-1/2 items-center justify-center rounded-full border border-white/50 text-white transition-colors duration-200 hover:border-white hover:bg-white/15 md:bottom-24"
-          >
-            <span className="sr-only">Ir para as próximas provas</span>
-            <Icone nome="setaBaixo" tamanho={22} traco={2.2} />
-          </a>
-        )}
-        <OndaSaquarema />
-      </ParallaxInicio>
+      <CarrosselDestaque laminas={laminas} temProvas={provas.length > 0} />
 
       {provas.length > 0 && (
         <section id="proximas-provas" aria-labelledby="titulo-provas" className="scroll-mt-16 border-b border-linha bg-white lg:scroll-mt-20">

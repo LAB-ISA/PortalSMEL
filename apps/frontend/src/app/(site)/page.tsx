@@ -6,7 +6,7 @@ import { ListaNoticias } from "@/components/site/portal/ListaNoticias";
 import { connection } from "next/server";
 import { ListaVazia } from "@/components/ui/ListaVazia";
 import { buscarEventos, buscarNoticias, buscarProjetos } from "@/lib/api/conteudo";
-import { eventoEmDestaque, inscricoesAbertas, noticiasRecentes } from "@/lib/portal";
+import { eventosDoCarrossel, inscricoesAbertas, noticiasRecentes } from "@/lib/portal";
 
 /** Cabeça de seção: título em letra de placar e, à direita, o link para ver tudo. */
 function CabecaSecao({ id, titulo, href, rotuloLink }: { id: string; titulo: string; href: string; rotuloLink: string }) {
@@ -29,13 +29,13 @@ const fotoInicio = "/fotos/inicio-igreja-itauna.webp";
 export default async function Inicio() {
   await connection();
   const [eventos, projetos, noticias] = await Promise.all([buscarEventos(), buscarProjetos(), buscarNoticias()]);
-  const destaque = eventoEmDestaque(eventos);
+  const carrossel = eventosDoCarrossel(eventos);
   const abertas = inscricoesAbertas(eventos, projetos);
   const recentes = noticiasRecentes(noticias, 5);
 
   return (
     <>
-      {destaque && <DestaqueEvento evento={destaque} foto={fotoInicio} />}
+      {carrossel.length > 0 && <DestaqueEvento eventos={carrossel} foto={fotoInicio} />}
 
       <section aria-labelledby="titulo-abertas" className="mx-auto w-full max-w-6xl px-4 py-12 sm:px-6">
         <CabecaSecao id="titulo-abertas" titulo="Inscrições abertas" href="/eventos" rotuloLink="Todos os eventos" />

@@ -272,24 +272,6 @@
   }
 }
 
-/* Camadas das divisórias em onda (DivisoriaOnda): deslizam meia largura e recomeçam, sem emenda. */
-.onda-desliza {
-  animation: onda-desliza var(--duracao, 20s) linear infinite;
-}
-
-.onda-desliza-reversa {
-  animation-direction: reverse;
-}
-
-@keyframes onda-desliza {
-  from {
-    transform: translate3d(0, 0, 0);
-  }
-  to {
-    transform: translate3d(-50%, 0, 0);
-  }
-}
-
 .pulso {
   animation: pulso 2s ease-out infinite;
 }
@@ -418,7 +400,6 @@
 @media (prefers-reduced-motion: reduce) {
   .flutua,
   .ondas-balanco,
-  .onda-desliza,
   .pulso,
   .faixa-trilho,
   .abertura[data-ativa] ~ section .hero-entra {
@@ -692,4 +673,18 @@
 .tema-festival .titulo {
   font-family: var(--font-lilita), var(--font-gilroy), sans-serif;
   font-weight: 400;
+}
+
+/* Carrossel do topo da home: a barrinha do botão ativo enche no tempo de cada evento (a duração vem do componente). */
+.carrossel-tempo {
+  transform: scaleX(0);
+  animation-name: carrossel-tempo;
+  animation-timing-function: linear;
+  animation-fill-mode: forwards;
+}
+
+@keyframes carrossel-tempo {
+  to {
+    transform: scaleX(1);
+  }
 }

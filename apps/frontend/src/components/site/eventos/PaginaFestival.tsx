@@ -1,14 +1,14 @@
 import Image from "next/image";
 import { Suspense } from "react";
 import Link from "next/link";
-import { DivisoriaOnda } from "@/components/site/DivisoriaOnda";
 import { ListaModalidadesFestival } from "@/components/site/ListaModalidadesFestival";
 import { MinhasInscricoesNoEvento } from "@/components/site/eventos/MinhasInscricoesNoEvento";
 import { AberturaInicio } from "@/components/site/inicio/AberturaInicio";
 import { FaixaModalidades } from "@/components/site/inicio/FaixaModalidades";
+import { OndaSaquarema } from "@/components/site/inicio/OndaSaquarema";
 import { ParallaxInicio } from "@/components/site/inicio/ParallaxInicio";
 import { Icone } from "@/components/ui/Icone";
-import { botaoFestival } from "@/lib/estilos";
+import { botaoFestival, cx } from "@/lib/estilos";
 import type { Evento } from "@/lib/tipos";
 import { formatarData, totaisModalidade } from "@/lib/portal";
 
@@ -28,13 +28,13 @@ export function PaginaFestival({ evento: festival }: { evento: Evento }) {
         <div className="ondas-balanco pointer-events-none absolute -inset-x-6 -bottom-6 z-0" aria-hidden>
           <Image src="/marca/ondas.png" alt="" width={1600} height={554} sizes="100vw" priority className="parallax-ondas block h-auto w-full opacity-70 blur-[6px]" />
         </div>
-        {/* No computador o topo ocupa a tela (menos o header) e o conteúdo fica no meio. No celular, sobra espaço embaixo para as ondas. */}
-        <div className="relative z-10 mx-auto grid max-w-6xl content-center items-center gap-3 px-4 pb-[24vw] pt-6 sm:px-6 md:min-h-[calc(100dvh-64px)] md:grid-cols-[1.2fr_0.8fr] md:gap-6 md:py-10 lg:min-h-[calc(100dvh-76px)] lg:grid-cols-[1.3fr_0.7fr] lg:gap-12">
-          <div className="hero-entra order-2 flex flex-col items-center gap-4 text-center md:order-1 md:items-start md:gap-5 md:text-left">
+        {/* O topo ocupa a tela menos o header e a faixa das modalidades, para a faixa já aparecer sem rolar (header 65/77 px; faixa 76 px no celular, 92 px a partir de 768 px). */}
+        <div className="relative z-10 mx-auto grid max-w-6xl content-center items-center gap-3 px-4 pb-[10vw] pt-4 min-h-[calc(100svh-65px-76px)] sm:px-6 md:min-h-[calc(100svh-65px-92px)] md:grid-cols-[1.2fr_0.8fr] md:gap-6 md:py-8 lg:min-h-[calc(100svh-77px-92px)] lg:grid-cols-[1.3fr_0.7fr] lg:gap-12">
+          <div className="hero-entra order-2 flex flex-col items-center gap-3 text-center md:order-1 md:items-start md:gap-5 md:text-left">
             <span className="rounded-full bg-amarelo px-4 py-1.5 text-sm font-bold tracking-wide text-tinta ring-2 ring-tinta">
               A MELHOR VIBE É AQUI!
             </span>
-            <h1 className="titulo text-[2.375rem] leading-[1.02] text-roxo md:text-[2.875rem] lg:text-[4rem]">
+            <h1 className="titulo text-[2.125rem] leading-[1.02] text-roxo md:text-[2.875rem] lg:text-[4rem]">
               <span className="text-pink-escuro">Inscrições abertas</span> para as provas do verão
             </h1>
             <p className="max-w-lg text-base text-tinta-2 sm:text-lg">Escolha a prova, veja as categorias e garanta sua vaga.</p>
@@ -44,8 +44,8 @@ export function PaginaFestival({ evento: festival }: { evento: Evento }) {
                 { icone: "pino" as const, rotulo: "Onde", valor: festival.local },
                 { icone: "joinha" as const, rotulo: "Quanto custa", valor: "em todas as modalidades", destaque: "Grátis" },
               ].map((info) => (
-                <li key={info.rotulo} className="flex items-center gap-3 px-4 py-3 lg:px-[18px] lg:py-3.5">
-                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-pink-claro text-roxo">
+                <li key={info.rotulo} className="flex items-center gap-3 px-4 py-2 md:py-3 lg:px-[18px] lg:py-3.5">
+                  <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-pink-claro text-roxo md:size-10">
                     <Icone nome={info.icone} />
                   </span>
                   <span className="flex flex-col text-sm leading-snug">
@@ -58,11 +58,11 @@ export function PaginaFestival({ evento: festival }: { evento: Evento }) {
                 </li>
               ))}
             </ul>
-            <div className="flex w-full flex-col gap-3 pt-1 sm:w-auto sm:flex-row sm:flex-wrap">
-              <Link href="#modalidades" className={botaoFestival("chamada", "lg")}>
+            <div className="grid w-full grid-cols-2 gap-3 pt-1 sm:flex sm:w-auto sm:flex-wrap">
+              <Link href="#modalidades" className={cx(botaoFestival("chamada", "lg"), "max-sm:px-3 max-sm:text-base")}>
                 Inscreva-se grátis
               </Link>
-              <Link href="/minha-conta" className={botaoFestival("secundario", "lg")}>
+              <Link href="/minha-conta" className={cx(botaoFestival("secundario", "lg"), "max-sm:px-3 max-sm:text-base")}>
                 Minhas inscrições
               </Link>
             </div>
@@ -72,9 +72,9 @@ export function PaginaFestival({ evento: festival }: { evento: Evento }) {
             </p>
           </div>
           <div className="order-1 flex justify-center md:order-2">
-            <div className="parallax-logo relative flex items-center justify-center py-5 md:py-0">
+            <div className="parallax-logo relative flex items-center justify-center py-2 md:py-0">
               <span className="absolute inset-0 flex items-center justify-center" aria-hidden>
-                <span className="parallax-halo size-[200px] shrink-0 rounded-full bg-white/60 md:size-[300px] lg:size-[440px]" />
+                <span className="parallax-halo size-[150px] shrink-0 rounded-full bg-white/60 md:size-[300px] lg:size-[440px]" />
               </span>
               <Image
                 src="/marca/logo-festival.png"
@@ -82,7 +82,7 @@ export function PaginaFestival({ evento: festival }: { evento: Evento }) {
                 width={900}
                 height={740}
                 priority
-                className="flutua relative h-auto w-[190px] drop-shadow-[0_6px_0_rgba(35,31,32,0.18)] md:w-[250px] lg:w-[360px]"
+                className="flutua relative h-auto w-[140px] drop-shadow-[0_6px_0_rgba(35,31,32,0.18)] md:w-[250px] lg:w-[360px]"
               />
             </div>
           </div>
@@ -124,7 +124,10 @@ export function PaginaFestival({ evento: festival }: { evento: Evento }) {
         <ListaModalidadesFestival modalidades={modalidades} />
       </section>
 
-      <DivisoriaOnda frente="fill-areia-2" />
+      {/* Mesmas ondas do topo do Início, nas cores do Festival; a da frente é a cor da seção de baixo. */}
+      <div className="relative h-16 md:h-24">
+        <OndaSaquarema corFundo="fa2a65" corFrente="faf8f5" />
+      </div>
       <section className="-mt-px bg-areia-2">
         <div className="mx-auto max-w-6xl px-4 pb-12 pt-6 sm:px-6">
           <h2 className="titulo mb-6 text-3xl text-roxo sm:text-4xl">Como funciona</h2>

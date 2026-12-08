@@ -111,6 +111,8 @@ export type NomeIcone =
   | "imprimir"
   | "joinha"
   | "parar"
+  | "pausar"
+  | "tocar"
   | "escudo"
   | "sair"
   | "grafico"
