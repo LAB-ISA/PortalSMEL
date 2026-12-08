@@ -106,3 +106,4 @@ export * from './conteudo';
 export * from './resultados';
 export * from './inscricoes';
 export * from './matriculas';
+export * from './painel-festival';

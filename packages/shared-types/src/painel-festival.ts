@@ -1,0 +1,76 @@
+// Contratos compartilhados do Painel do Festival (Etapa 5).
+import type { StatusDocumentoPessoa } from './index';
+import type { StatusInscricao } from './inscricoes';
+
+export type PresencaDiaApi = 'PENDENTE' | 'PRESENTE' | 'FALTOU';
+
+export interface ResumoPendenciasEvento {
+  eventoSlug: string;
+  documentosPendentes: number;
+  listaEspera: number;
+  inscricoesTotal: number;
+}
+
+export interface DashboardEventoResumo {
+  totalModalidades: number;
+  totalCategorias: number;
+  totalVagasOfertadas: number;
+  vagasOcupadas: number;
+  vagasDisponiveis: number;
+  pendenteDocumentosMaisDe3Dias: number;
+  porStatus: Record<StatusInscricao, number>;
+}
+
+export interface InscricaoPainelItem {
+  id: string;
+  protocolo: string;
+  status: StatusInscricao;
+  presencaDia: PresencaDiaApi;
+  posicaoFilaEspera: number | null;
+  atleta: string;
+  email: string;
+  equipe: string | null;
+  modalidadeSlug: string;
+  modalidadeNome: string;
+  categoriaId: string;
+  categoriaNome: string;
+  temMenor: boolean;
+  motivoCancelamento: string | null;
+  /** ISO */
+  criadaEm: string;
+  documentosOk: number;
+  documentosTotal: number;
+}
+
+export interface DocumentoAnaliseAdmin {
+  id: string;
+  tipo: string;
+  atleta: string;
+  status: StatusDocumentoPessoa;
+  motivoRecusa: string | null;
+  mimeType: string;
+  nomeArquivo: string;
+  /** ISO */
+  enviadoEm: string;
+}
+
+export interface RelatorioEventoAdmin {
+  eventoSlug: string;
+  totalInscricoes: number;
+  confirmadas: number;
+  menores: number;
+  moradoresSaquarema: number;
+  mediaPorDia: number;
+  inscricoesPorDia: { dia: string; total: number }[];
+  generoPorModalidade: { modalidade: string; feminino: number; masculino: number }[];
+  faixasEtarias: { faixa: string; total: number }[];
+  cidadesTop: { cidade: string; total: number }[];
+  resumoStatus: { status: StatusInscricao; total: number }[];
+}
+
+export interface PromocaoFilaManualResposta {
+  id: string;
+  protocolo: string;
+  status: StatusInscricao;
+  message: string;
+}
