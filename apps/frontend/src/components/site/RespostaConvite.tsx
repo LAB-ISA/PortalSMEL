@@ -1,73 +1,44 @@
 "use client";
 
+import type { ConviteResumo } from "@festival-de-verao/shared-types";
 import Link from "next/link";
-import { useState } from "react";
+import { useActionState } from "react";
+import { cadastrarNaEquipe, entrarNaEquipe } from "@/app/(acesso)/acoes-convite";
+import { AvisoErro, CampoAcesso, CampoSenha } from "@/components/site/acesso/CampoAcesso";
 import { Icone } from "@/components/ui/Icone";
 import { botao, cx } from "@/lib/estilos";
+import { estadoInicial } from "@/lib/formulario";
+import { CAMISETAS } from "@/lib/inscricao";
 
 interface Props {
-  capitao: string;
-  equipe: string;
-  prova: string;
-  data: string;
-  local: string;
-  confirmados: number;
-  total: number;
+  convite: string;
+  resumo: ConviteResumo;
+  /** Quem está logado, ou null. */
+  conta: { nome: string; email: string } | null;
 }
 
-export function RespostaConvite({ capitao, equipe, prova, data, local, confirmados, total }: Props) {
-  const [resposta, setResposta] = useState<"aceito" | "recusado" | null>(null);
-
-  if (resposta) {
-    const aceito = resposta === "aceito";
-    return (
-      <div className="flex flex-col items-center gap-4 text-center">
-        <span
-          className={cx(
-            "flex h-16 w-16 items-center justify-center rounded-full ring-2 ring-tinta",
-            aceito ? "bg-turquesa text-tinta" : "bg-areia text-tinta-2",
-          )}
-        >
-          <Icone nome={aceito ? "joinha" : "fechar"} tamanho={30} />
-        </span>
-        <h1 className="titulo text-4xl text-roxo">{aceito ? `Você está na ${equipe}!` : "Convite recusado"}</h1>
-        <p className="text-tinta-2">
-          {aceito
-            ? `Avisamos ${capitao}. Agora envie seus documentos para a inscrição da equipe seguir para análise.`
-            : `Avisamos ${capitao} para convidar outra pessoa.`}
-        </p>
-        {aceito ? (
-          <div className="flex w-full flex-col gap-2">
-            <Link href="/minha-conta/documentos" className={botao("principal")}>
-              <Icone nome="upload" tamanho={18} /> Enviar documentos
-            </Link>
-            <Link href="/minha-conta" className={botao("fantasma")}>
-              Ver minhas inscrições
-            </Link>
-          </div>
-        ) : (
-          <Link href="/eventos" className={botao("secundario")}>
-            Ver outras modalidades
-          </Link>
-        )}
-      </div>
-    );
-  }
+/** Página do link da equipe: quem tem conta entra com um clique; quem não tem cria a conta aqui e já entra. */
+export function RespostaConvite({ convite, resumo: r, conta }: Props) {
+  const grupo = r.atletasMax === 2 ? "dupla" : "equipe";
+  const voltaLogin = `/entrar?volta=${encodeURIComponent(`/convite?token=${encodeURIComponent(convite)}`)}`;
+  const idades =
+    r.idadeMinima && r.idadeMaxima ? `${r.idadeMinima} a ${r.idadeMaxima} anos` : r.idadeMinima ? `${r.idadeMinima} anos ou mais` : r.idadeMaxima ? `até ${r.idadeMaxima} anos` : null;
 
   return (
     <div className="flex flex-col gap-5">
       <span className="inline-flex items-center gap-2 self-start rounded-full bg-amarelo-claro px-3 py-1 text-xs font-bold text-amarelo-profundo">
-        <Icone nome="email" tamanho={14} /> Convite para equipe
+        <Icone nome="pessoas" tamanho={14} /> Convite para {grupo}
       </span>
       <h1 className="titulo text-4xl leading-tight text-roxo">
-        {capitao} convidou você para a equipe {equipe}
+        {r.responsavel} chamou você para {r.equipe ? `a equipe ${r.equipe}` : `a ${grupo}`}
       </h1>
 
       <dl className="grid gap-3 rounded-2xl bg-areia p-4 text-sm">
         {[
-          { icone: "remo" as const, rotulo: "Prova", valor: prova },
-          { icone: "calendario" as const, rotulo: "Data", valor: data },
-          { icone: "pino" as const, rotulo: "Local", valor: local },
+          { icone: "trofeu" as const, rotulo: "Prova", valor: r.prova },
+          { icone: "calendario" as const, rotulo: "Data", valor: r.data },
+          { icone: "pino" as const, rotulo: "Local", valor: r.local },
+          ...(idades ? [{ icone: "cracha" as const, rotulo: "Idade", valor: idades }] : []),
         ].map((d) => (
           <div key={d.rotulo} className="flex items-start gap-3">
             <Icone nome={d.icone} tamanho={18} className="mt-0.5 shrink-0 text-pink-escuro" />
@@ -81,37 +52,127 @@ export function RespostaConvite({ capitao, equipe, prova, data, local, confirmad
 
       <div className="flex flex-col gap-2">
         <div className="flex items-baseline justify-between text-sm">
-          <span className="font-bold">Equipe</span>
+          <span className="font-bold">Já estão</span>
           <span className="text-tinta-3">
-            {confirmados} de {total} já aceitaram
+            {r.vagasRestantes === 0 ? "Completa" : `${r.vagasRestantes} ${r.vagasRestantes === 1 ? "lugar livre" : "lugares livres"}`}
           </span>
         </div>
-        <div className="flex gap-1" aria-hidden>
-          {Array.from({ length: total }, (_, k) => (
-            <span key={k} className={cx("h-2.5 flex-1 rounded-full", k < confirmados ? "bg-turquesa" : "bg-[#efebe5]")} />
+        <ul className="flex flex-wrap gap-2 text-sm">
+          {r.membros.map((nome, k) => (
+            <li key={k} className="rounded-full bg-turquesa-claro px-3 py-1 font-semibold">
+              {nome}
+            </li>
           ))}
-        </div>
+        </ul>
       </div>
 
+      {r.vagasRestantes === 0 ? (
+        <p className="rounded-2xl bg-areia p-4 text-sm font-semibold">A {grupo} já está completa. Fale com {r.responsavel}.</p>
+      ) : conta ? (
+        <EntrarComConta convite={convite} conta={conta} grupo={grupo} />
+      ) : (
+        <CriarContaNaEquipe convite={convite} grupo={grupo} voltaLogin={voltaLogin} />
+      )}
+    </div>
+  );
+}
+
+function SeletorCamiseta({ padrao }: { padrao?: string }) {
+  return (
+    <div className="flex flex-col gap-1.5">
+      <label htmlFor="camiseta" className="rotulo">
+        Tamanho da camiseta
+      </label>
+      <select id="camiseta" name="camiseta" className="campo" defaultValue={padrao ?? "M"}>
+        {CAMISETAS.map((t) => (
+          <option key={t}>{t}</option>
+        ))}
+      </select>
+    </div>
+  );
+}
+
+function EntrarComConta({ convite, conta, grupo }: { convite: string; conta: { nome: string; email: string }; grupo: string }) {
+  const [estado, acao, enviando] = useActionState(entrarNaEquipe, estadoInicial);
+  return (
+    <form action={acao} className="flex flex-col gap-4">
+      <input type="hidden" name="convite" value={convite} />
       <p className="flex items-start gap-2 text-sm text-tinta-2">
         <Icone nome="cracha" tamanho={18} className="mt-0.5 shrink-0 text-tinta-3" />
         <span>
-          Você está entrando como Camila Ribeiro (camila.r@email.com). Não é você?{" "}
-          <Link href="/entrar" className="font-semibold text-pink-escuro underline">
-            Trocar de conta
-          </Link>
+          Você vai entrar como <strong>{conta.nome}</strong> ({conta.email}).
         </span>
       </p>
+      <SeletorCamiseta />
+      <AvisoErro texto={estado.erro} />
+      <button type="submit" disabled={enviando} className={botao("principal", "lg")}>
+        {enviando ? "Entrando…" : `Entrar na ${grupo}`}
+      </button>
+    </form>
+  );
+}
 
-      <div className="flex flex-col gap-2 sm:flex-row-reverse">
-        <button type="button" onClick={() => setResposta("aceito")} className={cx(botao("principal", "lg"), "flex-1")}>
-          Aceitar convite
-        </button>
-        <button type="button" onClick={() => setResposta("recusado")} className={cx(botao("secundario"), "sm:min-h-14")}>
-          Recusar
-        </button>
+function CriarContaNaEquipe({ convite, grupo, voltaLogin }: { convite: string; grupo: string; voltaLogin: string }) {
+  const [estado, acao, enviando] = useActionState(cadastrarNaEquipe, estadoInicial);
+  const erros = estado.erros ?? {};
+  const v = estado.valores ?? {};
+
+  if (estado.ok) {
+    return (
+      <div className="flex flex-col items-center gap-3 rounded-2xl bg-turquesa-claro p-5 text-center" role="status">
+        <Icone nome="joinha" tamanho={32} />
+        <p className="font-bold">{estado.mensagem}</p>
+        <p className="text-sm text-tinta-2">
+          Abra o link que mandamos para <strong>{estado.email}</strong>. Depois de confirmar, entre no site para enviar seus documentos.
+        </p>
       </div>
-      <p className="ajuda text-center">O convite vale até 20 de dezembro, quando as inscrições fecham.</p>
-    </div>
+    );
+  }
+
+  return (
+    <form action={acao} className="flex flex-col gap-4" noValidate>
+      <div className="flex flex-col gap-1 rounded-2xl border-2 border-dashed border-linha p-4 text-sm">
+        <p>
+          <strong>Crie sua conta</strong> e entre na {grupo} de uma vez.
+        </p>
+        <p>
+          Já tem conta?{" "}
+          <Link href={voltaLogin} className="font-semibold text-pink-escuro underline">
+            Entre com ela
+          </Link>
+          .
+        </p>
+      </div>
+      <input type="hidden" name="convite" value={convite} />
+      <CampoAcesso id="nome" rotulo="Nome completo" autoComplete="name" placeholder="Como está no documento" defaultValue={v.nome} erro={erros.nome} />
+      <CampoAcesso id="email" rotulo="E-mail" type="email" autoComplete="email" inputMode="email" defaultValue={estado.email} erro={erros.email} />
+      <div className="grid gap-4 sm:grid-cols-2">
+        <CampoAcesso id="cpf" rotulo="CPF" inputMode="numeric" placeholder="000.000.000-00" autoComplete="off" defaultValue={v.cpf} erro={erros.cpf} />
+        <CampoAcesso id="nascimento" rotulo="Data de nascimento" inputMode="numeric" placeholder="dd/mm/aaaa" autoComplete="bday" defaultValue={v.nascimento} erro={erros.nascimento} />
+      </div>
+      <CampoSenha id="senha" rotulo="Senha" autoComplete="new-password" ajuda="Pelo menos 8 caracteres, com letras e números." erro={erros.senha} />
+      <SeletorCamiseta padrao={v.camiseta} />
+      <div className="flex flex-col gap-1">
+        <label className="flex items-start gap-3 text-sm">
+          <input
+            type="checkbox"
+            name="termos"
+            className="mt-0.5 h-5 w-5 shrink-0 accent-pink-escuro"
+            aria-invalid={Boolean(erros.termos)}
+            aria-describedby={erros.termos ? "termos-erro" : undefined}
+          />
+          <span>Li e aceito os termos de uso e a política de privacidade.</span>
+        </label>
+        {erros.termos && (
+          <p id="termos-erro" className="text-sm font-semibold text-pink-profundo">
+            {erros.termos}
+          </p>
+        )}
+      </div>
+      <AvisoErro texto={estado.erro} />
+      <button type="submit" disabled={enviando} className={cx(botao("principal", "lg"), "mt-1")}>
+        {enviando ? "Criando…" : `Criar conta e entrar na ${grupo}`}
+      </button>
+    </form>
   );
 }

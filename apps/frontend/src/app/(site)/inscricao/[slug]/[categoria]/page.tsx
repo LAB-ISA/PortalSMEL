@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { FormularioInscricao } from "@/components/site/FormularioInscricao";
 import { TopoFestival } from "@/components/site/eventos/TopoFestival";
+import { buscarDependentes, buscarDocumentos, exigirUsuario } from "@/lib/api/conta";
 import { buscarModalidade } from "@/lib/api/conteudo";
-import { meusDocumentos, participante } from "@/lib/dados";
+import { botao } from "@/lib/estilos";
 import { hrefModalidade, SLUG_FESTIVAL } from "@/lib/portal";
 
 export const metadata: Metadata = { title: "Inscrição" };
@@ -12,11 +14,16 @@ export const metadata: Metadata = { title: "Inscrição" };
 export default async function PaginaInscricao({ params }: PageProps<"/inscricao/[slug]/[categoria]">) {
   await connection();
   const { slug, categoria } = await params;
-  // Modalidade e categoria reais do Festival; o envio da inscrição ainda é de exemplo (etapa 3).
   const modalidade = await buscarModalidade(SLUG_FESTIVAL, slug);
   const cat = modalidade?.categorias.find((c) => c.id === categoria);
   if (!modalidade || !cat) notFound();
-  const aprovados = meusDocumentos.filter((d) => d.status === "aprovado").map((d) => d.tipo);
+
+  const { perfil, token } = await exigirUsuario();
+  const [dependentes, documentos] = await Promise.all([buscarDependentes(token), buscarDocumentos(token)]);
+  const nomeDoTipo = new Map(documentos.tipos.map((t) => [t.slug, t.nome]));
+  const doTitular = documentos.pessoas.find((p) => p.pessoa.tipo === "titular")?.documentos ?? [];
+  const naConta = doTitular.filter((d) => d.status !== "RECUSADO").flatMap((d) => nomeDoTipo.get(d.tipoSlug) ?? []);
+  const aberta = modalidade.situacao === "aberta";
 
   return (
     // A inscrição (por enquanto só do Festival) segue o visual do Festival.
@@ -27,7 +34,24 @@ export default async function PaginaInscricao({ params }: PageProps<"/inscricao/
         modalidade={modalidade}
         voltas={[{ href: hrefModalidade(modalidade), rotulo: modalidade.nome }]}
       />
-      <FormularioInscricao modalidade={modalidade} categoria={cat} participante={participante} documentosAprovados={aprovados} />
+      {aberta ? (
+        <FormularioInscricao
+          modalidade={modalidade}
+          categoria={cat}
+          conta={{ nome: perfil.nomeCompleto, email: perfil.email }}
+          dependentes={dependentes.map((d) => ({ id: d.id, nome: d.nomeCompleto }))}
+          documentosNaConta={naConta}
+          volta={`/inscricao/${slug}/${categoria}`}
+        />
+      ) : (
+        <div className="mx-auto flex max-w-xl flex-col items-center gap-4 px-4 py-16 text-center">
+          <h2 className="titulo text-3xl text-roxo">Inscrições {modalidade.situacao === "em_breve" ? "ainda não abriram" : "encerradas"}</h2>
+          <p className="text-tinta-2">Acompanhe a página da modalidade para saber das datas.</p>
+          <Link href={hrefModalidade(modalidade)} className={botao("principal")}>
+            Ver {modalidade.nome}
+          </Link>
+        </div>
+      )}
     </div>
   );
 }

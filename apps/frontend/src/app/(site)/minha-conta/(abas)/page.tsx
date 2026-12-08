@@ -5,23 +5,22 @@ import { Icone } from "@/components/ui/Icone";
 import { StatusSelo } from "@/components/ui/Selos";
 import { cx } from "@/lib/estilos";
 import { buscarDocumentos, exigirUsuario } from "@/lib/api/conta";
+import { buscarEventos } from "@/lib/api/conteudo";
+import { listarMinhasInscricoes } from "@/lib/api/inscricoes";
 import { formatarDataIso, formatarTelefone, mascararCpf, rotuloGenero } from "@/lib/conta";
-// etapa 3: trocar pelos dados reais das inscrições
-import { buscarCategoria, minhasInscricoes } from "@/lib/dados";
+import { proximoPasso } from "@/lib/inscricao";
 
 export const metadata: Metadata = { title: "Minha conta" };
 
 export default async function PaginaVisaoGeral() {
   const { perfil, token } = await exigirUsuario();
-  const documentosDoPerfil = await buscarDocumentos(token);
+  const [documentosDoPerfil, todas, eventos] = await Promise.all([buscarDocumentos(token), listarMinhasInscricoes(token), buscarEventos()]);
+  const minhasInscricoes = todas.filter((i) => i.status !== "cancelada" && i.status !== "recusada");
   const nomeTipo = Object.fromEntries(documentosDoPerfil.tipos.map((t) => [t.slug, t.nome]));
   const meusDocumentos = documentosDoPerfil.pessoas.flatMap(({ pessoa, documentos }) =>
     documentos.map((d) => ({ ...d, pessoa, tipo: nomeTipo[d.tipoSlug] ?? d.tipoSlug })),
   );
   const recusados = meusDocumentos.filter((d) => d.status === "RECUSADO");
-  // etapa 3: trocar pelos dados reais das inscrições
-  const equipe = minhasInscricoes.find((i) => i.status === "aguardando_equipe");
-  const convitesAbertos = equipe?.equipe?.membros.filter((m) => m.situacao !== "confirmado").length ?? 0;
 
   const pendencias = [
     ...recusados.map((d) => ({
@@ -29,9 +28,10 @@ export default async function PaginaVisaoGeral() {
       href: "/minha-conta/documentos",
       icone: "alerta" as const,
     })),
-    ...(equipe && convitesAbertos > 0
-      ? [{ texto: `${equipe.equipe?.nome}: ${convitesAbertos} pessoas ainda não confirmaram.`, href: `/minha-conta/inscricoes/${equipe.id}`, icone: "pessoas" as const }]
-      : []),
+    ...minhasInscricoes.flatMap((i) => {
+      const passo = proximoPasso(i);
+      return passo.urgente ? [{ texto: `${i.modalidade}, ${i.categoria}: ${passo.titulo.toLowerCase()}.`, href: `/minha-conta/inscricoes/${i.id}`, icone: "pessoas" as const }] : [];
+    }),
   ];
 
   const confirmadas = minhasInscricoes.filter((i) => i.status === "confirmada").length;
@@ -44,9 +44,12 @@ export default async function PaginaVisaoGeral() {
 
   // A prova mais próxima entre as inscrições (pela data da modalidade).
   const proxima = minhasInscricoes
-    .map((i) => ({ i, achado: buscarCategoria(i.modalidadeSlug, i.categoriaId) }))
-    .filter((x) => x.achado)
-    .sort((a, b) => a.achado!.modalidade.dataISO.localeCompare(b.achado!.modalidade.dataISO))[0];
+    .filter((i) => i.status !== "lista_espera")
+    .flatMap((i) => {
+      const modalidade = eventos.find((e) => e.slug === i.eventoSlug)?.modalidades.find((m) => m.slug === i.modalidadeSlug);
+      return modalidade ? [{ i, modalidade }] : [];
+    })
+    .sort((a, b) => a.modalidade.dataISO.localeCompare(b.modalidade.dataISO))[0];
 
   const naoInformado = "Não informado";
   const dados = [
@@ -128,14 +131,14 @@ export default async function PaginaVisaoGeral() {
               </h2>
               <div className="flex items-start gap-3">
                 <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-azul-claro text-azul-escuro">
-                  <PictogramaModalidade modalidade={proxima.achado!.modalidade} tamanho={26} />
+                  <PictogramaModalidade modalidade={proxima.modalidade} tamanho={26} />
                 </span>
                 <div className="flex min-w-0 flex-1 flex-col gap-1">
                   <p className="font-bold text-tinta">
-                    {proxima.achado!.modalidade.nome}, {proxima.achado!.categoria.nome}
+                    {proxima.i.modalidade}, {proxima.i.categoria}
                   </p>
                   <p className="text-sm text-tinta-3">
-                    {proxima.achado!.modalidade.data}, {proxima.achado!.modalidade.local}
+                    {proxima.modalidade.data}, {proxima.modalidade.local}
                   </p>
                   <span className="mt-1 self-start">
                     <StatusSelo status={proxima.i.status} />
