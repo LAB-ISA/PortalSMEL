@@ -111,14 +111,14 @@ export function CarrosselDestaque({ laminas, temProvas }: { laminas: LaminaDesta
       <span aria-hidden className="absolute inset-0 -z-10 bg-linear-to-b from-marinho/75 via-transparent via-35% to-marinho/80" />
       <span aria-hidden className="absolute inset-x-0 bottom-0 -z-10 h-2/3 bg-linear-to-t from-marinho/70 to-transparent" />
       {/* No celular a foto ocupa só a parte de cima e se dissolve no marinho, onde fica o texto. */}
-      <span aria-hidden className="absolute inset-x-0 top-[30%] -z-10 h-[44%] bg-linear-to-b from-transparent to-marinho md:hidden" />
+      <span aria-hidden className="absolute inset-x-0 top-[36%] -z-10 h-[42%] bg-linear-to-b from-transparent to-marinho md:hidden" />
       {/* No computador o texto fica no meio da foto: um véu redondo atrás dele garante a leitura. */}
       <span
         aria-hidden
-        className="absolute inset-0 -z-10 hidden bg-[radial-gradient(ellipse_48%_44%_at_50%_48%,color-mix(in_srgb,var(--color-marinho)_74%,transparent),transparent)] md:block"
+        className="absolute inset-0 -z-10 hidden bg-[radial-gradient(ellipse_48%_40%_at_50%_46%,color-mix(in_srgb,var(--color-marinho)_72%,transparent),transparent)] md:block"
       />
 
-      <div className="hero-conteudo mx-auto flex w-full max-w-5xl flex-1 flex-col justify-end px-4 pb-32 pt-32 sm:px-6 md:justify-center md:pb-44 md:pt-28">
+      <div className="hero-conteudo mx-auto flex w-full max-w-5xl flex-1 flex-col justify-end px-4 pb-28 pt-36 sm:px-6 md:justify-center md:pb-44 md:pt-28">
         <div className="grid items-end md:items-center">
           {laminas.map((l, i) => {
             const ativa = i === atual;
@@ -147,28 +147,25 @@ export function CarrosselDestaque({ laminas, temProvas }: { laminas: LaminaDesta
                     className="h-auto w-28 drop-shadow-[0_0_22px_rgb(255_255_255/0.28)] sm:w-36 lg:w-44"
                   />
                 )}
-                <p className="inline-flex items-center gap-2.5 rounded-full bg-marinho/85 px-4 py-1.5 text-xs font-bold uppercase tracking-[0.28em] text-white backdrop-blur-sm sm:text-sm">
+                <p className="inline-flex items-center gap-2.5 rounded-full bg-marinho/70 px-4 py-1.5 text-xs font-bold uppercase tracking-[0.28em] text-white backdrop-blur-sm sm:text-sm">
                   <span className={cx("h-2 w-2 shrink-0 rounded-full", aberto ? "bg-amarelo" : "bg-white/70")} aria-hidden />
                   {aberto ? "Inscrições abertas" : l.situacao === "em_breve" ? "Em breve" : "Em destaque"}
                   <span className="hidden font-medium text-white/85 sm:inline">· Secretaria de Esporte e Lazer</span>
                 </p>
                 <Titulo
                   id={ativa ? "titulo-destaque" : undefined}
-                  className={cx(
-                    "[text-shadow:0_2px_18px_rgb(15_47_87/0.55)] font-extrabold uppercase leading-[0.98] tracking-[-0.02em]",
-                    l.logo ? "text-[1.9rem] sm:text-5xl lg:text-6xl" : "text-[2.15rem] sm:text-6xl lg:text-[4.5rem]",
-                  )}
+                  className="[text-shadow:0_2px_18px_rgb(15_47_87/0.55)] text-[2.15rem] font-extrabold uppercase leading-[0.98] tracking-[-0.02em] sm:text-6xl lg:text-[4.5rem]"
                 >
                   {l.nome} <span className="text-amarelo">{l.edicao}</span>
                 </Titulo>
                 <p className="max-w-xl text-base text-white sm:text-xl">{l.resumo}</p>
                 <dl className="flex flex-wrap justify-center gap-x-6 gap-y-3 text-sm sm:gap-x-10">
                   <div className="flex flex-col gap-0.5">
-                    <dt className="text-xs font-semibold uppercase tracking-[0.18em] text-white">Quando</dt>
+                    <dt className="text-xs font-semibold uppercase tracking-[0.18em] text-white/85">Quando</dt>
                     <dd className="font-semibold">{l.periodo}</dd>
                   </div>
                   <div className="flex flex-col gap-0.5">
-                    <dt className="text-xs font-semibold uppercase tracking-[0.18em] text-white">Onde</dt>
+                    <dt className="text-xs font-semibold uppercase tracking-[0.18em] text-white/85">Onde</dt>
                     <dd className="font-semibold">{l.local}</dd>
                   </div>
                 </dl>

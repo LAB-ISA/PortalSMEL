@@ -34,10 +34,10 @@ export function FaixaModalidades({ modalidades }: { modalidades: Modalidade[] })
           <ul
             key={copia}
             aria-hidden={copia > 0 || undefined}
-            className={cx("flex shrink-0 gap-12 pr-12 md:gap-16 md:pr-16", copia > 0 && "faixa-copia")}
+            className={cx("flex shrink-0 items-center gap-12 pr-12 md:gap-16 md:pr-16", copia > 0 && "faixa-copia")}
           >
             {modalidades.map((m) => (
-              <li key={m.id}>
+              <li key={m.id} className="flex">
                 <Link
                   href={hrefModalidade(m)}
                   tabIndex={copia > 0 ? -1 : undefined}
@@ -51,9 +51,9 @@ export function FaixaModalidades({ modalidades }: { modalidades: Modalidade[] })
                   >
                     <PictogramaModalidade modalidade={m} tamanho={28} />
                   </span>
-                  <span className="decoration-2 underline-offset-[6px] group-hover:underline">{m.nome}</span>
+                  <span className="leading-none decoration-2 underline-offset-[6px] group-hover:underline">{m.nome}</span>
                   {m.situacao === "em_breve" && (
-                    <span className="rounded-full bg-amarelo px-2.5 py-1 font-sans text-xs font-bold text-tinta">em breve</span>
+                    <span className="self-center rounded-full bg-amarelo px-2.5 py-1.5 font-sans text-xs font-bold leading-none text-tinta">em breve</span>
                   )}
                 </Link>
               </li>
