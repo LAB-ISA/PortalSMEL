@@ -693,3 +693,17 @@
   font-family: var(--font-lilita), var(--font-gilroy), sans-serif;
   font-weight: 400;
 }
+
+/* Carrossel do topo da home: a barrinha do botão ativo enche no tempo de cada evento (a duração vem do componente). */
+.carrossel-tempo {
+  transform: scaleX(0);
+  animation-name: carrossel-tempo;
+  animation-timing-function: linear;
+  animation-fill-mode: forwards;
+}
+
+@keyframes carrossel-tempo {
+  to {
+    transform: scaleX(1);
+  }
+}
