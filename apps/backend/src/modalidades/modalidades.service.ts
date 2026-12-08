@@ -24,6 +24,11 @@ import {
   FilaEsperaService,
   InscricaoPromovidaResumo,
 } from '../inscricoes/fila-espera.service';
+import { PRAZO_DIAS } from '../inscricoes/inscricao-regras';
+import {
+  InscricaoAfetada,
+  MudancaDocumentosService,
+} from '../inscricoes/mudanca-documentos.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateCategoriaDto } from './dtos/create-categoria.dto';
 import { CreateModalidadeDto } from './dtos/create-modalidade.dto';
@@ -252,11 +257,32 @@ function normalizarTextoOpcional(
   return limpo.length > 0 ? limpo : null;
 }
 
+/** Pergunta que o painel mostra antes de pedir um documento novo a quem já está inscrito. */
+function textoConfirmacaoDocumentos(afetadas: InscricaoAfetada[]): string {
+  const documentos = [...new Set(afetadas.flatMap((a) => a.faltando))].join(', ');
+  const n = afetadas.length;
+  const confirmadas = afetadas.filter((a) => a.anterior === InscricaoStatus.CONFIRMADA).length;
+  const quantas = n === 1 ? '1 inscrição já feita' : `${n} inscrições já feitas`;
+  const voltam =
+    confirmadas === 0
+      ? ''
+      : confirmadas === n
+        ? n === 1
+          ? ' (ela estava confirmada e volta para "faltam documentos")'
+          : ' (todas estavam confirmadas e voltam para "faltam documentos")'
+        : ` (${confirmadas} ${confirmadas === 1 ? 'delas estava confirmada e volta' : 'delas estavam confirmadas e voltam'} para "faltam documentos")`;
+  return (
+    `Esta mudança pede ${documentos} a ${quantas}${voltam}. ` +
+    `Cada responsável recebe um e-mail e tem ${PRAZO_DIAS} dias para enviar; sem o documento, a inscrição é cancelada.`
+  );
+}
+
 @Injectable()
 export class ModalidadesService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly filaEsperaService: FilaEsperaService,
+    private readonly mudancaDocumentos: MudancaDocumentosService,
   ) {}
 
   async listarAdmin(
@@ -360,7 +386,7 @@ export class ModalidadesService {
   ): Promise<ModalidadeAdminDto> {
     const existente = await this.prisma.modalidade.findUnique({
       where: { id },
-      select: { id: true, coordenadorId: true },
+      select: { id: true, coordenadorId: true, documentos: { select: { tipoId: true } } },
     });
 
     if (!existente || !this.podeGerir(admin, existente.coordenadorId)) {
@@ -404,11 +430,10 @@ export class ModalidadesService {
     if (dto.dataProva !== undefined) {
       data.dataProva = dto.dataProva === null ? null : parseDia(dto.dataProva);
     }
+    let documentosNovos: Array<{ tipoId: string; ordem: number }> | null = null;
     if (dto.documentos !== undefined) {
-      data.documentos = {
-        deleteMany: {},
-        create: await this.documentosExigidos(dto.documentos),
-      };
+      documentosNovos = await this.documentosExigidos(dto.documentos);
+      data.documentos = { deleteMany: {}, create: documentosNovos };
     }
     if (dto.coordenadorId !== undefined) {
       if (dto.coordenadorId === null) {
@@ -420,13 +445,50 @@ export class ModalidadesService {
     }
 
     try {
-      const atualizada = await this.prisma.modalidade.update({
-        where: { id },
-        data,
-        select: MODALIDADE_ADMIN_SELECT,
-      });
+      if (!documentosNovos) {
+        const atualizada = await this.prisma.modalidade.update({
+          where: { id },
+          data,
+          select: MODALIDADE_ADMIN_SELECT,
+        });
+        return this.mapearModalidadeAdmin(atualizada, new Date());
+      }
 
-      return this.mapearModalidadeAdmin(atualizada, new Date());
+      // A lista nova vale na hora para quem já está inscrito: grava e recalcula juntos (ou nada muda).
+      const antes = new Set((existente.documentos ?? []).map((d) => d.tipoId));
+      const adicionados = documentosNovos
+        .map((d) => d.tipoId)
+        .filter((t) => !antes.has(t));
+      const mudouLista =
+        adicionados.length > 0 || antes.size !== documentosNovos.length;
+      const agora = new Date();
+      const { atualizada, afetadas } = await this.prisma.$transaction(
+        async (tx) => {
+          const atualizada = await tx.modalidade.update({
+            where: { id },
+            data,
+            select: MODALIDADE_ADMIN_SELECT,
+          });
+          const afetadas = mudouLista
+            ? await this.mudancaDocumentos.recalcularModalidade(
+                tx,
+                id,
+                adicionados,
+                agora,
+              )
+            : [];
+          if (afetadas.length > 0 && dto.confirmarDocumentos !== true) {
+            throw new ConflictException({
+              codigo: 'CONFIRMAR_DOCUMENTOS',
+              message: textoConfirmacaoDocumentos(afetadas),
+            });
+          }
+          return { atualizada, afetadas };
+        },
+        { timeout: 60_000, maxWait: 10_000 },
+      );
+      if (mudouLista) await this.mudancaDocumentos.avisar(afetadas);
+      return this.mapearModalidadeAdmin(atualizada, agora);
     } catch (error) {
       this.tratarErroUnicidade(error, MSG_MODALIDADE_REPETIDA);
       throw error;

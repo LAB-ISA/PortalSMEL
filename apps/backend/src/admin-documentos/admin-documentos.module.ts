@@ -6,6 +6,8 @@ import { MailModule } from '../mail/mail.module';
 import { MatriculasModule } from '../matriculas/matriculas.module';
 import { AdminDocumentosPessoaController } from './admin-documentos.controller';
 import { AdminDocumentosService } from './admin-documentos.service';
+import { AdminTiposDocumentoController } from './admin-tipos-documento.controller';
+import { TiposDocumentoAdminService } from './tipos-documento-admin.service';
 
 @Module({
   imports: [
@@ -15,8 +17,8 @@ import { AdminDocumentosService } from './admin-documentos.service';
     MatriculasModule,
     MailModule,
   ],
-  controllers: [AdminDocumentosPessoaController],
-  providers: [AdminDocumentosService],
+  controllers: [AdminDocumentosPessoaController, AdminTiposDocumentoController],
+  providers: [AdminDocumentosService, TiposDocumentoAdminService],
   exports: [AdminDocumentosService],
 })
 export class AdminDocumentosModule {}

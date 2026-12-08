@@ -118,7 +118,7 @@ export function calcularStatus(e: EntradaStatus): InscricaoStatus {
   return 'CONFIRMADA';
 }
 
-const COM_PRAZO: InscricaoStatus[] = [
+export const COM_PRAZO: InscricaoStatus[] = [
   'AGUARDANDO_EQUIPE',
   'AGUARDANDO_AUTORIZACAO',
   'PENDENTE_DOCUMENTOS',

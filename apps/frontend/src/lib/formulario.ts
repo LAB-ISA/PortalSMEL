@@ -6,6 +6,8 @@ export interface EstadoFormulario {
   mensagem?: string;
   email?: string;
   naoConfirmado?: boolean;
+  /** Pergunta da API antes de uma mudança com efeito em quem já está inscrito; a tela pede confirmação e manda de novo. */
+  confirmar?: string;
   /** Valores digitados, para o formulário não perder o que a pessoa escreveu quando há erro (React limpa o form após a ação). */
   valores?: Record<string, string>;
 }

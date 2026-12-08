@@ -10,6 +10,8 @@ import { AdminRole, Prisma } from '@prisma/client';
 import { AuthenticatedAdmin } from '../admin-auth/strategies/admin-jwt.strategy';
 import { criarExcecaoValidacaoPt } from '../common/pipes/validation-exception.factory';
 import { FilaEsperaService } from '../inscricoes/fila-espera.service';
+import type { InscricaoAfetada } from '../inscricoes/mudanca-documentos.service';
+import { MudancaDocumentosService } from '../inscricoes/mudanca-documentos.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateCategoriaDto } from './dtos/create-categoria.dto';
 import { CreateModalidadeDto } from './dtos/create-modalidade.dto';
@@ -175,7 +177,9 @@ describe('ModalidadesService (painel)', () => {
       delete: jest.fn(),
     },
     inscricao: { count: jest.fn() },
+    modalidade: { update: jest.fn() },
   };
+  const mudanca = { recalcularModalidade: jest.fn(), avisar: jest.fn() };
   const mockPrisma = {
     evento: { findUnique: jest.fn() },
     tipoDocumento: { findMany: jest.fn() },
@@ -203,7 +207,9 @@ describe('ModalidadesService (painel)', () => {
     service = new ModalidadesService(
       mockPrisma as unknown as PrismaService,
       { promoverProximos: jest.fn(), avisarPromovidos: jest.fn() } as unknown as FilaEsperaService,
+      mudanca as unknown as MudancaDocumentosService,
     );
+    mudanca.recalcularModalidade.mockResolvedValue([]);
   });
 
   describe('criarModalidade', () => {
@@ -350,10 +356,10 @@ describe('ModalidadesService (painel)', () => {
       expect(mockPrisma.modalidade.update).not.toHaveBeenCalled();
     });
 
-    it('troca a lista de documentos e a data da prova', async () => {
-      mockPrisma.modalidade.findUnique.mockResolvedValue({ id: 'mod-1', coordenadorId: null });
+    it('troca a lista de documentos e a data da prova, na mesma transação do recálculo', async () => {
+      mockPrisma.modalidade.findUnique.mockResolvedValue({ id: 'mod-1', coordenadorId: null, documentos: [] });
       mockPrisma.tipoDocumento.findMany.mockResolvedValue([{ id: 't-rg', slug: 'rg' }]);
-      mockPrisma.modalidade.update.mockResolvedValue(linhaModalidade({ id: 'mod-1' }));
+      mockTx.modalidade.update.mockResolvedValue(linhaModalidade({ id: 'mod-1' }));
 
       await service.atualizarModalidade(
         'mod-1',
@@ -361,12 +367,84 @@ describe('ModalidadesService (painel)', () => {
         admin,
       );
 
-      const data = mockPrisma.modalidade.update.mock.calls[0][0].data;
+      const data = mockTx.modalidade.update.mock.calls[0][0].data;
       expect(data.documentos).toEqual({
         deleteMany: {},
         create: [{ tipoId: 't-rg', ordem: 0 }],
       });
       expect(data.dataProva).toBeNull();
+      expect(mudanca.recalcularModalidade).toHaveBeenCalledWith(mockTx, 'mod-1', ['t-rg'], expect.any(Date));
+    });
+
+    describe('documento novo com gente já inscrita', () => {
+      const afetada = (over: Partial<InscricaoAfetada> = {}): InscricaoAfetada => ({
+        inscricaoId: 'i1',
+        protocolo: 'FV-1',
+        anterior: 'CONFIRMADA',
+        novo: 'PENDENTE_DOCUMENTOS',
+        para: 'a@email.com',
+        nome: 'Ana',
+        prova: 'Surf · Open',
+        faltando: ['Atestado médico'],
+        ...over,
+      });
+
+      beforeEach(() => {
+        mockPrisma.modalidade.findUnique.mockResolvedValue({ id: 'mod-1', coordenadorId: null, documentos: [{ tipoId: 't-rg' }] });
+        mockPrisma.tipoDocumento.findMany.mockResolvedValue([
+          { id: 't-rg', slug: 'rg' },
+          { id: 't-at', slug: 'atestado-medico' },
+        ]);
+        mockTx.modalidade.update.mockResolvedValue(linhaModalidade({ id: 'mod-1' }));
+        mudanca.recalcularModalidade.mockResolvedValue([afetada(), afetada({ inscricaoId: 'i2', protocolo: 'FV-2', anterior: 'PENDENTE_DOCUMENTOS' })]);
+      });
+
+      it('sem confirmar, não salva (a transação desfaz) e diz quantas inscrições e quais documentos', async () => {
+        const erro = await service
+          .atualizarModalidade('mod-1', { documentos: ['rg', 'atestado-medico'] }, admin)
+          .catch((e: unknown) => e);
+        expect(erro).toBeInstanceOf(ConflictException);
+        const corpo = (erro as ConflictException).getResponse() as { codigo: string; message: string };
+        expect(corpo.codigo).toBe('CONFIRMAR_DOCUMENTOS');
+        expect(corpo.message).toBe(
+          'Esta mudança pede Atestado médico a 2 inscrições já feitas (1 delas estava confirmada e volta para "faltam documentos"). ' +
+            'Cada responsável recebe um e-mail e tem 7 dias para enviar; sem o documento, a inscrição é cancelada.',
+        );
+        expect(mudanca.recalcularModalidade).toHaveBeenCalledWith(mockTx, 'mod-1', ['t-at'], expect.any(Date));
+        expect(mudanca.avisar).not.toHaveBeenCalled();
+      });
+
+      it('confirmado, salva e avisa cada responsável depois da transação', async () => {
+        await service.atualizarModalidade('mod-1', { documentos: ['rg', 'atestado-medico'], confirmarDocumentos: true }, admin);
+        expect(mockTx.modalidade.update).toHaveBeenCalled();
+        expect(mudanca.avisar).toHaveBeenCalledWith([
+          expect.objectContaining({ inscricaoId: 'i1' }),
+          expect.objectContaining({ inscricaoId: 'i2' }),
+        ]);
+      });
+
+      it('só mudar a ordem não recalcula nada', async () => {
+        mockPrisma.modalidade.findUnique.mockResolvedValue({
+          id: 'mod-1',
+          coordenadorId: null,
+          documentos: [{ tipoId: 't-rg' }, { tipoId: 't-at' }],
+        });
+        await service.atualizarModalidade('mod-1', { documentos: ['atestado-medico', 'rg'] }, admin);
+        expect(mudanca.recalcularModalidade).not.toHaveBeenCalled();
+      });
+
+      it('tirar um documento recalcula (pode confirmar alguém) sem pedir confirmação', async () => {
+        mudanca.recalcularModalidade.mockResolvedValue([]);
+        mockPrisma.modalidade.findUnique.mockResolvedValue({
+          id: 'mod-1',
+          coordenadorId: null,
+          documentos: [{ tipoId: 't-rg' }, { tipoId: 't-at' }],
+        });
+        mockPrisma.tipoDocumento.findMany.mockResolvedValue([{ id: 't-rg', slug: 'rg' }]);
+        await service.atualizarModalidade('mod-1', { documentos: ['rg'] }, admin);
+        expect(mudanca.recalcularModalidade).toHaveBeenCalledWith(mockTx, 'mod-1', [], expect.any(Date));
+        expect(mudanca.avisar).toHaveBeenCalledWith([]);
+      });
     });
 
     it('nome repetido no evento dá 409', async () => {

@@ -54,6 +54,23 @@ O mesmo vale para a recuperação de senha (`reset_password_token_hash` e `reset
   log. Para testar os links sem SMTP, defina `MAIL_CAPTURA_ARQUIVO=/caminho/emails.jsonl` no `apps/backend/.env`: cada
   e-mail vira uma linha JSON nesse arquivo, com o link no texto. Não use em produção.
 
+## Documentos exigidos: pedir um documento novo
+
+- **Tipo novo** (ex.: carteira da federação): a administração geral cadastra em **Painel › Tipos de documento**. Lá ela
+  escolhe se o documento **vale para todas as inscrições** (fica no perfil, como o RG) ou se é **um por inscrição**
+  (como um termo assinado). Essa escolha não muda depois. Dá para editar o nome e a explicação, e desativar um tipo
+  que nenhuma modalidade ou turma pede mais. Não precisa mexer no código; o seed não renomeia o que foi editado.
+- **Pedir na modalidade:** na tela da modalidade, marque o documento em "Documentos exigidos" e salve. Vale **na hora
+  para quem já está inscrito**, inclusive quem já estava confirmado:
+  - se alguém ainda não tem o documento, o painel **avisa antes de salvar** quantas inscrições mudam (e quantas
+    estavam confirmadas) e só salva depois de "Salvar e avisar os inscritos";
+  - essas inscrições voltam para "faltam documentos", ganham **pelo menos 7 dias** de prazo, recebem um registro na
+    linha do tempo ("A modalidade passou a pedir: …") e cada responsável recebe **um e-mail**;
+  - quem não enviar no prazo tem a inscrição cancelada e a vaga vai para a lista de espera;
+  - quem já tem o documento aprovado no perfil não é afetado; quem está na lista de espera passa a precisar dele
+    quando for chamado.
+- **Tirar um documento** da modalidade recalcula na hora (quem só faltava aquele pode ficar confirmado), sem aviso.
+
 ## Testes de tela com a API
 
 `pnpm --filter frontend test:e2e` sobe a API na porta 3334 com o banco `festival_verao_e2e` (`scripts/e2e-api.mjs`:

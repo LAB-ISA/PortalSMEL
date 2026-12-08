@@ -21,11 +21,11 @@ const TIPOS_DOCUMENTO: Array<{ slug: string; nome: string; reaproveitavel: boole
 
 async function semearTiposDocumento() {
   for (const [i, tipo] of TIPOS_DOCUMENTO.entries()) {
-    const dados = { nome: tipo.nome, reaproveitavel: tipo.reaproveitavel, ordem: i + 1 };
+    // O nome pode ter sido editado no painel: o seed só cria, não renomeia.
     await prisma.tipoDocumento.upsert({
       where: { slug: tipo.slug },
-      update: dados,
-      create: { slug: tipo.slug, ...dados },
+      update: { reaproveitavel: tipo.reaproveitavel, ordem: i + 1 },
+      create: { slug: tipo.slug, nome: tipo.nome, reaproveitavel: tipo.reaproveitavel, ordem: i + 1 },
     });
   }
 }
