@@ -22,7 +22,9 @@ pnpm db:seed                               # tipos de documento, admin inicial e
 ```
 
 Em produção: `NODE_ENV=production`, segredos JWT novos (`openssl rand -hex 32`), `FRONTEND_URL` com o domínio real e
-`PRIVATE_STORAGE_PATH` numa pasta fora da web pública. `PUBLIC_STORAGE_PATH` guarda as fotos de capa enviadas pelo
+`PRIVATE_STORAGE_PATH` numa pasta fora da web pública. No `apps/frontend/.env`, `API_URL=http://127.0.0.1:3333/api`
+(direto na API, sem passar pelo nginx): o Next repassa à API o IP de quem abriu o site, e o limite de tentativas da API
+conta por pessoa. Passando pelo nginx, ele troca esse IP pelo do próprio servidor e o limite vira um só para todos. `PUBLIC_STORAGE_PATH` guarda as fotos de capa enviadas pelo
 painel (o nginx serve direto de lá, veja abaixo).
 
 ## Atualizar o servidor (a cada versão nova)

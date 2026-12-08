@@ -23,63 +23,63 @@ export async function buscarEventos(): Promise<Evento[]> {
   "use cache";
   cacheLife("minutes");
   cacheTag("eventos");
-  return api<Evento[]>("/eventos");
+  return api<Evento[]>("/eventos", { emCache: true });
 }
 
 export async function buscarEventoPorSlug(slug: string): Promise<Evento | null> {
   "use cache";
   cacheLife("minutes");
   cacheTag("eventos");
-  return ouNulo(api<Evento>(`/eventos/${encodeURIComponent(slug)}`));
+  return ouNulo(api<Evento>(`/eventos/${encodeURIComponent(slug)}`, { emCache: true }));
 }
 
 export async function buscarModalidade(evento: string, modalidade: string): Promise<Modalidade | null> {
   "use cache";
   cacheLife("minutes");
   cacheTag("eventos");
-  return ouNulo(api<Modalidade>(`/eventos/${encodeURIComponent(evento)}/modalidades/${encodeURIComponent(modalidade)}`));
+  return ouNulo(api<Modalidade>(`/eventos/${encodeURIComponent(evento)}/modalidades/${encodeURIComponent(modalidade)}`, { emCache: true }));
 }
 
 export async function buscarProjetos(): Promise<Projeto[]> {
   "use cache";
   cacheLife("minutes");
   cacheTag("projetos");
-  return api<Projeto[]>("/projetos");
+  return api<Projeto[]>("/projetos", { emCache: true });
 }
 
 export async function buscarProjetoPorSlug(slug: string): Promise<Projeto | null> {
   "use cache";
   cacheLife("minutes");
   cacheTag("projetos");
-  return ouNulo(api<Projeto>(`/projetos/${encodeURIComponent(slug)}`));
+  return ouNulo(api<Projeto>(`/projetos/${encodeURIComponent(slug)}`, { emCache: true }));
 }
 
 export async function buscarNoticias(): Promise<Noticia[]> {
   "use cache";
   cacheLife("minutes");
   cacheTag("noticias");
-  return api<Noticia[]>("/noticias");
+  return api<Noticia[]>("/noticias", { emCache: true });
 }
 
 export async function buscarNoticiaPorSlug(slug: string): Promise<Noticia | null> {
   "use cache";
   cacheLife("minutes");
   cacheTag("noticias");
-  return ouNulo(api<Noticia>(`/noticias/${encodeURIComponent(slug)}`));
+  return ouNulo(api<Noticia>(`/noticias/${encodeURIComponent(slug)}`, { emCache: true }));
 }
 
 export async function buscarResultados(eventoSlug: string): Promise<Resultado[]> {
   "use cache";
   cacheLife("minutes");
   cacheTag("resultados");
-  return api<Resultado[]>(`/resultados?evento=${encodeURIComponent(eventoSlug)}`);
+  return api<Resultado[]>(`/resultados?evento=${encodeURIComponent(eventoSlug)}`, { emCache: true });
 }
 
 export async function buscarFotosCapa(): Promise<Partial<Record<ChaveFotoCapa, FotoCapa>>> {
   "use cache";
   cacheLife("minutes");
   cacheTag("fotos");
-  const fotos = await api<FotoCapa[]>("/fotos");
+  const fotos = await api<FotoCapa[]>("/fotos", { emCache: true });
   return Object.fromEntries(fotos.map((f) => [f.chave, f]));
 }
 
@@ -87,5 +87,5 @@ export async function buscarRedes(): Promise<Redes> {
   "use cache";
   cacheLife("minutes");
   cacheTag("redes");
-  return api<Redes>("/redes");
+  return api<Redes>("/redes", { emCache: true });
 }
