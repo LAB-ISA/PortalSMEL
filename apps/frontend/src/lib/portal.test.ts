@@ -15,6 +15,7 @@ import {
   buscarModalidadeDoEvento,
   chaveModalidade,
   eventoEmDestaque,
+  eventosDoCarrossel,
   formatarData,
   formatarDataCurta,
   hrefModalidade,
@@ -159,6 +160,19 @@ describe("eventos", () => {
     const semDestaque = { ...festival, destaque: false };
     expect(eventoEmDestaque([corrida, semDestaque])).toBe(semDestaque);
     expect(eventoEmDestaque([corrida, copaRecente])).toBeUndefined();
+  });
+
+  test("eventosDoCarrossel: abertos primeiro (destaque na frente); com menos de dois abertos, completa com os em breve pela data", () => {
+    const outroAberto = evento({ slug: "outro", situacao: "aberto", dataInicio: "2026-12-20" });
+    expect(eventosDoCarrossel([corrida, regata, copaRecente, festival]).map((e) => e.slug)).toEqual(["festival", "regata", "corrida"]);
+    expect(eventosDoCarrossel([outroAberto, corrida, festival]).map((e) => e.slug)).toEqual(["festival", "outro"]);
+  });
+
+  test("eventosDoCarrossel ignora encerrados e não publicados, respeita o máximo e pode ficar vazio", () => {
+    const rascunho = { ...regata, publicado: false };
+    expect(eventosDoCarrossel([festival, rascunho, corrida]).map((e) => e.slug)).toEqual(["festival", "corrida"]);
+    expect(eventosDoCarrossel([festival, corrida, regata], 2).map((e) => e.slug)).toEqual(["festival", "regata"]);
+    expect(eventosDoCarrossel([copaAntiga, copaRecente])).toEqual([]);
   });
 });
 

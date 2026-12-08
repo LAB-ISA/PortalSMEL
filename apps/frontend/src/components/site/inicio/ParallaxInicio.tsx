@@ -10,12 +10,13 @@ export function ParallaxInicio({
   children,
   className,
   rotulo,
+  ...resto
 }: {
   children: React.ReactNode;
   className?: string;
   /** id do título da seção (aria-labelledby). */
   rotulo?: string;
-}) {
+} & Omit<React.ComponentPropsWithoutRef<"section">, "children" | "className">) {
   const ref = useRef<HTMLElement>(null);
 
   useEffect(() => {
@@ -55,7 +56,7 @@ export function ParallaxInicio({
   }, []);
 
   return (
-    <section ref={ref} className={className} aria-labelledby={rotulo}>
+    <section ref={ref} className={className} aria-labelledby={rotulo} {...resto}>
       {children}
     </section>
   );

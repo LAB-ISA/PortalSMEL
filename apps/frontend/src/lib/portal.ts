@@ -74,6 +74,22 @@ export function eventoEmDestaque(eventos: Evento[]): Evento | undefined {
   return eventos.find((e) => e.destaque && e.situacao !== "encerrado") ?? eventos.find((e) => e.situacao === "aberto");
 }
 
+/**
+ * Eventos do carrossel do topo da home: os de inscrição aberta (o marcado como destaque primeiro, depois pela data).
+ * Com menos de dois abertos, entram também os "em breve", do mais próximo, para o topo não ficar parado num só.
+ * Encerrados nunca entram. Sem nenhum aberto nem em breve, sobra o destaque de sempre (ou nada).
+ */
+export function eventosDoCarrossel(eventos: Evento[], maximo = 4): Evento[] {
+  const visiveis = eventos.filter((e) => e.publicado !== false);
+  const porData = (a: Evento, b: Evento) => a.dataInicio.localeCompare(b.dataInicio);
+  const abertos = visiveis.filter((e) => e.situacao === "aberto").sort((a, b) => Number(b.destaque) - Number(a.destaque) || porData(a, b));
+  const emBreve = abertos.length < 2 ? visiveis.filter((e) => e.situacao === "em_breve").sort(porData) : [];
+  const lista = [...abertos, ...emBreve].slice(0, maximo);
+  if (lista.length > 0) return lista;
+  const destaque = eventoEmDestaque(visiveis);
+  return destaque ? [destaque] : [];
+}
+
 export interface ItemInscricaoAberta {
   tipo: "evento" | "projeto";
   slug: string;
