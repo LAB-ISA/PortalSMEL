@@ -48,6 +48,10 @@ export function listarNoticiasAdmin(token: string): Promise<Noticia[]> {
   return api<Noticia[]>("/admin/noticias", { token });
 }
 
+export async function buscarNoticiaAdmin(token: string, slug: string): Promise<Noticia | null> {
+  return (await listarNoticiasAdmin(token)).find((n) => n.slug === slug) ?? null;
+}
+
 /** Tipos de documento que uma modalidade pode exigir (lista pública). */
 export function listarTiposDocumento(): Promise<TipoDocumentoResumo[]> {
   return api<TipoDocumentoResumo[]>("/tipos-documento");

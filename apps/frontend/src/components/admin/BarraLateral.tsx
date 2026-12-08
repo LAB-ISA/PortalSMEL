@@ -67,6 +67,7 @@ export function BarraLateralBase({ usuario, eventos, projetos, pathname }: Props
       {
         titulo: "Portal",
         itens: [
+          { href: "/admin/noticias", rotulo: "Notícias", icone: "documento" },
           { href: "/admin/fotos", rotulo: "Fotos do site", icone: "upload" },
           { href: "/admin/redes", rotulo: "Redes sociais", icone: "instagram" },
         ],

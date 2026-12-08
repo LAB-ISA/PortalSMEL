@@ -5,18 +5,26 @@ import { CartaoArea } from "@/components/admin/CartaoArea";
 import { rotuloSituacao } from "@/components/site/eventos/CardEvento";
 import { Icone } from "@/components/ui/Icone";
 import { baseEvento, baseProjeto, doEvento, resumoEvento, resumoProjeto } from "@/lib/admin";
-import { documentosAnalise, eventos, listaEspera, projetos } from "@/lib/dados";
+import { exigirAdmin } from "@/lib/api/admin";
+import { listarEventosAdmin, listarProjetosAdmin } from "@/lib/api/painel";
+import { documentosAnalise, listaEspera } from "@/lib/dados";
 import { ordenarEventos } from "@/lib/portal";
 
 export const metadata: Metadata = { title: "Eventos e projetos" };
+
+/** Selo dos eventos e projetos que a equipe do site ainda não publicou. */
+const NAO_PUBLICADO = { rotulo: "Não publicado", classe: "bg-nevoa text-tinta-2" };
 
 const plural = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um : varios}`;
 
 /**
  * Tela inicial do painel: cada evento e cada projeto num cartão. O cartão abre a área dele,
- * com menu próprio. Embaixo, o que vale para o portal inteiro (fotos e redes sociais).
+ * com menu próprio. Embaixo, o que vale para o portal inteiro (notícias, fotos e redes sociais). Eventos e projetos
+ * novos são criados pela equipe do site, não por aqui.
  */
-export default function PaginaInicioAdmin() {
+export default async function PaginaInicioAdmin() {
+  const { token } = await exigirAdmin();
+  const [eventos, projetos] = await Promise.all([listarEventosAdmin(token), listarProjetosAdmin(token)]);
   return (
     <>
       <CabecalhoAdmin
@@ -40,7 +48,7 @@ export default function PaginaInicioAdmin() {
                   nome={`${e.nome} ${e.edicao}`}
                   imagem={e.imagem ?? undefined}
                   identidade={e.identidade ?? undefined}
-                  situacao={rotuloSituacao[e.situacao]}
+                  situacao={e.publicado ? rotuloSituacao[e.situacao] : NAO_PUBLICADO}
                   linhas={[
                     { icone: "calendario", texto: e.periodo },
                     { icone: "pino", texto: e.local },
@@ -74,7 +82,7 @@ export default function PaginaInicioAdmin() {
                   href={baseProjeto(p.slug)}
                   nome={p.nome}
                   imagem={p.imagem ?? undefined}
-                  situacao={r.abertas ? { rotulo: "Matrículas abertas", classe: "bg-verde-claro text-verde-escuro" } : { rotulo: "Matrículas fechadas", classe: "bg-nevoa text-tinta-2" }}
+                  situacao={!p.ativo ? NAO_PUBLICADO : r.abertas ? { rotulo: "Matrículas abertas", classe: "bg-verde-claro text-verde-escuro" } : { rotulo: "Matrículas fechadas", classe: "bg-nevoa text-tinta-2" }}
                   linhas={[{ icone: "pessoas", texto: p.publico }]}
                   numeros={[
                     { rotulo: "Turmas", valor: String(r.turmas) },
@@ -98,6 +106,7 @@ export default function PaginaInicioAdmin() {
         </div>
         <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {[
+            { href: "/admin/noticias", icone: "documento" as const, titulo: "Notícias", texto: "Escrever, publicar e tirar notícias do site." },
             { href: "/admin/fotos", icone: "upload" as const, titulo: "Fotos do site", texto: "Capas dos eventos, projetos e notícias." },
             { href: "/admin/redes", icone: "instagram" as const, titulo: "Redes sociais", texto: "Instagram da Secretaria nas páginas de resultado." },
           ].map((i) => (

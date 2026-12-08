@@ -254,3 +254,67 @@ export async function salvarResultado(categoriaId: string, resultado: Resultado,
   updateTag("resultados");
   return { ok: true, mensagem: publicado ? "Resultado publicado no site." : "Resultado salvo fora do site." };
 }
+
+/**
+ * Cria a notícia quando não vem `id`; com `id`, edita (o slug não muda). Se vier uma foto, ela vai em seguida para a
+ * notícia salva. Depois de criar, volta para a lista.
+ */
+export async function salvarNoticia(_estado: EstadoFormulario, form: FormData): Promise<EstadoFormulario> {
+  const id = texto(form, "id");
+  const valores = Object.fromEntries(["titulo", "data", "resumo", "corpo", "eventoId", "descricaoFoto"].map((c) => [c, texto(form, c)]));
+  const publicada = form.get("publicada") === "sim";
+  const arquivo = form.get("arquivo");
+  const temFoto = arquivo instanceof File && arquivo.size > 0;
+  if (id && !UUID.test(id)) return { erro: "Notícia inválida.", valores };
+  if (valores.eventoId && !UUID.test(valores.eventoId)) return { erro: "Evento inválido.", valores };
+  if (temFoto && !valores.descricaoFoto) return { erro: "Descreva a foto para quem usa leitor de tela.", valores };
+
+  const corpo = {
+    titulo: valores.titulo,
+    data: valores.data,
+    resumo: valores.resumo,
+    corpo: valores.corpo,
+    eventoId: valores.eventoId || null,
+    publicada,
+  };
+  const t = await token();
+  let salva: { id: string; slug: string };
+  try {
+    salva = id
+      ? await api<{ id: string; slug: string }>(`/admin/noticias/${id}`, { metodo: "PATCH", token: t, corpo })
+      : await api<{ id: string; slug: string }>("/admin/noticias", { metodo: "POST", token: t, corpo });
+  } catch (e) {
+    return { erro: mensagemDeErro(e), valores };
+  }
+  if (temFoto) {
+    const foto = new FormData();
+    foto.set("arquivo", arquivo);
+    foto.set("descricao", valores.descricaoFoto);
+    try {
+      await api(`/admin/noticias/${salva.id}/imagem`, { metodo: "PUT", token: t, corpo: foto });
+    } catch (e) {
+      const motivo = mensagemDeErro(e);
+      updateTag("noticias");
+      // A notícia já existe: na criação, abre a edição dela para tentar a foto de novo.
+      if (!id) redirect(`/admin/noticias/${salva.slug}?foto=falhou`);
+      return { erro: `A notícia foi salva, mas a foto não: ${motivo}`, valores };
+    }
+  }
+  if (!id) {
+    updateTag("noticias");
+    redirect("/admin/noticias");
+  }
+  return concluir(["noticias"], publicada ? "Notícia salva e publicada." : "Notícia salva como rascunho (fora do site).", valores);
+}
+
+export async function removerNoticia(_estado: EstadoFormulario, form: FormData): Promise<EstadoFormulario> {
+  const id = idValido(form);
+  if (!id) return { erro: "Notícia inválida." };
+  try {
+    await api(`/admin/noticias/${id}`, { metodo: "DELETE", token: await token() });
+  } catch (e) {
+    return { erro: mensagemDeErro(e) };
+  }
+  updateTag("noticias");
+  redirect("/admin/noticias");
+}
