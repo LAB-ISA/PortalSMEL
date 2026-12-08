@@ -49,6 +49,11 @@ test.describe("painel da organização", () => {
   // dois projetos não mexerem no mesmo dado ao mesmo tempo.
   test.skip(({ isMobile }) => isMobile, "grava no banco: roda só no computador");
 
+  test("já logada como organização, acessar /entrar redireciona para /admin", async ({ page }) => {
+    await page.goto("/entrar");
+    await expect(page).toHaveURL("/admin");
+  });
+
   test("cabeçalho do site reconhece sessão da organização com atalho para o painel", async ({ page }) => {
     await page.goto("/eventos");
     const botaoConta = page.getByRole("button", { name: /Carla/ });

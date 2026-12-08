@@ -63,6 +63,11 @@ test.describe("acesso sem sessão", () => {
 test.describe("minha conta", () => {
   test.use({ storageState: SESSAO_USUARIO });
 
+  test("já logada, acessar /entrar redireciona para /minha-conta", async ({ page }) => {
+    await page.goto("/entrar");
+    await expect(page).toHaveURL("/minha-conta");
+  });
+
   test("menu da conta abre os atalhos e fecha com Esc", async ({ page }) => {
     await page.goto("/eventos");
     const botao = page.getByRole("button", { name: /Marina/ });
