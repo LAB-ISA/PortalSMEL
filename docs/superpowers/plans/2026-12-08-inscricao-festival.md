@@ -4,7 +4,8 @@
 > (decisão do Vinicius por custo). Passos com checkbox (`- [ ]`).
 
 **Objetivo:** a inscrição no Festival passa a ser real: o responsável inscreve a si, uma dupla ou uma equipe; adultos
-são convidados por e-mail e aceitam com a própria conta; menores são autorizados pelo responsável por link; documentos
+entram pelo **link de convite da equipe** (como o plano família do Spotify: o responsável compartilha o link, quem abre
+cria a conta ali mesmo ou entra e já fica na equipe); menores são autorizados pelo responsável por link; documentos
 vêm do perfil ou são enviados pela inscrição; prazo de 7 dias; lista de espera com 48 h para confirmar.
 
 **Arquitetura:** o modelo antigo de inscrição do back (herdado do parceiro: integrante com endereço e telefone,
@@ -53,8 +54,14 @@ Jest, Playwright.
    (testada), que a etapa 5 chama.
 6. **Painel (`admin-inscricoes`, exportação, resumo):** só adaptado para compilar e manter as rotas com o novo modelo
    (status novos, integrante sem endereço). As telas do painel continuam no `dados.ts` até a etapa 5.
-7. **Convite exige a conta do e-mail convidado:** aceitar pede login com o mesmo e-mail que recebeu o convite (sem
-   isso, qualquer um com o link entraria na equipe de outra pessoa). Mensagem clara quando o e-mail é outro.
+7. **Convite por link da equipe (decisão do Vinicius, 08/12/2026, muda o design):** cada inscrição de dupla/equipe
+   tem **um link** que o responsável copia e compartilha (WhatsApp etc.). Quem abre vê a equipe e: logado, toca em
+   "Entrar na equipe"; sem conta, **cria a conta na própria página do convite** e já entra na equipe na mesma ação (a
+   confirmação de e-mail continua sendo pedida para os próximos logins); com conta, entra e volta para o convite. O
+   link vale até o prazo da inscrição ou até a equipe lotar (`atletasMax`). O responsável pode **gerar um link novo**
+   (o antigo para de valer) e **remover** quem entrou. Não há mais convite por e-mail nem vaga "convidado" reservada:
+   a equipe fica `AGUARDANDO_EQUIPE` enquanto tiver menos que `atletasMin`. O link é para quem tem 18 anos ou mais;
+   menores continuam entrando pelo responsável (dependente ou menor com autorização por link).
 8. **Responsável maior de 18:** só conta com 18+ cria inscrição; menor com conta própria é inscrito pelo responsável
    como dependente (decisão do design: "logado, maior de 18").
 
@@ -75,7 +82,7 @@ Jest, Playwright.
 
 ```prisma
 enum InscricaoStatus { AGUARDANDO_EQUIPE AGUARDANDO_AUTORIZACAO PENDENTE_DOCUMENTOS EM_ANALISE CONFIRMADA LISTA_ESPERA RECUSADA CANCELADA }
-enum IntegranteSituacao { CONVIDADO CONFIRMADO AGUARDANDO_AUTORIZACAO RECUSOU }
+enum IntegranteSituacao { CONFIRMADO AGUARDANDO_AUTORIZACAO }
 
 model Inscricao {            // muda
   id, protocolo, userId, categoriaId, representanteNaEquipe, nomeEquipe?, status,
@@ -83,6 +90,7 @@ model Inscricao {            // muda
   filaConfirmarAte DateTime? // 48 h depois de a vaga abrir para quem está na fila
   avisoPrazoEnviadoEm DateTime?
   emergenciaNome String?, emergenciaTelefone String?, aceiteImagem Boolean
+  conviteTokenHash String? @unique // link da equipe (dupla/equipe); trocado ao gerar outro
   motivoCancelamento?, canceladaEm?, presencaDia, createdAt, updatedAt
   // saem: representanteCpf, representanteTelefone, aceiteTermosLgpd (o aceite do termo é obrigatório no DTO)
 }
@@ -90,10 +98,9 @@ model IntegranteInscricao {  // muda
   id, inscricaoId, ordem, situacao IntegranteSituacao, ehResponsavel Boolean
   userId String?             // adulto que aceitou (ou o responsável que compete)
   dependenteId String?       // dependente do responsável
-  emailConvite String?       // adulto convidado
   nomeCompleto String?, cpf String? (Char 11), dataNascimento DateTime?, camiseta String?
   responsavelEmail String?, responsavelNome String?, responsavelCpf String?, responsavelParentesco String?
-  tokenHash String? @unique, tokenExpiraEm DateTime?   // convite ou autorização
+  tokenHash String? @unique, tokenExpiraEm DateTime?   // só autorização do responsável
   autorizadoEm DateTime?, respondidoEm DateTime?
   @@unique([inscricaoId, ordem]) @@unique([inscricaoId, cpf]) @@index([cpf]) @@index([userId])
 }
@@ -107,7 +114,7 @@ Contrato novo em `packages/shared-types/src/inscricoes.ts`:
 ```ts
 export type StatusInscricao = "aguardando_equipe" | "aguardando_autorizacao" | "pendente_documentos" | "em_analise"
   | "confirmada" | "lista_espera" | "recusada" | "cancelada";
-export type SituacaoIntegrante = "confirmado" | "convite_enviado" | "falta_autorizacao" | "recusou";
+export type SituacaoIntegrante = "confirmado" | "falta_autorizacao";
 export interface IntegranteResumo { id: string; nome: string; email?: string; situacao: SituacaoIntegrante;
   responsavel: boolean; menor: boolean; documentos: DocumentoExigido[] }
 export interface DocumentoExigido { tipoSlug: string; tipo: string; reaproveitavel: boolean;
@@ -118,7 +125,7 @@ export interface InscricaoResumo { id: string; protocolo: string; eventoSlug: st
 export interface InscricaoDetalhe extends InscricaoResumo { integrantes: IntegranteResumo[];
   linhaDoTempo: { data: string; titulo: string; descricao?: string }[] }
 export interface ConviteResumo { equipe?: string; responsavel: string; prova: string; data: string; local: string;
-  confirmados: number; total: number; emailConvidado: string }
+  membros: string[]; vagasRestantes: number; minimo: number; maximo: number; idadeMinima?: number; idadeMaxima?: number }
 export interface AutorizacaoResumo { atleta: string; idade: number; prova: string; equipe?: string; data: string;
   local: string; documentos: DocumentoExigido[] }
 ```
@@ -148,9 +155,9 @@ Tarefa 3+ reescreve), `modalidades.service.ts`, `eventos.mapper.ts`, `documentos
   há `DocumentoPessoa` do dono com escopo PERFIL em `APROVADO`/`EM_ANALISE`; não reaproveitável só com escopo = a
   inscrição; `RECUSADO` aparece como recusado.
 - `calcularStatus({ atual, integrantes, exigidos, categoriaLotadaNaCriacao }): InscricaoStatus` — ordem: cancelada/
-  recusada/lista_espera ficam; algum `CONVIDADO` ⇒ `AGUARDANDO_EQUIPE`; algum `AGUARDANDO_AUTORIZACAO` ⇒
+  recusada/lista_espera ficam; menos membros (contando autorização pendente) que `atletasMin` ⇒ `AGUARDANDO_EQUIPE`; algum `AGUARDANDO_AUTORIZACAO` ⇒
   `AGUARDANDO_AUTORIZACAO`; algum exigido pendente/recusado ⇒ `PENDENTE_DOCUMENTOS`; todos aprovados ⇒ `CONFIRMADA`;
-  senão `EM_ANALISE`. Integrante `RECUSOU` não conta (o responsável troca).
+  senão `EM_ANALISE`.
 - `novoPrazo(agora): Date` (+7 dias) e `prazoAposMudanca(anterior, novoStatus, prazoAtual, agora)` — vai a null ao
   entrar em `EM_ANALISE`/`CONFIRMADA`; volta de `EM_ANALISE` para `PENDENTE_DOCUMENTOS` ganha prazo novo; fora disso
   mantém.
@@ -164,13 +171,15 @@ Tarefa 3+ reescreve), `modalidades.service.ts`, `eventos.mapper.ts`, `documentos
 
 DTO: `categoriaId` (UUID), `responsavelCompete` (bool), `nomeEquipe?`, `camiseta?`, `emergenciaNome?`,
 `emergenciaTelefone?`, `aceiteRegulamento` e `aceiteTermo` (`@Equals(true)`), `aceiteImagem`, `integrantes[]` com
-`tipo: "convite" | "menor" | "dependente"` e os campos de cada um (`email`; `nome, nascimento, cpf, responsavelEmail`;
-`dependenteId`).
+`tipo: "menor" | "dependente"` e os campos de cada um (`nome, nascimento, cpf, responsavelEmail`; `dependenteId`).
+Adultos não vêm no corpo: entram depois pelo link. Dupla/equipe sai com `conviteToken` na resposta (só nesta resposta
+e em "gerar link novo"; o banco guarda o hash).
 
 - [ ] Testes (Prisma mockado) antes: recusa responsável menor de 18; recusa total fora de `atletasMin/Max`
   (responsável conta só se compete); recusa idade fora da categoria (responsável, menor, dependente); recusa dependente
   de outra conta (404); recusa CPF já ativo na categoria; recusa inscrições fechadas; categoria lotada ⇒
-  `LISTA_ESPERA` com `posicaoEspera`; convite gera token (hash no banco) e e-mail; menor gera autorização para o e-mail
+  `LISTA_ESPERA` com `posicaoEspera`; dupla/equipe gera o link (hash no banco) e fica `AGUARDANDO_EQUIPE` abaixo do
+  mínimo; individual não gera link; menor gera autorização para o e-mail
   do responsável; dependente entra `CONFIRMADO` (autorização dada pelo próprio responsável, `autorizadoEm` = agora);
   histórico "criada"; prazo = +7 dias.
 - [ ] Implementar `criar(usuarioId, dto)` em transação `Serializable`. Commit `feat(back): inscrição com convite,
@@ -180,16 +189,22 @@ DTO: `categoriaId` (UUID), `responsavelCompete` (bool), `nomeEquipe?`, `camiseta
 
 **Arquivos:** `inscricoes/convites.controller.ts`, `convites.service.ts` (+ specs), DTOs.
 
-- `GET /convites/:token` (público) ⇒ `ConviteResumo`; `POST /convites/:token/aceitar` (JWT do cidadão; corpo
-  `camiseta?`) — e-mail da conta = `emailConvite` (senão 403 "Este convite foi enviado para outro e-mail."); grava
-  `userId`, nome, CPF, nascimento da conta; checa idade e CPF duplicado na categoria; recalcula status; histórico;
-  e-mail ao responsável. `POST /convites/:token/recusar` (público) ⇒ `RECUSOU`, avisa o responsável.
+- `GET /convites/:token` (público) ⇒ `ConviteResumo`.
+- `POST /convites/:token/entrar` (JWT do cidadão; corpo `camiseta?`) — cria o integrante `CONFIRMADO` com `userId`,
+  nome, CPF e nascimento da conta; recusa: equipe cheia, menor de 18, idade fora da categoria, CPF já ativo na
+  categoria, já está nesta equipe, é o responsável que já compete; recalcula status; histórico; e-mail ao responsável.
+- `POST /convites/:token/cadastro` (público, throttle; corpo = o do `POST /users/cadastro` + `camiseta?`) — mesmas
+  checagens **antes** de criar a conta; cria a conta (envia a confirmação de e-mail como hoje) e o integrante na mesma
+  transação; responde o mesmo que o cadastro. Reaproveita a validação do `UsersService`.
+- `POST /inscricoes/:id/convite` (responsável) ⇒ gera link novo e devolve `conviteToken`;
+  `DELETE /inscricoes/:id/integrantes/:integranteId` (responsável; nunca o próprio responsável) remove quem entrou.
 - `GET /autorizacoes/:token` ⇒ `AutorizacaoResumo`; `POST /autorizacoes/:token` (multipart, público, throttle) —
   `nome`, `cpf`, `parentesco`, `camiseta?`, quatro declarações `@Equals(true)`, arquivos opcionais por `tipoSlug`
   (gravados como `DocumentoPessoa` do menor, dono `C:<cpf>`); integrante vira `CONFIRMADO`, `autorizadoEm`.
 - Token inválido, vencido, já usado ou de inscrição cancelada ⇒ 404/410 com mensagem em pt-BR.
-- [ ] Testes: cada caso acima, inclusive e-mail diferente, convite de inscrição cancelada, CPF duplicado no aceite.
-  Commit `feat(back): aceite de convite e autorização do responsável por link`.
+- [ ] Testes: cada caso acima, inclusive equipe cheia, link antigo depois de gerar outro, convite de inscrição
+  cancelada, CPF duplicado, cadastro que falharia na equipe não cria a conta. Commit `feat(back): link de convite da
+  equipe e autorização do responsável`.
 
 ## Tarefa 5: minhas inscrições, documentos e ações do responsável
 
@@ -200,8 +215,8 @@ DTO: `categoriaId` (UUID), `responsavelCompete` (bool), `nomeEquipe?`, `camiseta
 - `PUT /inscricoes/:id/integrantes/:integranteId/documentos/:tipoSlug` (multipart `arquivo`): responsável envia de
   qualquer integrante; integrante com conta envia só o próprio. Reaproveitável grava no perfil do dono (`U:`/`D:`/
   `C:`), não reaproveitável com `escopo` = inscrição. Recalcula status de **todas** as inscrições ativas daquele dono.
-- `POST /inscricoes/:id/integrantes/:integranteId/reenviar` (novo token, novo e-mail), `PATCH
-  /inscricoes/:id/integrantes/:integranteId` (troca: mesmo corpo de um item de `integrantes`), `POST
+- `POST /inscricoes/:id/integrantes/:integranteId/reenviar` (autorização do menor: novo token, novo e-mail), `PATCH
+  /inscricoes/:id/integrantes/:integranteId` (troca de menor/dependente: mesmo corpo de um item de `integrantes`), `POST
   /inscricoes/:id/cancelar` (libera vaga e promove a fila), `POST /inscricoes/:id/confirmar-vaga` (fila: dentro de
   `filaConfirmarAte`).
 - [ ] Testes de ownership (IDOR) para cada rota, recálculo em várias inscrições, troca recusada para quem confirmou.
@@ -225,9 +240,9 @@ DTO: `categoriaId` (UUID), `responsavelCompete` (bool), `nomeEquipe?`, `camiseta
 
 ## Tarefa 7: e-mails
 
-`mail.service.ts`: `enviarConvite`, `enviarAutorizacao`, `avisarResponsavel` (aceitou/recusou/autorizou),
+`mail.service.ts`: `enviarAutorizacao`, `avisarResponsavel` (alguém entrou pelo link / responsável autorizou),
 `enviarVagaLiberada`, `enviarPrazoAcabando`, `enviarCancelamento`, `enviarDocumentoRecusado`. Texto curto em pt-BR
-com o link (`FRONTEND_URL` + `/convite?token=`, `/autorizacao?token=`, `/minha-conta/inscricoes/:id`). Testes de que
+com o link (`FRONTEND_URL` + `/autorizacao?token=`, `/minha-conta/inscricoes/:id`). Testes de que
 falha de SMTP não propaga. (Feita junto das Tarefas 3–6; esta tarefa fecha o que faltar e o spec.) Commit
 `feat(back): e-mails da inscrição`.
 
@@ -239,33 +254,38 @@ falha de SMTP não propaga. (Feita junto das Tarefas 3–6; esta tarefa fecha o 
 - Página exige login (`exigirUsuario`, volta para a inscrição) e passa conta, dependentes, documentos do perfil e
   requisitos da modalidade.
 - Assistente: "Você" (dados da conta só leitura, camiseta, emergência, **"vou competir" / "sou só o responsável"**) →
-  "Dupla/Equipe" (quando não individual: nome da equipe; cada vaga escolhe *convidar adulto por e-mail*, *menor de
-  idade* ou *um dependente meu*) → "Documentos" (o que cada um precisa e o que já está no perfil; envio depois) →
+  "Dupla/Equipe" (quando não individual: nome da equipe; explica que depois de enviar aparece o **link para
+  compartilhar** com os adultos; opcionalmente acrescenta *menor de idade* ou *um dependente meu*) → "Documentos" (o que cada um precisa e o que já está no perfil; envio depois) →
   "Termo" → "Revisão". Individual com "sou só o responsável" mostra só a escolha de dependente/menor.
 - Sai o "Simular atleta menor" e o "Protótipo: nada é gravado". Envio por Server Action; erro da API no formulário;
-  sucesso mostra protocolo real e próximos passos e leva à página da inscrição.
+  sucesso mostra protocolo real, o **link da equipe com botão "Copiar link"** (e "Compartilhar" quando o navegador tem
+  `navigator.share`) e os próximos passos.
 - [ ] Vitest de `lib/api/inscricoes.ts` e da montagem do corpo. Commit `feat(front): inscrição real no Festival`.
 
 ## Tarefa 9: front — convite e autorização
 
 `app/(acesso)/convite/page.tsx` e `autorizacao/page.tsx` leem `?token=`; token inválido ⇒ tela "convite não
-encontrado ou vencido". Convite sem login ⇒ botões "Entrar" / "Criar conta" com `volta=/convite?token=…` (conferir
-`destino.ts` aceita); logado com outro e-mail ⇒ aviso e "sair e entrar com outra conta". `RespostaConvite` e
+encontrado ou vencido". Convite: mostra a equipe (responsável, prova, quem já está, vagas). Logado ⇒ "Entrar na
+equipe" (com camiseta). Sem login ⇒ **formulário de criar conta na própria página** (mesmos campos e validações do
+`/entrar` › criar conta) que já entra na equipe, e link "Já tenho conta" para `/entrar?volta=/convite?token=…`
+(conferir que `destino.ts` aceita). Depois de entrar: "Você está na equipe!" e, para conta nova, o aviso de confirmar
+o e-mail. `RespostaConvite` e
 `AutorizacaoResponsavel` viram formulários de Server Action (autorização com upload dos documentos do menor e campos
 nome/CPF/parentesco). Sai "Baixar comprovante". Commit `feat(front): convite e autorização por link`.
 
 ## Tarefa 10: front — Minha conta
 
 Visão geral, `inscricoes` e `inscricoes/[id]` leem a API. Detalhe: linha do tempo do histórico, integrantes com
-situação, documentos por integrante com envio (Route Handler/Server Action multipart, um arquivo por vez), ações do
-responsável (reenviar convite, trocar integrante, cancelar com confirmação, confirmar vaga da fila com prazo). Sai o QR
+situação, o **link da equipe com "Copiar link" e "Gerar link novo"**, "Remover" em quem entrou, documentos por integrante com envio (Route Handler/Server Action multipart, um arquivo por vez), ações do
+responsável (reenviar a autorização do menor, trocar menor/dependente, cancelar com confirmação, confirmar vaga da fila com prazo). Sai o QR
 fictício. `lib/dados.ts` perde `participante`, `minhasInscricoes`, `meusDocumentos`, `inscricaoPorId`,
 `documentosDaInscricao` se nada mais usar. Commit `feat(front): minhas inscrições com dados reais`.
 
 ## Tarefa 11: e2e, seed e docs
 
 - `seed-exemplo.ts`: segunda conta (para aceitar convite) e categorias de dupla com vaga e uma lotada.
-- Playwright (computador; grava e desfaz cancelando): dupla com convite aceito pela outra conta; menor autorizado pelo
+- Playwright (computador; grava e desfaz cancelando): dupla em que a segunda pessoa cria a conta pelo link e cai na
+  equipe; conta existente entra pelo link; menor autorizado pelo
   link (o token vem de rota de teste? **Não:** o e2e lê o token gerando um novo pelo `seed`? — decisão: em
   `NODE_ENV=test` o back grava o último link enviado em `PRIVATE_STORAGE_PATH/e2e-ultimo-email.json`, lido só pelo
   e2e); categoria lotada entra na fila; axe nas telas novas.
