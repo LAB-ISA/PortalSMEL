@@ -10,6 +10,7 @@ describe('AdminBootstrapService', () => {
   const mockPrisma = {
     adminUser: {
       upsert: jest.fn(),
+      findUnique: jest.fn(),
     },
     user: {
       findUnique: jest.fn(),
@@ -61,6 +62,29 @@ describe('AdminBootstrapService', () => {
     expect(
       await bcrypt.compare('SenhaAdminSuperForte123', args.update.passwordHash),
     ).toBe(true);
+  });
+
+  it('marca a troca de senha (encerra sessões antigas) só quando a senha do .env mudou', async () => {
+    configValues = {
+      ADMIN_INITIAL_EMAIL: 'admin@email.com',
+      ADMIN_INITIAL_PASSWORD: 'SenhaAdminSuperForte123',
+      NODE_ENV: 'development',
+    };
+    mockPrisma.adminUser.findUnique.mockResolvedValueOnce({
+      passwordHash: await bcrypt.hash('SenhaAdminSuperForte123', 4),
+    });
+    await service.onModuleInit();
+    expect(
+      mockPrisma.adminUser.upsert.mock.calls[0][0].update.senhaAlteradaEm,
+    ).toBeUndefined();
+
+    mockPrisma.adminUser.findUnique.mockResolvedValueOnce({
+      passwordHash: await bcrypt.hash('SenhaAntiga123', 4),
+    });
+    await service.onModuleInit();
+    expect(
+      mockPrisma.adminUser.upsert.mock.calls[1][0].update.senhaAlteradaEm,
+    ).toBeInstanceOf(Date);
   });
 
   it('usa nome padrão na criação quando ADMIN_INITIAL_NAME não estiver definido', async () => {

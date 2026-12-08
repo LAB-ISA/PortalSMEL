@@ -274,6 +274,8 @@ export class AdminAuthService {
 
     if (dto.senha !== undefined) {
       data.passwordHash = await bcrypt.hash(dto.senha, BCRYPT_ROUNDS);
+      // Senha trocada pela administração: as sessões abertas do gestor deixam de valer.
+      data.senhaAlteradaEm = new Date();
     }
 
     return this.prisma.adminUser.update({

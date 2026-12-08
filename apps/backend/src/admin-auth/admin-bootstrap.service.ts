@@ -60,10 +60,19 @@ export class AdminBootstrapService implements OnModuleInit {
 
     const passwordHash = await bcrypt.hash(rawPassword, BCRYPT_ROUNDS);
 
+    // Senha do .env diferente da gravada: as sessões abertas com a senha antiga deixam de valer.
+    const atual = await this.prisma.adminUser.findUnique({
+      where: { email },
+      select: { passwordHash: true },
+    });
+    const senhaMudou =
+      !!atual && !(await bcrypt.compare(rawPassword, atual.passwordHash));
+
     await this.prisma.adminUser.upsert({
       where: { email },
       update: {
         ...(definidoNaEnv ? { nome } : {}),
+        ...(senhaMudou ? { senhaAlteradaEm: new Date() } : {}),
         passwordHash,
         role: AdminRole.ADMIN,
         ativo: true,
