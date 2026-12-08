@@ -12,7 +12,7 @@ segredo: copie, troque os valores marcados com `TROQUE` e valide antes de usar.
 ## Primeira instalação
 
 ```bash
-git clone https://github.com/LAB-ISA/FestivalDeVerao.git /var/www/festival-de-verao
+git clone https://github.com/LAB-ISA/PortalSMEL.git /var/www/festival-de-verao
 cd /var/www/festival-de-verao
 cp .env.example apps/backend/.env          # preencha com os valores de produção
 pnpm install --frozen-lockfile
