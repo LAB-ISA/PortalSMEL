@@ -2,26 +2,36 @@ import path from "node:path";
 import { expect, test } from "@playwright/test";
 import { CARLA, SEM_SESSAO, SESSAO_ADMIN } from "./sessoes";
 
-test.describe("login do painel", () => {
+test.describe("login único do painel", () => {
   test.use({ storageState: SEM_SESSAO });
 
-  test("sem sessão, o painel manda para o login", async ({ page }) => {
+  test("sem sessão, o painel manda para /entrar com volta", async ({ page }) => {
     await page.goto("/admin/fotos");
-    await expect(page).toHaveURL("/admin/login");
+    await expect(page).toHaveURL("/entrar?volta=%2Fadmin%2Ffotos");
   });
 
-  test("login do painel com senha errada mostra o erro", async ({ page }) => {
+  test("rota antiga /admin/login redireciona para /entrar e não existe link da área administrativa", async ({ page }) => {
     await page.goto("/admin/login");
-    await expect(page.getByRole("img", { name: /Secretaria Municipal de Esporte e Lazer/ })).toBeVisible();
+    await expect(page).toHaveURL("/entrar");
+    await expect(page.getByRole("link", { name: /área administrativa/i })).toHaveCount(0);
+  });
+
+  test("login com senha errada e e-mail inexistente mostram a mesma mensagem genérica", async ({ page }) => {
+    await page.goto("/entrar");
     await page.getByLabel("E-mail").fill(CARLA.email);
     await page.getByLabel("Senha", { exact: true }).fill("senhaErrada1");
     await page.getByRole("button", { name: "Entrar", exact: true }).click();
-    await expect(page.locator("p[role=alert]")).toBeVisible();
-    await expect(page).toHaveURL("/admin/login");
+    const erroAdmin = await page.locator("p[role=alert]").textContent();
+
+    await page.getByLabel("E-mail").fill("nao.existe@email.com");
+    await page.getByLabel("Senha", { exact: true }).fill("senhaErrada1");
+    await page.getByRole("button", { name: "Entrar", exact: true }).click();
+    await expect(page.locator("p[role=alert]")).toHaveText(erroAdmin ?? "");
+    await expect(page).toHaveURL("/entrar");
   });
 
-  test("login certo abre o painel com o nome da Carla", async ({ page }) => {
-    await page.goto("/admin/login");
+  test("login certo da Carla pela tela única abre o painel com o nome dela", async ({ page }) => {
+    await page.goto("/entrar");
     await page.getByLabel("E-mail").fill(CARLA.email);
     await page.getByLabel("Senha", { exact: true }).fill(CARLA.senha);
     await page.getByRole("button", { name: "Entrar", exact: true }).click();
@@ -38,6 +48,21 @@ test.describe("painel da organização", () => {
   // Estes testes gravam no banco do e2e (que não é zerado) e desfazem o que fizeram. Rodam só no computador para os
   // dois projetos não mexerem no mesmo dado ao mesmo tempo.
   test.skip(({ isMobile }) => isMobile, "grava no banco: roda só no computador");
+
+  test("já logada como organização, acessar /entrar redireciona para /admin", async ({ page }) => {
+    await page.goto("/entrar");
+    await expect(page).toHaveURL("/admin");
+  });
+
+  test("cabeçalho do site reconhece sessão da organização com atalho para o painel", async ({ page }) => {
+    await page.goto("/eventos");
+    const botaoConta = page.getByRole("button", { name: /Carla/ });
+    await expect(botaoConta).toBeVisible();
+    await botaoConta.click();
+    const menu = page.getByRole("navigation", { name: "Atalhos da conta" });
+    await expect(menu.getByRole("link", { name: "Painel da organização" })).toHaveAttribute("href", "/admin");
+    await expect(menu.getByRole("button", { name: "Sair" })).toBeVisible();
+  });
 
   test("fotos do site: recusa arquivo inválido, troca a foto de uma página e volta à padrão", async ({ page }) => {
     await page.goto("/admin/fotos");

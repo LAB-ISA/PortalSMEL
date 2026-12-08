@@ -62,7 +62,7 @@ describe("cadastrarNaEquipe", () => {
     expect(r).toEqual({ ok: true, email: "rafa@email.com", mensagem: "Você está na equipe! Confirme o e-mail." });
     expect(api).toHaveBeenCalledWith("/convites/abc/cadastro", {
       metodo: "POST",
-      corpo: { nomeCompleto: "Rafa Lima", email: "rafa@email.com", cpf: "390.533.447-05", dataNascimento: "2000-01-15", senha: "segredo123", camiseta: "M" },
+      corpo: { nomeCompleto: "Rafa Lima", email: "rafa@email.com", cpf: "390.533.447-05", dataNascimento: "2000-01-15", senha: "segredo123", aceiteTermos: true, camiseta: "M" },
     });
   });
 

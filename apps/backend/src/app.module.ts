@@ -6,7 +6,12 @@ import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { AdminAuthModule } from './admin-auth/admin-auth.module';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
+import { AuthModule } from './auth/auth.module';
 import { StorageModule } from './common/storage/storage.module';
+import {
+  extrairIpRequisicao,
+  rastrearPorIpEConta,
+} from './common/utils/throttle-tracker.util';
 import { DependentesModule } from './dependentes/dependentes.module';
 import { DocumentosPessoaModule } from './documentos-pessoa/documentos-pessoa.module';
 import { EventosModule } from './eventos/eventos.module';
@@ -31,14 +36,23 @@ import { UsersModule } from './users/users.module';
         'Muitas tentativas seguidas. Aguarde um instante e tente novamente.',
       throttlers: [
         {
+          name: 'default',
           ttl: 60_000,
-          // Pedidos por minuto por IP. Os testes de tela sobem (scripts/e2e-api.mjs).
+          // Pedidos por minuto. Os testes de tela sobem (scripts/e2e-api.mjs).
           limit: Number(process.env.THROTTLE_LIMIT) || 60,
+          getTracker: rastrearPorIpEConta,
+        },
+        {
+          name: 'ip',
+          ttl: 60_000,
+          limit: Number(process.env.THROTTLE_LIMIT) || 60,
+          getTracker: extrairIpRequisicao,
         },
       ],
     }),
     PrismaModule,
     AdminAuthModule,
+    AuthModule,
     StorageModule,
     MailModule,
     UsersModule,

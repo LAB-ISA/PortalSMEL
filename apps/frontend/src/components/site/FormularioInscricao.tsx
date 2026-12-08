@@ -5,6 +5,7 @@ import { useActionState, useMemo, useState } from "react";
 import { inscrever, type EstadoInscricao } from "@/app/(site)/inscricao/acoes";
 import { Icone } from "@/components/ui/Icone";
 import { FormatoSelo } from "@/components/ui/Selos";
+import { aplicarMascaraCpf, aplicarMascaraData, aplicarMascaraTelefone } from "@/lib/conta";
 import { botao, corOnda, cx, statusInscricao } from "@/lib/estilos";
 import {
   CAMISETAS,
@@ -236,7 +237,7 @@ export function FormularioInscricao({ modalidade: m, categoria: c, conta, depend
                   </div>
                 )}
                 <Campo id="emerg" rotulo="Contato de emergência (opcional)" valor={r.emergenciaNome} onChange={(v) => mudar({ emergenciaNome: v })} placeholder="Nome" className={r.compete ? "" : "md:col-span-2"} />
-                <Campo id="emergtel" rotulo="Telefone de emergência (opcional)" tipo="tel" valor={r.emergenciaTelefone} onChange={(v) => mudar({ emergenciaTelefone: v })} placeholder="(22) 90000-0000" />
+                <Campo id="emergtel" rotulo="Telefone de emergência (opcional)" tipo="tel" valor={r.emergenciaTelefone} onChange={(v) => mudar({ emergenciaTelefone: aplicarMascaraTelefone(v) })} maxLength={15} placeholder="(22) 90000-0000" />
               </div>
             </fieldset>
           )}
@@ -299,8 +300,8 @@ export function FormularioInscricao({ modalidade: m, categoria: c, conta, depend
                     ) : (
                       <div className="grid gap-4 md:grid-cols-2">
                         <Campo id={`mnome-${i}`} rotulo="Nome completo do atleta" valor={a.nome} onChange={(v) => mudarAtleta(i, { ...a, nome: v })} className="md:col-span-2" />
-                        <Campo id={`mnasc-${i}`} rotulo="Data de nascimento" valor={a.nascimento} onChange={(v) => mudarAtleta(i, { ...a, nascimento: v })} placeholder="dd/mm/aaaa" inputMode="numeric" />
-                        <Campo id={`mcpf-${i}`} rotulo="CPF do atleta" valor={a.cpf} onChange={(v) => mudarAtleta(i, { ...a, cpf: v })} placeholder="000.000.000-00" inputMode="numeric" />
+                        <Campo id={`mnasc-${i}`} rotulo="Data de nascimento" valor={a.nascimento} onChange={(v) => mudarAtleta(i, { ...a, nascimento: aplicarMascaraData(v) })} placeholder="dd/mm/aaaa" inputMode="numeric" maxLength={10} />
+                        <Campo id={`mcpf-${i}`} rotulo="CPF do atleta" valor={a.cpf} onChange={(v) => mudarAtleta(i, { ...a, cpf: aplicarMascaraCpf(v) })} placeholder="000.000.000-00" inputMode="numeric" maxLength={14} />
                         <Campo id={`mrnome-${i}`} rotulo="Nome do responsável legal" valor={a.responsavelNome} onChange={(v) => mudarAtleta(i, { ...a, responsavelNome: v })} />
                         <Campo
                           id={`mremail-${i}`}
@@ -481,6 +482,7 @@ function Campo({
   placeholder,
   ajuda,
   inputMode,
+  maxLength,
 }: {
   id: string;
   rotulo: string;
@@ -491,13 +493,14 @@ function Campo({
   placeholder?: string;
   ajuda?: string;
   inputMode?: React.HTMLAttributes<HTMLInputElement>["inputMode"];
+  maxLength?: number;
 }) {
   return (
     <div className={cx("flex flex-col gap-1.5", className)}>
       <label htmlFor={id} className="rotulo">
         {rotulo}
       </label>
-      <input id={id} type={tipo} value={valor} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} inputMode={inputMode} className="campo" />
+      <input id={id} type={tipo} value={valor} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} inputMode={inputMode} maxLength={maxLength} className="campo" />
       {ajuda && <span className="ajuda">{ajuda}</span>}
     </div>
   );

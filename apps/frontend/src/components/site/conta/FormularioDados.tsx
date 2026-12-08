@@ -5,7 +5,7 @@ import { useActionState, useEffect, useRef } from "react";
 import { salvarDados } from "@/app/(site)/minha-conta/acoes";
 import { Icone } from "@/components/ui/Icone";
 import { botao, cx } from "@/lib/estilos";
-import { mascararCpf, rotuloGenero, type DadosPessoais } from "@/lib/conta";
+import { aplicarMascaraTelefone, mascararCpf, rotuloGenero, type DadosPessoais } from "@/lib/conta";
 import { estadoInicial } from "@/lib/formulario";
 
 const campos: { id: Exclude<keyof DadosPessoais, "genero">; rotulo: string; tipo: string; autoComplete: string; inputMode?: "tel" }[] = [
@@ -51,8 +51,16 @@ export function FormularioDados({
               type={c.tipo}
               inputMode={c.inputMode}
               autoComplete={c.autoComplete}
+              maxLength={c.id === "telefone" ? 15 : undefined}
               className="campo"
-              defaultValue={valores[c.id] ?? ""}
+              defaultValue={c.id === "telefone" ? aplicarMascaraTelefone(valores[c.id] ?? "") : (valores[c.id] ?? "")}
+              onChange={
+                c.id === "telefone"
+                  ? (e) => {
+                      e.currentTarget.value = aplicarMascaraTelefone(e.currentTarget.value);
+                    }
+                  : undefined
+              }
               aria-invalid={Boolean(erros[c.id])}
               aria-describedby={erros[c.id] ? `dados-${c.id}-erro` : undefined}
             />

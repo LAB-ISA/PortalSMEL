@@ -19,7 +19,6 @@ const publicas = [
   "/redefinir-senha?token=token-de-teste",
   "/convite?token=token-de-teste",
   "/autorizacao?token=token-de-teste",
-  "/admin/login",
 ];
 const daConta = ["/minha-conta", "/minha-conta/inscricoes", "/minha-conta/documentos", "/minha-conta/dependentes", "/minha-conta/dados"];
 const doPainel = [

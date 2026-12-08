@@ -41,6 +41,23 @@ export class AdminBootstrapService implements OnModuleInit {
       return;
     }
 
+    // Impede que o admin inicial sombreie silenciosamente uma conta de cidadão no login único
+    const cidadaoConflitante = await this.prisma.user.findUnique({
+      where: { email },
+      select: { id: true },
+    });
+
+    if (cidadaoConflitante) {
+      const mensagem =
+        'ADMIN_INITIAL_EMAIL já está em uso por uma conta de cidadão. Configure um e-mail exclusivo para a organização.';
+      if (isProd) {
+        throw new Error(mensagem);
+      }
+
+      this.logger.error(mensagem);
+      return;
+    }
+
     const passwordHash = await bcrypt.hash(rawPassword, BCRYPT_ROUNDS);
 
     await this.prisma.adminUser.upsert({

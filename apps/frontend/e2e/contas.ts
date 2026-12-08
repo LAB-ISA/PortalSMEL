@@ -56,7 +56,7 @@ export async function criarContaConfirmada(request: APIRequestContext, nome = "A
   const sufixo = `${Date.now()}${Math.floor(Math.random() * 1000)}`;
   const conta = { nome: `${nome} ${sufixo.slice(-4)}`, email: `e2e.${sufixo}@teste.exemplo`, cpf: gerarCpf() };
   const cadastro = await request.post(`${API}/users/cadastro`, {
-    data: { nomeCompleto: conta.nome, email: conta.email, cpf: conta.cpf, dataNascimento: "1995-04-10", senha: "segredo123" },
+    data: { nomeCompleto: conta.nome, email: conta.email, cpf: conta.cpf, dataNascimento: "1995-04-10", senha: "segredo123", aceiteTermos: true },
   });
   expect(cadastro.ok(), await cadastro.text()).toBe(true);
   const link = await linkDoEmail(conta.email, /confirmar-email\?token=/);

@@ -85,11 +85,14 @@ export class UsersService {
 
   /** Cria a conta (sem login: o e-mail precisa ser confirmado) e manda o link de confirmação. */
   async criarConta(dto: CreateUserDto): Promise<ContaCriada> {
-    const nomeCompleto = dto.nomeCompleto.trim();
+    const nomeCompleto = dto.nomeCompleto.trim().replace(/\s+/g, ' ');
     if (nomeCompleto.length < 3) {
       throw new BadRequestException(
         'Nome completo deve ter pelo menos 3 caracteres.',
       );
+    }
+    if (nomeCompleto.split(' ').length < 2) {
+      throw new BadRequestException('Informe nome e sobrenome.');
     }
 
     if (!validarCpf(dto.cpf)) {
@@ -107,15 +110,21 @@ export class UsersService {
 
     const email = dto.email.trim().toLowerCase();
     const cpf = limparCpf(dto.cpf);
-    const existente = await this.prisma.user.findFirst({
-      where: {
-        OR: [{ email }, { cpf }],
-      },
-      select: { id: true },
-    });
+    const [existente, adminExistente] = await Promise.all([
+      this.prisma.user.findFirst({
+        where: {
+          OR: [{ email }, { cpf }],
+        },
+        select: { id: true },
+      }),
+      this.prisma.adminUser.findUnique({
+        where: { email },
+        select: { id: true },
+      }),
+    ]);
 
-    if (existente) {
-      // Tempo constante mesmo quando o e-mail ou CPF já está cadastrado (anti-enumeração)
+    if (existente || adminExistente) {
+      // Tempo constante mesmo quando o e-mail (cidadão ou organização) ou CPF já está cadastrado (anti-enumeração)
       await bcrypt.hash(dto.senha, BCRYPT_ROUNDS);
       throw new BadRequestException(
         'Não foi possível concluir o cadastro. Verifique os dados ou faça login.',
@@ -139,6 +148,7 @@ export class UsersService {
             agora.getTime() + CONFIRMACAO_TTL_MS,
           ),
           emailConfirmacaoEnviadoEm: agora,
+          aceiteTermosEm: agora,
         },
         select: {
           id: true,
@@ -429,6 +439,10 @@ export class UsersService {
           'Falha operacional ao enviar e-mail de confirmação de conta.',
         );
       });
+  }
+
+  gerarRespostaAutenticacao(user: UsuarioPerfil): AuthUsuarioResposta {
+    return this.montarAuthResponse(user);
   }
 
   private montarAuthResponse(user: UsuarioPerfil): AuthUsuarioResposta {

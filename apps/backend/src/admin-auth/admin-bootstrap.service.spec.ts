@@ -11,6 +11,9 @@ describe('AdminBootstrapService', () => {
     adminUser: {
       upsert: jest.fn(),
     },
+    user: {
+      findUnique: jest.fn(),
+    },
   };
 
   let configValues: Record<string, string | undefined>;
@@ -23,6 +26,7 @@ describe('AdminBootstrapService', () => {
 
   beforeEach(async () => {
     jest.clearAllMocks();
+    mockPrisma.user.findUnique.mockResolvedValue(null);
     configValues = {};
 
     const module: TestingModule = await Test.createTestingModule({
@@ -90,5 +94,35 @@ describe('AdminBootstrapService', () => {
     await expect(service.onModuleInit()).rejects.toThrow(
       'ADMIN_INITIAL_PASSWORD obrigatório',
     );
+  });
+
+  it('bloqueia bootstrap quando ADMIN_INITIAL_EMAIL já pertence a um cidadão', async () => {
+    const errorSpy = jest
+      .spyOn(Logger.prototype, 'error')
+      .mockImplementation(() => undefined);
+
+    mockPrisma.user.findUnique.mockResolvedValueOnce({ id: 'user-1' });
+    configValues = {
+      ADMIN_INITIAL_EMAIL: 'cidadao@email.com',
+      ADMIN_INITIAL_PASSWORD: 'SenhaAdminSuperForte123',
+      NODE_ENV: 'development',
+    };
+
+    await expect(service.onModuleInit()).resolves.toBeUndefined();
+    expect(mockPrisma.adminUser.upsert).not.toHaveBeenCalled();
+    expect(errorSpy).toHaveBeenCalledTimes(1);
+    errorSpy.mockRestore();
+
+    mockPrisma.user.findUnique.mockResolvedValueOnce({ id: 'user-1' });
+    configValues = {
+      ADMIN_INITIAL_EMAIL: 'cidadao@email.com',
+      ADMIN_INITIAL_PASSWORD: 'SenhaAdminSuperForte123',
+      NODE_ENV: 'production',
+    };
+
+    await expect(service.onModuleInit()).rejects.toThrow(
+      'ADMIN_INITIAL_EMAIL já está em uso por uma conta de cidadão',
+    );
+    expect(mockPrisma.adminUser.upsert).not.toHaveBeenCalled();
   });
 });

@@ -1,5 +1,7 @@
 import { ApiProperty } from '@nestjs/swagger';
 import {
+  Equals,
+  IsBoolean,
   IsDateString,
   IsEmail,
   IsNotEmpty,
@@ -63,4 +65,17 @@ export class CreateUserDto {
     message: 'A senha precisa ter letras e números.',
   })
   senha!: string;
+
+  @ApiProperty({
+    example: true,
+    description:
+      'Confirmação explícita do aceite dos termos de uso e política de privacidade',
+  })
+  @IsBoolean({
+    message: 'Informe o aceite dos termos de uso e da política de privacidade.',
+  })
+  @Equals(true, {
+    message: 'Você precisa aceitar os termos de uso e a política de privacidade.',
+  })
+  aceiteTermos!: boolean;
 }

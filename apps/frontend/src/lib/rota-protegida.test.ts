@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { destinoSemSessao, destinoSessaoExpirada, urlSessaoExpirada } from "./rota-protegida";
+import { destinoAposLogin, destinoSemSessao, destinoSessaoExpirada, urlSessaoExpirada } from "./rota-protegida";
 
 describe("destinoSemSessao", () => {
   const sem = { usuario: false, admin: false };
@@ -19,11 +19,11 @@ describe("destinoSemSessao", () => {
     expect(destinoSemSessao("/minha-conta", "", { ...sem, usuario: true })).toBeNull();
   });
 
-  it("painel sem sessão de admin vai para /admin/login", () => {
-    expect(destinoSemSessao("/admin/inscricoes", "", { ...sem, usuario: true })).toBe("/admin/login");
+  it("painel sem sessão de admin vai para /entrar com volta", () => {
+    expect(destinoSemSessao("/admin/inscricoes", "", { ...sem, usuario: true })).toBe("/entrar?volta=%2Fadmin%2Finscricoes");
   });
 
-  it("login do painel nunca é barrado", () => {
+  it("rota legada /admin/login passa livre para redirecionar na página", () => {
     expect(destinoSemSessao("/admin/login", "", sem)).toBeNull();
   });
 
@@ -33,14 +33,13 @@ describe("destinoSemSessao", () => {
   });
 });
 
-
 describe("sessão expirada", () => {
   it("leva a área e a página atual para a rota que limpa o cookie", () => {
     expect(urlSessaoExpirada("usuario", "/minha-conta/dados")).toBe("/sessao-expirada?area=usuario&volta=%2Fminha-conta%2Fdados");
-    expect(urlSessaoExpirada("admin", null)).toBe("/sessao-expirada?area=admin");
+    expect(urlSessaoExpirada("admin", "/admin/fotos")).toBe("/sessao-expirada?area=admin&volta=%2Fadmin%2Ffotos");
   });
 
-  it("cidadão volta ao login com a página pedida", () => {
+  it("cidadão volta ao /entrar com a página pedida", () => {
     expect(destinoSessaoExpirada("usuario", "/minha-conta/dados")).toBe("/entrar?volta=%2Fminha-conta%2Fdados");
   });
 
@@ -49,7 +48,25 @@ describe("sessão expirada", () => {
     expect(destinoSessaoExpirada("usuario", null)).toBe("/entrar");
   });
 
-  it("painel volta ao login do painel", () => {
-    expect(destinoSessaoExpirada("admin", "/admin/fotos")).toBe("/admin/login");
+  it("painel também volta ao /entrar com a página pedida", () => {
+    expect(destinoSessaoExpirada("admin", "/admin/fotos")).toBe("/entrar?volta=%2Fadmin%2Ffotos");
+    expect(destinoSessaoExpirada("admin", null)).toBe("/entrar");
+  });
+});
+
+describe("destinoAposLogin", () => {
+  it("admin vai para /admin ou para uma rota /admin solicitada", () => {
+    expect(destinoAposLogin("admin", "")).toBe("/admin");
+    expect(destinoAposLogin("admin", "/admin/fotos")).toBe("/admin/fotos");
+    expect(destinoAposLogin("admin", "/minha-conta")).toBe("/admin");
+    expect(destinoAposLogin("admin", "/admin/login")).toBe("/admin");
+    expect(destinoAposLogin("admin", "https://malicioso.com")).toBe("/admin");
+  });
+
+  it("cidadão vai para /minha-conta ou para uma rota não-admin solicitada", () => {
+    expect(destinoAposLogin("usuario", "")).toBe("/minha-conta");
+    expect(destinoAposLogin("usuario", "/minha-conta/documentos")).toBe("/minha-conta/documentos");
+    expect(destinoAposLogin("usuario", "/admin/fotos")).toBe("/minha-conta");
+    expect(destinoAposLogin("usuario", "//malicioso.com")).toBe("/minha-conta");
   });
 });

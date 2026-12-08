@@ -29,17 +29,33 @@ describe('UsersController', () => {
 
   it('deve delegar cadastro para UsersService', async () => {
     const dto = {
-      nomeCompleto: 'Carlos',
+      nomeCompleto: 'Carlos Eduardo',
       cpf: '52998224725',
       email: 'carlos@email.com',
       dataNascimento: '1995-05-14',
       senha: 'SenhaForte123',
+      aceiteTermos: true,
     };
     const expected = { message: 'Conta criada.' };
     mockUsersService.cadastrar.mockResolvedValueOnce(expected);
 
     await expect(controller.cadastrar(dto)).resolves.toEqual(expected);
     expect(mockUsersService.cadastrar).toHaveBeenCalledWith(dto);
+  });
+
+  it('aplica rate limit dedicado em cadastro e login', () => {
+    expect(
+      Reflect.getMetadata('THROTTLER:LIMITdefault', UsersController.prototype.cadastrar),
+    ).toBe(5);
+    expect(
+      Reflect.getMetadata('THROTTLER:TTLdefault', UsersController.prototype.cadastrar),
+    ).toBe(900_000);
+    expect(
+      Reflect.getMetadata('THROTTLER:LIMITdefault', UsersController.prototype.login),
+    ).toBe(10);
+    expect(
+      Reflect.getMetadata('THROTTLER:TTLdefault', UsersController.prototype.login),
+    ).toBe(900_000);
   });
 
   it('deve delegar login para UsersService', async () => {

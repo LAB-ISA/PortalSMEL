@@ -88,6 +88,7 @@ model User {
   emailConfirmacaoTokenHash String?   @unique @map("email_confirmacao_token_hash") @db.VarChar(64)
   emailConfirmacaoExpiraEm  DateTime? @map("email_confirmacao_expira_em")
   emailConfirmacaoEnviadoEm DateTime? @map("email_confirmacao_enviado_em")
+  aceiteTermosEm            DateTime? @map("aceite_termos_em")
 
   ativo     Boolean  @default(true)
   createdAt DateTime @default(now()) @map("created_at")

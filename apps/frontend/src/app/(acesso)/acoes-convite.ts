@@ -63,6 +63,7 @@ export async function cadastrarNaEquipe(_estado: EstadoFormulario, dados: FormDa
         cpf: campos.cpf,
         dataNascimento: dataBrParaIso(campos.nascimento),
         senha: campos.senha,
+        aceiteTermos: true,
         ...(camiseta ? { camiseta } : {}),
       },
     });
