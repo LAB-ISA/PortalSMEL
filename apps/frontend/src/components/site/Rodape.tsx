@@ -1,5 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
+import { connection } from "next/server";
 import { Suspense } from "react";
 import { LogosAlternados } from "@/components/site/LogosAlternados";
 import { Icone } from "@/components/ui/Icone";
@@ -72,6 +73,8 @@ export function Rodape() {
 
 /** Instagram da Secretaria, o mesmo cadastrado no painel (Redes sociais). Sem cadastro, não mostra nada. */
 async function RedesRodape() {
+  // Lido no pedido, não no build: sem isso o build pré-renderiza o rodapé e quebra quando a API não está no ar.
+  await connection();
   const redes = await buscarRedes().catch(() => null);
   if (!redes?.instagram) return null;
   return (
