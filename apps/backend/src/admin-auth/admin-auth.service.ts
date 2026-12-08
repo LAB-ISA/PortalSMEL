@@ -9,6 +9,12 @@ import {
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import { AdminRole, Prisma } from '@prisma/client';
+import {
+  exigirLoginLiberado,
+  registrarLoginCerto,
+  registrarSenhaErrada,
+  SELECT_BLOQUEIO_LOGIN,
+} from '../common/utils/bloqueio-login.util';
 import * as bcrypt from 'bcryptjs';
 import { PrismaService } from '../prisma/prisma.service';
 import { resolveBootstrapAdminEmail } from './admin-jwt.config';
@@ -83,6 +89,7 @@ export class AdminAuthService {
         role: true,
         passwordHash: true,
         ativo: true,
+        ...SELECT_BLOQUEIO_LOGIN,
       },
     });
 
@@ -92,9 +99,10 @@ export class AdminAuthService {
       admin ? admin.passwordHash : DUMMY_BCRYPT_HASH,
     );
 
-    if (!admin || !admin.ativo || !senhaValida) {
+    if (!admin || !admin.ativo) {
       throw new UnauthorizedException('E-mail ou senha inválidos.');
     }
+    await this.conferirSenha(admin, senhaValida);
 
     return this.gerarRespostaAutenticacao({
       id: admin.id,
@@ -102,6 +110,24 @@ export class AdminAuthService {
       email: admin.email,
       role: admin.role,
     });
+  }
+
+  /**
+   * Bloqueio por tentativas da conta do painel (também usado pelo login único): conta bloqueada responde 429; senha
+   * errada soma uma tentativa e responde 401; senha certa zera o contador.
+   */
+  async conferirSenha(
+    admin: { id: string; tentativasLogin: number; loginBloqueadoAte: Date | null },
+    senhaValida: boolean,
+  ): Promise<void> {
+    exigirLoginLiberado(admin);
+    const atualizar = (data: Prisma.AdminUserUpdateInput) =>
+      this.prisma.adminUser.update({ where: { id: admin.id }, data, select: { tentativasLogin: true } });
+    if (!senhaValida) {
+      await registrarSenhaErrada(atualizar);
+      throw new UnauthorizedException('E-mail ou senha inválidos.');
+    }
+    await registrarLoginCerto(admin, atualizar);
   }
 
   gerarRespostaAutenticacao(admin: AuthenticatedAdmin): AuthAdminResponse {

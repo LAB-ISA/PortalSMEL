@@ -25,6 +25,11 @@ describe('AuthService', () => {
   };
 
   const mockAdminAuthService = {
+    conferirSenha: jest.fn((_conta: unknown, senhaValida: boolean) =>
+      senhaValida
+        ? Promise.resolve()
+        : Promise.reject(new UnauthorizedException('E-mail ou senha inválidos.')),
+    ),
     gerarRespostaAutenticacao: jest.fn((admin) => ({
       accessToken: 'admin.jwt.token',
       admin,
@@ -32,6 +37,11 @@ describe('AuthService', () => {
   };
 
   const mockUsersService = {
+    conferirSenha: jest.fn((_conta: unknown, senhaValida: boolean) =>
+      senhaValida
+        ? Promise.resolve()
+        : Promise.reject(new UnauthorizedException('E-mail ou senha inválidos.')),
+    ),
     gerarRespostaAutenticacao: jest.fn((user) => ({
       accessToken: 'user.jwt.token',
       user: {

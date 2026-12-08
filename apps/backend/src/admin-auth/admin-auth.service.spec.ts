@@ -30,7 +30,7 @@ describe('AdminAuthService', () => {
       findUnique: jest.fn(),
       findMany: jest.fn(),
       create: jest.fn(),
-      update: jest.fn(),
+      update: jest.fn().mockResolvedValue({ tentativasLogin: 1 }),
     },
     user: {
       findUnique: jest.fn(),
@@ -64,6 +64,22 @@ describe('AdminAuthService', () => {
   });
 
   describe('login', () => {
+    it('conta do painel bloqueada por tentativas responde 429 mesmo com a senha certa', async () => {
+      mockPrisma.adminUser.findUnique.mockResolvedValueOnce({
+        id: 'admin-1',
+        nome: 'Admin',
+        email: 'admin@email.com',
+        role: 'ADMIN',
+        passwordHash: await bcrypt.hash('SenhaAdmin123', 4),
+        ativo: true,
+        tentativasLogin: 0,
+        loginBloqueadoAte: new Date(Date.now() + 5 * 60_000),
+      });
+      await expect(
+        service.login({ email: 'admin@email.com', senha: 'SenhaAdmin123' }),
+      ).rejects.toMatchObject({ status: 429 });
+    });
+
     it('autentica administrador ativo e assina JWT com type ADMIN_USER sem vazar passwordHash', async () => {
       const hash = await bcrypt.hash('SenhaAdmin123', 10);
       mockPrisma.adminUser.findUnique.mockResolvedValueOnce({
