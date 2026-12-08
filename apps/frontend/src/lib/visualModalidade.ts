@@ -13,6 +13,12 @@ export const pictogramasEsporte: { id: IdPictograma; rotulo: string; src: string
   { id: "volei", rotulo: "Vôlei", src: "/icones/modalidades/volei.svg" },
   { id: "beach-tennis", rotulo: "Beach tennis", src: "/icones/modalidades/beachtennis.svg" },
   { id: "futmesa", rotulo: "Futmesa", src: "/icones/modalidades/futmesa.svg" },
+  { id: "altinha", rotulo: "Altinha", src: "/icones/modalidades/altinha.svg" },
+  { id: "bodyboard", rotulo: "Bodyboard", src: "/icones/modalidades/bodyboard.svg" },
+  { id: "skimboard", rotulo: "Skimboard", src: "/icones/modalidades/skimboard.svg" },
+  { id: "sup", rotulo: "SUP", src: "/icones/modalidades/sup.svg" },
+  { id: "canoa-oc6", rotulo: "Canoa havaiana (OC6)", src: "/icones/modalidades/canoa-oc6.svg" },
+  { id: "canoagem-de-velocidade", rotulo: "Canoagem", src: "/icones/modalidades/canoagem.svg" },
 ];
 
 /** Ícones de traço para modalidade que ainda não tem desenho próprio no banco (canoa, SUP, beach soccer, corrida). */

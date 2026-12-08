@@ -2,9 +2,9 @@ import Image from "next/image";
 import Link from "next/link";
 import { PictogramaModalidade } from "@/components/site/PictogramaModalidade";
 import { Icone } from "@/components/ui/Icone";
-import { corOnda, cx, nomeFormato, textoFaixa } from "@/lib/estilos";
+import { corOnda, cx, textoFaixa } from "@/lib/estilos";
 import type { Modalidade } from "@/lib/tipos";
-import { hrefModalidade, totaisModalidade, unidadeVaga } from "@/lib/portal";
+import { hrefModalidade, totaisModalidade, unidadeVaga, rotuloFormato } from "@/lib/portal";
 import { fotoModalidade } from "@/lib/visualModalidade";
 
 const sombra =
@@ -63,7 +63,7 @@ export function CardModalidadeFestival({ modalidade: m }: { modalidade: Modalida
         <ul className="absolute bottom-4 right-3 flex flex-wrap justify-end gap-1.5" aria-label="Formato">
           <li className="inline-flex items-center gap-1 rounded-full bg-white/95 px-2.5 py-0.5 text-xs font-semibold text-tinta">
             <Icone nome={m.formato === "individual" ? "cracha" : "pessoas"} tamanho={13} traco={2.2} />
-            {nomeFormato[m.formato]}
+            {rotuloFormato(m)}
           </li>
           <li className="rounded-full bg-white/95 px-2.5 py-0.5 text-xs font-semibold text-tinta">{atletas}</li>
         </ul>

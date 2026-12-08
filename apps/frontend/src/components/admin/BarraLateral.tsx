@@ -85,11 +85,11 @@ export function BarraLateralBase({ usuario, eventos, projetos, somenteDocumentos
   }
 
   const cabecalhoArea = atual && (
-    <div className="flex flex-col gap-2 border-b border-white/10 px-3 pb-4">
+    <div className="flex flex-col gap-2 border-b border-white/10 px-3 pb-4 [@media(max-height:900px)]:gap-1 [@media(max-height:900px)]:pb-3">
       <Link
         href="/admin"
         onClick={() => setAberto(false)}
-        className="flex min-h-10 items-center gap-2 rounded-xl px-3 text-sm font-semibold text-white/85 hover:bg-white/10 hover:text-white"
+        className="flex min-h-10 items-center gap-2 rounded-xl px-3 text-sm font-semibold text-white/85 hover:bg-white/10 hover:text-white [@media(max-height:900px)]:min-h-8"
       >
         <Icone nome="seta" tamanho={16} className="rotate-180" /> Eventos e projetos
       </Link>
@@ -101,9 +101,9 @@ export function BarraLateralBase({ usuario, eventos, projetos, somenteDocumentos
   );
 
   const navegacao = (
-    <nav aria-label="Administração" className="flex flex-1 flex-col gap-5 overflow-y-auto px-3 py-5">
+    <nav aria-label="Administração" className="flex flex-1 flex-col gap-5 overflow-y-auto px-3 py-5 [@media(max-height:900px)]:gap-3 [@media(max-height:900px)]:py-3">
       {grupos.map((g) => (
-        <div key={g.titulo} className="flex flex-col gap-1">
+        <div key={g.titulo} className="flex flex-col gap-1 [@media(max-height:900px)]:gap-0.5">
           <span className="px-3 text-xs font-semibold uppercase tracking-wider text-white/80">{g.titulo}</span>
           {g.itens.map((it) => {
             const sel = itemAtivo(pathname, it.href, it.exato);
@@ -114,7 +114,7 @@ export function BarraLateralBase({ usuario, eventos, projetos, somenteDocumentos
                 onClick={() => setAberto(false)}
                 aria-current={sel ? "page" : undefined}
                 className={cx(
-                  "flex min-h-11 items-center gap-3 rounded-xl px-3 text-[0.95rem] font-semibold transition-colors",
+                  "flex min-h-11 items-center gap-3 rounded-xl px-3 text-[0.95rem] font-semibold transition-colors [@media(max-height:900px)]:min-h-9",
                   sel ? "bg-white text-marinho" : "text-white/85 hover:bg-white/10 hover:text-white",
                 )}
               >
@@ -132,8 +132,8 @@ export function BarraLateralBase({ usuario, eventos, projetos, somenteDocumentos
   );
 
   const rodape = (
-    <div className="flex flex-col gap-1 border-t border-white/10 p-3">
-      <Link href="/" className="flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-semibold text-white/80 hover:bg-white/10">
+    <div className="flex flex-col gap-1 border-t border-white/10 p-3 [@media(max-height:900px)]:gap-0 [@media(max-height:900px)]:py-2">
+      <Link href="/" className="flex min-h-11 [@media(max-height:900px)]:min-h-9 items-center gap-3 rounded-xl px-3 text-sm font-semibold text-white/80 hover:bg-white/10">
         <Icone nome="olho" tamanho={18} /> Ver site do participante
       </Link>
       {usuario}
@@ -141,7 +141,7 @@ export function BarraLateralBase({ usuario, eventos, projetos, somenteDocumentos
   );
 
   const marca = (
-    <Link href="/admin" aria-label="Painel administrativo da Secretaria de Esporte e Lazer" className="flex items-center bg-white px-4 py-4">
+    <Link href="/admin" aria-label="Painel administrativo da Secretaria de Esporte e Lazer" className="flex items-center bg-white px-4 py-4 [@media(max-height:900px)]:py-3">
       <MarcaSecretaria complemento="Painel administrativo" />
     </Link>
   );
@@ -151,7 +151,7 @@ export function BarraLateralBase({ usuario, eventos, projetos, somenteDocumentos
       {/* Desktop: barra fixa */}
       <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col bg-marinho lg:flex">
         {marca}
-        {cabecalhoArea && <div className="pt-4">{cabecalhoArea}</div>}
+        {cabecalhoArea && <div className="pt-4 [@media(max-height:900px)]:pt-3">{cabecalhoArea}</div>}
         {navegacao}
         {rodape}
       </aside>

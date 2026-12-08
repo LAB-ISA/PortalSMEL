@@ -55,6 +55,7 @@ export default async function PaginaInicioAdmin() {
                   href={baseEvento(e.slug)}
                   nome={`${e.nome} ${e.edicao}`}
                   imagem={e.imagem ?? undefined}
+                  icone="trofeu"
                   identidade={e.identidade ?? undefined}
                   situacao={e.publicado ? rotuloSituacao[e.situacao] : NAO_PUBLICADO}
                   linhas={[
@@ -91,6 +92,7 @@ export default async function PaginaInicioAdmin() {
                   href={baseProjeto(p.slug)}
                   nome={p.nome}
                   imagem={p.imagem ?? undefined}
+                  icone={p.icone}
                   situacao={!p.ativo ? NAO_PUBLICADO : r.abertas ? { rotulo: "Matrículas abertas", classe: "bg-verde-claro text-verde-escuro" } : { rotulo: "Matrículas fechadas", classe: "bg-nevoa text-tinta-2" }}
                   linhas={[{ icone: "pessoas", texto: p.publico }]}
                   numeros={[

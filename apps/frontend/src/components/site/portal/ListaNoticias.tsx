@@ -22,7 +22,7 @@ export function ListaNoticias({ noticias }: { noticias: Noticia[] }) {
         href={`/noticias/${manchete.slug}`}
         className="group grid overflow-hidden rounded-2xl border border-marinho/5 bg-white shadow-[0_1px_2px_rgb(15_47_87/0.08),0_8px_24px_-6px_rgb(15_47_87/0.16)] transition-[transform,box-shadow] duration-300 hover:-translate-y-1 hover:shadow-[0_2px_4px_rgb(15_47_87/0.10),0_20px_40px_-10px_rgb(15_47_87/0.28)] focus-visible:-translate-y-1 motion-reduce:transition-none motion-reduce:hover:translate-y-0 motion-reduce:focus-visible:translate-y-0 md:grid-cols-[1.1fr_1fr]"
       >
-        <Foto src={manchete.imagem ?? undefined} sizes="(min-width: 768px) 420px, 100vw" className="aspect-[16/10] md:aspect-auto md:h-full" />
+        <Foto src={manchete.imagem ?? undefined} icone="documento" sizes="(min-width: 768px) 420px, 100vw" className="aspect-[16/10] md:aspect-auto md:h-full" />
         <span className="flex flex-col gap-3 p-6">
           <span className="text-sm font-semibold text-verde-escuro">{formatarData(manchete.dataISO)}</span>
           <span className="font-placar text-3xl font-bold leading-tight text-marinho group-hover:underline sm:text-4xl">{manchete.titulo}</span>
@@ -44,7 +44,7 @@ export function ListaNoticias({ noticias }: { noticias: Noticia[] }) {
                     <span className="font-semibold text-marinho group-hover:underline">{n.titulo}</span>
                     <span className="text-sm text-tinta-3">{n.resumo}</span>
                   </span>
-                  <Foto src={n.imagem ?? undefined} sizes="120px" className="hidden aspect-[4/3] rounded-sm sm:block" />
+                  <Foto src={n.imagem ?? undefined} icone="documento" sizes="120px" className="hidden aspect-[4/3] rounded-sm sm:block" />
                 </Link>
               </li>
             );

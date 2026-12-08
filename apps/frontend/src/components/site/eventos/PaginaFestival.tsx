@@ -97,7 +97,7 @@ export function PaginaFestival({ evento: festival }: { evento: Evento }) {
             { icone: "bola" as const, valor: String(abertas.length), rotulo: "modalidades abertas" },
             { icone: "pessoas" as const, valor: String(vagasLivres), rotulo: "vagas livres agora" },
             { icone: "calendario" as const, valor: "23 dias", rotulo: "de festival em janeiro" },
-            { icone: "joinha" as const, valor: "R$ 0", rotulo: "para se inscrever" },
+            { icone: "joinha" as const, valor: "Gratuita", rotulo: "inscrição em todas as provas" },
           ].map((d) => (
             <div key={d.rotulo} className="flex items-center gap-3 rounded-2xl bg-areia p-4">
               <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white text-pink-escuro ring-1 ring-linha">

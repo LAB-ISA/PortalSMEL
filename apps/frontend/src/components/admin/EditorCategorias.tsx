@@ -2,10 +2,11 @@
 
 import { useActionState, useState } from "react";
 import { Icone } from "@/components/ui/Icone";
-import { botao, cx, nomeFormato } from "@/lib/estilos";
+import { botao, cx } from "@/lib/estilos";
 import { estadoInicial } from "@/lib/formulario";
 import type { Categoria, Modalidade } from "@/lib/tipos";
 import { removerCategoria, salvarCategoria } from "@/app/admin/(painel)/acoes-conteudo";
+import { rotuloFormato, textoIdade } from "@/lib/portal";
 
 const generos: Record<Categoria["genero"], string> = {
   masculino: "Masculino",
@@ -30,7 +31,7 @@ export function EditorCategorias({ modalidade: m }: { modalidade: Modalidade }) 
           <>
             <span>
               <span className="text-tinta-3">Formato </span>
-              <strong>{nomeFormato[m.formato]}</strong>
+              <strong>{rotuloFormato(m)}</strong>
             </span>
             <span>
               <span className="text-tinta-3">Atletas por inscrição </span>
@@ -87,7 +88,7 @@ function CartaoCategoria({ categoria: c, modalidade: m }: { categoria: Categoria
         <div className="flex flex-col">
           <h3 className="titulo text-2xl leading-tight">{c.nome}</h3>
           <p className="text-sm text-tinta-3">
-            {c.faixaEtaria} anos · {generos[c.genero]}
+            {textoIdade(c.faixaEtaria)} · {c.genero === "livre" ? "Gênero livre" : generos[c.genero]}
           </p>
         </div>
         {lotada ? (

@@ -19,6 +19,12 @@ export const PICTOGRAMAS = [
   'volei',
   'beach-tennis',
   'futmesa',
+  'altinha',
+  'bodyboard',
+  'skimboard',
+  'sup',
+  'canoa-oc6',
+  'canoagem-de-velocidade',
 ] as const;
 export type IdPictograma = (typeof PICTOGRAMAS)[number];
 

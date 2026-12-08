@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Foto } from "@/components/ui/Foto";
 import { Icone } from "@/components/ui/Icone";
 import { cx } from "@/lib/estilos";
-import type { IdentidadeVisual } from "@/lib/tipos";
+import type { IdentidadeVisual, NomeIcone } from "@/lib/tipos";
 
 /**
  * Cartão de um evento ou projeto na tela inicial do painel, no modelo dos cartões do site:
@@ -14,6 +14,7 @@ export function CartaoArea({
   href,
   nome,
   imagem,
+  icone,
   identidade,
   situacao,
   linhas,
@@ -23,6 +24,8 @@ export function CartaoArea({
   href: string;
   nome: string;
   imagem?: string;
+  /** Ícone da capa padrão quando não há foto. */
+  icone?: NomeIcone;
   identidade?: IdentidadeVisual;
   situacao: { rotulo: string; classe: string };
   linhas: { icone: "calendario" | "pino" | "pessoas"; texto: string }[];
@@ -38,7 +41,7 @@ export function CartaoArea({
         {identidade?.logo ? (
           <Image src={identidade.logo} alt="" fill sizes="(min-width: 1280px) 400px, (min-width: 768px) 50vw, 100vw" className="object-contain p-5" />
         ) : (
-          <Foto src={imagem} sizes="(min-width: 1280px) 400px, (min-width: 768px) 50vw, 100vw" className="h-full w-full" />
+          <Foto src={imagem} icone={icone} sizes="(min-width: 1280px) 400px, (min-width: 768px) 50vw, 100vw" className="h-full w-full" />
         )}
         <span className={cx("absolute right-3 top-3 rounded-full px-3 py-1 text-xs font-bold shadow-sm", situacao.classe)}>{situacao.rotulo}</span>
       </div>

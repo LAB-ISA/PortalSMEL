@@ -31,6 +31,10 @@ import {
   totaisModalidade,
   unidadeVaga,
   vagasRestantes,
+  textoIdade,
+  rotuloFormato,
+  horaInicio,
+  tituloMes,
 } from "./portal";
 import type { Categoria, Evento, Modalidade, Noticia, Projeto, Turma } from "./tipos";
 
@@ -143,6 +147,23 @@ describe("modalidades", () => {
     expect(buscarModalidadeDoEvento(festival, "volei")).toBe(volei);
     expect(buscarModalidadeDoEvento(festival, "nao-existe")).toBeUndefined();
   });
+
+  test("textoIdade: faixa livre vira 'Idade livre', as outras ganham 'anos'", () => {
+    expect(textoIdade("livre")).toBe("Idade livre");
+    expect(textoIdade("18+")).toBe("18+ anos");
+    expect(textoIdade("7 a 12")).toBe("7 a 12 anos");
+    expect(textoIdade("até 17")).toBe("até 17 anos");
+  });
+
+  test("rotuloFormato junta os formatos das categorias quando eles se misturam", () => {
+    const individual = { ...categoria(16, 0), atletasMin: 1, atletasMax: 1 };
+    const dupla = { ...categoria(16, 0), atletasMin: 2, atletasMax: 2 };
+    const equipe = { ...categoria(8, 0), atletasMin: 4, atletasMax: 6 };
+    expect(rotuloFormato({ ...surf, formato: "dupla", categorias: [individual, dupla] })).toBe("Individual e dupla");
+    expect(rotuloFormato({ ...surf, formato: "equipe", categorias: [equipe, individual, dupla] })).toBe("Individual, dupla e equipe");
+    expect(rotuloFormato({ ...surf, formato: "dupla", categorias: [dupla, dupla] })).toBe("Dupla");
+    expect(rotuloFormato({ ...surf, formato: "equipe", categorias: [] })).toBe("Equipe");
+  });
 });
 
 describe("eventos", () => {
@@ -240,6 +261,21 @@ describe("notícias", () => {
 });
 
 describe("calendário", () => {
+  test("tituloMes: mês com inicial maiúscula e 'de' minúsculo", () => {
+    expect(tituloMes({ ano: 2027, mes: 1 })).toBe("Janeiro de 2027");
+    expect(tituloMes({ ano: 2027, mes: 3 })).toBe("Março de 2027");
+  });
+
+  test("horaInicio pega a primeira hora do texto cadastrado, ou nada", () => {
+    expect(horaInicio("Início às 08:00h")).toBe("08:00");
+    expect(horaInicio("08:00h (Escolinha e Feminino) / 10:00h (Open)")).toBe("08:00");
+    expect(horaInicio("08:00h e 10:00h")).toBe("08:00");
+    expect(horaInicio("7h30")).toBe("07:30");
+    expect(horaInicio("9h")).toBe("09:00");
+    expect(horaInicio("")).toBe("");
+    expect(horaInicio("A definir")).toBe("");
+  });
+
   test("diaDaSemana calcula sem Date (0 = domingo)", () => {
     expect(diaDaSemana("2027-01-09")).toBe(6); // sábado
     expect(diaDaSemana("2027-01-31")).toBe(0); // domingo

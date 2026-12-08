@@ -209,52 +209,81 @@ export class AdminDocumentosService {
     await this.garantirPermissaoGestor(admin, existente);
 
     const agora = new Date();
-    const atualizado = await this.prisma.documentoPessoa.update({
-      where: { id },
-      data: {
-        status: dto.status,
-        motivoRecusa: motivoRecusaFinal,
-        avaliadoPorId: admin.id,
-        avaliadoEm: agora,
-      },
-      select: DOC_ADMIN_SELECT,
-    });
+    const recusa = dto.status === DocumentoPessoaStatus.RECUSADO;
+    const inscricaoEscopo = existente.escopo === ESCOPO_PERFIL ? null : existente.escopo;
+    const filtroMat = filtroMatriculaDoDono(existente.donoChave);
 
-    if (dto.status === DocumentoPessoaStatus.RECUSADO) {
-      await this.propagarRecusa(atualizado, agora);
+    // Antes: o que pode mudar com a avaliação, para avisar só quem mudou de fato.
+    const [inscAntes, matsAntes] = await Promise.all([
+      recusa
+        ? this.prazos.inscricoesAntesDaRecusa(existente.donoChave)
+        : this.prisma.inscricao
+            .findMany({
+              where: {
+                status: { in: STATUS_ATIVOS.filter((s) => s !== InscricaoStatus.CONFIRMADA) },
+                OR: [
+                  { integrantes: { some: filtroIntegranteDoDono(existente.donoChave) } },
+                  ...(inscricaoEscopo ? [{ id: inscricaoEscopo }] : []),
+                ],
+              },
+              select: { id: true },
+            })
+            .then((l) => l.map((i) => i.id)),
+      filtroMat
+        ? this.prisma.matricula
+            .findMany({
+              where: {
+                ...filtroMat,
+                status: {
+                  in: recusa
+                    ? STATUS_MATRICULA_ATIVOS
+                    : STATUS_MATRICULA_ATIVOS.filter((s) => s !== MatriculaStatus.CONFIRMADA),
+                },
+              },
+              select: { id: true },
+            })
+            .then((l) => l.map((m) => m.id))
+        : Promise.resolve([] as string[]),
+    ]);
+
+    // Avaliação e recálculo das inscrições e matrículas juntos: ou tudo fica salvo, ou nada.
+    const atualizado = await this.prisma.$transaction(
+      async (tx) => {
+        const doc = await tx.documentoPessoa.update({
+          where: { id },
+          data: {
+            status: dto.status,
+            motivoRecusa: motivoRecusaFinal,
+            avaliadoPorId: admin.id,
+            avaliadoEm: agora,
+          },
+          select: DOC_ADMIN_SELECT,
+        });
+        await this.inscricoes.recalcularDoDono(tx, existente.donoChave, inscricaoEscopo, agora);
+        await this.matriculas.recalcularDoDono(tx, existente.donoChave, agora);
+        return doc;
+      },
+      { timeout: 60_000, maxWait: 10_000 },
+    );
+
+    // Depois de salvo: os e-mails.
+    if (recusa) {
+      await this.prazos.avisarRecusa(atualizado, inscAntes);
+      await this.avisarMatriculasRecusadas(atualizado, matsAntes);
     } else {
-      await this.propagarAprovacao(atualizado, agora);
+      await this.avisarConfirmadas(inscAntes, matsAntes);
     }
 
     const contexto = await this.carregarContexto([atualizado]);
     return this.serializar(atualizado, contexto);
   }
 
-  private async propagarRecusa(doc: DocAdminLinha, agora: Date): Promise<void> {
-    // 1. Inscrições do Festival: recalcula, renova prazo de 7 dias se saiu da análise e envia e-mail
-    await this.prazos.aoRecusarDocumento(doc.id, agora);
-
-    // 2. Matrículas em Turmas: captura status anterior, recalcula e avisa por e-mail as que voltaram a pendente
-    const filtroMat = filtroMatriculaDoDono(doc.donoChave);
-    if (!filtroMat) return;
-
-    const matsAntes = await this.prisma.matricula.findMany({
-      where: {
-        ...filtroMat,
-        status: { in: STATUS_MATRICULA_ATIVOS },
-      },
-      select: { id: true, status: true },
-    });
-    if (matsAntes.length === 0) return;
-
-    const statusMatAntes = new Map(matsAntes.map((m) => [m.id, m.status]));
-    await this.prisma.$transaction((tx) =>
-      this.matriculas.recalcularDoDono(tx, doc.donoChave, agora),
-    );
-
+  /** Matrículas que voltaram a pedir documento com a recusa. */
+  private async avisarMatriculasRecusadas(doc: DocAdminLinha, matriculaIds: string[]): Promise<void> {
+    if (matriculaIds.length === 0) return;
     const matsAfetadas = await this.prisma.matricula.findMany({
       where: {
-        id: { in: [...statusMatAntes.keys()] },
+        id: { in: matriculaIds },
         status: MatriculaStatus.PENDENTE_DOCUMENTOS,
       },
       include: {
@@ -280,50 +309,12 @@ export class AdminDocumentosService {
     }
   }
 
-  private async propagarAprovacao(doc: DocAdminLinha, agora: Date): Promise<void> {
-    const inscricaoEscopo = doc.escopo === ESCOPO_PERFIL ? null : doc.escopo;
-    const filtroMat = filtroMatriculaDoDono(doc.donoChave);
-
-    const [inscAntes, matsAntes] = await Promise.all([
-      this.prisma.inscricao.findMany({
-        where: {
-          status: { in: STATUS_ATIVOS.filter((s) => s !== InscricaoStatus.CONFIRMADA) },
-          OR: [
-            { integrantes: { some: filtroIntegranteDoDono(doc.donoChave) } },
-            ...(inscricaoEscopo ? [{ id: inscricaoEscopo }] : []),
-          ],
-        },
-        select: { id: true },
-      }),
-      filtroMat
-        ? this.prisma.matricula.findMany({
-            where: {
-              ...filtroMat,
-              status: {
-                in: STATUS_MATRICULA_ATIVOS.filter(
-                  (s) => s !== MatriculaStatus.CONFIRMADA,
-                ),
-              },
-            },
-            select: { id: true },
-          })
-        : Promise.resolve([]),
-    ]);
-
-    await this.prisma.$transaction(async (tx) => {
-      await this.inscricoes.recalcularDoDono(
-        tx,
-        doc.donoChave,
-        inscricaoEscopo,
-        agora,
-      );
-      await this.matriculas.recalcularDoDono(tx, doc.donoChave, agora);
-    });
-
-    if (inscAntes.length > 0) {
+  /** Inscrições e matrículas que ficaram confirmadas com a aprovação. */
+  private async avisarConfirmadas(inscricaoIds: string[], matriculaIds: string[]): Promise<void> {
+    if (inscricaoIds.length > 0) {
       const confirmadas = await this.prisma.inscricao.findMany({
         where: {
-          id: { in: inscAntes.map((i) => i.id) },
+          id: { in: inscricaoIds },
           status: InscricaoStatus.CONFIRMADA,
         },
         include: {
@@ -357,10 +348,10 @@ export class AdminDocumentosService {
       }
     }
 
-    if (matsAntes.length > 0) {
+    if (matriculaIds.length > 0) {
       const confirmadas = await this.prisma.matricula.findMany({
         where: {
-          id: { in: matsAntes.map((m) => m.id) },
+          id: { in: matriculaIds },
           status: MatriculaStatus.CONFIRMADA,
         },
         include: {

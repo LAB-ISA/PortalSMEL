@@ -34,7 +34,7 @@ describe('AdminDocumentosService', () => {
     role: AdminRole.GESTOR_MODALIDADE,
   };
 
-  const txMock = {};
+  const txMock = { documentoPessoa: { update: jest.fn() } };
   const prisma = {
     documentoPessoa: {
       findMany: jest.fn(),
@@ -53,12 +53,14 @@ describe('AdminDocumentosService', () => {
 
   const storage = { abrirStreamLeitura: jest.fn() };
   const inscricoes = { recalcularDoDono: jest.fn() };
-  const prazos = { aoRecusarDocumento: jest.fn() };
+  const prazos = { inscricoesAntesDaRecusa: jest.fn(), avisarRecusa: jest.fn() };
   const matriculas = { recalcularDoDono: jest.fn() };
   const mail = { avisar: jest.fn() };
 
   beforeEach(async () => {
     jest.clearAllMocks();
+    prazos.inscricoesAntesDaRecusa.mockResolvedValue([]);
+    prisma.$transaction.mockImplementation(async (cb: (tx: unknown) => unknown) => cb(txMock));
     const mod = await Test.createTestingModule({
       providers: [
         AdminDocumentosService,
@@ -167,7 +169,7 @@ describe('AdminDocumentosService', () => {
       escopo: 'PERFIL',
     });
     prisma.inscricao.findFirst.mockResolvedValueOnce({ id: 'insc-surf' });
-    prisma.documentoPessoa.update.mockResolvedValueOnce({
+    txMock.documentoPessoa.update.mockResolvedValueOnce({
       id: 'doc-conv',
       donoChave: 'U:convidado-1',
       cpfAvulso: null,
@@ -234,13 +236,13 @@ describe('AdminDocumentosService', () => {
     );
   });
 
-  it('ao recusar documento chama PrazosService.aoRecusarDocumento, recalcula matrículas e envia e-mail da matrícula', async () => {
+  it('ao recusar documento recalcula inscrições e matrículas na transação e depois avisa (inscrições pelo PrazosService, matrícula por e-mail)', async () => {
     prisma.documentoPessoa.findUnique.mockResolvedValueOnce({
       id: 'doc-2',
       donoChave: 'D:dep-1',
       escopo: 'PERFIL',
     });
-    prisma.documentoPessoa.update.mockResolvedValueOnce({
+    txMock.documentoPessoa.update.mockResolvedValueOnce({
       id: 'doc-2',
       donoChave: 'D:dep-1',
       cpfAvulso: null,
@@ -277,10 +279,9 @@ describe('AdminDocumentosService', () => {
     });
 
     expect(res.status).toBe('RECUSADO');
-    expect(prazos.aoRecusarDocumento).toHaveBeenCalledWith(
-      'doc-2',
-      expect.any(Date),
-    );
+    expect(prazos.inscricoesAntesDaRecusa).toHaveBeenCalledWith('D:dep-1');
+    expect(inscricoes.recalcularDoDono).toHaveBeenCalledWith(txMock, 'D:dep-1', null, expect.any(Date));
+    expect(prazos.avisarRecusa).toHaveBeenCalledWith(expect.objectContaining({ id: 'doc-2', motivoRecusa: 'Foto desfocada e ilegível' }), []);
     expect(matriculas.recalcularDoDono).toHaveBeenCalledWith(
       txMock,
       'D:dep-1',
@@ -292,6 +293,31 @@ describe('AdminDocumentosService', () => {
         assunto: 'Um documento da matrícula precisa ser enviado de novo',
       }),
     );
+  });
+
+  it('avaliar grava o documento e recalcula tudo numa transação só; se o recálculo falha, nada fica salvo e ninguém recebe e-mail', async () => {
+    prisma.documentoPessoa.findUnique.mockResolvedValueOnce({ id: 'doc-3', donoChave: 'U:user-1', escopo: 'PERFIL' });
+    prisma.inscricao.findMany.mockResolvedValueOnce([{ id: 'insc-1' }]); // inscAntes
+    prisma.matricula.findMany.mockResolvedValueOnce([]); // matsAntes
+    const ordem: string[] = [];
+    prisma.$transaction.mockImplementationOnce(async (cb: (tx: unknown) => unknown, opcoes?: unknown) => {
+      ordem.push(`transacao ${JSON.stringify(opcoes)}`);
+      return cb(txMock);
+    });
+    txMock.documentoPessoa.update.mockImplementationOnce(async () => {
+      ordem.push('update');
+      return { id: 'doc-3' };
+    });
+    inscricoes.recalcularDoDono.mockImplementationOnce(async () => {
+      ordem.push('recalcula');
+      throw new Error('deadlock');
+    });
+
+    await expect(service.avaliar(admin, 'doc-3', { status: 'APROVADO' })).rejects.toThrow('deadlock');
+    expect(ordem).toEqual(['transacao {"timeout":60000,"maxWait":10000}', 'update', 'recalcula']);
+    expect(prisma.documentoPessoa.update).not.toHaveBeenCalled();
+    expect(mail.avisar).not.toHaveBeenCalled();
+    expect(prazos.avisarRecusa).not.toHaveBeenCalled();
   });
 
   it('rejeita recusa sem motivo >= 5 caracteres e retorna 404 para documento inexistente', async () => {
@@ -311,7 +337,7 @@ describe('AdminDocumentosService', () => {
       donoChave: 'U:user-1',
       escopo: 'insc-esp-1',
     });
-    prisma.documentoPessoa.update.mockResolvedValueOnce({
+    txMock.documentoPessoa.update.mockResolvedValueOnce({
       id: 'doc-esp',
       donoChave: 'U:user-1',
       cpfAvulso: null,

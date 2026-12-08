@@ -1,6 +1,6 @@
 // Funções puras do portal: busca, ordenação, destaque, inscrições abertas, agenda e datas.
 // Recebem os dados por parâmetro para serem testadas sem depender de dados.ts.
-import type { Categoria, Evento, Modalidade, Noticia, Projeto, Resultado, SituacaoEvento } from "./tipos";
+import type { Categoria, Evento, Formato, Modalidade, Noticia, Projeto, Resultado, SituacaoEvento } from "./tipos";
 
 /** O Festival de Verão tem página e identidade próprias no site. */
 export const SLUG_FESTIVAL = "festival-de-verao-2027";
@@ -357,4 +357,36 @@ export function unidadeVaga(m: Modalidade, n: number) {
   if (m.formato === "dupla") return n === 1 ? "dupla" : "duplas";
   if (m.formato === "equipe") return n === 1 ? "equipe" : "equipes";
   return n === 1 ? "vaga" : "vagas";
+}
+
+/** Idade da categoria para mostrar: "Idade livre" ou a faixa seguida de "anos" ("18+ anos", "7 a 12 anos"). */
+export function textoIdade(faixaEtaria: string): string {
+  return faixaEtaria === "livre" ? "Idade livre" : `${faixaEtaria} anos`;
+}
+
+const ORDEM_FORMATOS: Formato[] = ["individual", "dupla", "equipe"];
+const NOME_FORMATO: Record<Formato, string> = { individual: "individual", dupla: "dupla", equipe: "equipe" };
+
+/** Formato da modalidade pelas categorias (mesma regra da API: 1 atleta, 2 ou mais). Se misturam: "Individual e dupla". */
+export function rotuloFormato(m: Pick<Modalidade, "formato" | "categorias">): string {
+  const presentes = new Set(m.categorias.map((c) => (c.atletasMax <= 1 ? "individual" : c.atletasMax === 2 ? "dupla" : "equipe")));
+  const nomes = ORDEM_FORMATOS.filter((f) => presentes.has(f)).map((f) => NOME_FORMATO[f]);
+  if (nomes.length === 0) nomes.push(NOME_FORMATO[m.formato]);
+  const texto = nomes.length === 1 ? nomes[0] : `${nomes.slice(0, -1).join(", ")} e ${nomes[nomes.length - 1]}`;
+  return texto.charAt(0).toUpperCase() + texto.slice(1);
+}
+
+/** Título do mês no calendário: "Janeiro de 2027". */
+export function tituloMes({ ano, mes }: MesAno): string {
+  const nome = nomesMeses[mes - 1];
+  return `${nome.charAt(0).toUpperCase()}${nome.slice(1)} de ${ano}`;
+}
+
+/** Primeira hora do horário cadastrado ("Início às 08:00h" → "08:00"); vazio quando o texto não tem hora. */
+export function horaInicio(horario: string): string {
+  const achou = /(\d{1,2})\s*(?::|h)\s*(\d{2})?/i.exec(horario);
+  if (!achou) return "";
+  const hora = Number(achou[1]);
+  if (hora > 23) return "";
+  return `${String(hora).padStart(2, "0")}:${achou[2] ?? "00"}`;
 }
