@@ -11,6 +11,7 @@ import { FilaEsperaService } from './fila-espera.service';
 import { InscricaoEstadoService } from './inscricao-estado.service';
 import { InscricoesController } from './inscricoes.controller';
 import { InscricoesService } from './inscricoes.service';
+import { MudancaDocumentosService } from './mudanca-documentos.service';
 import { PrazosService } from './prazos.service';
 
 @Module({
@@ -23,7 +24,8 @@ import { PrazosService } from './prazos.service';
     ConvitesService,
     PrazosService,
     AdminPainelService,
+    MudancaDocumentosService,
   ],
-  exports: [InscricoesService, FilaEsperaService, PrazosService, InscricaoEstadoService],
+  exports: [InscricoesService, FilaEsperaService, PrazosService, InscricaoEstadoService, MudancaDocumentosService],
 })
 export class InscricoesModule {}

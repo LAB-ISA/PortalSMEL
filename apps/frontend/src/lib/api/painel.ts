@@ -1,5 +1,5 @@
 import "server-only";
-import type { Evento, Noticia, Projeto, Resultado, TipoDocumentoResumo } from "@festival-de-verao/shared-types";
+import type { Evento, Noticia, Projeto, Resultado, TipoDocumentoAdmin, TipoDocumentoResumo } from "@festival-de-verao/shared-types";
 import { api } from "./cliente";
 import { buscarRedes } from "./conteudo";
 
@@ -55,6 +55,11 @@ export async function buscarNoticiaAdmin(token: string, slug: string): Promise<N
 /** Tipos de documento que uma modalidade pode exigir (lista pública). */
 export function listarTiposDocumento(): Promise<TipoDocumentoResumo[]> {
   return api<TipoDocumentoResumo[]>("/tipos-documento");
+}
+
+/** Todos os tipos de documento (inclusive desativados) e onde cada um é pedido. */
+export function listarTiposDocumentoAdmin(token: string): Promise<TipoDocumentoAdmin[]> {
+  return api<TipoDocumentoAdmin[]>("/admin/tipos-documento", { token });
 }
 
 /** O Instagram é público; o painel lê o mesmo valor do site. */
