@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { sair } from "@/app/(site)/minha-conta/acoes";
+import { sairAdmin } from "@/app/admin/acoes";
 import { Icone } from "@/components/ui/Icone";
 import { cx } from "@/lib/estilos";
 import type { NomeIcone } from "@/lib/tipos";
@@ -15,15 +16,29 @@ export const atalhosConta: { href: string; rotulo: string; icone: NomeIcone }[] 
   { href: "/minha-conta/dados", rotulo: "Meus dados", icone: "editar" },
 ];
 
+const atalhosAdmin: { href: string; rotulo: string; icone: NomeIcone }[] = [
+  { href: "/admin", rotulo: "Painel da organização", icone: "escudo" },
+];
+
 /**
  * Botão da conta no menu: avatar com a inicial e o primeiro nome. Abre uma lista com os atalhos da conta e "Sair".
  * Fecha com Esc (devolvendo o foco ao botão), clique fora ou ao escolher um atalho.
  */
-export function MenuConta({ nome, email }: { nome: string; email: string }) {
+export function MenuConta({
+  nome,
+  email,
+  tipo = "usuario",
+}: {
+  nome: string;
+  email: string;
+  tipo?: "usuario" | "admin";
+}) {
   const [aberto, setAberto] = useState(false);
   const caixa = useRef<HTMLDivElement>(null);
   const botaoRef = useRef<HTMLButtonElement>(null);
   const primeiroNome = nome.split(" ")[0];
+  const atalhos = tipo === "admin" ? atalhosAdmin : atalhosConta;
+  const acaoSair = tipo === "admin" ? sairAdmin : sair;
 
   useEffect(() => {
     if (!aberto) return;
@@ -90,7 +105,7 @@ export function MenuConta({ nome, email }: { nome: string; email: string }) {
           </div>
           <nav aria-label="Atalhos da conta">
             <ul className="flex flex-col p-1.5">
-              {atalhosConta.map((a) => (
+              {atalhos.map((a) => (
                 <li key={a.href}>
                   <Link
                     href={a.href}
@@ -103,7 +118,7 @@ export function MenuConta({ nome, email }: { nome: string; email: string }) {
                 </li>
               ))}
               <li className="mt-1 border-t border-linha pt-1">
-                <form action={sair}>
+                <form action={acaoSair}>
                   <button
                     type="submit"
                     className="flex min-h-11 w-full items-center gap-3 rounded-lg px-3 text-sm font-semibold text-tinta-2 hover:bg-nevoa"

@@ -42,8 +42,8 @@ function FormularioDependente({
       {dependente && <input type="hidden" name="id" value={dependente.id} />}
       <CampoAcesso id="nome" rotulo="Nome completo" autoComplete="off" defaultValue={v.nome} erro={erros.nome} />
       <div className="grid gap-4 sm:grid-cols-2">
-        <CampoAcesso id="cpf" rotulo="CPF" inputMode="numeric" placeholder="000.000.000-00" autoComplete="off" defaultValue={v.cpf} erro={erros.cpf} />
-        <CampoAcesso id="nascimento" rotulo="Data de nascimento" inputMode="numeric" placeholder="dd/mm/aaaa" autoComplete="off" defaultValue={v.nascimento} erro={erros.nascimento} />
+        <CampoAcesso id="cpf" rotulo="CPF" mascara="cpf" inputMode="numeric" placeholder="000.000.000-00" autoComplete="off" defaultValue={v.cpf} erro={erros.cpf} />
+        <CampoAcesso id="nascimento" rotulo="Data de nascimento" mascara="data" inputMode="numeric" placeholder="dd/mm/aaaa" autoComplete="off" defaultValue={v.nascimento} erro={erros.nascimento} />
       </div>
       <div className="flex flex-col gap-1.5">
         <label htmlFor="genero" className="rotulo">

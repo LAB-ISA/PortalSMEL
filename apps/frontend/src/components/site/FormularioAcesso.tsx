@@ -5,6 +5,7 @@ import { useActionState, useState } from "react";
 import { criarConta, entrar, reenviarConfirmacao } from "@/app/(acesso)/acoes";
 import { AvisoErro, AvisoOk, CampoAcesso, CampoSenha } from "@/components/site/acesso/CampoAcesso";
 import { CaixaAcesso, TituloAcesso } from "@/components/site/acesso/CartaoAcesso";
+import { ModalTermos, type SecaoTermos } from "@/components/site/acesso/ModalTermos";
 import { Icone } from "@/components/ui/Icone";
 import { botao, cx } from "@/lib/estilos";
 import { estadoInicial } from "@/lib/formulario";
@@ -65,48 +66,76 @@ function FormCriar({ aoCriar }: { aoCriar: (email: string) => void }) {
     if (novo.ok && novo.email) aoCriar(novo.email);
     return novo;
   }, estadoInicial);
+  const [modalTermos, setModalTermos] = useState<SecaoTermos | null>(null);
   const erros = estado.erros ?? {};
   const v = estado.valores ?? {};
 
   return (
-    <form action={acao} className="acesso-cascata flex flex-col gap-4" noValidate>
-      <CampoAcesso id="nome" rotulo="Nome completo" autoComplete="name" placeholder="Como está no documento" defaultValue={v.nome} erro={erros.nome} />
-      <CampoAcesso id="email" rotulo="E-mail" type="email" autoComplete="email" inputMode="email" defaultValue={estado.email} erro={erros.email} />
-      <div className="grid gap-4 sm:grid-cols-2">
-        <CampoAcesso id="cpf" rotulo="CPF" inputMode="numeric" placeholder="000.000.000-00" autoComplete="off" defaultValue={v.cpf} erro={erros.cpf} />
-        <CampoAcesso id="nascimento" rotulo="Data de nascimento" inputMode="numeric" placeholder="dd/mm/aaaa" autoComplete="bday" defaultValue={v.nascimento} erro={erros.nascimento} />
-      </div>
-      <CampoSenha id="senha" rotulo="Senha" autoComplete="new-password" ajuda="Pelo menos 8 caracteres, com letras e números." erro={erros.senha} />
-      <div className="flex flex-col gap-1">
-        <label className="flex items-start gap-3 text-sm">
-          <input
-            type="checkbox"
-            name="termos"
-            className="mt-0.5 h-5 w-5 shrink-0 accent-azul"
-            aria-invalid={Boolean(erros.termos)}
-            aria-describedby={erros.termos ? "termos-erro" : undefined}
-          />
-          <span>
-            Li e aceito os <a href="#" className="font-semibold text-azul underline">termos de uso</a> e a{" "}
-            <a href="#" className="font-semibold text-azul underline">política de privacidade</a>.
-          </span>
-        </label>
-        {erros.termos && (
-          <p id="termos-erro" className="text-sm font-semibold text-pink-profundo">
-            {erros.termos}
-          </p>
-        )}
-      </div>
-      <AvisoErro texto={estado.erro} />
-      <button type="submit" disabled={enviando} className={cx(botao("principal", "lg"), "mt-2")}>
-        {enviando ? "Criando…" : "Criar conta"}
-      </button>
-    </form>
+    <>
+      <form action={acao} className="acesso-cascata flex flex-col gap-4" noValidate>
+        <CampoAcesso id="nome" rotulo="Nome completo" autoComplete="name" placeholder="Como está no documento" defaultValue={v.nome} erro={erros.nome} />
+        <CampoAcesso id="email" rotulo="E-mail" type="email" autoComplete="email" inputMode="email" defaultValue={estado.email} erro={erros.email} />
+        <div className="grid gap-4 sm:grid-cols-2">
+          <CampoAcesso id="cpf" rotulo="CPF" mascara="cpf" inputMode="numeric" placeholder="000.000.000-00" autoComplete="off" defaultValue={v.cpf} erro={erros.cpf} />
+          <CampoAcesso id="nascimento" rotulo="Data de nascimento" mascara="data" inputMode="numeric" placeholder="dd/mm/aaaa" autoComplete="bday" defaultValue={v.nascimento} erro={erros.nascimento} />
+        </div>
+        <CampoSenha id="senha" rotulo="Senha" autoComplete="new-password" ajuda="Pelo menos 8 caracteres, com letras e números." erro={erros.senha} />
+        <div className="flex flex-col gap-1">
+          <label className="flex items-start gap-3 text-sm">
+            <input
+              type="checkbox"
+              name="termos"
+              defaultChecked={v.termos === "on"}
+              className="mt-0.5 h-5 w-5 shrink-0 accent-azul"
+              aria-invalid={Boolean(erros.termos)}
+              aria-describedby={erros.termos ? "termos-erro" : undefined}
+            />
+            <span>
+              Li e aceito os{" "}
+              <button
+                type="button"
+                onClick={() => setModalTermos("termos")}
+                className="font-semibold text-azul underline hover:text-azul-escuro"
+              >
+                termos de uso
+              </button>{" "}
+              e a{" "}
+              <button
+                type="button"
+                onClick={() => setModalTermos("privacidade")}
+                className="font-semibold text-azul underline hover:text-azul-escuro"
+              >
+                política de privacidade
+              </button>
+              .
+            </span>
+          </label>
+          {erros.termos && (
+            <p id="termos-erro" className="text-sm font-semibold text-pink-profundo">
+              {erros.termos}
+            </p>
+          )}
+        </div>
+        <AvisoErro texto={estado.erro} />
+        <button type="submit" disabled={enviando} className={cx(botao("principal", "lg"), "mt-2")}>
+          {enviando ? "Criando…" : "Criar conta"}
+        </button>
+      </form>
+      <ModalTermos secao={modalTermos} aoTrocarSecao={setModalTermos} aoFechar={() => setModalTermos(null)} />
+    </>
   );
 }
 
-export function FormularioAcesso({ volta, senhaRedefinida }: { volta?: string; senhaRedefinida?: boolean }) {
-  const [aba, setAba] = useState<Aba>("entrar");
+export function FormularioAcesso({
+  volta,
+  senhaRedefinida,
+  abaInicial = "entrar",
+}: {
+  volta?: string;
+  senhaRedefinida?: boolean;
+  abaInicial?: Aba;
+}) {
+  const [aba, setAba] = useState<Aba>(abaInicial);
   const [emailEnviado, setEmailEnviado] = useState<string | null>(null);
 
   if (emailEnviado) {
@@ -161,14 +190,6 @@ export function FormularioAcesso({ volta, senhaRedefinida }: { volta?: string; s
             {entrando ? "Criar conta" : "Entrar"}
           </button>
         </p>
-        {entrando && (
-          <p className="mt-2 text-center text-xs text-tinta-3">
-            É da organização?{" "}
-            <Link href="/admin/login" className="font-semibold text-tinta-2 underline underline-offset-2 hover:text-marinho">
-              Acesse a área administrativa
-            </Link>
-          </p>
-        )}
       </CaixaAcesso>
     </>
   );

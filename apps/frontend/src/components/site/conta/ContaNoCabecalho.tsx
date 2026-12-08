@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { MenuConta } from "@/components/site/conta/MenuConta";
 import { Icone } from "@/components/ui/Icone";
+import { adminAtual } from "@/lib/api/admin";
 import { usuarioAtual } from "@/lib/api/conta";
 
 /** Link "Entrar" do cabeçalho (também é o que aparece enquanto a sessão carrega). */
@@ -16,14 +17,17 @@ export function LinkEntrar() {
   );
 }
 
-/** Menu da conta para quem está logado; "Entrar" para quem não está (ou se a API não responder). */
+/** Menu da conta para cidadão ou organização logados; "Entrar" para quem não está (ou se a API não responder). */
 export async function ContaNoCabecalho() {
   let usuario: Awaited<ReturnType<typeof usuarioAtual>> = null;
+  let admin: Awaited<ReturnType<typeof adminAtual>> = null;
   try {
     usuario = await usuarioAtual();
+    if (!usuario) admin = await adminAtual();
   } catch {
     // API fora do ar: o cabeçalho não pode derrubar a página inteira.
   }
-  if (!usuario) return <LinkEntrar />;
-  return <MenuConta nome={usuario.nomeCompleto} email={usuario.email} />;
+  if (usuario) return <MenuConta nome={usuario.nomeCompleto} email={usuario.email} tipo="usuario" />;
+  if (admin) return <MenuConta nome={admin.nome} email={admin.email} tipo="admin" />;
+  return <LinkEntrar />;
 }

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Icone } from "@/components/ui/Icone";
+import { aplicarMascaraCpf, aplicarMascaraTelefone } from "@/lib/conta";
 import { botao, cx } from "@/lib/estilos";
 
 interface Props {
@@ -86,7 +87,16 @@ export function AutorizacaoResponsavel({ atleta, idade, prova, equipe, data, loc
           <label htmlFor="resp-cpf" className="rotulo">
             CPF
           </label>
-          <input id="resp-cpf" className="campo" inputMode="numeric" placeholder="000.000.000-00" />
+          <input
+            id="resp-cpf"
+            className="campo"
+            inputMode="numeric"
+            maxLength={14}
+            placeholder="000.000.000-00"
+            onChange={(e) => {
+              e.currentTarget.value = aplicarMascaraCpf(e.currentTarget.value);
+            }}
+          />
         </div>
         <div className="flex flex-col gap-1.5">
           <label htmlFor="resp-parentesco" className="rotulo">
@@ -103,7 +113,16 @@ export function AutorizacaoResponsavel({ atleta, idade, prova, equipe, data, loc
           <label htmlFor="resp-tel" className="rotulo">
             Telefone para emergência
           </label>
-          <input id="resp-tel" className="campo" inputMode="tel" placeholder="(22) 90000-0000" />
+          <input
+            id="resp-tel"
+            className="campo"
+            inputMode="tel"
+            maxLength={15}
+            placeholder="(22) 90000-0000"
+            onChange={(e) => {
+              e.currentTarget.value = aplicarMascaraTelefone(e.currentTarget.value);
+            }}
+          />
         </div>
       </fieldset>
 

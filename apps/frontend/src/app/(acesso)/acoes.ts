@@ -4,19 +4,32 @@ import {
   CODIGO_EMAIL_NAO_CONFIRMADO,
   type AuthUsuarioResposta,
   type MensagemApi,
+  type RespostaLoginUnico,
 } from "@festival-de-verao/shared-types";
 import { redirect } from "next/navigation";
 import { api, ErroApi } from "@/lib/api/cliente";
-import { gravarSessao } from "@/lib/api/sessao";
+import { gravarSessao, limparSessao } from "@/lib/api/sessao";
 import { dataBrParaIso, validarCadastro } from "@/lib/conta";
-import { destinoSeguro } from "@/lib/destino";
 import type { EstadoFormulario } from "@/lib/formulario";
+import { destinoAposLogin } from "@/lib/rota-protegida";
 
 const texto = (dados: FormData, campo: string) => String(dados.get(campo) ?? "").trim();
 
+function ehControleNext(e: unknown): boolean {
+  return (
+    typeof e === "object" &&
+    e !== null &&
+    "digest" in e &&
+    typeof (e as { digest?: unknown }).digest === "string" &&
+    ((e as { digest: string }).digest.startsWith("NEXT_REDIRECT") || (e as { digest: string }).digest.startsWith("NEXT_NOT_FOUND"))
+  );
+}
+
 function mensagemDeErro(e: unknown): string {
   if (e instanceof ErroApi) return e.message;
-  throw e;
+  if (ehControleNext(e)) throw e;
+  console.error("[acesso] Erro inesperado na ação de autenticação:", e instanceof Error ? e.message : "erro desconhecido");
+  return "Não foi possível concluir agora. Tente novamente em instantes.";
 }
 
 export async function entrar(_estado: EstadoFormulario, dados: FormData): Promise<EstadoFormulario> {
@@ -24,9 +37,9 @@ export async function entrar(_estado: EstadoFormulario, dados: FormData): Promis
   const senha = String(dados.get("senha") ?? "");
   if (!email || !senha) return { erro: "Informe e-mail e senha.", email };
 
-  let resposta: AuthUsuarioResposta;
+  let resposta: RespostaLoginUnico;
   try {
-    resposta = await api<AuthUsuarioResposta>("/users/login", { metodo: "POST", corpo: { email, senha } });
+    resposta = await api<RespostaLoginUnico>("/auth/login", { metodo: "POST", corpo: { email, senha } });
   } catch (e) {
     if (e instanceof ErroApi && e.codigo === CODIGO_EMAIL_NAO_CONFIRMADO) {
       return { naoConfirmado: true, email, erro: e.message };
@@ -34,8 +47,16 @@ export async function entrar(_estado: EstadoFormulario, dados: FormData): Promis
     return { erro: mensagemDeErro(e), email };
   }
 
+  const volta = texto(dados, "volta");
+  if (resposta.tipo === "admin") {
+    await limparSessao("usuario");
+    await gravarSessao("admin", resposta.accessToken);
+    redirect(destinoAposLogin("admin", volta));
+  }
+
+  await limparSessao("admin");
   await gravarSessao("usuario", resposta.accessToken);
-  redirect(destinoSeguro(texto(dados, "volta")));
+  redirect(destinoAposLogin("usuario", volta));
 }
 
 export async function criarConta(_estado: EstadoFormulario, dados: FormData): Promise<EstadoFormulario> {
@@ -47,8 +68,15 @@ export async function criarConta(_estado: EstadoFormulario, dados: FormData): Pr
     senha: String(dados.get("senha") ?? ""),
   };
   const erros: Record<string, string> = { ...validarCadastro(campos) };
-  if (dados.get("termos") !== "on") erros.termos = "Aceite os termos para continuar.";
-  const valores = { nome: campos.nome, email: campos.email, cpf: campos.cpf, nascimento: campos.nascimento };
+  const termosAceitos = dados.get("termos") === "on";
+  if (!termosAceitos) erros.termos = "Aceite os termos para continuar.";
+  const valores = {
+    nome: campos.nome,
+    email: campos.email,
+    cpf: campos.cpf,
+    nascimento: campos.nascimento,
+    termos: termosAceitos ? "on" : "",
+  };
   if (Object.keys(erros).length > 0) return { erros, email: campos.email, valores };
 
   try {
@@ -60,6 +88,7 @@ export async function criarConta(_estado: EstadoFormulario, dados: FormData): Pr
         cpf: campos.cpf,
         dataNascimento: dataBrParaIso(campos.nascimento),
         senha: campos.senha,
+        aceiteTermos: true,
       },
     });
   } catch (e) {
@@ -88,6 +117,7 @@ export async function confirmarEmail(_estado: EstadoFormulario, dados: FormData)
   } catch (e) {
     return { erro: mensagemDeErro(e) };
   }
+  await limparSessao("admin");
   await gravarSessao("usuario", resposta.accessToken);
   redirect("/minha-conta");
 }

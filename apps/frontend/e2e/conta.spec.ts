@@ -27,15 +27,31 @@ test.describe("acesso sem sessão", () => {
     await expect(page).toHaveURL("/entrar");
   });
 
-  test('criar conta mostra "Confira seu e-mail"', async ({ page }) => {
+  test('criar conta exige termos, abre modal, aplica máscaras e mostra "Confira seu e-mail"', async ({ page }) => {
     const email = `e2e.${Date.now()}.${Math.floor(Math.random() * 1e6)}@email.com`;
-    await page.goto("/entrar");
-    await page.getByRole("button", { name: "Criar conta" }).click();
+    await page.goto("/entrar?aba=criar");
     await expect(page.getByRole("heading", { level: 1, name: "Criar conta" })).toBeVisible();
+
     await page.getByLabel("Nome completo").fill("Pessoa de Teste");
     await page.getByLabel("E-mail").fill(email);
     await page.getByLabel("CPF").fill(gerarCpf());
-    await page.getByLabel("Data de nascimento").fill("10/02/1990");
+    await page.getByLabel("Data de nascimento").fill("28012005");
+    await expect(page.getByLabel("Data de nascimento")).toHaveValue("28/01/2005");
+    await page.getByLabel("Senha", { exact: true }).fill("senhaForte1");
+
+    await page.getByRole("button", { name: "termos de uso" }).click();
+    const dialogo = page.getByRole("dialog");
+    await expect(dialogo).toBeVisible();
+    await expect(dialogo.getByRole("heading", { name: "Termos de uso" })).toBeVisible();
+    await dialogo.getByRole("tab", { name: "Política de privacidade" }).click();
+    await expect(dialogo.getByRole("heading", { name: "Política de privacidade" })).toBeVisible();
+    await dialogo.getByRole("button", { name: "Entendi e fechar" }).click();
+    await expect(dialogo).toBeHidden();
+    await expect(page.getByLabel("Nome completo")).toHaveValue("Pessoa de Teste");
+
+    await page.getByRole("button", { name: "Criar conta" }).click();
+    await expect(page.getByText("Aceite os termos para continuar.")).toBeVisible();
+
     await page.getByLabel("Senha", { exact: true }).fill("senhaForte1");
     await page.getByLabel(/Li e aceito os/).check();
     await page.getByRole("button", { name: "Criar conta" }).click();
@@ -46,6 +62,11 @@ test.describe("acesso sem sessão", () => {
 
 test.describe("minha conta", () => {
   test.use({ storageState: SESSAO_USUARIO });
+
+  test("já logada, acessar /entrar redireciona para /minha-conta", async ({ page }) => {
+    await page.goto("/entrar");
+    await expect(page).toHaveURL("/minha-conta");
+  });
 
   test("menu da conta abre os atalhos e fecha com Esc", async ({ page }) => {
     await page.goto("/eventos");

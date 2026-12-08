@@ -16,19 +16,18 @@ export function destinoSemSessao(
 
   const ehPainel = pathname === "/admin" || pathname.startsWith("/admin/");
   if (ehPainel && pathname !== "/admin/login" && !sessoes.admin) {
-    return "/admin/login";
+    return `/entrar?volta=${encodeURIComponent(pathname + search)}`;
   }
 
   return null;
 }
-
 
 export type AreaSessao = "usuario" | "admin";
 
 /** Cabeçalho interno em que o proxy passa a página pedida para as páginas logadas (Server Components não a conhecem). */
 export const CABECALHO_CAMINHO = "x-caminho-atual";
 
-/** Rota que apaga o cookie vencido (Server Component não pode apagar cookie) e manda para o login certo. */
+/** Rota que apaga o cookie vencido (Server Component não pode apagar cookie) e manda para o login único. */
 export function urlSessaoExpirada(area: AreaSessao, volta: string | null | undefined): string {
   const params = new URLSearchParams({ area });
   if (volta) params.set("volta", volta);
@@ -36,8 +35,20 @@ export function urlSessaoExpirada(area: AreaSessao, volta: string | null | undef
 }
 
 /** Para onde a rota /sessao-expirada manda, depois de apagar o cookie. */
-export function destinoSessaoExpirada(area: AreaSessao, volta: string | null | undefined): string {
-  if (area === "admin") return "/admin/login";
+export function destinoSessaoExpirada(_area: AreaSessao, volta: string | null | undefined): string {
   const seguro = destinoSeguro(volta, "");
   return seguro ? `/entrar?volta=${encodeURIComponent(seguro)}` : "/entrar";
+}
+
+/** Destino após login único conforme o tipo de conta autenticado e o parâmetro `volta`. */
+export function destinoAposLogin(tipo: AreaSessao, volta: string | null | undefined): string {
+  const seguro = destinoSeguro(volta, "");
+  const ehRotaAdmin = seguro === "/admin" || seguro.startsWith("/admin/") || seguro.startsWith("/admin?");
+  const ehLoginAntigo = seguro === "/admin/login" || seguro.startsWith("/admin/login?") || seguro.startsWith("/admin/login/");
+
+  if (tipo === "admin") {
+    return ehRotaAdmin && !ehLoginAntigo ? seguro : "/admin";
+  }
+
+  return seguro && !ehRotaAdmin ? seguro : "/minha-conta";
 }

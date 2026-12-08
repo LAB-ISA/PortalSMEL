@@ -39,7 +39,41 @@ describe("validarDadosPessoais", () => {
   });
 });
 
-import { dataBrParaIso, idadeEm, validarCadastro, validarCpf } from "./conta";
+import {
+  aplicarMascaraCpf,
+  aplicarMascaraData,
+  aplicarMascaraTelefone,
+  dataBrParaIso,
+  idadeEm,
+  validarCadastro,
+  validarCpf,
+} from "./conta";
+
+describe("máscaras de entrada", () => {
+  test("aplicarMascaraData formata progressivamente dd/mm/aaaa e descarta excedentes", () => {
+    expect(aplicarMascaraData("")).toBe("");
+    expect(aplicarMascaraData("28")).toBe("28");
+    expect(aplicarMascaraData("2801")).toBe("28/01");
+    expect(aplicarMascaraData("28012005")).toBe("28/01/2005");
+    expect(aplicarMascaraData("28a01b200599")).toBe("28/01/2005");
+  });
+
+  test("aplicarMascaraCpf formata progressivamente 000.000.000-00", () => {
+    expect(aplicarMascaraCpf("529")).toBe("529");
+    expect(aplicarMascaraCpf("529982")).toBe("529.982");
+    expect(aplicarMascaraCpf("529982247")).toBe("529.982.247");
+    expect(aplicarMascaraCpf("52998224725")).toBe("529.982.247-25");
+    expect(aplicarMascaraCpf("52998224725999")).toBe("529.982.247-25");
+  });
+
+  test("aplicarMascaraTelefone formata fixo (10) e celular (11)", () => {
+    expect(aplicarMascaraTelefone("")).toBe("");
+    expect(aplicarMascaraTelefone("22")).toBe("(22");
+    expect(aplicarMascaraTelefone("229987")).toBe("(22) 9987");
+    expect(aplicarMascaraTelefone("2233334444")).toBe("(22) 3333-4444");
+    expect(aplicarMascaraTelefone("22998765432")).toBe("(22) 99876-5432");
+  });
+});
 
 describe("validarCpf", () => {
   test("aceita CPF válido com ou sem máscara", () => {
@@ -54,12 +88,14 @@ describe("validarCpf", () => {
 });
 
 describe("dataBrParaIso", () => {
-  test("converte dd/mm/aaaa", () => {
+  test("converte dd/mm/aaaa e ddmmaaaa", () => {
     expect(dataBrParaIso("14/03/1996")).toBe("1996-03-14");
     expect(dataBrParaIso(" 01/01/2000 ")).toBe("2000-01-01");
+    expect(dataBrParaIso("28012005")).toBe("2005-01-28");
   });
   test("recusa data inexistente ou fora do formato", () => {
     expect(dataBrParaIso("31/02/2000")).toBeNull();
+    expect(dataBrParaIso("31022000")).toBeNull();
     expect(dataBrParaIso("1996-03-14")).toBeNull();
     expect(dataBrParaIso("")).toBeNull();
   });

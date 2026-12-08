@@ -32,6 +32,9 @@ describe('AdminAuthService', () => {
       create: jest.fn(),
       update: jest.fn(),
     },
+    user: {
+      findUnique: jest.fn(),
+    },
   };
 
   const mockJwtService = {
@@ -46,6 +49,7 @@ describe('AdminAuthService', () => {
 
   beforeEach(async () => {
     jest.clearAllMocks();
+    mockPrisma.user.findUnique.mockResolvedValue(null);
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -176,6 +180,16 @@ describe('AdminAuthService', () => {
         service.criarGestor({
           nome: 'Gestor Teste',
           email: 'g@saq.gov.br',
+          senha: 'GestorForte123',
+        }),
+      ).rejects.toThrow(ConflictException);
+
+      mockPrisma.adminUser.findUnique.mockResolvedValueOnce(null);
+      mockPrisma.user.findUnique.mockResolvedValueOnce({ id: 'u1' });
+      await expect(
+        service.criarGestor({
+          nome: 'Gestor Com Email De Cidadao',
+          email: 'cidadao@email.com',
           senha: 'GestorForte123',
         }),
       ).rejects.toThrow(ConflictException);
