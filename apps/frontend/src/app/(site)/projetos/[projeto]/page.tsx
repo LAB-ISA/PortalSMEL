@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { Icone } from "@/components/ui/Icone";
 import { TopoPagina } from "@/components/ui/Topo";
 import { botao, cx } from "@/lib/estilos";
 import { buscarProjetoPorSlug } from "@/lib/api/conteudo";
+import { hrefMatricula } from "@/lib/matricula";
 
 export async function generateMetadata({ params }: PageProps<"/projetos/[projeto]">): Promise<Metadata> {
   await connection();
@@ -70,10 +72,15 @@ export default async function PaginaProjeto({ params }: PageProps<"/projetos/[pr
                         ? `Turma lotada · ${t.listaEspera} na lista de espera`
                         : `${restantes} ${restantes === 1 ? "vaga livre" : "vagas livres"} de ${t.vagas}`}
                     </span>
-                    {/* A matrícula online chega na fase 2 do portal. */}
-                    <button type="button" disabled className={cx(botao("secundario"), "mt-auto")}>
-                      {t.matriculasAbertas ? "Matrículas em breve" : "Matrículas fechadas"}
-                    </button>
+                    {t.matriculasAbertas ? (
+                      <Link href={hrefMatricula(p.slug, t.id)} className={cx(botao(lotada ? "secundario" : "principal"), "mt-auto")}>
+                        {lotada ? "Entrar na lista de espera" : "Matricular"}
+                      </Link>
+                    ) : (
+                      <button type="button" disabled className={cx(botao("secundario"), "mt-auto")}>
+                        Matrículas fechadas
+                      </button>
+                    )}
                   </li>
                 );
               })}

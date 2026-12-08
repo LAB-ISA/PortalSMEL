@@ -105,3 +105,4 @@ export type RespostaLoginUnico =
 export * from './conteudo';
 export * from './resultados';
 export * from './inscricoes';
+export * from './matriculas';

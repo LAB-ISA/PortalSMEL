@@ -7,8 +7,10 @@ import { StatusSelo } from "@/components/ui/Selos";
 import { exigirUsuario } from "@/lib/api/conta";
 import { buscarEventos } from "@/lib/api/conteudo";
 import { listarMinhasInscricoes } from "@/lib/api/inscricoes";
+import { listarMinhasMatriculas } from "@/lib/api/matriculas";
 import { botao, corOnda, cx } from "@/lib/estilos";
 import { formatarPrazo, proximoPasso } from "@/lib/inscricao";
+import { proximoPassoMatricula } from "@/lib/matricula";
 import { agruparPorEvento } from "@/lib/portal";
 
 export const metadata: Metadata = { title: "Minhas inscrições" };
@@ -17,7 +19,8 @@ const ENCERRADAS = new Set(["confirmada", "recusada", "cancelada"]);
 
 export default async function PaginaMinhasInscricoes() {
   const { token } = await exigirUsuario();
-  const [inscricoes, eventos] = await Promise.all([listarMinhasInscricoes(token), buscarEventos()]);
+  const [inscricoes, eventos, matriculas] = await Promise.all([listarMinhasInscricoes(token), buscarEventos(), listarMinhasMatriculas(token)]);
+  const total = inscricoes.length + matriculas.length;
   // Inscrições separadas por evento (Festival, Corrida...), na mesma ordem da página de eventos.
   const grupos = agruparPorEvento(inscricoes, (i) => i.eventoSlug, eventos);
 
@@ -28,16 +31,23 @@ export default async function PaginaMinhasInscricoes() {
           Minhas inscrições
         </h1>
         <span className="text-sm text-tinta-3">
-          {inscricoes.length} {inscricoes.length === 1 ? "inscrição" : "inscrições"}
+          {total} {total === 1 ? "inscrição" : "inscrições"}
         </span>
       </div>
 
-      {inscricoes.length === 0 && (
+      {total === 0 && (
         <div className="flex flex-col items-start gap-3 rounded-xl border border-linha bg-white p-6">
-          <p className="text-tinta-2">Você ainda não tem inscrições. Quando se inscrever ou entrar numa equipe pelo link, ela aparece aqui.</p>
-          <Link href="/eventos" className={botao("principal", "sm")}>
-            Ver eventos
-          </Link>
+          <p className="text-tinta-2">
+            Você ainda não tem inscrições. Quando se inscrever num evento, entrar numa equipe pelo link ou matricular alguém numa turma, ela aparece aqui.
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <Link href="/eventos" className={botao("principal", "sm")}>
+              Ver eventos
+            </Link>
+            <Link href="/projetos" className={botao("secundario", "sm")}>
+              Ver projetos e escolinhas
+            </Link>
+          </div>
         </div>
       )}
 
@@ -111,6 +121,56 @@ export default async function PaginaMinhasInscricoes() {
           </details>
         );
       })}
+
+      {matriculas.length > 0 && (
+        <section aria-labelledby="titulo-matriculas" className="flex flex-col gap-3 rounded-md border border-linha bg-white p-3 sm:p-4">
+          <div className="flex items-center justify-between gap-2 px-1">
+            <h2 id="titulo-matriculas" className="font-placar text-2xl font-bold leading-none text-marinho sm:text-3xl">
+              Projetos e escolinhas
+            </h2>
+            <span className="text-sm text-tinta-3">
+              {matriculas.length} {matriculas.length === 1 ? "matrícula" : "matrículas"}
+            </span>
+          </div>
+          <ul className="flex flex-col gap-3">
+            {matriculas.map((m) => {
+              const passo = proximoPassoMatricula(m);
+              return (
+                <li key={m.id}>
+                  <article className="flex flex-col gap-3 rounded-lg border border-l-4 border-linha border-l-azul bg-white p-4">
+                    <div className="flex items-start gap-3">
+                      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-nevoa text-marinho">
+                        <Icone nome="cracha" tamanho={22} />
+                      </span>
+                      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                        <h3 className="font-bold leading-snug text-marinho">
+                          {m.projeto}, {m.turma}
+                        </h3>
+                        <p className="text-xs text-tinta-3">
+                          <span className="font-semibold text-tinta-2">{m.protocolo}</span>, {m.aluno}
+                          {m.paraDependente ? " (dependente)" : ""}
+                        </p>
+                      </div>
+                      <span className="shrink-0">
+                        <StatusSelo status={m.status} />
+                      </span>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-x-4 gap-y-2 sm:flex-nowrap">
+                      <p className="min-w-0 flex-1 text-sm text-tinta-2">
+                        <span className="font-semibold text-tinta">{passo.titulo}</span>
+                        {m.prazoEm && !m.filaConfirmarAte && <>. Prazo: {formatarPrazo(m.prazoEm)}</>}
+                      </p>
+                      <Link href={`/minha-conta/matriculas/${m.id}`} className={cx(botao(passo.urgente ? "principal" : "secundario", "sm"), "shrink-0")}>
+                        <Icone nome={passo.urgente ? "seta" : "olho"} tamanho={16} /> {passo.urgente ? "Resolver" : "Ver matrícula"}
+                      </Link>
+                    </div>
+                  </article>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
     </section>
   );
 }

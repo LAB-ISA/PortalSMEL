@@ -1,4 +1,4 @@
-import type { IconeConteudo, Projeto, Turma } from '@festival-de-verao/shared-types';
+import type { DocumentoDaTurma, IconeConteudo, Projeto, Turma } from '@festival-de-verao/shared-types';
 
 export interface TurmaRow {
   id: string;
@@ -12,6 +12,13 @@ export interface TurmaRow {
   vagas: number;
   matriculasAbertas: boolean;
   ordem: number;
+  documentos?: { tipo: { slug: string; nome: string; reaproveitavel: boolean; ativo: boolean } }[];
+}
+
+/** Matrículas que ocupam vaga e as que estão na fila, por turma. */
+export interface ContagemTurma {
+  inscritos: number;
+  listaEspera: number;
 }
 
 export interface ProjetoRow {
@@ -35,8 +42,10 @@ function dias(valor: unknown): string[] {
     : [];
 }
 
-// Matrículas só entram na etapa 4: até lá, ninguém ocupa vaga nem espera.
-export function mapTurma(t: TurmaRow): Turma {
+export function mapTurma(t: TurmaRow, contagem?: ContagemTurma): Turma {
+  const documentos: DocumentoDaTurma[] = (t.documentos ?? [])
+    .filter((d) => d.tipo.ativo)
+    .map((d) => ({ slug: d.tipo.slug, nome: d.tipo.nome, reaproveitavel: d.tipo.reaproveitavel }));
   return {
     id: t.id,
     nome: t.nome,
@@ -47,15 +56,17 @@ export function mapTurma(t: TurmaRow): Turma {
     idadeMinima: t.idadeMinima,
     idadeMaxima: t.idadeMaxima,
     vagas: t.vagas,
-    inscritos: 0,
-    listaEspera: 0,
+    inscritos: contagem?.inscritos ?? 0,
+    listaEspera: contagem?.listaEspera ?? 0,
     matriculasAbertas: t.matriculasAbertas,
+    documentos,
   };
 }
 
 export function mapProjeto(
   p: ProjetoRow,
   urlImagem: (nome: string | null) => string | null,
+  contagens: Map<string, ContagemTurma> = new Map(),
 ): Projeto {
   return {
     id: p.id,
@@ -69,6 +80,6 @@ export function mapProjeto(
     icone: p.icone as IconeConteudo,
     ativo: p.ativo,
     imagem: urlImagem(p.imagem),
-    turmas: [...p.turmas].sort((a, b) => a.ordem - b.ordem).map(mapTurma),
+    turmas: [...p.turmas].sort((a, b) => a.ordem - b.ordem).map((t) => mapTurma(t, contagens.get(t.id))),
   };
 }

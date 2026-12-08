@@ -1,4 +1,4 @@
-import { BadRequestException, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, NotFoundException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { Prisma } from '@prisma/client';
 import { StorageService } from '../common/storage/storage.service';
@@ -31,6 +31,7 @@ describe('DependentesService', () => {
       delete: jest.fn(),
     },
     documentoPessoa: { findMany: jest.fn() },
+    matricula: { findFirst: jest.fn().mockResolvedValue(null) },
   };
   const mockStorage = { excluirArquivos: jest.fn() };
 
@@ -182,5 +183,13 @@ describe('DependentesService', () => {
       where: { id: 'dep-1' },
     });
     expect(mockStorage.excluirArquivos).toHaveBeenCalledWith(['a.pdf', 'b.jpg']);
+  });
+
+  it('remover dependente com matrícula ativa responde 409 e não apaga nada', async () => {
+    mockPrisma.dependente.findFirst.mockResolvedValueOnce(LINHA);
+    mockPrisma.matricula.findFirst.mockResolvedValueOnce({ id: 'mat-1' });
+
+    await expect(service.remover(RESPONSAVEL, 'dep-1')).rejects.toThrow(ConflictException);
+    expect(mockPrisma.dependente.delete).not.toHaveBeenCalled();
   });
 });

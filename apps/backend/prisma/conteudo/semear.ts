@@ -78,6 +78,8 @@ export interface DadosTurma {
   idadeMaxima: number | null;
   vagas: number;
   matriculasAbertas: boolean;
+  /** Slugs dos tipos de documento pedidos na matrícula (só na criação da turma, como os da modalidade). */
+  documentos?: string[];
 }
 
 export interface DadosProjeto {
@@ -246,6 +248,9 @@ export async function semearProjeto(
         vagas: turma.vagas,
         matriculasAbertas: turma.matriculasAbertas,
         ...doCodigo,
+        documentos: {
+          create: (turma.documentos ?? []).map((slug, k) => ({ ordem: k + 1, tipo: { connect: { slug } } })),
+        },
       },
       update: doCodigo,
     });

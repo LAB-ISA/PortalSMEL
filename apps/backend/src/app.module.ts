@@ -17,6 +17,7 @@ import { DocumentosPessoaModule } from './documentos-pessoa/documentos-pessoa.mo
 import { EventosModule } from './eventos/eventos.module';
 import { InscricoesModule } from './inscricoes/inscricoes.module';
 import { MailModule } from './mail/mail.module';
+import { MatriculasModule } from './matriculas/matriculas.module';
 import { ModalidadesModule } from './modalidades/modalidades.module';
 import { PrismaModule } from './prisma/prisma.module';
 import { ProjetosModule } from './projetos/projetos.module';
@@ -58,6 +59,7 @@ import { UsersModule } from './users/users.module';
     UsersModule,
     ModalidadesModule,
     InscricoesModule,
+    MatriculasModule,
     DependentesModule,
     DocumentosPessoaModule,
     EventosModule,

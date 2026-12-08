@@ -8,13 +8,19 @@ import type { Projeto } from '@festival-de-verao/shared-types';
 import { ImagensPublicasService } from '../common/storage/imagens-publicas.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { EditarProjetoDto } from './dtos/editar-projeto.dto';
-import { mapProjeto } from './projetos.mapper';
+import { STATUS_MATRICULA_ATIVOS, STATUS_MATRICULA_OCUPA_VAGA } from '../matriculas/matricula-regras';
+import { ContagemTurma, mapProjeto } from './projetos.mapper';
 
 export interface ImagemRecebida {
   buffer: Buffer;
 }
 
-const INCLUDE = { turmas: { orderBy: { ordem: 'asc' as const } } };
+const INCLUDE = {
+  turmas: {
+    orderBy: { ordem: 'asc' as const },
+    include: { documentos: { include: { tipo: true }, orderBy: { ordem: 'asc' as const } } },
+  },
+};
 
 function texto(valor: string, campo: string): string {
   const limpo = valor.trim();
@@ -29,8 +35,28 @@ export class ProjetosService {
     private readonly imagens: ImagensPublicasService,
   ) {}
 
-  private mapear(p: Parameters<typeof mapProjeto>[0]): Projeto {
-    return mapProjeto(p, (nome) => this.imagens.url(nome));
+  private async mapear(p: Parameters<typeof mapProjeto>[0]): Promise<Projeto> {
+    return (await this.mapearVarios([p]))[0];
+  }
+
+  /** Vagas ocupadas e fila de cada turma vêm das matrículas ativas (uma consulta para todos os projetos). */
+  private async mapearVarios(projetos: Parameters<typeof mapProjeto>[0][]): Promise<Projeto[]> {
+    const turmaIds = projetos.flatMap((p) => p.turmas.map((t) => t.id));
+    const grupos = turmaIds.length
+      ? await this.prisma.matricula.groupBy({
+          by: ['turmaId', 'status'],
+          where: { turmaId: { in: turmaIds }, status: { in: STATUS_MATRICULA_ATIVOS } },
+          _count: { _all: true },
+        })
+      : [];
+    const contagens = new Map<string, ContagemTurma>();
+    for (const g of grupos) {
+      const c = contagens.get(g.turmaId) ?? { inscritos: 0, listaEspera: 0 };
+      if (STATUS_MATRICULA_OCUPA_VAGA.includes(g.status)) c.inscritos += g._count._all;
+      else c.listaEspera += g._count._all;
+      contagens.set(g.turmaId, c);
+    }
+    return projetos.map((p) => mapProjeto(p, (nome) => this.imagens.url(nome), contagens));
   }
 
   async listar(): Promise<Projeto[]> {
@@ -39,7 +65,7 @@ export class ProjetosService {
       orderBy: { nome: 'asc' },
       include: INCLUDE,
     });
-    return projetos.map((p) => this.mapear(p));
+    return this.mapearVarios(projetos);
   }
 
   async buscar(slug: string): Promise<Projeto> {
@@ -56,7 +82,7 @@ export class ProjetosService {
       orderBy: { nome: 'asc' },
       include: INCLUDE,
     });
-    return projetos.map((p) => this.mapear(p));
+    return this.mapearVarios(projetos);
   }
 
   async editar(id: string, dto: EditarProjetoDto): Promise<Projeto> {

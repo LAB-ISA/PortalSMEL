@@ -11,6 +11,7 @@ describe("destinoSemSessao", () => {
   it("inscrição também pede login (o convite e a autorização não)", () => {
     expect(destinoSemSessao("/inscricao/canoa/c1", "", sem)).toBe("/entrar?volta=%2Finscricao%2Fcanoa%2Fc1");
     expect(destinoSemSessao("/inscricao/canoa/c1", "", { ...sem, usuario: true })).toBeNull();
+    expect(destinoSemSessao("/matricula/surf/t1", "", sem)).toBe("/entrar?volta=%2Fmatricula%2Fsurf%2Ft1");
     expect(destinoSemSessao("/inscricoes-abertas", "", sem)).toBeNull();
     expect(destinoSemSessao("/convite", "?token=x", sem)).toBeNull();
   });

@@ -14,8 +14,8 @@ export const PROJETOS_EXEMPLO: DadosProjeto[] = [
     icone: 'ondas',
     ativo: true,
     turmas: [
-      { nome: 'Iniciantes (7 a 11 anos)', diasSemana: ['terça', 'quinta'], horario: '8h às 9h30', local: 'Praia de Itaúna', faixaEtaria: '7 a 11 anos', idadeMinima: 7, idadeMaxima: 11, vagas: 20, matriculasAbertas: true },
-      { nome: 'Iniciantes (12 a 17 anos)', diasSemana: ['quarta', 'sexta'], horario: '8h às 9h30', local: 'Praia de Itaúna', faixaEtaria: '12 a 17 anos', idadeMinima: 12, idadeMaxima: 17, vagas: 20, matriculasAbertas: true },
+      { nome: 'Iniciantes (7 a 11 anos)', diasSemana: ['terça', 'quinta'], horario: '8h às 9h30', local: 'Praia de Itaúna', faixaEtaria: '7 a 11 anos', idadeMinima: 7, idadeMaxima: 11, vagas: 20, matriculasAbertas: true, documentos: ['identidade', 'atestado-medico'] },
+      { nome: 'Iniciantes (12 a 17 anos)', diasSemana: ['quarta', 'sexta'], horario: '8h às 9h30', local: 'Praia de Itaúna', faixaEtaria: '12 a 17 anos', idadeMinima: 12, idadeMaxima: 17, vagas: 20, matriculasAbertas: true, documentos: ['identidade', 'atestado-medico'] },
     ],
   },
   {
