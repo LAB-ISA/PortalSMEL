@@ -260,8 +260,9 @@ export class ModalidadesService {
   ) {}
 
   async listarPublicas(): Promise<ModalidadePublicaDto[]> {
+    // Evento ainda não publicado pela equipe não aparece no site.
     const modalidades = await this.prisma.modalidade.findMany({
-      where: { ativa: true },
+      where: { ativa: true, evento: { publicado: true } },
       orderBy: { nome: 'asc' },
       select: MODALIDADE_PUBLICA_SELECT,
     });
@@ -275,6 +276,7 @@ export class ModalidadesService {
       where: {
         slug,
         ativa: true,
+        evento: { publicado: true },
       },
       select: MODALIDADE_PUBLICA_SELECT,
     });

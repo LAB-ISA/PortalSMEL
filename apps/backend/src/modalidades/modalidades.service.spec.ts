@@ -216,6 +216,20 @@ describe('ModalidadesService', () => {
     ).rejects.toThrow(NotFoundException);
   });
 
+  it('rotas públicas antigas só mostram modalidade ativa de evento publicado', async () => {
+    mockPrisma.modalidade.findMany.mockResolvedValueOnce([]);
+    await service.listarPublicas();
+    expect(mockPrisma.modalidade.findMany).toHaveBeenLastCalledWith(
+      expect.objectContaining({ where: { ativa: true, evento: { publicado: true } } }),
+    );
+
+    mockPrisma.modalidade.findFirst.mockResolvedValueOnce(null);
+    await expect(service.buscarPublicaPorSlug('surf')).rejects.toThrow(NotFoundException);
+    expect(mockPrisma.modalidade.findFirst).toHaveBeenLastCalledWith(
+      expect.objectContaining({ where: { slug: 'surf', ativa: true, evento: { publicado: true } } }),
+    );
+  });
+
   describe('listarAdmin', () => {
     const modalidadeAdminMock = {
       id: 'mod-1',
