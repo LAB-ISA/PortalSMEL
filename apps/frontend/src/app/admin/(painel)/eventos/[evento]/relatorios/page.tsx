@@ -126,10 +126,10 @@ export default async function PaginaRelatorios({
 
             <CartaoGrafico
               titulo="Faixa etária"
-              descricao="Idade de quem fez a inscrição"
-              tabela={{ colunas: ["Faixa", "Inscrições"], linhas: relatorio.faixasEtarias.map((f) => [f.faixa, f.total]) }}
+              descricao="Idade dos atletas inscritos"
+              tabela={{ colunas: ["Faixa", "Atletas"], linhas: relatorio.faixasEtarias.map((f) => [f.faixa, f.total]) }}
             >
-              <GraficoColunas serie="Inscrições" dados={relatorio.faixasEtarias.map((f) => ({ rotulo: f.faixa, valor: f.total }))} />
+              <GraficoColunas serie="Atletas" dados={relatorio.faixasEtarias.map((f) => ({ rotulo: f.faixa, valor: f.total }))} />
             </CartaoGrafico>
 
             <CartaoGrafico

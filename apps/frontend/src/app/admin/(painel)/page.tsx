@@ -110,8 +110,9 @@ export default async function PaginaInicioAdmin() {
           </h2>
           <p className="text-sm text-tinta-2">Vale para o site inteiro, não para um evento só.</p>
         </div>
-        <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
           {[
+            { href: "/admin/documentos", icone: "escudo" as const, titulo: "Documentos", texto: "Analisar arquivos de eventos, projetos e perfil." },
             { href: "/admin/noticias", icone: "documento" as const, titulo: "Notícias", texto: "Escrever, publicar e tirar notícias do site." },
             { href: "/admin/fotos", icone: "upload" as const, titulo: "Fotos do site", texto: "Capas dos eventos, projetos e notícias." },
             { href: "/admin/redes", icone: "instagram" as const, titulo: "Redes sociais", texto: "Instagram da Secretaria nas páginas de resultado." },

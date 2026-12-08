@@ -9,13 +9,13 @@ export const metadata: Metadata = { title: "Documentos" };
 
 export default async function PaginaAdminDocumentos({ params }: PageProps<"/admin/eventos/[evento]/documentos">) {
   const [{ evento }, { token }] = await Promise.all([eventoDaRota(params), exigirAdmin()]);
-  const documentos = evento.destaque ? await listarDocumentosParaAnalise(token) : [];
+  const documentos = await listarDocumentosParaAnalise(token, evento.slug);
 
   return (
     <>
       <CabecalhoAdmin
         titulo="Documentos"
-        descricao="Confira cada arquivo enviado (perfil, dependentes e inscrições) e aprove ou recuse com o motivo."
+        descricao="Documentos enviados pelos inscritos deste evento (perfil, dependentes, menores autorizados e específicos). Aprovar ou recusar recalcula as inscrições na hora."
       />
       {documentos.length ? (
         <AnaliseDocumentos documentos={documentos} />

@@ -33,15 +33,14 @@ export function PainelFestival({
   inscricoes: InscricaoPainelItem[];
   documentosPendentes: number;
 }) {
-  const abertas = evento.modalidades.filter((m) => m.situacao === "aberta");
-  const totais = abertas.map((m) => ({ m, t: totaisModalidade(m) }));
+  const totais = evento.modalidades.map((m) => ({ m, t: totaisModalidade(m) }));
   const vagas = resumo.totalVagasOfertadas;
   const ocupadas = resumo.vagasOcupadas;
   const taxaOcupacao = vagas > 0 ? Math.round((ocupadas / vagas) * 100) : 0;
   const totalInscricoes = relatorio.totalInscricoes;
   const ultimoDia = relatorio.inscricoesPorDia[relatorio.inscricoesPorDia.length - 1];
   const naFila = resumo.porStatus.lista_espera ?? 0;
-  const lotadas = abertas.flatMap((m) => m.categorias.filter((c) => c.vagas > 0 && c.inscritos >= c.vagas).map((c) => ({ m, c })));
+  const lotadas = evento.modalidades.flatMap((m) => m.categorias.filter((c) => c.vagas > 0 && c.inscritos >= c.vagas).map((c) => ({ m, c })));
   const recentes = [...inscricoes].sort((a, b) => b.criadaEm.localeCompare(a.criadaEm)).slice(0, 6);
 
   const pendencias = [

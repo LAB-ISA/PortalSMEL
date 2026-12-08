@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { cancelarInscricaoAdmin, promoverListaEsperaAdmin } from "@/app/admin/(painel)/acoes-festival";
 import { Icone } from "@/components/ui/Icone";
 import { botao, cx } from "@/lib/estilos";
+import { formatarPrazo } from "@/lib/inscricao";
 
 export interface ItemListaEsperaPainel {
   id: string;
@@ -16,6 +17,16 @@ export interface ItemListaEsperaPainel {
   entrouEm: string;
 }
 
+export interface ItemConvocadoFilaPainel {
+  id: string;
+  protocolo: string;
+  atleta: string;
+  email: string;
+  equipe?: string;
+  prova: string;
+  filaConfirmarAte: string;
+}
+
 interface Grupo {
   categoriaId: string;
   prova: string;
@@ -23,7 +34,15 @@ interface Grupo {
   inscritos: number;
 }
 
-export function GestaoListaEspera({ pessoas, grupos }: { pessoas: ItemListaEsperaPainel[]; grupos: Grupo[] }) {
+export function GestaoListaEspera({
+  pessoas,
+  grupos,
+  convocadas = [],
+}: {
+  pessoas: ItemListaEsperaPainel[];
+  grupos: Grupo[];
+  convocadas?: ItemConvocadoFilaPainel[];
+}) {
   const [lista, setLista] = useState(pessoas);
   const [categoria, setCategoria] = useState(grupos[0]?.categoriaId);
   const [aviso, setAviso] = useState<{ tipo: "ok" | "erro"; texto: string } | null>(null);
@@ -61,7 +80,34 @@ export function GestaoListaEspera({ pessoas, grupos }: { pessoas: ItemListaEsper
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      {convocadas.length > 0 && (
+        <section className="flex flex-col gap-3 rounded-2xl border border-azul bg-azul-claro/30 p-5">
+          <div className="flex items-baseline justify-between gap-2">
+            <h2 className="text-lg font-bold text-marinho">Convocadas aguardando confirmação (48 h)</h2>
+            <span className="text-xs font-semibold text-azul-escuro">{convocadas.length} em aberto</span>
+          </div>
+          <ul className="flex flex-col gap-2">
+            {convocadas.map((c) => (
+              <li key={c.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-white p-3 text-sm">
+                <div>
+                  <p className="font-bold text-marinho">
+                    {c.equipe ? `${c.equipe} · ${c.atleta}` : c.atleta}
+                  </p>
+                  <p className="text-xs text-tinta-3">
+                    {c.protocolo} · {c.prova} · {c.email}
+                  </p>
+                </div>
+                <span className="rounded-full bg-amarelo-claro px-3 py-1 text-xs font-bold text-tinta">
+                  Confirmar até {formatarPrazo(c.filaConfirmarAte)}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {grupos.length > 0 && (
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {grupos.map((g) => {
           const n = lista.filter((p) => p.categoriaId === g.categoriaId).length;
           const sel = g.categoriaId === categoria;
@@ -87,7 +133,8 @@ export function GestaoListaEspera({ pessoas, grupos }: { pessoas: ItemListaEsper
             </button>
           );
         })}
-      </div>
+        </div>
+      )}
 
       <div className="flex flex-col gap-3 cartao p-5 sm:flex-row sm:items-center sm:justify-between">
         <div className="text-sm">

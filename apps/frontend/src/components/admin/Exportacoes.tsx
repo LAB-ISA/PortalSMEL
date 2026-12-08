@@ -23,7 +23,7 @@ export function Exportacoes({ categorias }: { categorias: CategoriaExportacao[] 
           Exportar lista da categoria
         </h2>
         <p className="text-sm text-tinta-3">
-          Gera a lista real de inscrições ativas e fila de espera da categoria em CSV (UTF-8, abre direto no Excel).
+          Gera a lista real de inscrições ativas e fila de espera da categoria em CSV (1 linha por atleta integrante, UTF-8, abre direto no Excel).
         </p>
       </div>
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end">

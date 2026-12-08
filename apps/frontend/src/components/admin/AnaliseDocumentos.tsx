@@ -22,6 +22,12 @@ const motivos = [
   "Falta assinatura",
 ];
 
+const ROTULO_ESCOPO = {
+  PERFIL: "Perfil (reaproveitável)",
+  INSCRICAO: "Específico da inscrição",
+  MATRICULA: "Específico da matrícula",
+} as const;
+
 function mapStatusSelo(status: StatusDocumentoPessoa): StatusDocumento {
   if (status === "APROVADO") return "aprovado";
   if (status === "RECUSADO") return "recusado";
@@ -150,7 +156,15 @@ export function AnaliseDocumentos({ documentos }: { documentos: DocumentoAnalise
                       <DocumentoSelo status={mapStatusSelo(d.status)} />
                     </div>
                     <span className="text-sm text-tinta-2">{d.atleta}</span>
-                    <span className="text-xs text-tinta-3">Enviado em {formatarData(d.enviadoEm)}</span>
+                    <span className="text-xs text-tinta-3">
+                      {ROTULO_ESCOPO[d.escopo]} · Enviado em {formatarData(d.enviadoEm)}
+                    </span>
+                    {d.vinculos.length > 0 && (
+                      <span className="truncate text-xs font-medium text-azul-escuro">
+                        {d.vinculos[0]}
+                        {d.vinculos.length > 1 ? ` +${d.vinculos.length - 1}` : ""}
+                      </span>
+                    )}
                   </button>
                 </li>
               );
@@ -160,11 +174,25 @@ export function AnaliseDocumentos({ documentos }: { documentos: DocumentoAnalise
           {sel && urlArquivo ? (
             <section className="cartao flex flex-col gap-4 p-5">
               <div className="flex flex-wrap items-start justify-between gap-3 border-b border-linha pb-4">
-                <div>
-                  <h2 className="text-xl font-bold text-marinho">{sel.tipo}</h2>
+                <div className="flex flex-col gap-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h2 className="text-xl font-bold text-marinho">{sel.tipo}</h2>
+                    <span className="rounded-full bg-nevoa px-2.5 py-0.5 text-xs font-semibold text-tinta-2">
+                      {ROTULO_ESCOPO[sel.escopo]}
+                    </span>
+                  </div>
                   <p className="text-sm text-tinta-2">
                     {sel.atleta} · {sel.nomeArquivo}
                   </p>
+                  {sel.vinculos.length > 0 && (
+                    <ul className="mt-1 flex flex-wrap gap-1.5">
+                      {sel.vinculos.map((v) => (
+                        <li key={v} className="rounded-lg bg-azul-claro/45 px-2 py-0.5 text-xs font-semibold text-azul-escuro">
+                          {v}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
                 </div>
                 <a href={urlArquivo} target="_blank" rel="noopener noreferrer" className={botao("secundario", "sm")}>
                   <Icone nome="baixar" tamanho={16} /> Abrir arquivo
