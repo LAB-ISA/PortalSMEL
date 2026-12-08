@@ -131,6 +131,7 @@ export class UsersService {
             agora.getTime() + CONFIRMACAO_TTL_MS,
           ),
           emailConfirmacaoEnviadoEm: agora,
+          aceiteTermosEm: agora,
         },
         select: { id: true, nomeCompleto: true, email: true },
       });

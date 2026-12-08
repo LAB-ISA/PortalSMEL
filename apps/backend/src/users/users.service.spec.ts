@@ -110,6 +110,7 @@ describe('UsersService', () => {
       expect(validade).toBeGreaterThanOrEqual(24 * 60 * 60 * 1000 - 1000);
       expect(validade).toBeLessThanOrEqual(24 * 60 * 60 * 1000 + 1000);
       expect(data.emailConfirmacaoEnviadoEm).toBeInstanceOf(Date);
+      expect(data.aceiteTermosEm).toBeInstanceOf(Date);
 
       expect(mockMailService.enviarConfirmacaoEmail).toHaveBeenCalledTimes(1);
       const [email, nome, tokenCru] =
