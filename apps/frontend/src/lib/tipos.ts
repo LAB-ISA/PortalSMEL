@@ -1,5 +1,5 @@
 // Tipos do domínio. O que a API de conteúdo entrega vem de @festival-de-verao/shared-types;
-// aqui ficam os tipos de inscrição e documento (ainda fictícios) e o que é só visual.
+// aqui ficam os tipos de inscrição e documento e o que é só visual.
 export type {
   Categoria,
   CorOnda,

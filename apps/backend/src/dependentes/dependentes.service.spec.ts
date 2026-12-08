@@ -32,6 +32,7 @@ describe('DependentesService', () => {
     },
     documentoPessoa: { findMany: jest.fn() },
     matricula: { findFirst: jest.fn().mockResolvedValue(null) },
+    inscricao: { findFirst: jest.fn().mockResolvedValue(null) },
   };
   const mockStorage = { excluirArquivos: jest.fn() };
 
@@ -188,6 +189,14 @@ describe('DependentesService', () => {
   it('remover dependente com matrícula ativa responde 409 e não apaga nada', async () => {
     mockPrisma.dependente.findFirst.mockResolvedValueOnce(LINHA);
     mockPrisma.matricula.findFirst.mockResolvedValueOnce({ id: 'mat-1' });
+
+    await expect(service.remover(RESPONSAVEL, 'dep-1')).rejects.toThrow(ConflictException);
+    expect(mockPrisma.dependente.delete).not.toHaveBeenCalled();
+  });
+
+  it('remover dependente que está numa inscrição ativa do Festival responde 409 e não apaga nada', async () => {
+    mockPrisma.dependente.findFirst.mockResolvedValueOnce(LINHA);
+    mockPrisma.inscricao.findFirst.mockResolvedValueOnce({ id: 'insc-1' });
 
     await expect(service.remover(RESPONSAVEL, 'dep-1')).rejects.toThrow(ConflictException);
     expect(mockPrisma.dependente.delete).not.toHaveBeenCalled();

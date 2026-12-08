@@ -1,6 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { Cron } from '@nestjs/schedule';
 import { InscricaoStatus } from '@prisma/client';
+import { STATUS_QUE_OCUPAM_VAGA } from '../common/constants/inscricao-vagas.constants';
 import { MailService } from '../mail/mail.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { FilaEsperaService, InscricaoPromovidaResumo } from './fila-espera.service';
@@ -14,6 +15,19 @@ export const MOTIVO_PRAZO = `Prazo de ${PRAZO_DIAS} dias esgotado`;
 export const MOTIVO_FILA = 'A vaga da lista de espera não foi confirmada em 48 horas';
 
 type Aviso = Parameters<MailService['avisar']>[0];
+
+/**
+ * A inscrição já passou do prazo (7 dias para completar, ou 48 h para confirmar a vaga da fila), mesmo que a tarefa
+ * de 15 em 15 min ainda não a tenha cancelado.
+ */
+export function inscricaoVencida(
+  i: { status: InscricaoStatus; prazoEm: Date | null; filaConfirmarAte: Date | null },
+  agora: Date,
+): { fila: boolean; prazo: boolean } {
+  const fila = Boolean(i.filaConfirmarAte && i.filaConfirmarAte < agora);
+  const prazo = !i.filaConfirmarAte && COM_PRAZO.includes(i.status) && Boolean(i.prazoEm && i.prazoEm < agora);
+  return { fila, prazo };
+}
 
 /**
  * Tarefa a cada 15 min: cancela inscrições com o prazo vencido, vence vagas da fila não confirmadas, avisa 24 h antes
@@ -46,7 +60,8 @@ export class PrazosService {
       where: {
         OR: [
           { status: { in: COM_PRAZO }, prazoEm: { lt: agora }, filaConfirmarAte: null },
-          { status: { in: COM_PRAZO }, filaConfirmarAte: { lt: agora } },
+          // Vaga da fila não confirmada vence em qualquer status que ocupa vaga (pode ter ido direto à análise).
+          { status: { in: STATUS_QUE_OCUPAM_VAGA }, filaConfirmarAte: { lt: agora } },
         ],
       },
       select: { id: true },
@@ -65,10 +80,11 @@ export class PrazosService {
     await this.prisma.$transaction(async (tx) => {
       const ref = await tx.inscricao.findUniqueOrThrow({ where: { id }, select: { categoriaId: true } });
       await this.estado.travarCategoria(tx, ref.categoriaId);
+      // Um documento pode ter chegado pelo perfil: recalcula antes de decidir.
+      await this.estado.recalcular(tx, id, agora);
       const i = await this.estado.carregar(tx, id);
-      if (!COM_PRAZO.includes(i.status)) return;
-      const filaVencida = Boolean(i.filaConfirmarAte && i.filaConfirmarAte < agora);
-      const prazoVencido = !i.filaConfirmarAte && Boolean(i.prazoEm && i.prazoEm < agora);
+      if (!STATUS_QUE_OCUPAM_VAGA.includes(i.status)) return;
+      const { fila: filaVencida, prazo: prazoVencido } = inscricaoVencida(i, agora);
       if (!filaVencida && !prazoVencido) return;
       const motivo = filaVencida ? MOTIVO_FILA : MOTIVO_PRAZO;
       await this.inscricoes.encerrar(tx, id, motivo, agora);
@@ -104,6 +120,14 @@ export class PrazosService {
     });
     let enviados = 0;
     for (const { id } of perto) {
+      // Um documento pode ter chegado pelo perfil: recalcula antes de avisar.
+      const status = await this.prisma.$transaction(async (tx) => {
+        const ref = await tx.inscricao.findUniqueOrThrow({ where: { id }, select: { categoriaId: true } });
+        await this.estado.travarCategoria(tx, ref.categoriaId);
+        await this.estado.recalcular(tx, id, agora);
+        return (await tx.inscricao.findUniqueOrThrow({ where: { id }, select: { status: true } })).status;
+      });
+      if (!COM_PRAZO.includes(status)) continue;
       // Marca antes de mandar, só se ninguém marcou: outro processo não manda de novo.
       const marcado = await this.prisma.inscricao.updateMany({
         where: { id, avisoPrazoEnviadoEm: null },
@@ -153,7 +177,8 @@ export class PrazosService {
       include: { user: { select: { email: true, nomeCompleto: true } } },
     });
     for (const i of afetadas) {
-      if (statusAntes.get(i.id) === 'PENDENTE_DOCUMENTOS') continue;
+      // Documento só desta inscrição não diz respeito às outras. Já pendente também é avisada: é outro documento.
+      if (doc.escopo !== 'PERFIL' && doc.escopo !== i.id) continue;
       await this.mail.avisar({
         para: i.user.email,
         nome: i.user.nomeCompleto,

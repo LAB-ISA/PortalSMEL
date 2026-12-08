@@ -37,6 +37,7 @@ import {
 } from './inscricao-estado.service';
 import { cabeNaCategoria, documentosExigidos } from './inscricao-regras';
 import { hashToken, InscricoesService } from './inscricoes.service';
+import { inscricaoVencida } from './prazos.service';
 
 /** Pessoa que vai entrar pelo link (conta existente ou recém-criada). */
 interface Entrante {
@@ -130,8 +131,12 @@ export class ConvitesService {
     let aviso: Parameters<MailService['avisar']>[0] | null = null;
     const inscricaoId = await this.prisma.$transaction(async (tx) => {
       const ref = await this.inscricaoDoConvite(tx, token);
+      // Trava a categoria (a conferência de CPF repetido vale para a categoria toda) e a inscrição, e depois confere de
+      // novo o link: entre a primeira leitura e a trava, o convite pode ter sido trocado ou a inscrição cancelada.
+      await this.estado.travarCategoria(tx, ref.categoria.id);
       await this.estado.travarInscricao(tx, ref.id);
-      const inscricao = await this.estado.carregar(tx, ref.id);
+      const inscricao = await this.inscricaoDoConvite(tx, token);
+      if (inscricao.id !== ref.id) throw new NotFoundException(LINK_INVALIDO);
       await this.conferirEntrada(tx, inscricao, pessoa);
       const ordem = Math.max(0, ...inscricao.integrantes.map((i) => i.ordem)) + 1;
       await tx.integranteInscricao.create({
@@ -198,6 +203,10 @@ export class ConvitesService {
     if (!estaAtiva(inscricao.status) || formatoDaCategoria(inscricao.categoria.atletasMax) === 'individual') {
       throw new GoneException('Esta inscrição foi encerrada e o convite não vale mais.');
     }
+    const vencida = inscricaoVencida(inscricao, new Date());
+    if (vencida.fila || vencida.prazo) {
+      throw new GoneException('O prazo desta inscrição acabou e o convite não vale mais.');
+    }
     return inscricao;
   }
 
@@ -226,6 +235,9 @@ export class ConvitesService {
   async autorizar(token: string, dto: AutorizarDto, arquivos: Record<string, ArquivoRecebido>): Promise<MensagemApi> {
     if (!validarCpf(dto.cpf)) throw new BadRequestException('Informe um CPF válido.');
     const { inscricao, integrante } = await this.integranteDaAutorizacao(this.prisma, token);
+    if (limparCpf(dto.cpf) === integrante.cpf) {
+      throw new BadRequestException('O CPF do responsável não pode ser o mesmo do menor.');
+    }
     const tipos = tiposExigidos(inscricao.categoria);
     for (const slug of Object.keys(arquivos)) {
       if (!tipos.some((t) => t.slug === slug)) {
@@ -289,6 +301,10 @@ export class ConvitesService {
     const inscricao = await this.estado.carregar(tx, integrante.inscricaoId);
     if (!estaAtiva(inscricao.status)) {
       throw new GoneException('Esta inscrição foi encerrada e não precisa mais de autorização.');
+    }
+    const vencida = inscricaoVencida(inscricao, new Date());
+    if (vencida.fila || vencida.prazo) {
+      throw new GoneException('O prazo desta inscrição acabou e a autorização não vale mais.');
     }
     return { inscricao, integrante };
   }

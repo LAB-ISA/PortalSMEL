@@ -610,6 +610,9 @@ describe('UsersService', () => {
       const updateData = mockPrisma.user.update.mock.calls[0][0].data;
       expect(updateData.resetPasswordTokenHash).toBeNull();
       expect(updateData.resetPasswordExpiresAt).toBeNull();
+      // Derruba as sessões antigas e, como o link chegou pelo e-mail, confirma o e-mail ainda não confirmado.
+      expect(updateData.senhaAlteradaEm).toBeInstanceOf(Date);
+      expect(updateData.emailConfirmadoEm).toBeInstanceOf(Date);
       expect(
         await bcrypt.compare('NovaSenha123', updateData.passwordHash),
       ).toBe(true);

@@ -3,6 +3,7 @@ import {
   ConflictException,
   Injectable,
   NotFoundException,
+  OnModuleInit,
 } from '@nestjs/common';
 import { MatriculaStatus, Prisma } from '@prisma/client';
 import type {
@@ -94,13 +95,20 @@ function nomeTurma(turma: MatriculaCompleta['turma']): string {
  * Toda checagem de dono fica aqui (404 para matrícula de outra pessoa).
  */
 @Injectable()
-export class MatriculasService {
+export class MatriculasService implements OnModuleInit {
   constructor(
     private readonly prisma: PrismaService,
     private readonly documentos: DocumentosPessoaService,
     private readonly inscricoes: InscricoesService,
     private readonly mail: MailService,
   ) {}
+
+  /** Documento enviado pelo perfil: as matrículas ativas da pessoa saem de "pendente" na hora. */
+  onModuleInit(): void {
+    this.documentos.aoEnviarDoPerfil((donoChave) =>
+      this.prisma.$transaction((tx) => this.recalcularDoDono(tx, donoChave, new Date())),
+    );
+  }
 
   // ---------- criar ----------
 

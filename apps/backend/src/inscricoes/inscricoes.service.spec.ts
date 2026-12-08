@@ -99,6 +99,7 @@ describe('InscricoesService', () => {
         create: jest.fn().mockResolvedValue({ id: 'insc-1' }),
         findFirst: jest.fn().mockResolvedValue({ id: 'insc-1', userId: RESPONSAVEL.id }),
         findMany: jest.fn().mockResolvedValue([]),
+        findUnique: jest.fn().mockResolvedValue({ id: 'insc-1' }),
         findUniqueOrThrow: jest.fn().mockImplementation(() =>
           Promise.resolve({ id: 'insc-1', protocolo: 'FV27-ABC123', status: prisma.inscricao.create.mock.calls[0]?.[0].data.status ?? 'AGUARDANDO_EQUIPE', categoriaId: 'cat-1', createdAt: AGORA }),
         ),
@@ -258,6 +259,16 @@ describe('InscricoesService', () => {
       const arquivo = { buffer: Buffer.from('x') };
       await service.enviarDocumento(RESPONSAVEL.id, 'insc-1', 'i-resp', 'termo', arquivo as never);
       expect(documentos.gravar).toHaveBeenCalledWith(expect.objectContaining({ escopo: 'insc-1', donoChave: 'U:user-resp' }), arquivo);
+    });
+  });
+
+  describe('recalcularDoDono', () => {
+    it('escopo que é de uma matrícula (não de inscrição) não vira 404: só recalcula as inscrições da pessoa', async () => {
+      prisma.inscricao.findMany.mockResolvedValueOnce([{ id: 'insc-1' }]);
+      prisma.inscricao.findUnique.mockResolvedValueOnce(null);
+      await service.recalcularDoDono(prisma as never, 'U:user-1', 'mat-1', AGORA);
+      expect(estado.recalcular).toHaveBeenCalledTimes(1);
+      expect(estado.recalcular).toHaveBeenCalledWith(prisma, 'insc-1', AGORA);
     });
   });
 

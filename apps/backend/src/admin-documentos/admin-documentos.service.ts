@@ -45,6 +45,18 @@ import {
   AvaliarDocumentoPessoaDto,
 } from './dtos/admin-documentos.dto';
 
+/** Data e hora de Brasília para os e-mails (ex.: 12/01/2027, 14:30). */
+function dataHoraBr(d: Date): string {
+  return d.toLocaleString('pt-BR', {
+    timeZone: 'America/Sao_Paulo',
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+}
+
 const DOC_ADMIN_SELECT = {
   id: true,
   donoChave: true,
@@ -252,9 +264,8 @@ export class AdminDocumentosService {
     });
 
     for (const m of matsAfetadas) {
-      if (statusMatAntes.get(m.id) === MatriculaStatus.PENDENTE_DOCUMENTOS) {
-        continue;
-      }
+      // Documento só desta matrícula não diz respeito às outras. Já pendente também é avisado: é outro documento.
+      if (doc.escopo !== ESCOPO_PERFIL && doc.escopo !== m.id) continue;
       await this.mail.avisar({
         para: m.user.email,
         nome: m.user.nomeCompleto,
@@ -336,6 +347,9 @@ export class AdminDocumentosService {
           assunto: 'Inscrição confirmada',
           paragrafos: [
             `Todos os documentos da inscrição ${i.protocolo} em ${prova(i.categoria)} foram aprovados e sua participação está confirmada.`,
+            ...(i.filaConfirmarAte
+              ? [`A vaga veio da lista de espera: confirme no site até ${dataHoraBr(i.filaConfirmarAte)}, ou ela passa para a próxima pessoa.`]
+              : []),
           ],
           caminho: `/minha-conta/inscricoes/${i.id}`,
           rotuloLink: 'Ver inscrição',
@@ -361,6 +375,9 @@ export class AdminDocumentosService {
           assunto: 'Matrícula confirmada',
           paragrafos: [
             `Todos os documentos da matrícula ${m.protocolo} de ${m.alunoNome} em ${m.turma.projeto.nome} · ${m.turma.nome} foram aprovados e a vaga está confirmada.`,
+            ...(m.filaConfirmarAte
+              ? [`A vaga veio da lista de espera: confirme no site até ${dataHoraBr(m.filaConfirmarAte)}, ou ela passa para a próxima pessoa.`]
+              : []),
           ],
           caminho: `/minha-conta/matriculas/${m.id}`,
           rotuloLink: 'Ver matrícula',
@@ -379,10 +396,9 @@ export class AdminDocumentosService {
       where: {
         status: { in: STATUS_ATIVOS },
         categoria: { modalidade: { coordenadorId: admin.id } },
-        OR: [
-          ...(doc.escopo !== ESCOPO_PERFIL ? [{ id: doc.escopo }] : []),
-          { integrantes: { some: filtroIntegranteDoDono(doc.donoChave) } },
-        ],
+        // Documento de uma inscrição só vale por ela; o do perfil, por qualquer inscrição do dono.
+        ...(doc.escopo !== ESCOPO_PERFIL ? { id: doc.escopo } : {}),
+        integrantes: { some: filtroIntegranteDoDono(doc.donoChave) },
       },
       select: { id: true },
     });

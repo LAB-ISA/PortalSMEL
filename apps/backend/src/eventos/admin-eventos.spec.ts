@@ -118,6 +118,14 @@ describe('EventosService (painel)', () => {
     expect(lista[0]).toMatchObject({ slug: 'festival-de-verao', publicado: false });
   });
 
+  it('listarAdmin do gestor de modalidade traz só os eventos das modalidades dele', async () => {
+    evento.findMany.mockResolvedValue([]);
+    await service.listarAdmin('gestor-1');
+    expect(evento.findMany.mock.calls[0][0].where).toEqual({
+      modalidades: { some: { coordenadorId: 'gestor-1' } },
+    });
+  });
+
   it('editar recusa dataFim antes de dataInicio (as duas no corpo)', async () => {
     evento.findUnique.mockResolvedValue(eventoRow);
     await expect(
@@ -231,7 +239,10 @@ describe('AdminEventosController', () => {
       trocarImagem: jest.fn().mockResolvedValue({ id: 'ev-1' }),
     };
     const controller = new AdminEventosController(svc as unknown as EventosService);
-    await controller.listar();
+    await controller.listar({ id: 'a-1', role: 'ADMIN' } as never);
+    expect(svc.listarAdmin).toHaveBeenCalledWith(undefined);
+    await controller.listar({ id: 'g-1', role: 'GESTOR_MODALIDADE' } as never);
+    expect(svc.listarAdmin).toHaveBeenCalledWith('g-1');
     await controller.editar('ev-1', { nome: 'X' });
     const arquivo = { buffer: Buffer.from('a') };
     await controller.trocarImagem('ev-1', { descricao: 'Foto' }, arquivo);

@@ -25,9 +25,10 @@ export default async function PaginaRelatorios({
   searchParams,
 }: PageProps<"/admin/eventos/[evento]/relatorios">) {
   const [{ evento }, { token }, filtros] = await Promise.all([eventoDaRota(params), exigirAdmin(), searchParams]);
-  const periodo = typeof filtros.periodo === "string" ? filtros.periodo : "abertura";
-  const modalidadeSlug = typeof filtros.modalidade === "string" ? filtros.modalidade : "todas";
-  const status = typeof filtros.status === "string" ? filtros.status : "todas";
+  // Valores fora das opções (endereço editado à mão) voltam ao padrão em vez de virar erro da API.
+  const periodo = ["abertura", "7", "30"].includes(String(filtros.periodo)) ? String(filtros.periodo) : "abertura";
+  const modalidadeSlug = evento.modalidades.some((m) => m.slug === filtros.modalidade) ? String(filtros.modalidade) : "todas";
+  const status = OPCOES_STATUS.some((s) => s.valor === filtros.status) ? String(filtros.status) : "todas";
 
   const relatorio = await buscarRelatorioEvento(token, evento.slug, { periodo, modalidadeSlug, status });
   const categoriasExportacao = evento.modalidades.flatMap((m) =>

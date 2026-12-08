@@ -1,8 +1,12 @@
 import Image from "next/image";
 import Link from "next/link";
+import { connection } from "next/server";
+import { Suspense } from "react";
 import { LogosAlternados } from "@/components/site/LogosAlternados";
 import { Icone } from "@/components/ui/Icone";
 import { FioBrasao } from "@/components/ui/Topo";
+import { buscarRedes } from "@/lib/api/conteudo";
+import { urlInstagram } from "@/lib/redes";
 
 const secoes = [
   { href: "/eventos", rotulo: "Eventos" },
@@ -30,17 +34,9 @@ export function Rodape() {
           <p className="max-w-sm text-sm text-white/75">
             Eventos, projetos e escolinhas esportivas da Prefeitura de Saquarema. Inscrições gratuitas pelo portal.
           </p>
-          <div className="flex gap-2">
-            <a href="#" aria-label="Instagram da Secretaria" className="flex h-11 w-11 items-center justify-center rounded-md bg-white/10 hover:bg-white/20">
-              <Icone nome="instagram" />
-            </a>
-            <a href="#" aria-label="WhatsApp da Secretaria" className="flex h-11 w-11 items-center justify-center rounded-md bg-white/10 hover:bg-white/20">
-              <Icone nome="whatsapp" />
-            </a>
-            <a href="#" aria-label="E-mail da Secretaria" className="flex h-11 w-11 items-center justify-center rounded-md bg-white/10 hover:bg-white/20">
-              <Icone nome="email" />
-            </a>
-          </div>
+          <Suspense>
+            <RedesRodape />
+          </Suspense>
         </div>
         <nav aria-label="Seções do portal" className="flex flex-col gap-2 text-sm">
           <span className="mb-1 font-placar text-xl font-semibold text-white">Portal</span>
@@ -71,9 +67,27 @@ export function Rodape() {
           </a>
         </div>
       </div>
-      <p className="border-t border-white/10 px-4 py-4 text-center text-xs text-white/60">
-        Protótipo visual com dados fictícios. Nenhuma inscrição real é feita aqui.
-      </p>
     </footer>
+  );
+}
+
+/** Instagram da Secretaria, o mesmo cadastrado no painel (Redes sociais). Sem cadastro, não mostra nada. */
+async function RedesRodape() {
+  // Lido no pedido, não no build: sem isso o build pré-renderiza o rodapé e quebra quando a API não está no ar.
+  await connection();
+  const redes = await buscarRedes().catch(() => null);
+  if (!redes?.instagram) return null;
+  return (
+    <div className="flex gap-2">
+      <a
+        href={urlInstagram(redes.instagram)}
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label="Instagram da Secretaria (abre em nova aba)"
+        className="flex h-11 w-11 items-center justify-center rounded-md bg-white/10 hover:bg-white/20"
+      >
+        <Icone nome="instagram" />
+      </a>
+    </div>
   );
 }

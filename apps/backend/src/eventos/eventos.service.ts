@@ -119,8 +119,10 @@ export class EventosService {
     return mapModalidade(modalidade, evento, this.contexto());
   }
 
-  async listarAdmin(): Promise<Evento[]> {
+  /** Todos os eventos; com coordenadorId (GESTOR_MODALIDADE), só os que têm modalidade coordenada por ele. */
+  async listarAdmin(coordenadorId?: string): Promise<Evento[]> {
     const eventos = await this.prisma.evento.findMany({
+      ...(coordenadorId ? { where: { modalidades: { some: { coordenadorId } } } } : {}),
       orderBy: { dataInicio: 'asc' },
       include: EVENTO_ADMIN_INCLUDE,
     });

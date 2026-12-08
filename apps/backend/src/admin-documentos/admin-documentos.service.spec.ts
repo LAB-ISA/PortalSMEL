@@ -144,6 +144,22 @@ describe('AdminDocumentosService', () => {
     expect(prisma.documentoPessoa.update).not.toHaveBeenCalled();
   });
 
+  it('documento de uma inscrição só libera o GESTOR pela própria inscrição, não por outra do mesmo dono', async () => {
+    prisma.documentoPessoa.findUnique.mockResolvedValueOnce({
+      id: 'doc-escopo',
+      donoChave: 'U:user-2',
+      escopo: 'insc-de-outra-modalidade',
+    });
+    prisma.inscricao.findFirst.mockResolvedValueOnce(null);
+
+    await expect(
+      service.avaliar(gestor, 'doc-escopo', { status: 'APROVADO' }),
+    ).rejects.toThrow(ForbiddenException);
+    const where = prisma.inscricao.findFirst.mock.calls[0][0].where;
+    expect(where.id).toBe('insc-de-outra-modalidade');
+    expect(where.OR).toBeUndefined();
+  });
+
   it('permite GESTOR_MODALIDADE avaliar documento de adulto convidado ou menor da sua modalidade', async () => {
     prisma.documentoPessoa.findUnique.mockResolvedValueOnce({
       id: 'doc-conv',

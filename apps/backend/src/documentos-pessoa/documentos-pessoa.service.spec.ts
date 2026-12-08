@@ -124,6 +124,21 @@ describe('DocumentosPessoaService', () => {
     expect(mockStorage.excluirArquivos).not.toHaveBeenCalled();
   });
 
+  it('enviar avisa inscrições e matrículas (recálculo na hora), e falha delas não desfaz o envio', async () => {
+    const ouvinte = jest.fn().mockResolvedValue(undefined);
+    const quebrado = jest.fn().mockRejectedValue(new Error('banco fora'));
+    service.aoEnviarDoPerfil(ouvinte);
+    service.aoEnviarDoPerfil(quebrado);
+    mockPrisma.tipoDocumento.findFirst.mockResolvedValueOnce(TIPO_RG);
+    mockPrisma.documentoPessoa.findUnique.mockResolvedValueOnce(null);
+
+    const res = await service.enviar(USUARIO, 'identidade', undefined, ARQUIVO);
+
+    expect(ouvinte).toHaveBeenCalledWith('U:user-1');
+    expect(quebrado).toHaveBeenCalledWith('U:user-1');
+    expect(res.id).toBe('doc-1');
+  });
+
   it('enviar para dependente confere o dono via buscarDoResponsavel', async () => {
     mockDependentes.buscarDoResponsavel.mockResolvedValueOnce({ id: 'dep-1' });
     mockPrisma.tipoDocumento.findFirst.mockResolvedValueOnce(TIPO_RG);

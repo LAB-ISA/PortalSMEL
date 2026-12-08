@@ -136,7 +136,7 @@ export function PaginaFestival({ evento: festival }: { evento: Evento }) {
               { cor: "bg-turquesa", titulo: "Crie sua conta", texto: "Com e-mail e CPF. Você confirma pelo link que chega no e-mail." },
               { cor: "bg-amarelo", titulo: "Escolha a categoria", texto: "Veja as vagas de cada categoria. Se lotar, entre na lista de espera." },
               { cor: "bg-laranja", titulo: "Monte sua dupla ou equipe", texto: "Convide os colegas por e-mail. Cada um aceita com o próprio login." },
-              { cor: "bg-magenta", titulo: "Envie os documentos", texto: "A organização confere e você recebe a confirmação com o QR code." },
+              { cor: "bg-magenta", titulo: "Envie os documentos", texto: "A organização confere e você recebe a confirmação por e-mail." },
             ].map((p, i) => (
               <li key={p.titulo} className="flex flex-col gap-3 rounded-2xl bg-white p-5 ring-1 ring-linha">
                 <span className={`titulo flex h-11 w-11 items-center justify-center rounded-full text-xl text-tinta ring-2 ring-tinta ${p.cor}`}>{i + 1}</span>

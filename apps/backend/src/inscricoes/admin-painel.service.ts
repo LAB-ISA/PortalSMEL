@@ -19,6 +19,7 @@ import {
   Genero,
   InscricaoStatus,
   Prisma,
+  PresencaStatus,
 } from '@prisma/client';
 import { AuthenticatedAdmin } from '../admin-auth/strategies/admin-jwt.strategy';
 import {
@@ -543,9 +544,13 @@ export class AdminPainelService {
     });
     if (!inscricao) throw new NotFoundException('Inscrição não encontrada.');
     this.garantirCoordenador(admin, inscricao.categoria.modalidade.coordenadorId);
-    if (inscricao.status === InscricaoStatus.CANCELADA) {
+    // Presença (ou falta) só faz sentido para quem tem a vaga confirmada; voltar para pendente vale sempre.
+    if (
+      dto.presencaDia !== PresencaStatus.PENDENTE &&
+      inscricao.status !== InscricaoStatus.CONFIRMADA
+    ) {
       throw new BadRequestException(
-        'Não é possível registrar presença de uma inscrição cancelada.',
+        'Só é possível registrar presença de inscrições confirmadas.',
       );
     }
 

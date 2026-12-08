@@ -105,7 +105,7 @@ export function CardModalidadeFestival({ modalidade: m }: { modalidade: Modalida
         </ul>
         <div className="mt-auto flex flex-col gap-1.5 pt-1">
           {emBreve ? (
-            <span className="text-sm font-bold text-roxo">Inscrições abrem em 15/12</span>
+            <span className="text-sm font-bold text-roxo">Inscrições em breve</span>
           ) : (
             <>
               <div className="flex items-baseline justify-between text-sm">

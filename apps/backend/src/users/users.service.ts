@@ -392,7 +392,7 @@ export class UsersService {
           gt: new Date(),
         },
       },
-      select: { id: true },
+      select: { id: true, emailConfirmadoEm: true },
     });
 
     if (!user) {
@@ -402,6 +402,7 @@ export class UsersService {
     }
 
     const passwordHash = await bcrypt.hash(dto.novaSenha, BCRYPT_ROUNDS);
+    const agora = new Date();
 
     await this.prisma.user.update({
       where: { id: user.id },
@@ -409,6 +410,16 @@ export class UsersService {
         passwordHash,
         resetPasswordTokenHash: null,
         resetPasswordExpiresAt: null,
+        // Derruba as sessões abertas com a senha antiga (quem pediu o reset pode ter perdido o acesso).
+        senhaAlteradaEm: agora,
+        // O link chegou pelo e-mail da conta: isso também confirma o e-mail.
+        ...(user.emailConfirmadoEm
+          ? {}
+          : {
+              emailConfirmadoEm: agora,
+              emailConfirmacaoTokenHash: null,
+              emailConfirmacaoExpiraEm: null,
+            }),
       },
     });
 

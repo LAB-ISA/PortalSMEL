@@ -23,10 +23,12 @@ const plural = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um :
  * novos são criados pela equipe do site, não por aqui.
  */
 export default async function PaginaInicioAdmin() {
-  const { token } = await exigirAdmin();
+  const { admin, token } = await exigirAdmin();
+  // Projetos, notícias, fotos e redes são só da equipe do site (ADMIN); o gestor vê os eventos das modalidades dele.
+  const ehAdmin = admin.role === "ADMIN";
   const [eventos, projetos, pendencias] = await Promise.all([
     listarEventosAdmin(token),
-    listarProjetosAdmin(token),
+    ehAdmin ? listarProjetosAdmin(token) : Promise.resolve([]),
     buscarPendenciasEventos(token).catch(() => []),
   ]);
   const pendenciasPorEvento = new Map(pendencias.map((p) => [p.eventoSlug, p]));
@@ -75,6 +77,7 @@ export default async function PaginaInicioAdmin() {
         </ul>
       </section>
 
+      {ehAdmin && (
       <section aria-labelledby="titulo-projetos" className="flex flex-col gap-4">
         <h2 id="titulo-projetos" className="text-2xl font-bold text-marinho">
           Projetos
@@ -102,6 +105,7 @@ export default async function PaginaInicioAdmin() {
           })}
         </ul>
       </section>
+      )}
 
       <section aria-labelledby="titulo-portal" className="flex flex-col gap-4">
         <div className="flex flex-col gap-1">
@@ -116,7 +120,9 @@ export default async function PaginaInicioAdmin() {
             { href: "/admin/noticias", icone: "documento" as const, titulo: "Notícias", texto: "Escrever, publicar e tirar notícias do site." },
             { href: "/admin/fotos", icone: "upload" as const, titulo: "Fotos do site", texto: "Capas dos eventos, projetos e notícias." },
             { href: "/admin/redes", icone: "instagram" as const, titulo: "Redes sociais", texto: "Instagram da Secretaria nas páginas de resultado." },
-          ].map((i) => (
+          ]
+            .filter((i) => ehAdmin || i.href === "/admin/documentos")
+            .map((i) => (
             <li key={i.href}>
               <Link href={i.href} className="cartao flex h-full items-center gap-4 p-4 hover:bg-nevoa">
                 <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-azul-claro text-azul-escuro">
