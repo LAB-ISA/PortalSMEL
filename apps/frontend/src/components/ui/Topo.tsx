@@ -52,7 +52,7 @@ export function TopoPagina({
           <nav aria-label="Você está em" className="flex flex-wrap items-center gap-1 text-sm text-white/70">
             {trilha.map((t) => (
               <span key={t.href} className="flex items-center gap-1">
-                <Link href={t.href} className="hover:text-white hover:underline">
+                <Link href={t.href} className="-my-3 inline-block py-3 hover:text-white hover:underline">
                   {t.rotulo}
                 </Link>
                 <Icone nome="seta" tamanho={13} />

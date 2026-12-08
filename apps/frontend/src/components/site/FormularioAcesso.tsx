@@ -40,7 +40,7 @@ function FormEntrar({ volta, senhaRedefinida }: { volta?: string; senhaRedefinid
           rotulo="Senha"
           autoComplete="current-password"
           extra={
-            <Link href="/esqueci-senha" className="text-sm font-semibold text-azul hover:underline">
+            <Link href="/esqueci-senha" className="-my-3 inline-block py-3 text-sm font-semibold text-azul hover:underline">
               Esqueci minha senha
             </Link>
           }
