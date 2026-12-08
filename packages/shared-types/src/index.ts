@@ -58,6 +58,13 @@ export interface TipoDocumentoResumo {
   reaproveitavel: boolean;
 }
 
+/** Tipo de documento no painel: inclui os desativados e onde cada um é pedido. */
+export interface TipoDocumentoAdmin extends TipoDocumentoResumo {
+  ativo: boolean;
+  /** Modalidades ("Surf (Festival de Verão)") e turmas ("Projeto · Turma") que pedem este documento. */
+  emUso: string[];
+}
+
 export interface DocumentoPessoaResumo {
   id: string;
   tipoSlug: string;
