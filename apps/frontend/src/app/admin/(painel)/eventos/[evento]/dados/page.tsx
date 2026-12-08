@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { CabecalhoAdmin } from "@/components/admin/CabecalhoAdmin";
 import { FormularioDados } from "@/components/admin/FormularioDados";
+import { FotoCapa } from "@/components/admin/GestaoFotos";
 import { eventoDaRota } from "@/components/admin/areaEvento";
 import { rotuloSituacao } from "@/components/site/eventos/CardEvento";
 import { formatarData } from "@/lib/portal";
@@ -15,6 +16,17 @@ export default async function PaginaDadosEvento({ params }: PageProps<"/admin/ev
   return (
     <>
       <CabecalhoAdmin titulo="Dados do evento" descricao="O que aparece no cartão e na página do evento no site." />
+      <FotoCapa
+        item={{
+          id: `evento-${evento.id}`,
+          tipo: "Evento",
+          alvo: "evento",
+          alvoId: evento.id,
+          nome: `${evento.nome} ${evento.edicao}`,
+          imagem: evento.imagem,
+          href: `/eventos/${evento.slug}`,
+        }}
+      />
       <FormularioDados
         acao={salvarEvento}
         ocultos={{ id: evento.id }}

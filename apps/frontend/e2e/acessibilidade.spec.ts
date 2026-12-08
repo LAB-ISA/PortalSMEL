@@ -28,6 +28,7 @@ const doPainel = [
   "/admin/noticias/nova",
   "/admin/eventos/copa-de-futsal-2026",
   "/admin/eventos/copa-de-futsal-2026/resultados",
+  "/admin/eventos/copa-de-futsal-2026/dados",
 ];
 
 function testarPaginas(paginas: string[]) {

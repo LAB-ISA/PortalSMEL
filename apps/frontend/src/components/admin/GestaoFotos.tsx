@@ -120,6 +120,59 @@ export function GestaoFotos({ itens }: { itens: ItemFoto[] }) {
   );
 }
 
+/** A foto de capa de um só item (ex.: na tela de dados do evento), com o mesmo editor da tela de fotos. */
+export function FotoCapa({ item }: { item: ItemFoto }) {
+  const [editando, setEditando] = useState(false);
+  const [aviso, setAviso] = useState("");
+
+  return (
+    <section aria-labelledby={`capa-${item.id}`} className="cartao flex flex-col gap-4 p-5 sm:flex-row sm:p-6">
+      <span className="relative block aspect-[16/10] w-full shrink-0 overflow-hidden rounded-xl bg-nevoa sm:w-72">
+        {item.imagem ? (
+          <Image src={item.imagem} alt="" fill sizes="(min-width: 640px) 288px, 100vw" className="object-cover" />
+        ) : (
+          <span className="absolute inset-0 flex items-center justify-center text-sm font-semibold text-tinta-3">Sem foto</span>
+        )}
+      </span>
+      <div className="flex flex-1 flex-col gap-3">
+        <div className="flex flex-col gap-0.5">
+          <h2 id={`capa-${item.id}`} className="text-lg font-bold text-tinta">
+            Foto de capa
+          </h2>
+          <p className="text-sm text-tinta-3">Aparece no cartão e no topo da página no site. Use fotos com autorização de uso de imagem.</p>
+          <a href={item.href} target="_blank" rel="noopener noreferrer" className="self-start text-sm font-semibold text-azul hover:underline">
+            Ver no site <span className="sr-only">(abre em nova aba)</span>
+          </a>
+        </div>
+        <p role="status" className={cx("text-sm font-semibold text-verde-escuro", !aviso && "sr-only")}>
+          {aviso}
+        </p>
+        {editando ? (
+          <EditorFoto
+            item={item}
+            aoCancelar={() => setEditando(false)}
+            aoConcluir={(mensagem) => {
+              setAviso(mensagem);
+              setEditando(false);
+            }}
+          />
+        ) : (
+          <button
+            type="button"
+            onClick={() => {
+              setAviso("");
+              setEditando(true);
+            }}
+            className={cx(botao("secundario", "sm"), "self-start")}
+          >
+            <Icone nome="upload" tamanho={16} /> Trocar foto
+          </button>
+        )}
+      </div>
+    </section>
+  );
+}
+
 function VoltarPadrao({ item, aoConcluir }: { item: ItemFoto; aoConcluir: (mensagem: string) => void }) {
   const [estado, enviar, enviando] = useActionState(async (anterior: EstadoFormulario, form: FormData) => {
     const r = await removerFotoCapa(anterior, form);
