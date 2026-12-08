@@ -314,3 +314,14 @@ relatório com rulings e pendências.
   fica criada e a mensagem explica.
 - **`@nestjs/schedule` 6** (a 12 é só ESM e pede Nest 12). `pdfkit` saiu (só o termo em PDF antigo usava).
 - **E-mails de teste:** `MAIL_CAPTURA_ARQUIVO` grava os e-mails num arquivo (o e2e lê o link de autorização dali).
+- **Testes de tela com contas novas:** em vez de uma segunda conta fixa no seed, cada teste cria contas já confirmadas
+  (o link de confirmação vem do arquivo de e-mails da API de teste) e cancela o que inscreveu no fim. Assim os testes
+  podem rodar juntos e de novo sem sobrar inscrição presa. Rodam só no projeto "computador".
+- **Categoria lotada de exemplo:** o `seed-exemplo` cria no surf do Festival "Exemplo: lista de espera" com 0 vagas
+  (aparece no dev; não roda em produção). Custo se errado: tirar a categoria do banco de dev.
+- **Autorização do menor:** os documentos são opcionais ali e somam até 10 MB (limite das Server Actions); o
+  responsável da inscrição pode mandar o resto depois, na página dela.
+- **Trocar menor ou dependente:** "Remover" mais "Incluir dependente ou menor" no detalhe da inscrição (mesma
+  validação do assistente, `montarIntegrante`).
+- **Botões do assistente com `key` diferente:** reaproveitado, o "Continuar" virava `submit` no meio do clique e
+  enviava a inscrição pulando a revisão (o teste de tela pegou).

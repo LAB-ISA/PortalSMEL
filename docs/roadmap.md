@@ -25,14 +25,22 @@
   montado de `GET /eventos`, que já traz as modalidades com a data), o `exigeModelo` de `TipoDocumento` (só a
   inscrição usa, etapa 3) e os documentos exigidos da turma (só a matrícula usa, etapa 4).
 
+- Dados reais, etapa 3 (`feat/inscricao-festival`): inscrição de verdade no Festival. Quem se inscreve compete ou só
+  cuida da inscrição (de um filho, por exemplo). Dupla e equipe ganham um **link da equipe**, como num plano família:
+  quem abre cria a conta ali mesmo (ou entra com a que tem) e já cai na equipe; o responsável copia, compartilha ou
+  troca o link. Dependentes e menores sem conta entram pelo responsável; o responsável legal de cada menor autoriza
+  por um link enviado por e-mail (e pode já mandar os documentos). Prazo de 7 dias para completar (aviso 24 h antes;
+  vencido, cancela e a vaga vai para a fila); fila com 48 h para confirmar a vaga que abriu; tarefa a cada 15 min.
+  Documentos por integrante na página da inscrição. Minha conta mostra as inscrições reais. Plano:
+  `docs/superpowers/plans/2026-12-08-inscricao-festival.md`.
+
 ## Próximos passos
 
 Dados reais (próximas etapas do design `2026-12-07-dados-reais-design.md`, uma branch por etapa):
 
-- Etapa 3 `feat/inscricao-festival`: inscrição com convite de equipe (prazo de 7 dias), autorização do responsável
-  por link, documentos do perfil e lista de espera. Aqui os documentos passam a ser "exigidos" por inscrição.
 - Etapa 4 `feat/matricula-turmas`: matrícula em turma para si ou para um dependente.
-- Etapa 5 `feat/painel-festival`: painel do Festival com dados reais e remoção final de `src/lib/dados.ts`.
+- Etapa 5 `feat/painel-festival`: painel do Festival com dados reais (inscrições, análise de documentos chamando
+  `PrazosService.aoRecusarDocumento`, lista de espera, exportação) e remoção final de `src/lib/dados.ts`.
 - Etapa 6 `feat/login-unico`: um login só em `/entrar` para cidadão e organização (a conta admin vem do seed pelo
   `.env` do back); some a tela `/admin/login` e o link para a área administrativa.
 
