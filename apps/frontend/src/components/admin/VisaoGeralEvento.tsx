@@ -3,9 +3,9 @@ import Link from "next/link";
 import { CabecalhoAdmin, Indicador, SemDados } from "@/components/admin/CabecalhoAdmin";
 import { Icone } from "@/components/ui/Icone";
 import { resumoEvento } from "@/lib/admin";
-import { botao, corOnda, cx, nomeFormato } from "@/lib/estilos";
+import { botao, corOnda, cx } from "@/lib/estilos";
 import type { Evento } from "@/lib/tipos";
-import { formatarData } from "@/lib/portal";
+import { formatarData, rotuloFormato } from "@/lib/portal";
 
 /**
  * Visão geral de um evento: números das vagas cadastradas e a ocupação e a fila de cada modalidade, contadas pela API
@@ -18,7 +18,7 @@ export function VisaoGeralEvento({ evento, base }: { evento: Evento; base: strin
     <>
       <CabecalhoAdmin
         titulo="Visão geral"
-        descricao={`Inscrições até ${evento.inscricoesAte ? formatarData(evento.inscricoesAte) : ""}.`}
+        descricao={evento.inscricoesAte ? `Inscrições até ${formatarData(evento.inscricoesAte)}.` : evento.periodo}
         acoes={
           <>
             <Link href={`${base}/dados`} className={botao("secundario", "sm")}>
@@ -57,7 +57,7 @@ export function VisaoGeralEvento({ evento, base }: { evento: Evento; base: strin
                 </span>
                 <div className="flex flex-wrap items-baseline justify-between gap-x-3 text-sm">
                   <span className="font-bold">
-                    {m.nome} <span className="font-normal text-tinta-3">· {nomeFormato[m.formato]} · {m.data}</span>
+                    {m.nome} <span className="font-normal text-tinta-3">· {rotuloFormato(m)} · {m.data}</span>
                   </span>
                   <span className="tabular-nums text-tinta-3">
                     {inscritos}/{vagas} · <strong className="text-tinta">{pct}%</strong>

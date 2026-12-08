@@ -7,9 +7,9 @@ import { CardModalidade } from "@/components/site/CardModalidade";
 import { CardModalidadeFestival } from "@/components/site/CardModalidadeFestival";
 import { PictogramaModalidade } from "@/components/site/PictogramaModalidade";
 import { Icone } from "@/components/ui/Icone";
-import { botao, corOnda, cx, nomeFormato } from "@/lib/estilos";
+import { botao, corOnda, cx } from "@/lib/estilos";
 import { estadoInicial } from "@/lib/formulario";
-import { SLUG_FESTIVAL } from "@/lib/portal";
+import { SLUG_FESTIVAL, rotuloFormato } from "@/lib/portal";
 import type { Modalidade, SituacaoModalidade } from "@/lib/tipos";
 import { salvarModalidade } from "@/app/admin/(painel)/acoes-conteudo";
 
@@ -170,7 +170,7 @@ export function FormularioModalidade({
             <p className="flex flex-wrap gap-x-6 gap-y-1 text-sm">
               <span>
                 <span className="text-tinta-3">Formato </span>
-                <strong>{nomeFormato[inicial.formato]}</strong>
+                <strong>{rotuloFormato(inicial)}</strong>
               </span>
               <span>
                 <span className="text-tinta-3">Atletas por inscrição </span>

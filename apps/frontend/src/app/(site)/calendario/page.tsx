@@ -21,6 +21,8 @@ import {
   type MesAno,
   mesInicial,
   nomesMeses,
+  horaInicio,
+  tituloMes,
   semanasDoMes,
   textoMes,
 } from "@/lib/portal";
@@ -48,9 +50,10 @@ function hrefCalendario(mes: MesAno, modalidade?: string) {
 }
 
 /** Como no Google Agenda: só o horário de início antes do nome (ex.: "7h Surf"). */
-function rotuloProva(item: ItemAgenda) {
-  const inicio = item.horario.split(" às ")[0].trim();
-  return inicio ? `${inicio} ${item.titulo}` : item.titulo;
+/** Texto completo da prova para o `title` e leitores de tela: "Surf, às 08:00, Festival de Verão, Praia de Itaúna". */
+function descricaoProva(item: ItemAgenda) {
+  const hora = horaInicio(item.horario);
+  return [item.titulo, hora && `às ${hora}`, item.evento, item.local].filter(Boolean).join(", ");
 }
 
 async function Calendario({ searchParams }: Pick<PageProps<"/calendario">, "searchParams">) {
@@ -97,8 +100,8 @@ async function Calendario({ searchParams }: Pick<PageProps<"/calendario">, "sear
             <Icone nome="seta" tamanho={20} />
           </Link>
         </div>
-        <h2 className="mr-auto text-3xl font-bold capitalize text-marinho" aria-live="polite">
-          {nomesMeses[atual.mes - 1]} de {atual.ano}
+        <h2 className="mr-auto text-3xl font-bold text-marinho" aria-live="polite">
+          {tituloMes(atual)}
         </h2>
         <SeletorModalidade
           key={`${textoMes(atual)}-${modalidade ?? ""}`}
@@ -163,11 +166,15 @@ async function Calendario({ searchParams }: Pick<PageProps<"/calendario">, "sear
                           <li key={p.href}>
                             <Link
                               href={p.href}
-                              title={`${rotuloProva(p)}, ${p.evento}, ${p.local}`}
-                              className="block truncate rounded px-1.5 py-0.5 text-xs font-semibold text-white hover:brightness-110"
+                              title={descricaoProva(p)}
+                              className="flex flex-col rounded px-1.5 py-0.5 text-xs leading-tight text-white hover:brightness-110"
                               style={{ backgroundColor: `color-mix(in srgb, ${p.cor} 85%, black)` }}
                             >
-                              {rotuloProva(p)}
+                              <span className="truncate font-semibold">{p.titulo}</span>
+                              {horaInicio(p.horario) && <span className="truncate text-[0.7rem] text-white">{horaInicio(p.horario)}</span>}
+                              <span className="sr-only">
+                                , {p.evento}, {p.local}
+                              </span>
                             </Link>
                           </li>
                         ))}
@@ -210,7 +217,8 @@ async function Calendario({ searchParams }: Pick<PageProps<"/calendario">, "sear
                   </span>
                   <span className="h-8 w-1 shrink-0 rounded-full" style={{ backgroundColor: item.cor }} aria-hidden />
                   <span className="flex min-w-0 flex-col">
-                    <span className="font-semibold text-tinta">{rotuloProva(item)}</span>
+                    <span className="font-semibold text-tinta">{item.titulo}</span>
+                    {horaInicio(item.horario) && <span className="text-sm text-tinta-2">Às {horaInicio(item.horario)}</span>}
                     <span className="truncate text-sm text-tinta-3">
                       {item.evento}, {item.local}
                     </span>

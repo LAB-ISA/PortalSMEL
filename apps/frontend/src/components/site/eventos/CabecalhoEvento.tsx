@@ -23,7 +23,7 @@ export function CabecalhoEvento({ evento, acoes }: { evento: Evento; acoes?: Rea
   const info = [
     { rotulo: "Quando", valor: evento.periodo },
     { rotulo: "Onde", valor: evento.local },
-    ...(evento.situacao !== "encerrado" ? [{ rotulo: "Inscrições até", valor: evento.inscricoesAte ? formatarData(evento.inscricoesAte) : "" }] : []),
+    ...(evento.situacao !== "encerrado" && evento.inscricoesAte ? [{ rotulo: "Inscrições até", valor: formatarData(evento.inscricoesAte) }] : []),
   ];
 
   return (

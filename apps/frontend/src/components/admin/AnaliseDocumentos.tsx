@@ -89,6 +89,7 @@ export function AnaliseDocumentos({ documentos }: { documentos: DocumentoAnalise
 
   const urlArquivo = sel ? `/admin/arquivos/documentos/${encodeURIComponent(sel.id)}` : null;
   const ehImagem = sel?.mimeType.startsWith("image/") ?? false;
+  const ehPdf = sel?.mimeType === "application/pdf";
 
   return (
     <div className="flex flex-col gap-4">
@@ -203,8 +204,14 @@ export function AnaliseDocumentos({ documentos }: { documentos: DocumentoAnalise
                 {ehImagem ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img src={urlArquivo} alt={`${sel.tipo} de ${sel.atleta}`} className="mx-auto max-h-[420px] w-auto object-contain" />
+                ) : ehPdf ? (
+                  // <object> mostra o PDF no visualizador do navegador; quando não dá (celular, arquivo com defeito),
+                  // aparece o aviso de dentro, em vez de uma caixa em branco.
+                  <object data={urlArquivo} type="application/pdf" aria-label={`${sel.tipo} de ${sel.atleta}`} className="block h-[520px] w-full bg-white">
+                    <SemPrevia href={urlArquivo} />
+                  </object>
                 ) : (
-                  <iframe src={urlArquivo} title={`${sel.tipo} de ${sel.atleta}`} className="h-[420px] w-full bg-white" />
+                  <SemPrevia href={urlArquivo} />
                 )}
               </div>
 
@@ -266,5 +273,18 @@ export function AnaliseDocumentos({ documentos }: { documentos: DocumentoAnalise
         </div>
       )}
     </div>
+  );
+}
+
+/** Aviso no lugar da prévia quando o navegador não consegue mostrar o arquivo na tela. */
+function SemPrevia({ href }: { href: string }) {
+  return (
+    <span className="flex h-56 flex-col items-center justify-center gap-3 p-6 text-center text-sm text-tinta-2">
+      <Icone nome="documento" tamanho={32} className="text-tinta-3" />
+      Não foi possível mostrar o arquivo aqui.
+      <a href={href} target="_blank" rel="noopener noreferrer" className={botao("secundario", "sm")}>
+        <Icone nome="baixar" tamanho={16} /> Abrir em outra aba
+      </a>
+    </span>
   );
 }

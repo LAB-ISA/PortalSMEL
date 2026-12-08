@@ -7,12 +7,12 @@ import { Icone } from "@/components/ui/Icone";
 import { cx } from "@/lib/estilos";
 import { atalhosConta } from "./MenuConta";
 
-/** Menu da área da conta: vertical na lateral (computador), em linha com rolagem lateral (celular). */
+/** Menu da área da conta: vertical na lateral (computador), em grade de duas ou três colunas (celular e tablet), tudo à vista. */
 export function AbasConta() {
   const pathname = usePathname();
   return (
-    <nav aria-label="Seções da conta" className="-mx-1 overflow-x-auto lg:mx-0 lg:overflow-visible">
-      <ul className="flex min-w-max gap-1 px-1 lg:min-w-0 lg:flex-col lg:px-0">
+    <nav aria-label="Seções da conta">
+      <ul className="grid grid-cols-2 gap-1 sm:grid-cols-3 lg:flex lg:flex-col">
         {atalhosConta.map((a) => {
           const atual = a.href === "/minha-conta" ? pathname === a.href : pathname.startsWith(a.href);
           return (

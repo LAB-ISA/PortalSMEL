@@ -234,9 +234,11 @@ describe('Festival 2027 no seed', () => {
 
   it('dá a cada modalidade a data da prova, a cor em rodízio, o pictograma conhecido e o ícone bola', () => {
     const mods = FESTIVAL_2027.modalidades;
-    expect(mods.find((m) => m.slug === 'altinha')).toMatchObject({ dataProva: '2027-01-10', pictograma: null });
+    expect(mods.find((m) => m.slug === 'altinha')).toMatchObject({ dataProva: '2027-01-10', pictograma: 'altinha' });
     expect(mods.find((m) => m.slug === 'beach-tennis')).toMatchObject({ dataProva: '2027-01-17', pictograma: 'beach-tennis' });
     expect(mods.find((m) => m.slug === 'surf')).toMatchObject({ dataProva: '2027-02-01', pictograma: 'surf' });
+    // Toda modalidade do Festival tem desenho próprio: nenhuma cai no ícone genérico.
+    expect(mods.filter((m) => m.pictograma === null).map((m) => m.slug)).toEqual([]);
     mods.forEach((m, i) => {
       expect(m.cor).toBe(CORES_ONDA[i % CORES_ONDA.length]);
       expect(m.icone).toBe('bola');

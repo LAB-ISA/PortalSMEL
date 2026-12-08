@@ -97,33 +97,40 @@ describe('PrazosService', () => {
     expect(mail.avisar).not.toHaveBeenCalled();
   });
 
-  it('documento recusado: recalcula as inscrições da pessoa e avisa cada uma que pede documento (inclusive a já pendente)', async () => {
-    prisma.documentoPessoa.findUnique.mockResolvedValue({ donoChave: 'U:u1', escopo: 'PERFIL', motivoRecusa: 'Ilegível', tipo: { nome: 'Identidade' } });
-    prisma.inscricao.findMany
-      .mockReset()
-      .mockResolvedValueOnce([{ id: 'insc-1', status: 'EM_ANALISE' }, { id: 'insc-2', status: 'PENDENTE_DOCUMENTOS' }])
-      .mockResolvedValueOnce([
-        { id: 'insc-1', protocolo: 'P1', user: { email: 'a@b.com', nomeCompleto: 'Ana' } },
-        { id: 'insc-2', protocolo: 'P2', user: { email: 'a@b.com', nomeCompleto: 'Ana' } },
-      ]);
-    await service.aoRecusarDocumento('doc-1', AGORA);
-    expect(inscricoes.recalcularDoDono).toHaveBeenCalledWith(prisma, 'U:u1', null, AGORA);
+  it('antes da recusa: lista as inscrições da pessoa que podem voltar a pedir documento', async () => {
+    prisma.inscricao.findMany.mockReset().mockResolvedValueOnce([{ id: 'insc-1' }, { id: 'insc-2' }]);
+    await expect(service.inscricoesAntesDaRecusa('U:u1')).resolves.toEqual(['insc-1', 'insc-2']);
+    expect(prisma.inscricao.findMany.mock.calls[0][0].where.status).toEqual({
+      in: ['EM_ANALISE', 'CONFIRMADA', 'AGUARDANDO_EQUIPE', 'AGUARDANDO_AUTORIZACAO', 'PENDENTE_DOCUMENTOS'],
+    });
+  });
+
+  it('documento recusado: avisa cada inscrição que ficou pedindo documento (inclusive a já pendente)', async () => {
+    prisma.inscricao.findMany.mockReset().mockResolvedValueOnce([
+      { id: 'insc-1', protocolo: 'P1', user: { email: 'a@b.com', nomeCompleto: 'Ana' } },
+      { id: 'insc-2', protocolo: 'P2', user: { email: 'a@b.com', nomeCompleto: 'Ana' } },
+    ]);
+    await service.avisarRecusa({ escopo: 'PERFIL', motivoRecusa: 'Ilegível', tipo: { nome: 'Identidade' } }, ['insc-1', 'insc-2']);
+    expect(prisma.inscricao.findMany.mock.calls[0][0].where).toEqual({ id: { in: ['insc-1', 'insc-2'] }, status: 'PENDENTE_DOCUMENTOS' });
     // A insc-2 já estava pendente por outro documento: também precisa saber deste.
     expect(mail.avisar).toHaveBeenCalledTimes(2);
     expect(mail.avisar.mock.calls[0][0].paragrafos[0]).toContain('Ilegível');
   });
 
   it('documento recusado que vale só para uma inscrição avisa só aquela inscrição', async () => {
-    prisma.documentoPessoa.findUnique.mockResolvedValue({ donoChave: 'U:u1', escopo: 'insc-2', motivoRecusa: 'Sem assinatura', tipo: { nome: 'Termo' } });
-    prisma.inscricao.findMany
-      .mockReset()
-      .mockResolvedValueOnce([{ id: 'insc-1', status: 'EM_ANALISE' }, { id: 'insc-2', status: 'EM_ANALISE' }])
-      .mockResolvedValueOnce([
-        { id: 'insc-1', protocolo: 'P1', user: { email: 'a@b.com', nomeCompleto: 'Ana' } },
-        { id: 'insc-2', protocolo: 'P2', user: { email: 'a@b.com', nomeCompleto: 'Ana' } },
-      ]);
-    await service.aoRecusarDocumento('doc-2', AGORA);
+    prisma.inscricao.findMany.mockReset().mockResolvedValueOnce([
+      { id: 'insc-1', protocolo: 'P1', user: { email: 'a@b.com', nomeCompleto: 'Ana' } },
+      { id: 'insc-2', protocolo: 'P2', user: { email: 'a@b.com', nomeCompleto: 'Ana' } },
+    ]);
+    await service.avisarRecusa({ escopo: 'insc-2', motivoRecusa: 'Sem assinatura', tipo: { nome: 'Termo' } }, ['insc-1', 'insc-2']);
     expect(mail.avisar).toHaveBeenCalledTimes(1);
     expect(mail.avisar.mock.calls[0][0].paragrafos[0]).toContain('P2');
+  });
+
+  it('sem inscrição antes da recusa, não consulta nem avisa', async () => {
+    prisma.inscricao.findMany.mockReset();
+    await service.avisarRecusa({ escopo: 'PERFIL', motivoRecusa: 'x', tipo: { nome: 'RG' } }, []);
+    expect(prisma.inscricao.findMany).not.toHaveBeenCalled();
+    expect(mail.avisar).not.toHaveBeenCalled();
   });
 });

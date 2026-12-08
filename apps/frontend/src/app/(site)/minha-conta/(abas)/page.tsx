@@ -64,7 +64,8 @@ export default async function PaginaVisaoGeral() {
 
   return (
     <div className="flex flex-col gap-8">
-      <h1 className="text-4xl font-bold text-marinho">Olá, {perfil.nomeCompleto.split(" ")[0]}</h1>
+      {/* No celular o cartão do perfil, logo acima, já mostra o nome: a saudação fica só para leitor de tela. */}
+      <h1 className="sr-only text-4xl font-bold text-marinho lg:not-sr-only">Olá, {perfil.nomeCompleto.split(" ")[0]}</h1>
 
       {pendencias.length > 0 && (
         <section aria-labelledby="titulo-pendencias" className="flex flex-col gap-3 rounded-xl border border-laranja bg-laranja-claro p-5">

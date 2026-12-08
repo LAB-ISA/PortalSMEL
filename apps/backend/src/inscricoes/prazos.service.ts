@@ -152,28 +152,29 @@ export class PrazosService {
   }
 
   /**
-   * Documento recusado na análise (etapa 5 chama): cada inscrição ativa que usa o documento volta a pedir documentos.
-   * Quem já estava em análise ganha um prazo novo de 7 dias; nenhuma é cancelada na hora.
+   * Documento recusado na análise: cada inscrição ativa que usa o documento volta a pedir documentos (quem estava em
+   * análise ganha prazo novo de 7 dias; nenhuma é cancelada na hora). A análise grava a recusa e recalcula numa
+   * transação só; aqui ficam a leitura de antes (`inscricoesAntesDaRecusa`) e o e-mail de depois (`avisarRecusa`).
    */
-  async aoRecusarDocumento(documentoId: string, agora: Date = new Date()): Promise<void> {
-    const doc = await this.prisma.documentoPessoa.findUnique({
-      where: { id: documentoId },
-      select: { donoChave: true, escopo: true, motivoRecusa: true, tipo: { select: { nome: true } } },
-    });
-    if (!doc) return;
+  async inscricoesAntesDaRecusa(donoChave: string): Promise<string[]> {
     const antes = await this.prisma.inscricao.findMany({
       where: {
         status: { in: ['EM_ANALISE', 'CONFIRMADA', ...COM_PRAZO] },
-        integrantes: { some: filtroIntegranteDoDono(doc.donoChave) },
+        integrantes: { some: filtroIntegranteDoDono(donoChave) },
       },
-      select: { id: true, status: true },
+      select: { id: true },
     });
-    const statusAntes = new Map(antes.map((a) => [a.id, a.status]));
-    await this.prisma.$transaction((tx) =>
-      this.inscricoes.recalcularDoDono(tx, doc.donoChave, doc.escopo === 'PERFIL' ? null : doc.escopo, agora),
-    );
+    return antes.map((a) => a.id);
+  }
+
+  /** Depois da recusa já gravada e recalculada: avisa por e-mail cada inscrição que ficou pedindo documento. */
+  async avisarRecusa(
+    doc: { escopo: string; motivoRecusa: string | null; tipo: { nome: string } },
+    inscricaoIds: string[],
+  ): Promise<void> {
+    if (inscricaoIds.length === 0) return;
     const afetadas = await this.prisma.inscricao.findMany({
-      where: { id: { in: [...statusAntes.keys()] }, status: 'PENDENTE_DOCUMENTOS' },
+      where: { id: { in: inscricaoIds }, status: 'PENDENTE_DOCUMENTOS' },
       include: { user: { select: { email: true, nomeCompleto: true } } },
     });
     for (const i of afetadas) {

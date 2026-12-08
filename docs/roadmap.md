@@ -41,8 +41,8 @@
   Plano: `docs/superpowers/plans/2026-12-08-matricula-turmas.md`.
 - Dados reais, etapa 5 (`feat/painel-festival`): painel do Festival 100% conectado à API real (visão geral, inscrições
   com atletas/prazos/presença/cancelamento invalidando tokens e avisando por e-mail, mesa avaliadora de documentos por
-  evento e global em `/admin/documentos` recalculando inscrições e matrículas via `PrazosService.aoRecusarDocumento`,
-  `InscricoesService.recalcularDoDono` e `MatriculasService.recalcularDoDono`, lista de espera com convocação manual e
+  evento e global em `/admin/documentos` recalculando inscrições e matrículas (avaliação e recálculo numa transação só, com
+  `InscricoesService.recalcularDoDono` e `MatriculasService.recalcularDoDono`; e-mails depois, via `PrazosService.avisarRecusa`), lista de espera com convocação manual e
   painel de confirmações 48 h, relatórios por integrantes e exportação CSV por atleta). Removidos `src/lib/dados.ts`,
   `picsum.photos` e o controller público legado `/api/modalidades`.
 - Dados reais, etapa 6 (`feat/login-unico`): login único em `/entrar` para cidadão e organização (`POST /api/auth/login`

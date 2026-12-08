@@ -7,10 +7,10 @@ import { AberturaInicio } from "@/components/site/inicio/AberturaInicio";
 import { Icone } from "@/components/ui/Icone";
 import { LinhasQuadra } from "@/components/ui/LinhasQuadra";
 import { IndicadorVagas } from "@/components/ui/Selos";
-import { botao, botaoFestival, circuloSobreRoxo, corOnda, cx, nomeFormato, textoFaixa } from "@/lib/estilos";
+import { botao, botaoFestival, circuloSobreRoxo, corOnda, cx, textoFaixa } from "@/lib/estilos";
 import { connection } from "next/server";
 import { buscarEventoPorSlug, buscarModalidade } from "@/lib/api/conteudo";
-import { SLUG_FESTIVAL, totaisModalidade, unidadeVaga, vagasRestantes } from "@/lib/portal";
+import { SLUG_FESTIVAL, totaisModalidade, unidadeVaga, vagasRestantes, rotuloFormato, textoIdade } from "@/lib/portal";
 
 async function carregar(params: PageProps<"/eventos/[evento]/[modalidade]">["params"]) {
   await connection();
@@ -59,7 +59,7 @@ export default async function PaginaModalidade({ params }: PageProps<"/eventos/[
             </span>
             <span className="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1 text-xs font-bold text-tinta">
               <Icone nome={m.formato === "individual" ? "cracha" : "pessoas"} tamanho={13} traco={2.2} />
-              {nomeFormato[m.formato]} · {atletas} atleta{m.atletasMax > 1 ? "s" : ""} por inscrição
+              {rotuloFormato(m)} · {atletas} atleta{m.atletasMax > 1 ? "s" : ""} por inscrição
             </span>
           </div>
         </TopoFestival>
@@ -85,7 +85,7 @@ export default async function PaginaModalidade({ params }: PageProps<"/eventos/[
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="inline-flex items-center gap-1 rounded-sm bg-white/10 px-2 py-0.5 text-xs font-bold text-white ring-1 ring-inset ring-white/25">
                     <Icone nome={m.formato === "individual" ? "cracha" : "pessoas"} tamanho={13} traco={2.2} />
-                    {nomeFormato[m.formato]}
+                    {rotuloFormato(m)}
                   </span>
                   <span className="rounded-sm bg-white/10 px-2 py-0.5 text-xs font-bold text-white ring-1 ring-inset ring-white/25">
                     {atletas} atleta{m.atletasMax > 1 ? "s" : ""} por inscrição
@@ -142,7 +142,7 @@ export default async function PaginaModalidade({ params }: PageProps<"/eventos/[
                         <h3 className="titulo text-3xl leading-none text-marinho">{c.nome}</h3>
                         <p className="text-sm text-tinta-2">{c.descricao}</p>
                       </div>
-                      <span className={cx("shrink-0 rounded-full px-2.5 py-1 text-xs font-bold", cor.claro, cor.texto)}>{c.faixaEtaria} anos</span>
+                      <span className={cx("shrink-0 rounded-full px-2.5 py-1 text-xs font-bold", cor.claro, cor.texto)}>{textoIdade(c.faixaEtaria)}</span>
                     </div>
                     {emBreve ? (
                       <p className="text-sm font-bold text-marinho">
