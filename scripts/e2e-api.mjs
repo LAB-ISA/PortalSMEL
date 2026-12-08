@@ -55,7 +55,10 @@ export function envE2e(databaseUrl) {
 }
 
 function rodar(comando, args, env) {
-  const r = spawnSync(comando, args, { cwd: BACK, env, stdio: "inherit" });
+  const r =
+    process.platform === "win32"
+      ? spawnSync("cmd.exe", ["/c", comando, ...args], { cwd: BACK, env, stdio: "inherit" })
+      : spawnSync(comando, args, { cwd: BACK, env, stdio: "inherit" });
   if (r.status !== 0) {
     console.error(`✖ Falhou: ${comando} ${args.join(" ")}`);
     process.exit(r.status ?? 1);

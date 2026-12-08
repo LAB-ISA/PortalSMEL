@@ -15,9 +15,21 @@ import { destinoAposLogin } from "@/lib/rota-protegida";
 
 const texto = (dados: FormData, campo: string) => String(dados.get(campo) ?? "").trim();
 
+function ehControleNext(e: unknown): boolean {
+  return (
+    typeof e === "object" &&
+    e !== null &&
+    "digest" in e &&
+    typeof (e as { digest?: unknown }).digest === "string" &&
+    ((e as { digest: string }).digest.startsWith("NEXT_REDIRECT") || (e as { digest: string }).digest.startsWith("NEXT_NOT_FOUND"))
+  );
+}
+
 function mensagemDeErro(e: unknown): string {
   if (e instanceof ErroApi) return e.message;
-  throw e;
+  if (ehControleNext(e)) throw e;
+  console.error("[acesso] Erro inesperado na ação de autenticação:", e instanceof Error ? e.message : "erro desconhecido");
+  return "Não foi possível concluir agora. Tente novamente em instantes.";
 }
 
 export async function entrar(_estado: EstadoFormulario, dados: FormData): Promise<EstadoFormulario> {
@@ -76,6 +88,7 @@ export async function criarConta(_estado: EstadoFormulario, dados: FormData): Pr
         cpf: campos.cpf,
         dataNascimento: dataBrParaIso(campos.nascimento),
         senha: campos.senha,
+        aceiteTermos: true,
       },
     });
   } catch (e) {
@@ -104,6 +117,7 @@ export async function confirmarEmail(_estado: EstadoFormulario, dados: FormData)
   } catch (e) {
     return { erro: mensagemDeErro(e) };
   }
+  await limparSessao("admin");
   await gravarSessao("usuario", resposta.accessToken);
   redirect("/minha-conta");
 }

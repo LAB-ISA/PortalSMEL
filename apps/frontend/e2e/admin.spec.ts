@@ -46,6 +46,16 @@ test.describe("login único do painel", () => {
 test.describe("painel da organização", () => {
   test.use({ storageState: SESSAO_ADMIN });
 
+  test("cabeçalho do site reconhece sessão da organização com atalho para o painel", async ({ page }) => {
+    await page.goto("/eventos");
+    const botaoConta = page.getByRole("button", { name: /Carla/ });
+    await expect(botaoConta).toBeVisible();
+    await botaoConta.click();
+    const menu = page.getByRole("navigation", { name: "Atalhos da conta" });
+    await expect(menu.getByRole("link", { name: "Painel da organização" })).toHaveAttribute("href", "/admin");
+    await expect(menu.getByRole("button", { name: "Sair" })).toBeVisible();
+  });
+
   test("fotos do site: recusa arquivo inválido e aceita foto com descrição", async ({ page }) => {
     await page.goto("/admin/fotos");
     await expect(page.getByRole("heading", { level: 1, name: "Fotos do site" })).toBeVisible();

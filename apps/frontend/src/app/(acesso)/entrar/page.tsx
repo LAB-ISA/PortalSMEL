@@ -6,10 +6,14 @@ import { CartaoAcesso, CartaoAcessoCarregando } from "@/components/site/acesso/C
 export const metadata: Metadata = { title: "Entrar" };
 
 async function Conteudo({ searchParams }: { searchParams: PageProps<"/entrar">["searchParams"] }) {
-  const { volta, senha } = await searchParams;
+  const { volta, senha, aba } = await searchParams;
   return (
     <CartaoAcesso>
-      <FormularioAcesso volta={typeof volta === "string" ? volta : undefined} senhaRedefinida={senha === "redefinida"} />
+      <FormularioAcesso
+        volta={typeof volta === "string" ? volta : undefined}
+        senhaRedefinida={senha === "redefinida"}
+        abaInicial={aba === "criar" ? "criar" : "entrar"}
+      />
     </CartaoAcesso>
   );
 }
