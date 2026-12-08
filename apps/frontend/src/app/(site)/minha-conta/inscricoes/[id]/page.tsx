@@ -4,11 +4,11 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { LinkConvite } from "@/components/site/inscricao/LinkConvite";
-import { BotaoAcao, EnvioDocumento } from "@/components/site/conta/AcoesInscricao";
+import { BotaoAcao, EnvioDocumento, IncluirAtleta } from "@/components/site/conta/AcoesInscricao";
 import { Icone } from "@/components/ui/Icone";
 import { DocumentoSelo, StatusSelo } from "@/components/ui/Selos";
 import { TopoPagina } from "@/components/ui/Topo";
-import { exigirUsuario } from "@/lib/api/conta";
+import { buscarDependentes, exigirUsuario } from "@/lib/api/conta";
 import { buscarModalidade } from "@/lib/api/conteudo";
 import { buscarMinhaInscricao } from "@/lib/api/inscricoes";
 import { formatarDataIso } from "@/lib/conta";
@@ -118,7 +118,11 @@ export default async function PaginaInscricaoDetalhe({ params }: PageProps<"/min
   const { token } = await exigirUsuario();
   const i = await buscarMinhaInscricao(token, id);
   if (!i) notFound();
-  const m = await buscarModalidade(i.eventoSlug, i.modalidadeSlug);
+  const podeIncluir = i.souResponsavel && !ENCERRADA.has(i.status) && i.integrantes.length < i.atletasMax;
+  const [m, dependentes] = await Promise.all([
+    buscarModalidade(i.eventoSlug, i.modalidadeSlug),
+    podeIncluir ? buscarDependentes(token) : Promise.resolve([]),
+  ]);
   const info = explicacao(i);
   const ativa = !ENCERRADA.has(i.status);
   const passo = proximoPasso(i);
@@ -193,6 +197,7 @@ export default async function PaginaInscricaoDetalhe({ params }: PageProps<"/min
                 <Integrante key={g.id} g={g} i={i} />
               ))}
             </ul>
+            {podeIncluir && <IncluirAtleta id={i.id} dependentes={dependentes.map((d) => ({ id: d.id, nome: d.nomeCompleto }))} />}
             {!i.souResponsavel && <p className="text-sm text-tinta-3">Você vê só os seus documentos; os dos outros atletas ficam com cada um.</p>}
           </section>
 
@@ -227,12 +232,12 @@ export default async function PaginaInscricaoDetalhe({ params }: PageProps<"/min
                 { icone: "relogio" as const, rotulo: "Horário", valor: m.horario },
                 { icone: "pino" as const, rotulo: "Local", valor: m.local },
               ].map((d) => (
-                <div key={d.rotulo} className="flex items-start gap-3">
-                  <Icone nome={d.icone} tamanho={18} className="mt-0.5 shrink-0 text-azul" />
-                  <div>
-                    <dt className="text-tinta-3">{d.rotulo}</dt>
-                    <dd className="font-semibold">{d.valor}</dd>
-                  </div>
+                <div key={d.rotulo}>
+                  <dt className="flex items-center gap-2 text-tinta-3">
+                    <Icone nome={d.icone} tamanho={18} className="shrink-0 text-azul" />
+                    {d.rotulo}
+                  </dt>
+                  <dd className="pl-6.5 font-semibold">{d.valor}</dd>
                 </div>
               ))}
             </dl>

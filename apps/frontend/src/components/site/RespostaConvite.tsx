@@ -40,12 +40,12 @@ export function RespostaConvite({ convite, resumo: r, conta }: Props) {
           { icone: "pino" as const, rotulo: "Local", valor: r.local },
           ...(idades ? [{ icone: "cracha" as const, rotulo: "Idade", valor: idades }] : []),
         ].map((d) => (
-          <div key={d.rotulo} className="flex items-start gap-3">
-            <Icone nome={d.icone} tamanho={18} className="mt-0.5 shrink-0 text-pink-escuro" />
-            <div>
-              <dt className="text-tinta-3">{d.rotulo}</dt>
-              <dd className="font-semibold">{d.valor}</dd>
-            </div>
+          <div key={d.rotulo}>
+            <dt className="flex items-center gap-2 text-tinta-3">
+              <Icone nome={d.icone} tamanho={18} className="shrink-0 text-pink-escuro" />
+              {d.rotulo}
+            </dt>
+            <dd className="pl-6.5 font-semibold">{d.valor}</dd>
           </div>
         ))}
       </dl>

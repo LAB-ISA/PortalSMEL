@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatarPrazo, lerRascunho, linkConvite, proximoPasso, montarCorpoInscricao, rascunhoVazio, vagasParaAtletas, type RascunhoInscricao } from "./inscricao";
+import { formatarPrazo, lerRascunho, linkConvite, montarIntegrante, proximoPasso, montarCorpoInscricao, rascunhoVazio, vagasParaAtletas, type RascunhoInscricao } from "./inscricao";
 
 const HOJE = new Date("2026-12-08T12:00:00Z");
 const dupla = { id: "3f2b8c1e-1d2a-4b3c-8d4e-5f6a7b8c9d0e", atletasMin: 2, atletasMax: 2 };
@@ -132,5 +132,13 @@ describe("proximoPasso", () => {
 describe("formatarPrazo", () => {
   it("dia e hora no horário de Brasília", () => {
     expect(formatarPrazo("2026-12-15T02:30:00Z")).toBe("14/12 às 23:30");
+  });
+});
+
+describe("montarIntegrante", () => {
+  it("valida um atleta sozinho, para incluir depois de criada a inscrição", () => {
+    expect(montarIntegrante({ tipo: "dependente", dependenteId: "d1", camiseta: "G" }, HOJE)).toEqual({ integrante: { tipo: "dependente", dependenteId: "d1", camiseta: "G" } });
+    expect(montarIntegrante({ ...menor, cpf: "1" }, HOJE)).toEqual({ erro: "Júlia Pires: CPF inválido." });
+    expect(montarIntegrante({ tipo: "dependente", dependenteId: "", camiseta: "" }, HOJE)).toEqual({ erro: "Escolha o dependente." });
   });
 });

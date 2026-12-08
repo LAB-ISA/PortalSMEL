@@ -79,6 +79,34 @@ function opcional(valor: string): string | undefined {
   return t ? t : undefined;
 }
 
+/** Um dependente ou menor, como a API espera (no POST /inscricoes ou no POST /inscricoes/:id/integrantes). */
+export function montarIntegrante(a: AtletaRascunho, hoje = new Date()): { integrante: IntegranteCorpo } | { erro: string } {
+  const camiseta = opcional(a.camiseta);
+  if (a.tipo === "dependente") {
+    if (!a.dependenteId) return { erro: "Escolha o dependente." };
+    return { integrante: { tipo: "dependente", dependenteId: a.dependenteId, ...(camiseta ? { camiseta } : {}) } };
+  }
+  const nome = a.nome.trim();
+  if (nome.length < 3) return { erro: "Informe o nome completo do atleta menor de idade." };
+  const nascimento = dataBrParaIso(a.nascimento);
+  if (!nascimento) return { erro: `${nome}: data de nascimento inválida (use dd/mm/aaaa).` };
+  if (idadeEm(nascimento, hoje) >= 18) return { erro: `${nome} é maior de idade: mande o link de convite para entrar com a própria conta.` };
+  if (!validarCpf(a.cpf)) return { erro: `${nome}: CPF inválido.` };
+  if (!EMAIL.test(a.responsavelEmail.trim())) return { erro: `${nome}: informe um e-mail válido para o responsável.` };
+  const responsavelNome = opcional(a.responsavelNome);
+  return {
+    integrante: {
+      tipo: "menor",
+      nome,
+      nascimento,
+      cpf: a.cpf.replace(/\D/g, ""),
+      responsavelEmail: a.responsavelEmail.trim(),
+      ...(responsavelNome ? { responsavelNome } : {}),
+      ...(camiseta ? { camiseta } : {}),
+    },
+  };
+}
+
 /** Valida o rascunho e monta o corpo do POST /inscricoes. A API confere tudo de novo. */
 export function montarCorpoInscricao(
   r: RascunhoInscricao,
@@ -97,29 +125,9 @@ export function montarCorpoInscricao(
 
   const integrantes: IntegranteCorpo[] = [];
   for (const a of r.atletas) {
-    const camiseta = opcional(a.camiseta);
-    if (a.tipo === "dependente") {
-      if (!a.dependenteId) return { erro: "Escolha o dependente." };
-      integrantes.push({ tipo: "dependente", dependenteId: a.dependenteId, ...(camiseta ? { camiseta } : {}) });
-      continue;
-    }
-    const nome = a.nome.trim();
-    if (nome.length < 3) return { erro: "Informe o nome completo do atleta menor de idade." };
-    const nascimento = dataBrParaIso(a.nascimento);
-    if (!nascimento) return { erro: `${nome}: data de nascimento inválida (use dd/mm/aaaa).` };
-    if (idadeEm(nascimento, hoje) >= 18) return { erro: `${nome} é maior de idade: mande o link de convite para entrar com a própria conta.` };
-    if (!validarCpf(a.cpf)) return { erro: `${nome}: CPF inválido.` };
-    if (!EMAIL.test(a.responsavelEmail.trim())) return { erro: `${nome}: informe um e-mail válido para o responsável.` };
-    const responsavelNome = opcional(a.responsavelNome);
-    integrantes.push({
-      tipo: "menor",
-      nome,
-      nascimento,
-      cpf: a.cpf.replace(/\D/g, ""),
-      responsavelEmail: a.responsavelEmail.trim(),
-      ...(responsavelNome ? { responsavelNome } : {}),
-      ...(camiseta ? { camiseta } : {}),
-    });
+    const montado = montarIntegrante(a, hoje);
+    if ("erro" in montado) return montado;
+    integrantes.push(montado.integrante);
   }
 
   if (!r.aceiteRegulamento || !r.aceiteTermo) return { erro: "Aceite o regulamento e o termo de responsabilidade." };

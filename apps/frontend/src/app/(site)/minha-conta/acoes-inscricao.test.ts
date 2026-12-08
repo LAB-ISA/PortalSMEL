@@ -17,7 +17,7 @@ const refresh = vi.fn();
 vi.mock("next/cache", () => ({ updateTag: (t: string) => updateTag(t), refresh: () => refresh() }));
 
 import { ErroApi } from "@/lib/api/cliente";
-import { acaoInscricao, enviarDocumentoIntegrante } from "./acoes-inscricao";
+import { acaoInscricao, enviarDocumentoIntegrante, incluirAtleta } from "./acoes-inscricao";
 
 const form = (campos: Record<string, string | File>) => {
   const f = new FormData();
@@ -87,6 +87,21 @@ describe("enviarDocumentoIntegrante", () => {
     expect((await enviarDocumentoIntegrante({}, form({ ...base, tipoSlug: "rg", arquivo: new File([], "") }))).erro).toBe("Escolha um arquivo para enviar.");
     const grande = new File([new Uint8Array(101)], "rg.pdf");
     expect((await enviarDocumentoIntegrante({}, form({ ...base, tipoSlug: "rg", arquivo: grande }))).erro).toMatch(/limite/);
+    expect(api).not.toHaveBeenCalled();
+  });
+});
+
+describe("incluirAtleta", () => {
+  it("inclui um dependente na inscrição", async () => {
+    const r = await incluirAtleta({}, form({ id: "i1", tipo: "dependente", dependenteId: "d1", camiseta: "P" }));
+    expect(r.ok).toBe(true);
+    expect(api).toHaveBeenCalledWith("/inscricoes/i1/integrantes", { metodo: "POST", token: "tok", corpo: { tipo: "dependente", dependenteId: "d1", camiseta: "P" } });
+    expect(refresh).toHaveBeenCalled();
+  });
+
+  it("menor com dado errado não chama a API e guarda o que foi digitado", async () => {
+    const r = await incluirAtleta({}, form({ id: "i1", tipo: "menor", nome: "Júlia Pires", nascimento: "02/08/2011", cpf: "1", responsavelEmail: "p@email.com" }));
+    expect(r).toMatchObject({ erro: "Júlia Pires: CPF inválido.", valores: { nome: "Júlia Pires", tipo: "menor" } });
     expect(api).not.toHaveBeenCalled();
   });
 });

@@ -6,7 +6,6 @@ import { autorizarMenor } from "@/app/(acesso)/acoes-convite";
 import { AvisoErro } from "@/components/site/acesso/CampoAcesso";
 import { Icone } from "@/components/ui/Icone";
 import { DocumentoSelo } from "@/components/ui/Selos";
-import { mascararCpf } from "@/lib/conta";
 import { formatarMb } from "@/lib/documentos";
 import { botao, cx } from "@/lib/estilos";
 import { estadoInicial } from "@/lib/formulario";
@@ -86,9 +85,6 @@ export function AutorizacaoResponsavel({ link, resumo: r }: { link: string; resu
             placeholder="000.000.000-00"
             required
             defaultValue={v.cpf}
-            onChange={(e) => {
-              e.currentTarget.value = mascararCpf(e.currentTarget.value);
-            }}
           />
         </div>
         <div className="flex flex-col gap-1.5">

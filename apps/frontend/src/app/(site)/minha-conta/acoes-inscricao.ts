@@ -6,6 +6,7 @@ import { api, ErroApi } from "@/lib/api/cliente";
 import { lerToken } from "@/lib/api/sessao";
 import { formatarMb } from "@/lib/documentos";
 import type { EstadoFormulario } from "@/lib/formulario";
+import { montarIntegrante, type AtletaRascunho } from "@/lib/inscricao";
 import { urlSessaoExpirada } from "@/lib/rota-protegida";
 
 const texto = (dados: FormData, campo: string) => String(dados.get(campo) ?? "").trim();
@@ -71,4 +72,32 @@ export async function enviarDocumentoIntegrante(_estado: EstadoFormulario, dados
   }
   refresh();
   return { ok: true, mensagem: "Documento enviado. A análise leva até 2 dias úteis." };
+}
+
+/** Inclui um dependente ou um menor (para completar a equipe ou trocar quem saiu). */
+export async function incluirAtleta(_estado: EstadoFormulario, dados: FormData): Promise<EstadoFormulario> {
+  const id = texto(dados, "id");
+  const camiseta = texto(dados, "camiseta");
+  const atleta: AtletaRascunho =
+    texto(dados, "tipo") === "dependente"
+      ? { tipo: "dependente", dependenteId: texto(dados, "dependenteId"), camiseta }
+      : {
+          tipo: "menor",
+          nome: texto(dados, "nome"),
+          nascimento: texto(dados, "nascimento"),
+          cpf: texto(dados, "cpf"),
+          responsavelEmail: texto(dados, "responsavelEmail"),
+          responsavelNome: texto(dados, "responsavelNome"),
+          camiseta,
+        };
+  const valores = Object.fromEntries(Object.entries(atleta).map(([k, v]) => [k, String(v)]));
+  const montado = montarIntegrante(atleta);
+  if ("erro" in montado) return { erro: montado.erro, valores };
+  try {
+    await api(`/inscricoes/${seg(id)}/integrantes`, { metodo: "POST", token: await token(id), corpo: montado.integrante });
+  } catch (e) {
+    return { erro: mensagemDeErro(e, id), valores };
+  }
+  refresh();
+  return { ok: true, mensagem: atleta.tipo === "menor" ? "Atleta incluído. Mandamos o pedido de autorização ao responsável." : "Atleta incluído." };
 }

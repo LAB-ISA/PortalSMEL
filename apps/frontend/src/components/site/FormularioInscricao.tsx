@@ -5,7 +5,6 @@ import { useActionState, useMemo, useState } from "react";
 import { inscrever, type EstadoInscricao } from "@/app/(site)/inscricao/acoes";
 import { Icone } from "@/components/ui/Icone";
 import { FormatoSelo } from "@/components/ui/Selos";
-import { mascararCpf } from "@/lib/conta";
 import { botao, corOnda, cx, statusInscricao } from "@/lib/estilos";
 import {
   CAMISETAS,
@@ -296,7 +295,7 @@ export function FormularioInscricao({ modalidade: m, categoria: c, conta, depend
                       <div className="grid gap-4 md:grid-cols-2">
                         <Campo id={`mnome-${i}`} rotulo="Nome completo do atleta" valor={a.nome} onChange={(v) => mudarAtleta(i, { ...a, nome: v })} className="md:col-span-2" />
                         <Campo id={`mnasc-${i}`} rotulo="Data de nascimento" valor={a.nascimento} onChange={(v) => mudarAtleta(i, { ...a, nascimento: v })} placeholder="dd/mm/aaaa" inputMode="numeric" />
-                        <Campo id={`mcpf-${i}`} rotulo="CPF do atleta" valor={a.cpf} onChange={(v) => mudarAtleta(i, { ...a, cpf: mascararCpf(v) })} inputMode="numeric" />
+                        <Campo id={`mcpf-${i}`} rotulo="CPF do atleta" valor={a.cpf} onChange={(v) => mudarAtleta(i, { ...a, cpf: v })} placeholder="000.000.000-00" inputMode="numeric" />
                         <Campo id={`mrnome-${i}`} rotulo="Nome do responsável legal" valor={a.responsavelNome} onChange={(v) => mudarAtleta(i, { ...a, responsavelNome: v })} />
                         <Campo
                           id={`mremail-${i}`}
@@ -435,11 +434,13 @@ export function FormularioInscricao({ modalidade: m, categoria: c, conta, depend
               </Link>
             )}
             {etapa === "revisao" ? (
-              <button type="submit" disabled={enviando} className={botao("principal", "lg")}>
+              // key diferente: o React monta outro botão. Reaproveitando o "Continuar", ele viraria submit no meio do clique
+              // e a inscrição seria enviada sem passar pela revisão.
+              <button key="enviar" type="submit" disabled={enviando} className={botao("principal", "lg")}>
                 {enviando ? "Enviando…" : lotada ? "Entrar na lista de espera" : "Enviar inscrição"}
               </button>
             ) : (
-              <button type="button" onClick={avancar} className={botao("principal", "lg")}>
+              <button key="continuar" type="button" onClick={avancar} className={botao("principal", "lg")}>
                 Continuar
               </button>
             )}
