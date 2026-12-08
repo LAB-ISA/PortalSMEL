@@ -32,7 +32,8 @@ import { UsersModule } from './users/users.module';
       throttlers: [
         {
           ttl: 60_000,
-          limit: 60,
+          // Pedidos por minuto por IP. Os testes de tela sobem (scripts/e2e-api.mjs).
+          limit: Number(process.env.THROTTLE_LIMIT) || 60,
         },
       ],
     }),

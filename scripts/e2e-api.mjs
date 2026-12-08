@@ -3,7 +3,7 @@
 // 3) roda o seed normal e o de exemplo (Marina Costa + Theo; admin Carla); 4) faz o build do back e o inicia na 3334.
 // Nada aqui apaga dados: os seeds são idempotentes e os testes usam e-mail/CPF únicos a cada execução.
 import { spawn, spawnSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { mkdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { ensureMysql } from "./dev-services.mjs";
@@ -11,6 +11,8 @@ import { ensureMysql } from "./dev-services.mjs";
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const BACK = path.join(RAIZ, "apps/backend");
 export const BANCO_E2E = "festival_verao_e2e";
+/** Os e-mails da API de teste vão para este arquivo (um JSON por linha); o Playwright lê os links dali. */
+export const ARQUIVO_EMAILS_E2E = path.join(BACK, "storage-e2e/emails.jsonl");
 const URL_PADRAO = `mysql://root:festival_dev@127.0.0.1:3306/${BANCO_E2E}`;
 
 /** Mesmo servidor e usuário do DATABASE_URL de dev (apps/backend/.env), trocando só o nome do banco. */
@@ -52,6 +54,9 @@ export function envE2e(databaseUrl) {
     PUBLIC_STORAGE_PATH: "./storage-e2e-publico",
     MAX_UPLOAD_SIZE_BYTES: "10485760",
     SMTP_HOST: "",
+    MAIL_CAPTURA_ARQUIVO: ARQUIVO_EMAILS_E2E,
+    // Todos os testes chamam a API do mesmo IP (o servidor do Next); com o limite normal (60/min) eles se atrapalham.
+    THROTTLE_LIMIT: "2000",
   };
 }
 
@@ -76,6 +81,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   rodar("pnpm", ["db:seed"], env);
   rodar("pnpm", ["db:seed:exemplo"], env);
   rodar("pnpm", ["build"], env);
+  mkdirSync(path.dirname(ARQUIVO_EMAILS_E2E), { recursive: true });
   console.log("→ API dos testes em http://localhost:3334/api");
   const api = spawn("node", ["dist/main.js"], { cwd: BACK, env, stdio: "inherit" });
   for (const sinal of ["SIGINT", "SIGTERM"]) process.on(sinal, () => api.kill(sinal));

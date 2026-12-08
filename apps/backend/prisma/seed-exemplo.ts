@@ -1,5 +1,5 @@
 // Dados de exemplo para desenvolvimento e testes de tela: a cidadã Marina Costa (conta confirmada), o dependente
-// Theo Costa e o conteúdo de exemplo (Corrida 2027, Copa de Futsal 2026, 3 projetos, 4 notícias e os resultados do
+// Theo Costa, uma categoria lotada no surf do Festival (para ver a lista de espera) e o conteúdo de exemplo (Corrida 2027, Copa de Futsal 2026, 3 projetos, 4 notícias e os resultados do
 // futsal). Não roda em produção. Uso: pnpm --filter festival-verao-back db:seed:exemplo (depois do db:seed).
 import { PrismaClient } from '@prisma/client';
 import * as bcrypt from 'bcryptjs';
@@ -78,10 +78,41 @@ export async function semearConteudoExemplo(
   }
 }
 
+/** Categoria sem vagas no surf do Festival: toda inscrição nela entra na lista de espera. */
+export const CATEGORIA_LOTADA = { slug: 'exemplo-lista-de-espera', nome: 'Exemplo: lista de espera' } as const;
+
+export async function semearCategoriaLotada(
+  prisma: Pick<PrismaClient, 'modalidade' | 'categoria'>,
+  env: NodeJS.ProcessEnv = process.env,
+): Promise<void> {
+  if (env.NODE_ENV === 'production') {
+    throw new Error('O seed de exemplo não roda em produção.');
+  }
+  const surf = await prisma.modalidade.findFirst({
+    where: { slug: 'surf', evento: { slug: 'festival-de-verao-2027' } },
+    select: { id: true },
+  });
+  if (!surf) return;
+  await prisma.categoria.upsert({
+    where: { modalidadeId_slug: { modalidadeId: surf.id, slug: CATEGORIA_LOTADA.slug } },
+    create: {
+      modalidadeId: surf.id,
+      slug: CATEGORIA_LOTADA.slug,
+      nome: CATEGORIA_LOTADA.nome,
+      descricao: 'Categoria de exemplo, sem vagas: quem se inscreve entra na lista de espera.',
+      atletasMin: 1,
+      atletasMax: 1,
+      limiteVagas: 0,
+    },
+    update: { limiteVagas: 0 },
+  });
+}
+
 if (require.main === module) {
   const prisma = new PrismaClient();
   semearExemplo(prisma)
     .then(() => semearConteudoExemplo(prisma))
+    .then(() => semearCategoriaLotada(prisma))
     .then(() => console.log(`Exemplo pronto: ${MARINA.email} / ${MARINA.senha}, com o dependente ${THEO.nomeCompleto}, e o conteúdo de exemplo.`))
     .catch((err) => {
       console.error('Erro no seed de exemplo:', err);

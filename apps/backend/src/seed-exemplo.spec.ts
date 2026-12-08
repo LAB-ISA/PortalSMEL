@@ -1,5 +1,5 @@
 import * as bcrypt from 'bcryptjs';
-import { semearConteudoExemplo, semearExemplo } from '../prisma/seed-exemplo';
+import { CATEGORIA_LOTADA, semearCategoriaLotada, semearConteudoExemplo, semearExemplo } from '../prisma/seed-exemplo';
 
 function prismaFalso() {
   return {
@@ -115,5 +115,38 @@ describe('conteúdo de exemplo', () => {
       expect(m.update).not.toHaveBeenCalled();
       expect(m.deleteMany).not.toHaveBeenCalled();
     }
+  });
+});
+
+describe('categoria lotada de exemplo (lista de espera)', () => {
+  const prismaFila = (modalidade: { id: string } | null) => ({
+    modalidade: { findFirst: jest.fn().mockResolvedValue(modalidade) },
+    categoria: { upsert: jest.fn().mockResolvedValue({ id: 'cat-lotada' }) },
+  });
+
+  it('recusa rodar em produção', async () => {
+    const prisma = prismaFila({ id: 'm-surf' });
+    await expect(semearCategoriaLotada(prisma as never, { NODE_ENV: 'production' })).rejects.toThrow(/produção/);
+    expect(prisma.categoria.upsert).not.toHaveBeenCalled();
+  });
+
+  it('cria no surf do Festival uma categoria sem vagas, que fica lotada mesmo rodando de novo', async () => {
+    const prisma = prismaFila({ id: 'm-surf' });
+    await semearCategoriaLotada(prisma as never, { NODE_ENV: 'development' });
+    expect(prisma.modalidade.findFirst).toHaveBeenCalledWith({
+      where: { slug: 'surf', evento: { slug: 'festival-de-verao-2027' } },
+      select: { id: true },
+    });
+    expect(prisma.categoria.upsert).toHaveBeenCalledWith({
+      where: { modalidadeId_slug: { modalidadeId: 'm-surf', slug: CATEGORIA_LOTADA.slug } },
+      create: expect.objectContaining({ modalidadeId: 'm-surf', slug: CATEGORIA_LOTADA.slug, limiteVagas: 0, atletasMin: 1, atletasMax: 1 }),
+      update: { limiteVagas: 0 },
+    });
+  });
+
+  it('sem o Festival semeado, não faz nada', async () => {
+    const prisma = prismaFila(null);
+    await semearCategoriaLotada(prisma as never, { NODE_ENV: 'development' });
+    expect(prisma.categoria.upsert).not.toHaveBeenCalled();
   });
 });
