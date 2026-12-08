@@ -1,6 +1,8 @@
 // Contrato do conteúdo público (eventos, modalidades, projetos, notícias e resultados).
 // Datas de dia trafegam como AAAA-MM-DD. Campo opcional é sempre `T | null` (nunca ausente).
 
+import type { DocumentoDaTurma } from './matriculas';
+
 export const FORMATOS = ['individual', 'dupla', 'equipe'] as const;
 export type Formato = (typeof FORMATOS)[number];
 
@@ -120,6 +122,8 @@ export interface Turma {
   inscritos: number;
   listaEspera: number;
   matriculasAbertas: boolean;
+  /** Documentos pedidos na matrícula (a API sempre manda; opcional só para os dados de exemplo do front). */
+  documentos?: DocumentoDaTurma[];
 }
 
 export interface Projeto {

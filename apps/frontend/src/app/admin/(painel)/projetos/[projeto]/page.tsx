@@ -49,9 +49,14 @@ export default async function PaginaProjeto({ params }: PageProps<"/admin/projet
         titulo={p.nome}
         descricao={p.resumo}
         acoes={
-          <Link href={`/projetos/${p.slug}`} className={botao("secundario", "sm")}>
-            <Icone nome="olho" tamanho={16} /> Ver no site
-          </Link>
+          <>
+            <Link href={`/projetos/${p.slug}`} className={botao("secundario", "sm")}>
+              <Icone nome="olho" tamanho={16} /> Ver no site
+            </Link>
+            <Link href={`/admin/projetos/${p.slug}/matriculas`} className={botao("principal", "sm")}>
+              <Icone nome="pessoas" tamanho={16} /> Matrículas
+            </Link>
+          </>
         }
       />
 
@@ -101,6 +106,12 @@ export default async function PaginaProjeto({ params }: PageProps<"/admin/projet
                     <div className={cx("h-full rounded-full", pct >= 100 ? "bg-laranja" : "bg-azul")} style={{ width: `${pct}%` }} />
                   </div>
                 </div>
+                <Link
+                  href={`/admin/projetos/${p.slug}/matriculas?turma=${encodeURIComponent(t.id)}`}
+                  className="inline-flex min-h-11 items-center gap-1 self-start text-sm font-bold text-azul hover:underline"
+                >
+                  Ver matrículas <Icone nome="seta" tamanho={16} />
+                </Link>
               </li>
             );
           })}

@@ -61,20 +61,27 @@ const projetoRow = {
 
 describe('ProjetosService (público)', () => {
   const projeto = { findMany: jest.fn(), findFirst: jest.fn() };
+  const matricula = { groupBy: jest.fn() };
   const imagens = { url: jest.fn((n: string | null) => n) };
   let service: ProjetosService;
 
   beforeEach(() => {
     jest.resetAllMocks();
     imagens.url.mockImplementation((n: string | null) => n);
+    matricula.groupBy.mockResolvedValue([]);
     service = new ProjetosService(
-      { projeto } as unknown as PrismaService,
+      { projeto, matricula } as unknown as PrismaService,
       imagens as unknown as ImagensPublicasService,
     );
   });
 
-  it('listar filtra ativos e traz as turmas em ordem', async () => {
+  it('listar filtra ativos e traz as turmas em ordem, com vagas e fila das matrículas', async () => {
     projeto.findMany.mockResolvedValue([projetoRow]);
+    matricula.groupBy.mockResolvedValue([
+      { turmaId: 't-1', status: 'CONFIRMADA', _count: { _all: 3 } },
+      { turmaId: 't-1', status: 'PENDENTE_DOCUMENTOS', _count: { _all: 1 } },
+      { turmaId: 't-1', status: 'LISTA_ESPERA', _count: { _all: 2 } },
+    ]);
     const lista = await service.listar();
     const args = projeto.findMany.mock.calls[0][0];
     expect(args.where).toEqual({ ativo: true });
@@ -94,10 +101,12 @@ describe('ProjetosService (público)', () => {
       idadeMinima: 7,
       idadeMaxima: 12,
       vagas: 20,
-      inscritos: 0,
-      listaEspera: 0,
+      inscritos: 4,
+      listaEspera: 2,
       matriculasAbertas: true,
+      documentos: [],
     });
+    expect(matricula.groupBy.mock.calls[0][0].where.turmaId).toEqual({ in: ['t-1'] });
   });
 
   it('projeto inativo ou inexistente pelo slug dá 404', async () => {
@@ -176,6 +185,7 @@ describe('EditarProjetoDto (whitelist)', () => {
 
 describe('ProjetosService (painel)', () => {
   const projeto = { findMany: jest.fn(), findUnique: jest.fn(), update: jest.fn() };
+  const matricula = { groupBy: jest.fn() };
   const imagens = {
     url: jest.fn((n: string | null) => n),
     salvar: jest.fn(),
@@ -186,8 +196,9 @@ describe('ProjetosService (painel)', () => {
   beforeEach(() => {
     jest.resetAllMocks();
     imagens.url.mockImplementation((n: string | null) => n);
+    matricula.groupBy.mockResolvedValue([]);
     service = new ProjetosService(
-      { projeto } as unknown as PrismaService,
+      { projeto, matricula } as unknown as PrismaService,
       imagens as unknown as ImagensPublicasService,
     );
   });

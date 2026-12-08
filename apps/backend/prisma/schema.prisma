@@ -23,6 +23,15 @@ enum InscricaoStatus {
   CANCELADA
 }
 
+/// Matrícula em turma (etapa 4): sem convite nem autorização; o prazo de 7 dias é só para os documentos.
+enum MatriculaStatus {
+  PENDENTE_DOCUMENTOS
+  EM_ANALISE
+  CONFIRMADA
+  LISTA_ESPERA
+  CANCELADA
+}
+
 enum IntegranteSituacao {
   CONFIRMADO
   AGUARDANDO_AUTORIZACAO
@@ -98,6 +107,7 @@ model User {
   integracoes IntegranteInscricao[]
   dependentes Dependente[]
   documentos  DocumentoPessoa[]
+  matriculas  Matricula[]
 
   @@map("users")
 }
@@ -309,6 +319,7 @@ model Dependente {
   responsavel User                  @relation(fields: [responsavelId], references: [id], onDelete: Cascade)
   documentos  DocumentoPessoa[]
   integracoes IntegranteInscricao[]
+  matriculas  Matricula[]
 
   @@unique([responsavelId, cpf])
   @@index([responsavelId])
@@ -328,6 +339,7 @@ model TipoDocumento {
 
   documentos  DocumentoPessoa[]
   modalidades ModalidadeDocumento[]
+  turmas      TurmaDocumento[]
 
   @@map("tipos_documento")
 }
@@ -407,11 +419,77 @@ model Turma {
   createdAt         DateTime @default(now()) @map("created_at")
   updatedAt         DateTime @updatedAt @map("updated_at")
 
-  projeto Projeto @relation(fields: [projetoId], references: [id], onDelete: Cascade)
+  projeto    Projeto          @relation(fields: [projetoId], references: [id], onDelete: Cascade)
+  documentos TurmaDocumento[]
+  matriculas Matricula[]
 
   @@unique([projetoId, nome])
   @@index([projetoId])
   @@map("turmas")
+}
+
+/// Documentos que a turma exige na matrícula, na ordem em que aparecem.
+model TurmaDocumento {
+  turmaId String @map("turma_id")
+  tipoId  String @map("tipo_id")
+  ordem   Int
+
+  turma Turma         @relation(fields: [turmaId], references: [id], onDelete: Cascade)
+  tipo  TipoDocumento @relation(fields: [tipoId], references: [id], onDelete: Restrict)
+
+  @@id([turmaId, tipoId])
+  @@index([tipoId])
+  @@map("turmas_documentos")
+}
+
+/// Matrícula de uma pessoa numa turma: a própria conta (dependenteId nulo) ou um dependente dela.
+model Matricula {
+  id                  String          @id @default(uuid())
+  protocolo           String          @unique @db.VarChar(30)
+  turmaId             String          @map("turma_id")
+  /// Quem fez a matrícula (e é o aluno quando dependenteId é nulo).
+  userId              String          @map("user_id")
+  dependenteId        String?         @map("dependente_id")
+  /// Cópia do aluno no momento da matrícula: a mesma pessoa (CPF) não fica duas vezes na turma.
+  alunoNome           String          @map("aluno_nome") @db.VarChar(150)
+  alunoCpf            String          @map("aluno_cpf") @db.Char(11)
+  alunoNascimento     DateTime        @map("aluno_nascimento") @db.Date
+  status              MatriculaStatus
+  /// Fim dos 7 dias para enviar os documentos; null quando não há prazo correndo.
+  prazoEm             DateTime?       @map("prazo_em")
+  avisoPrazoEnviadoEm DateTime?       @map("aviso_prazo_enviado_em")
+  /// Lista de espera: a vaga abriu e quem matriculou tem até aqui para confirmar.
+  filaConfirmarAte    DateTime?       @map("fila_confirmar_ate")
+  motivoCancelamento  String?         @map("motivo_cancelamento") @db.VarChar(300)
+  canceladaEm         DateTime?       @map("cancelada_em")
+  createdAt           DateTime        @default(now()) @map("created_at")
+  updatedAt           DateTime        @updatedAt @map("updated_at")
+
+  turma      Turma                @relation(fields: [turmaId], references: [id], onDelete: Restrict)
+  user       User                 @relation(fields: [userId], references: [id], onDelete: Restrict)
+  dependente Dependente?          @relation(fields: [dependenteId], references: [id], onDelete: SetNull)
+  historico  MatriculaHistorico[]
+
+  @@index([userId])
+  @@index([dependenteId])
+  @@index([turmaId, status, createdAt])
+  @@index([alunoCpf])
+  @@index([status, prazoEm])
+  @@map("matriculas")
+}
+
+/// Linha do tempo da matrícula.
+model MatriculaHistorico {
+  id          String   @id @default(uuid())
+  matriculaId String   @map("matricula_id")
+  tipo        String   @db.VarChar(40)
+  descricao   String   @db.VarChar(300)
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  matricula Matricula @relation(fields: [matriculaId], references: [id], onDelete: Cascade)
+
+  @@index([matriculaId, createdAt])
+  @@map("matriculas_historico")
 }
 
 model Noticia {

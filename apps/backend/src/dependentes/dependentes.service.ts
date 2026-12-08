@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ConflictException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
@@ -70,6 +71,14 @@ export class DependentesService {
 
   async remover(responsavelId: string, id: string): Promise<void> {
     await this.buscarDoResponsavel(responsavelId, id);
+    // A matrícula perderia o dono dos documentos: primeiro cancela, depois remove.
+    const matriculaAtiva = await this.prisma.matricula.findFirst({
+      where: { dependenteId: id, status: { not: 'CANCELADA' } },
+      select: { id: true },
+    });
+    if (matriculaAtiva) {
+      throw new ConflictException('Este dependente tem matrícula ativa numa turma. Cancele a matrícula antes de removê-lo.');
+    }
     const documentos = await this.prisma.documentoPessoa.findMany({
       where: { dependenteId: id },
       select: { caminhoArquivo: true },

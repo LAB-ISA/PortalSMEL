@@ -8,8 +8,8 @@ import type { Evento } from "@/lib/tipos";
 import { formatarData } from "@/lib/portal";
 
 /**
- * Visão geral de um evento que ainda não tem inscrições no painel: números das vagas cadastradas,
- * as modalidades com a ocupação de cada uma e o aviso de que as inscrições entram quando abrirem.
+ * Visão geral de um evento: números das vagas cadastradas e a ocupação e a fila de cada modalidade, contadas pela API
+ * a partir das inscrições reais. Sem inscrições ainda, mostra o aviso de que os números entram quando chegarem.
  */
 export function VisaoGeralEvento({ evento, base }: { evento: Evento; base: string }) {
   const r = resumoEvento(evento);
@@ -72,10 +72,9 @@ export function VisaoGeralEvento({ evento, base }: { evento: Evento; base: strin
         </ul>
       </section>
 
-      <SemDados
-        titulo="Ainda sem inscrições no painel"
-        texto="Quando as inscrições deste evento abrirem, a lista, os documentos e os gráficos aparecem aqui, como no Festival de Verão."
-      />
+      {r.inscritos === 0 && r.espera === 0 && (
+        <SemDados titulo="Ainda sem inscrições" texto="Quando as primeiras inscrições chegarem, a ocupação de cada modalidade aparece aqui." />
+      )}
     </>
   );
 }

@@ -34,13 +34,19 @@
   Documentos por integrante na página da inscrição. Minha conta mostra as inscrições reais. Plano:
   `docs/superpowers/plans/2026-12-08-inscricao-festival.md`.
 
+- Dados reais, etapa 4 (`feat/matricula-turmas`): matrícula em turma de projeto ou escolinha, para si ou para um
+  dependente. Idade checada contra a turma, ninguém duas vezes na mesma turma, vaga ou lista de espera (48 h para
+  confirmar), prazo de 7 dias para os documentos que a turma pede. Aparece em Minha conta › Inscrições; o painel tem
+  a lista de matrículas por projeto e turma. A Visão geral do Festival no painel deixou de usar dados fictícios.
+  Plano: `docs/superpowers/plans/2026-12-08-matricula-turmas.md`.
+
 ## Próximos passos
 
 Dados reais (próximas etapas do design `2026-12-07-dados-reais-design.md`, uma branch por etapa):
 
-- Etapa 4 `feat/matricula-turmas`: matrícula em turma para si ou para um dependente.
 - Etapa 5 `feat/painel-festival`: painel do Festival com dados reais (inscrições, análise de documentos chamando
-  `PrazosService.aoRecusarDocumento`, lista de espera, exportação) e remoção final de `src/lib/dados.ts`.
+  `PrazosService.aoRecusarDocumento` e `MatriculasService.recalcularDoDono`, lista de espera, exportação, gráficos e
+  pendências da Visão geral) e remoção final de `src/lib/dados.ts` e do `PainelFestival.tsx` sem uso.
 - Etapa 6 `feat/login-unico`: um login só em `/entrar` para cidadão e organização (a conta admin vem do seed pelo
   `.env` do back); some a tela `/admin/login` e o link para a área administrativa.
 
