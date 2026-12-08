@@ -272,24 +272,6 @@
   }
 }
 
-/* Camadas das divisórias em onda (DivisoriaOnda): deslizam meia largura e recomeçam, sem emenda. */
-.onda-desliza {
-  animation: onda-desliza var(--duracao, 20s) linear infinite;
-}
-
-.onda-desliza-reversa {
-  animation-direction: reverse;
-}
-
-@keyframes onda-desliza {
-  from {
-    transform: translate3d(0, 0, 0);
-  }
-  to {
-    transform: translate3d(-50%, 0, 0);
-  }
-}
-
 .pulso {
   animation: pulso 2s ease-out infinite;
 }
@@ -418,7 +400,6 @@
 @media (prefers-reduced-motion: reduce) {
   .flutua,
   .ondas-balanco,
-  .onda-desliza,
   .pulso,
   .faixa-trilho,
   .abertura[data-ativa] ~ section .hero-entra {

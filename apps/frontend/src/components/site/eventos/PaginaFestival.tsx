@@ -1,9 +1,9 @@
 import Image from "next/image";
 import Link from "next/link";
-import { DivisoriaOnda } from "@/components/site/DivisoriaOnda";
 import { ListaModalidadesFestival } from "@/components/site/ListaModalidadesFestival";
 import { AberturaInicio } from "@/components/site/inicio/AberturaInicio";
 import { FaixaModalidades } from "@/components/site/inicio/FaixaModalidades";
+import { OndaSaquarema } from "@/components/site/inicio/OndaSaquarema";
 import { ParallaxInicio } from "@/components/site/inicio/ParallaxInicio";
 import { Icone } from "@/components/ui/Icone";
 import { StatusSelo } from "@/components/ui/Selos";
@@ -143,7 +143,10 @@ export function PaginaFestival({ evento: festival }: { evento: Evento }) {
         <ListaModalidadesFestival modalidades={modalidades} />
       </section>
 
-      <DivisoriaOnda frente="fill-areia-2" />
+      {/* Mesmas ondas do topo do Início, nas cores do Festival; a da frente é a cor da seção de baixo. */}
+      <div className="relative h-16 md:h-24">
+        <OndaSaquarema corFundo="fa2a65" corMeio="00b8cf" corFrente="faf8f5" />
+      </div>
       <section className="-mt-px bg-areia-2">
         <div className="mx-auto max-w-6xl px-4 pb-12 pt-6 sm:px-6">
           <h2 className="titulo mb-6 text-3xl text-roxo sm:text-4xl">Como funciona</h2>
