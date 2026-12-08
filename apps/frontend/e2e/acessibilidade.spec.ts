@@ -17,6 +17,8 @@ const publicas = [
   "/esqueci-senha",
   "/confirmar-email?token=token-de-teste",
   "/redefinir-senha?token=token-de-teste",
+  "/convite?token=token-de-teste",
+  "/autorizacao?token=token-de-teste",
 ];
 const daConta = ["/minha-conta", "/minha-conta/inscricoes", "/minha-conta/documentos", "/minha-conta/dependentes", "/minha-conta/dados"];
 const doPainel = [
@@ -27,6 +29,7 @@ const doPainel = [
   "/admin/noticias/nova",
   "/admin/eventos/copa-de-futsal-2026",
   "/admin/eventos/copa-de-futsal-2026/resultados",
+  "/admin/eventos/copa-de-futsal-2026/dados",
 ];
 
 function testarPaginas(paginas: string[]) {

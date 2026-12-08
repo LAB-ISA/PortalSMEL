@@ -5,1073 +5,631 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
-import {
-  DocumentoStatus,
-  DocumentoTipo,
-  InscricaoStatus,
-  PresencaStatus,
-  Prisma,
-} from '@prisma/client';
+import { IntegranteSituacao, Prisma } from '@prisma/client';
+import type {
+  DocumentoExigido,
+  InscricaoCriada,
+  InscricaoDetalhe,
+  InscricaoResumo,
+  StatusInscricao,
+} from '@festival-de-verao/shared-types';
 import * as crypto from 'crypto';
-import { STATUS_QUE_OCUPAM_VAGA } from '../common/constants/inscricao-vagas.constants';
-import { StorageService } from '../common/storage/storage.service';
+import {
+  STATUS_ATIVOS,
+  STATUS_QUE_OCUPAM_VAGA,
+} from '../common/constants/inscricao-vagas.constants';
 import { limparCpf, validarCpf } from '../common/utils/cpf.util';
 import {
-  ALVO_REPRESENTANTE,
-  calcularProximoStatusInscricaoOcupandoVaga,
-  listarDocumentosObrigatoriosInscricao,
-} from '../common/utils/documentos-obrigatorios.util';
-import {
-  calcularIdadeEsportivaPorAno,
   calcularIdadeExataEmData,
-  mesmaDataUtc,
   parseDataNascimentoUtc,
 } from '../common/utils/idade.util';
+import { estaComInscricoesEfetivamenteAbertas } from '../common/utils/janela-inscricao.util';
 import {
-  categoriaExigeModoMenorPadrao,
-  estaComInscricoesEfetivamenteAbertas,
-} from '../common/utils/janela-inscricao.util';
+  ArquivoRecebido,
+  DocumentosPessoaService,
+} from '../documentos-pessoa/documentos-pessoa.service';
+import { MailService } from '../mail/mail.service';
 import { PrismaService } from '../prisma/prisma.service';
-import { AuthenticatedUser } from '../users/strategies/user-jwt.strategy';
-import { CancelarInscricaoDto } from './dtos/cancelar-inscricao.dto';
-import {
-  CreateInscricaoDto,
-  IntegranteInputDto,
-} from './dtos/create-inscricao.dto';
-import { SubstituirIntegranteDto } from './dtos/substituir-integrante.dto';
+import { CriarInscricaoDto } from './dtos/criar-inscricao.dto';
+import { IntegranteNovoDto } from './dtos/integrante.dto';
 import { FilaEsperaService } from './fila-espera.service';
+import {
+  anoReferencia,
+  donoChaveDoIntegrante,
+  estaAtiva,
+  formatoDaCategoria,
+  INCLUIR_INSCRICAO,
+  InscricaoCompleta,
+  InscricaoEstadoService,
+  prova,
+  tiposExigidos,
+} from './inscricao-estado.service';
+import { cabeNaCategoria, documentosExigidos, novoPrazo } from './inscricao-regras';
 
 const PROTOCOLO_ALFABETO = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
 const MAX_TENTATIVAS_PROTOCOLO = 5;
 
-export interface RequisitoDocumentalResumo {
-  alvoChave: string;
-  alvoNome: string;
-  tipo: DocumentoTipo;
-  obrigatorio: boolean;
-  documento: {
-    id: string;
-    status: DocumentoStatus;
-    mimeType: string;
-    tamanhoBytes: number;
-    motivoRecusa: string | null;
-    avaliadoEm: Date | null;
-    updatedAt: Date;
-  } | null;
-}
+/** Aviso por e-mail mandado depois que a transação grava. */
+type Aviso = Parameters<MailService['avisar']>[0];
 
-export interface InscricaoDetalheResponse {
-  id: string;
-  protocolo: string;
-  status: InscricaoStatus;
-  presencaDia: PresencaStatus;
-  posicaoFilaEspera: number | null;
-  representanteNaEquipe: boolean;
-  representanteCpf: string;
-  representanteTelefone: string;
-  nomeEquipe: string | null;
-  motivoCancelamento: string | null;
-  canceladaEm: Date | null;
-  createdAt: Date;
-  updatedAt: Date;
-  modalidade: {
-    id: string;
-    nome: string;
-    slug: string;
-    local: string;
-    dataResumo: string;
-    horarioResumo: string;
-  };
-  categoria: {
-    id: string;
-    nome: string;
-    slug: string;
-    atletasMin: number;
-    atletasMax: number;
-    limiteVagas: number;
-    idadeMinima: number | null;
-    idadeMaxima: number | null;
-    exigeDeclaracaoCategoria: boolean;
-    inscricoesInicio: Date | null;
-    inscricoesFim: Date | null;
-    inscricoesAbertas: boolean;
-  };
-  integrantes: Array<{
-    id: string;
-    ordem: number;
-    nomeCompleto: string;
-    cpf: string;
-    dataNascimento: Date;
-    telefoneContato: string;
-    emailContato: string;
-    endereco: string;
-    isMenorIdade: boolean;
-    responsavelNome: string | null;
-    responsavelCpf: string | null;
-  }>;
-  requisitosDocumentais: RequisitoDocumentalResumo[];
-}
-
-export interface CancelarInscricaoResponse {
-  id: string;
-  protocolo: string;
-  status: InscricaoStatus;
-  motivoCancelamento: string | null;
-  canceladaEm: Date | null;
-}
-
+/** Atleta pronto para gravar, já conferido. */
 interface IntegranteValidado {
+  situacao: IntegranteSituacao;
+  ehResponsavel: boolean;
+  userId: string | null;
+  dependenteId: string | null;
   nomeCompleto: string;
   cpf: string;
   dataNascimento: Date;
-  telefoneContato: string;
-  emailContato: string;
-  endereco: string;
-  isMenorIdade: boolean;
+  camiseta: string | null;
+  responsavelEmail: string | null;
   responsavelNome: string | null;
-  responsavelCpf: string | null;
+  autorizacaoTokenHash: string | null;
+  autorizadoEm: Date | null;
+  /** Só para o e-mail de autorização (nunca gravado). */
+  tokenAutorizacao?: string;
 }
 
-interface CategoriaRegrasInput {
-  id: string;
-  modalidadeId: string;
-  atletasMin: number;
-  atletasMax: number;
-  limiteVagas: number;
-  idadeMinima: number | null;
-  idadeMaxima: number | null;
-  exigeDeclaracaoCategoria: boolean;
-  dataHoraInicio: Date | null;
-  inscricoesInicio: Date | null;
-  inscricoesFim: Date | null;
-  inscricoesAbertas: boolean;
-  modalidade: {
-    id: string;
-    ativa: boolean;
-  };
+/** Integrantes que são a pessoa dona dos documentos ("U:", "D:" ou "C:"). */
+export function filtroIntegranteDoDono(donoChave: string): Prisma.IntegranteInscricaoWhereInput {
+  const [tipo, valor] = [donoChave.slice(0, 1), donoChave.slice(2)];
+  if (tipo === 'U') return { userId: valor };
+  if (tipo === 'D') return { dependenteId: valor };
+  return { cpf: valor, userId: null, dependenteId: null };
 }
 
-const INSCRICAO_DETALHE_INCLUDE = {
-  categoria: {
-    include: {
-      modalidade: {
-        select: {
-          id: true,
-          nome: true,
-          slug: true,
-          local: true,
-          dataResumo: true,
-          horarioResumo: true,
-        },
-      },
-    },
-  },
-  integrantes: {
-    orderBy: { ordem: 'asc' as const },
-  },
-  documentos: {
-    orderBy: { createdAt: 'asc' as const },
-  },
-} satisfies Prisma.InscricaoInclude;
+export function gerarToken(): { cru: string; hash: string } {
+  const cru = crypto.randomBytes(32).toString('base64url');
+  return { cru, hash: hashToken(cru) };
+}
 
-type InscricaoComDetalhes = Prisma.InscricaoGetPayload<{
-  include: typeof INSCRICAO_DETALHE_INCLUDE;
-}>;
+export function hashToken(cru: string): string {
+  return crypto.createHash('sha256').update(cru).digest('hex');
+}
 
 @Injectable()
 export class InscricoesService {
   constructor(
     private readonly prisma: PrismaService,
-    private readonly configService: ConfigService,
-    private readonly storageService: StorageService,
-    private readonly filaEsperaService: FilaEsperaService,
+    private readonly estado: InscricaoEstadoService,
+    private readonly fila: FilaEsperaService,
+    private readonly documentos: DocumentosPessoaService,
+    private readonly mail: MailService,
   ) {}
 
-  async criarInscricao(
-    user: AuthenticatedUser,
-    dto: CreateInscricaoDto,
-  ): Promise<InscricaoDetalheResponse> {
-    const agora = new Date();
-    const representanteCpf = this.validarCpfObrigatorio(
-      user.cpf,
-      'CPF do representante inválido na sessão.',
-    );
-    const representanteTelefone = this.normalizarTelefoneObrigatorio(
-      dto.representanteTelefone,
-      'Telefone do representante',
-    );
+  // ---------- criar ----------
 
-    const categoriaRef = await this.prisma.categoria.findUnique({
-      where: { id: dto.categoriaId },
-      select: { id: true, modalidadeId: true },
+  async criar(usuarioId: string, dto: CriarInscricaoDto): Promise<InscricaoCriada> {
+    const agora = new Date();
+    const responsavel = await this.prisma.user.findUnique({
+      where: { id: usuarioId },
+      select: { id: true, nomeCompleto: true, cpf: true, dataNascimento: true },
+    });
+    if (!responsavel) throw new NotFoundException('Conta não encontrada.');
+    if (calcularIdadeExataEmData(responsavel.dataNascimento, agora) < 18) {
+      throw new ForbiddenException('Só maiores de 18 anos podem fazer inscrições.');
+    }
+
+    const avisos: Aviso[] = [];
+    const criada = await this.prisma.$transaction(async (tx) => {
+      const ref = await tx.categoria.findUnique({ where: { id: dto.categoriaId }, select: { id: true } });
+      if (!ref) throw new NotFoundException('Categoria não encontrada.');
+      await this.estado.travarCategoria(tx, ref.id);
+      const categoria = await this.categoriaParaInscrever(tx, ref.id, agora);
+      const ano = anoReferencia(categoria);
+      const formato = formatoDaCategoria(categoria.atletasMax);
+
+      const integrantes: IntegranteValidado[] = [];
+      if (dto.responsavelCompete) {
+        this.conferirIdade(responsavel.nomeCompleto, responsavel.dataNascimento, categoria, ano);
+        integrantes.push({
+          situacao: 'CONFIRMADO',
+          ehResponsavel: true,
+          userId: responsavel.id,
+          dependenteId: null,
+          nomeCompleto: responsavel.nomeCompleto,
+          cpf: responsavel.cpf,
+          dataNascimento: responsavel.dataNascimento,
+          camiseta: dto.camiseta ?? null,
+          responsavelEmail: null,
+          responsavelNome: null,
+          autorizacaoTokenHash: null,
+          autorizadoEm: null,
+        });
+      }
+      for (const item of dto.integrantes) {
+        integrantes.push(
+          await this.validarIntegrante(tx, usuarioId, item, categoria, ano, agora),
+        );
+      }
+
+      const total = integrantes.length;
+      if (total === 0) {
+        throw new BadRequestException('Inclua pelo menos um atleta. Se você vai competir, marque "Vou competir".');
+      }
+      if (total > categoria.atletasMax) {
+        throw new BadRequestException(`Esta categoria aceita no máximo ${categoria.atletasMax} atleta(s).`);
+      }
+      if (formato === 'individual' && total !== 1) {
+        throw new BadRequestException('A inscrição individual é de um atleta só.');
+      }
+      if (formato === 'equipe' && !dto.nomeEquipe?.trim()) {
+        throw new BadRequestException('Dê um nome para a equipe.');
+      }
+      this.conferirCpfsRepetidos(integrantes);
+      await this.conferirCpfsNaCategoria(tx, categoria.id, integrantes.map((i) => i.cpf));
+
+      const ocupadas = await tx.inscricao.count({
+        where: { categoriaId: categoria.id, status: { in: STATUS_QUE_OCUPAM_VAGA } },
+      });
+      const naFila = ocupadas >= categoria.limiteVagas;
+      const conviteToken = formato === 'individual' ? null : gerarToken().cru;
+
+      const inscricao = await this.criarComProtocolo(tx, ano, {
+        userId: usuarioId,
+        categoriaId: categoria.id,
+        representanteNaEquipe: dto.responsavelCompete,
+        nomeEquipe: formato === 'individual' ? null : dto.nomeEquipe?.trim() || null,
+        status: naFila ? 'LISTA_ESPERA' : 'AGUARDANDO_EQUIPE',
+        prazoEm: naFila ? null : novoPrazo(agora),
+        conviteToken,
+        emergenciaNome: dto.emergenciaNome?.trim() || null,
+        emergenciaTelefone: dto.emergenciaTelefone?.trim() || null,
+        aceiteImagem: dto.aceiteImagem,
+        integrantes: {
+          create: integrantes.map(({ tokenAutorizacao: _t, ...i }, idx) => ({ ...i, ordem: idx + 1 })),
+        },
+      });
+
+      await this.estado.registrar(tx, inscricao.id, 'criada', 'Inscrição enviada');
+      if (naFila) {
+        await this.estado.registrar(tx, inscricao.id, 'status', 'Na lista de espera');
+      }
+      await this.estado.recalcular(tx, inscricao.id, agora);
+
+      for (const i of integrantes) {
+        if (i.tokenAutorizacao) {
+          avisos.push(this.avisoAutorizacao(i, prova(categoria), responsavel.nomeCompleto));
+        }
+      }
+      const atual = await tx.inscricao.findUniqueOrThrow({ where: { id: inscricao.id } });
+      return {
+        id: atual.id,
+        protocolo: atual.protocolo,
+        status: atual.status.toLowerCase() as StatusInscricao,
+        ...(naFila ? { posicaoEspera: await this.estado.posicaoNaFila(tx, atual) } : {}),
+        ...(conviteToken ? { conviteToken } : {}),
+      };
     });
 
-    if (!categoriaRef) {
+    await this.enviar(avisos);
+    return criada;
+  }
+
+  // ---------- acompanhar ----------
+
+  async listarMinhas(usuarioId: string): Promise<InscricaoResumo[]> {
+    const lista = await this.prisma.inscricao.findMany({
+      where: this.estado.filtroParticipante(usuarioId),
+      include: INCLUIR_INSCRICAO,
+      orderBy: { createdAt: 'desc' },
+    });
+    return Promise.all(lista.map((i) => this.estado.resumo(this.prisma, i, usuarioId)));
+  }
+
+  async buscarMinha(usuarioId: string, id: string): Promise<InscricaoDetalhe> {
+    const inscricao = await this.daPessoa(usuarioId, id);
+    return this.estado.detalhe(this.prisma, inscricao, usuarioId);
+  }
+
+  // ---------- documentos ----------
+
+  /**
+   * Envia um documento exigido de um integrante. O responsável envia os dele, dos dependentes e dos menores sem conta;
+   * um adulto com conta envia só os próprios. Reaproveitável vai para o perfil do dono e vale nas outras inscrições.
+   */
+  async enviarDocumento(
+    usuarioId: string,
+    id: string,
+    integranteId: string,
+    tipoSlug: string,
+    arquivo: ArquivoRecebido | undefined,
+  ): Promise<DocumentoExigido[]> {
+    if (!arquivo?.buffer?.length) throw new BadRequestException('Selecione o arquivo do documento.');
+    const inscricao = await this.daPessoa(usuarioId, id);
+    if (!estaAtiva(inscricao.status)) {
+      throw new BadRequestException('Esta inscrição não recebe mais documentos.');
+    }
+    const integrante = inscricao.integrantes.find((i) => i.id === integranteId);
+    if (!integrante) throw new NotFoundException('Atleta não encontrado nesta inscrição.');
+    const proprio = integrante.userId === usuarioId;
+    const doResponsavel = inscricao.userId === usuarioId && !integrante.userId;
+    if (!proprio && !doResponsavel) {
+      throw new ForbiddenException('Cada atleta com conta envia os próprios documentos.');
+    }
+    const tipo = tiposExigidos(inscricao.categoria).find((t) => t.slug === tipoSlug);
+    if (!tipo) throw new NotFoundException('Este documento não é pedido nesta modalidade.');
+
+    await this.documentos.gravar(
+      {
+        donoChave: donoChaveDoIntegrante(integrante),
+        tipoId: tipo.id,
+        escopo: tipo.reaproveitavel ? 'PERFIL' : inscricao.id,
+        usuarioId: integrante.userId,
+        dependenteId: integrante.dependenteId,
+        cpfAvulso: integrante.userId || integrante.dependenteId ? null : integrante.cpf,
+      },
+      arquivo,
+    );
+
+    const agora = new Date();
+    await this.prisma.$transaction(async (tx) => {
+      await this.estado.registrar(tx, inscricao.id, 'documento', `${tipo.nome} de ${integrante.nomeCompleto} enviado`);
+      await this.recalcularDoDono(tx, donoChaveDoIntegrante(integrante), inscricao.id, agora);
+    });
+
+    const docs = await this.estado.documentosPorDono(this.prisma, inscricao);
+    return documentosExigidos(
+      tiposExigidos(inscricao.categoria),
+      docs.get(donoChaveDoIntegrante(integrante)) ?? [],
+      inscricao.id,
+    );
+  }
+
+  /** Um documento do perfil vale em várias inscrições: recalcula todas as ativas daquela pessoa. */
+  async recalcularDoDono(
+    tx: Prisma.TransactionClient,
+    donoChave: string,
+    inscricaoAtualId: string | null,
+    agora: Date,
+  ) {
+    const ids = await tx.inscricao.findMany({
+      where: { status: { in: STATUS_ATIVOS }, integrantes: { some: filtroIntegranteDoDono(donoChave) } },
+      select: { id: true },
+    });
+    const todos = new Set(ids.map((i) => i.id));
+    if (inscricaoAtualId) todos.add(inscricaoAtualId);
+    for (const id of todos) await this.estado.recalcular(tx, id, agora);
+  }
+
+  // ---------- ações do responsável ----------
+
+  /** Gera outro link de convite; o anterior para de valer. */
+  async gerarConvite(usuarioId: string, id: string): Promise<{ conviteToken: string }> {
+    const inscricao = await this.doResponsavel(usuarioId, id);
+    if (formatoDaCategoria(inscricao.categoria.atletasMax) === 'individual') {
+      throw new BadRequestException('Inscrição individual não tem convite.');
+    }
+    this.exigirAtiva(inscricao);
+    const conviteToken = gerarToken().cru;
+    await this.prisma.$transaction(async (tx) => {
+      await tx.inscricao.update({ where: { id }, data: { conviteToken } });
+      await this.estado.registrar(tx, id, 'convite', 'Link de convite trocado');
+    });
+    return { conviteToken };
+  }
+
+  /** Acrescenta um dependente ou menor depois de criada (também serve para trocar alguém que saiu). */
+  async adicionarIntegrante(usuarioId: string, id: string, item: IntegranteNovoDto): Promise<InscricaoDetalhe> {
+    const agora = new Date();
+    const avisos: Aviso[] = [];
+    await this.prisma.$transaction(async (tx) => {
+      await this.estado.travarInscricao(tx, id);
+      const inscricao = await this.doResponsavel(usuarioId, id, tx);
+      this.exigirAtiva(inscricao);
+      const categoria = inscricao.categoria;
+      if (inscricao.integrantes.length >= categoria.atletasMax) {
+        throw new BadRequestException('A equipe já está completa.');
+      }
+      const novo = await this.validarIntegrante(tx, usuarioId, item, categoria, anoReferencia(categoria), agora);
+      this.conferirCpfsRepetidos([...inscricao.integrantes, novo]);
+      await this.conferirCpfsNaCategoria(tx, categoria.id, [novo.cpf], id);
+      const ordem = Math.max(0, ...inscricao.integrantes.map((i) => i.ordem)) + 1;
+      const { tokenAutorizacao: _t, ...dados } = novo;
+      await tx.integranteInscricao.create({ data: { ...dados, ordem, inscricaoId: id } });
+      await this.estado.registrar(tx, id, 'entrou', `${novo.nomeCompleto} entrou na equipe`);
+      await this.estado.recalcular(tx, id, agora);
+      if (novo.tokenAutorizacao) {
+        avisos.push(this.avisoAutorizacao(novo, prova(categoria), inscricao.user.nomeCompleto));
+      }
+    });
+    await this.enviar(avisos);
+    return this.buscarMinha(usuarioId, id);
+  }
+
+  async removerIntegrante(usuarioId: string, id: string, integranteId: string): Promise<InscricaoDetalhe> {
+    const agora = new Date();
+    await this.prisma.$transaction(async (tx) => {
+      await this.estado.travarInscricao(tx, id);
+      const inscricao = await this.doResponsavel(usuarioId, id, tx);
+      this.exigirAtiva(inscricao);
+      const integrante = inscricao.integrantes.find((i) => i.id === integranteId);
+      if (!integrante) throw new NotFoundException('Atleta não encontrado nesta inscrição.');
+      if (integrante.ehResponsavel) {
+        throw new BadRequestException('Você não pode se remover. Para desistir, cancele a inscrição.');
+      }
+      await tx.integranteInscricao.delete({ where: { id: integranteId } });
+      await this.estado.registrar(tx, id, 'saiu', `${integrante.nomeCompleto} saiu da equipe`);
+      await this.estado.recalcular(tx, id, agora);
+    });
+    return this.buscarMinha(usuarioId, id);
+  }
+
+  /** Manda de novo o link de autorização para o responsável legal de um menor (o link antigo para de valer). */
+  async reenviarAutorizacao(usuarioId: string, id: string, integranteId: string): Promise<void> {
+    const inscricao = await this.doResponsavel(usuarioId, id);
+    this.exigirAtiva(inscricao);
+    const integrante = inscricao.integrantes.find((i) => i.id === integranteId);
+    if (!integrante || integrante.situacao !== 'AGUARDANDO_AUTORIZACAO' || !integrante.responsavelEmail) {
+      throw new BadRequestException('Este atleta não está esperando autorização.');
+    }
+    const token = gerarToken();
+    await this.prisma.integranteInscricao.update({
+      where: { id: integranteId },
+      data: { autorizacaoTokenHash: token.hash },
+    });
+    await this.enviar([
+      this.avisoAutorizacao(
+        { ...integrante, tokenAutorizacao: token.cru },
+        prova(inscricao.categoria),
+        inscricao.user.nomeCompleto,
+      ),
+    ]);
+  }
+
+  async cancelar(usuarioId: string, id: string, motivo?: string): Promise<InscricaoDetalhe> {
+    const agora = new Date();
+    const promovidas = await this.prisma.$transaction(async (tx) => {
+      const ref = await this.doResponsavel(usuarioId, id, tx);
+      await this.estado.travarCategoria(tx, ref.categoriaId);
+      const inscricao = await this.estado.carregar(tx, id);
+      if (!estaAtiva(inscricao.status)) throw new BadRequestException('Esta inscrição já foi encerrada.');
+      const ocupavaVaga = STATUS_QUE_OCUPAM_VAGA.includes(inscricao.status);
+      await this.encerrar(tx, id, motivo?.trim() || 'Cancelada pelo responsável', agora);
+      return ocupavaVaga ? this.fila.preencherVagas(tx, inscricao.categoriaId, agora) : [];
+    });
+    await this.fila.avisarPromovidos(promovidas);
+    return this.buscarMinha(usuarioId, id);
+  }
+
+  /** Quem estava na fila confirma a vaga que abriu (dentro das 48 h): começa o prazo de 7 dias. */
+  async confirmarVaga(usuarioId: string, id: string): Promise<InscricaoDetalhe> {
+    const agora = new Date();
+    await this.prisma.$transaction(async (tx) => {
+      await this.estado.travarInscricao(tx, id);
+      const inscricao = await this.doResponsavel(usuarioId, id, tx);
+      if (!inscricao.filaConfirmarAte || !estaAtiva(inscricao.status)) {
+        throw new BadRequestException('Não há vaga esperando confirmação nesta inscrição.');
+      }
+      if (inscricao.filaConfirmarAte < agora) {
+        throw new BadRequestException('O prazo para confirmar a vaga acabou.');
+      }
+      // Sem a espera da fila e sem prazo, o recálculo começa os 7 dias se ainda falta algo.
+      await tx.inscricao.update({ where: { id }, data: { filaConfirmarAte: null, prazoEm: null } });
+      await this.estado.registrar(tx, id, 'vaga_confirmada', 'Vaga confirmada');
+      await this.estado.recalcular(tx, id, agora);
+    });
+    return this.buscarMinha(usuarioId, id);
+  }
+
+  /** Cancela (pelo responsável, pelo prazo ou pela fila). Não promove a fila: quem chama decide. */
+  async encerrar(tx: Prisma.TransactionClient, id: string, motivo: string, agora: Date) {
+    await tx.inscricao.update({
+      where: { id },
+      data: {
+        status: 'CANCELADA',
+        motivoCancelamento: motivo.slice(0, 300),
+        canceladaEm: agora,
+        prazoEm: null,
+        filaConfirmarAte: null,
+        conviteToken: null,
+      },
+    });
+    await tx.integranteInscricao.updateMany({
+      where: { inscricaoId: id },
+      data: { autorizacaoTokenHash: null },
+    });
+    await this.estado.registrar(tx, id, 'cancelada', `Inscrição cancelada: ${motivo}`);
+  }
+
+  // ---------- apoio ----------
+
+  /** Inscrição em que a pessoa participa (responsável ou integrante com conta); 404 para as outras. */
+  private async daPessoa(usuarioId: string, id: string): Promise<InscricaoCompleta> {
+    const inscricao = await this.prisma.inscricao.findFirst({
+      where: { id, ...this.estado.filtroParticipante(usuarioId) },
+      select: { id: true },
+    });
+    if (!inscricao) throw new NotFoundException('Inscrição não encontrada.');
+    return this.estado.carregar(this.prisma, id);
+  }
+
+  /** Só o responsável (quem fez a inscrição) altera. Integrante recebe 403; quem não participa, 404. */
+  private async doResponsavel(
+    usuarioId: string,
+    id: string,
+    tx: Prisma.TransactionClient | PrismaService = this.prisma,
+  ): Promise<InscricaoCompleta> {
+    const inscricao = await tx.inscricao.findFirst({
+      where: { id, ...this.estado.filtroParticipante(usuarioId) },
+      select: { userId: true },
+    });
+    if (!inscricao) throw new NotFoundException('Inscrição não encontrada.');
+    if (inscricao.userId !== usuarioId) {
+      throw new ForbiddenException('Só quem fez a inscrição pode alterar.');
+    }
+    return this.estado.carregar(tx, id);
+  }
+
+  private exigirAtiva(inscricao: { status: InscricaoCompleta['status'] }) {
+    if (!estaAtiva(inscricao.status)) throw new BadRequestException('Esta inscrição já foi encerrada.');
+  }
+
+  private async categoriaParaInscrever(tx: Prisma.TransactionClient, id: string, agora: Date) {
+    const categoria = await tx.categoria.findUniqueOrThrow({
+      where: { id },
+      include: {
+        modalidade: {
+          include: {
+            evento: true,
+            documentos: { include: { tipo: true }, orderBy: { ordem: 'asc' } },
+          },
+        },
+      },
+    });
+    if (!categoria.modalidade.ativa || !categoria.modalidade.evento.publicado) {
       throw new NotFoundException('Categoria não encontrada.');
     }
-
-    const cpfsPreliminares = new Set<string>();
-    for (const integrante of dto.integrantes) {
-      const cpfLimpo = this.validarCpfObrigatorio(
-        integrante.cpf,
-        `CPF inválido para o integrante ${integrante.nomeCompleto.trim() || 'informado'}.`,
-      );
-      if (cpfsPreliminares.has(cpfLimpo)) {
-        throw new BadRequestException(
-          'Não é permitido repetir o mesmo CPF entre integrantes da equipe.',
-        );
-      }
-      cpfsPreliminares.add(cpfLimpo);
-    }
-
-    const dataNascPrimeiro = parseDataNascimentoUtc(
-      dto.integrantes[0].dataNascimento,
-    );
-    const cpfPrimeiro = limparCpf(dto.integrantes[0].cpf);
-
-    if (dto.representanteNaEquipe) {
-      if (cpfPrimeiro !== representanteCpf) {
-        throw new BadRequestException(
-          'Como você marcou que faz parte da equipe, o 1º atleta precisa ter o seu CPF.',
-        );
-      }
-      if (!mesmaDataUtc(dataNascPrimeiro, user.dataNascimento)) {
-        throw new BadRequestException(
-          'Como você marcou que faz parte da equipe, a data de nascimento do 1º atleta precisa ser igual à da sua conta.',
-        );
-      }
-    } else if (cpfsPreliminares.has(representanteCpf)) {
-      throw new BadRequestException(
-        'Seu CPF aparece na lista de atletas. Marque "Faço parte da equipe" ou informe outro participante.',
-      );
-    }
-
-    const inscricaoId = await this.prisma.$transaction(async (tx) => {
-      await this.adquirirLockModalidadeECategoria(
-        tx,
-        categoriaRef.modalidadeId,
-        categoriaRef.id,
-      );
-
-      const categoria = await tx.categoria.findUnique({
-        where: { id: categoriaRef.id },
-        include: {
-          modalidade: {
-            select: { id: true, ativa: true },
-          },
-        },
-      });
-
-      if (!categoria) {
-        throw new NotFoundException('Categoria não encontrada.');
-      }
-
-      this.garantirModalidadeEJanelasAbertas(categoria, agora);
-
-      const { atletasMin, atletasMax } = categoria;
-      if (dto.integrantes.length < atletasMin || dto.integrantes.length > atletasMax) {
-        throw new BadRequestException(
-          atletasMin === atletasMax
-            ? `A equipe desta categoria precisa ter exatamente ${atletasMin} atletas.`
-            : `A equipe desta categoria precisa ter de ${atletasMin} a ${atletasMax} atletas.`,
-        );
-      }
-
-      const nomeEquipeLimpo = dto.nomeEquipe?.trim() || null;
-      if (atletasMax >= 4 && (!nomeEquipeLimpo || nomeEquipeLimpo.length < 2)) {
-        throw new BadRequestException(
-          'Nome da equipe é obrigatório para categorias com 4 ou mais atletas.',
-        );
-      }
-
-      const anoReferencia = this.resolverAnoReferencia(categoria, agora);
-      const integrantesValidados: IntegranteValidado[] = [];
-      const nomesPorCpf = new Map<string, string>();
-
-      for (const integrante of dto.integrantes) {
-        const validado = this.validarECalcularIntegrante(
-          integrante,
-          categoria,
-          anoReferencia,
-          agora,
-        );
-        integrantesValidados.push(validado);
-        nomesPorCpf.set(validado.cpf, validado.nomeCompleto);
-      }
-
-      await this.garantirSemConflitoRn02(
-        tx,
-        categoria.modalidadeId,
-        Array.from(nomesPorCpf.keys()),
-        nomesPorCpf,
-      );
-
-      const vagasOcupadas = await tx.inscricao.count({
-        where: {
-          categoriaId: categoria.id,
-          status: { in: STATUS_QUE_OCUPAM_VAGA },
-        },
-      });
-
-      const statusInicial =
-        vagasOcupadas < categoria.limiteVagas
-          ? InscricaoStatus.PENDENTE_DOCUMENTOS
-          : InscricaoStatus.LISTA_DE_ESPERA;
-
-      for (let tentativa = 0; tentativa < MAX_TENTATIVAS_PROTOCOLO; tentativa += 1) {
-        const protocolo = this.gerarCodigoProtocolo(anoReferencia);
-        const jaExiste = await tx.inscricao.findUnique({
-          where: { protocolo },
-          select: { id: true },
-        });
-        if (jaExiste) {
-          continue;
-        }
-
-        try {
-          const criada = await tx.inscricao.create({
-            data: {
-              protocolo,
-              userId: user.id,
-              categoriaId: categoria.id,
-              representanteNaEquipe: dto.representanteNaEquipe,
-              representanteCpf,
-              representanteTelefone,
-              nomeEquipe: nomeEquipeLimpo,
-              status: statusInicial,
-              aceiteTermosLgpd: true,
-              integrantes: {
-                create: integrantesValidados.map((item, idx) => ({
-                  ordem: idx + 1,
-                  nomeCompleto: item.nomeCompleto,
-                  cpf: item.cpf,
-                  dataNascimento: item.dataNascimento,
-                  telefoneContato: item.telefoneContato,
-                  emailContato: item.emailContato,
-                  endereco: item.endereco,
-                  isMenorIdade: item.isMenorIdade,
-                  responsavelNome: item.responsavelNome,
-                  responsavelCpf: item.responsavelCpf,
-                })),
-              },
-            },
-            select: { id: true },
-          });
-
-          return criada.id;
-        } catch (error) {
-          if (
-            error instanceof Prisma.PrismaClientKnownRequestError &&
-            error.code === 'P2002' &&
-            tentativa < MAX_TENTATIVAS_PROTOCOLO - 1
-          ) {
-            continue;
-          }
-          throw error;
-        }
-      }
-
-      throw new ConflictException(
-        'Não foi possível gerar um protocolo único. Tente novamente.',
-      );
-    });
-
-    return this.buscarMinhaInscricaoPorId(user.id, inscricaoId);
-  }
-
-  async listarMinhasInscricoes(
-    userId: string,
-  ): Promise<InscricaoDetalheResponse[]> {
-    const inscricoes = await this.prisma.inscricao.findMany({
-      where: { userId },
-      orderBy: { createdAt: 'desc' },
-      include: INSCRICAO_DETALHE_INCLUDE,
-    });
-
-    return Promise.all(
-      inscricoes.map((inscricao) => this.montarDetalheComPosicaoFila(inscricao)),
-    );
-  }
-
-  async buscarMinhaInscricaoPorId(
-    userId: string,
-    inscricaoId: string,
-  ): Promise<InscricaoDetalheResponse> {
-    const inscricao = await this.prisma.inscricao.findUnique({
-      where: { id: inscricaoId },
-      include: INSCRICAO_DETALHE_INCLUDE,
-    });
-
-    if (!inscricao) {
-      throw new NotFoundException('Inscrição não encontrada.');
-    }
-
-    if (inscricao.userId !== userId) {
-      throw new ForbiddenException(
-        'Você não tem permissão para acessar esta inscrição.',
-      );
-    }
-
-    return this.montarDetalheComPosicaoFila(inscricao);
-  }
-
-  async substituirIntegrante(
-    user: AuthenticatedUser,
-    inscricaoId: string,
-    integranteId: string,
-    dto: SubstituirIntegranteDto,
-  ): Promise<InscricaoDetalheResponse> {
-    const agora = new Date();
-    const referencia = await this.buscarReferenciaParaMutacao(
-      user.id,
-      inscricaoId,
-    );
-
-    const caminhosAntigos = await this.prisma.$transaction(async (tx) => {
-      await this.adquirirLockModalidadeECategoria(
-        tx,
-        referencia.modalidadeId,
-        referencia.categoriaId,
-      );
-
-      const inscricao = await tx.inscricao.findUnique({
-        where: { id: inscricaoId },
-        include: {
-          categoria: {
-            include: {
-              modalidade: {
-                select: { id: true, ativa: true },
-              },
-            },
-          },
-          integrantes: {
-            orderBy: { ordem: 'asc' },
-          },
-          documentos: {
-            select: {
-              id: true,
-              integranteId: true,
-              alvoChave: true,
-              tipo: true,
-              status: true,
-              caminhoArquivo: true,
-            },
-          },
-        },
-      });
-
-      if (!inscricao) {
-        throw new NotFoundException('Inscrição não encontrada.');
-      }
-      if (inscricao.userId !== user.id) {
-        throw new ForbiddenException(
-          'Você não tem permissão para alterar esta inscrição.',
-        );
-      }
-      if (inscricao.status === InscricaoStatus.CANCELADA) {
-        throw new BadRequestException(
-          'Não é possível alterar integrantes de uma inscrição cancelada.',
-        );
-      }
-
-      this.garantirModalidadeEJanelasAbertas(inscricao.categoria, agora);
-
-      const integranteAlvo = inscricao.integrantes.find(
-        (item) => item.id === integranteId,
-      );
-      if (!integranteAlvo) {
-        throw new NotFoundException(
-          'Integrante não encontrado nesta inscrição.',
-        );
-      }
-
-      const anoReferencia = this.resolverAnoReferencia(
-        inscricao.categoria,
-        agora,
-      );
-      const validado = this.validarECalcularIntegrante(
-        dto,
-        inscricao.categoria,
-        anoReferencia,
-        agora,
-      );
-
-      if (inscricao.representanteNaEquipe && integranteAlvo.ordem === 1) {
-        if (validado.cpf !== inscricao.representanteCpf) {
-          throw new BadRequestException(
-            'Como você faz parte da equipe, não é possível trocar o CPF do 1º atleta.',
-          );
-        }
-        if (!mesmaDataUtc(validado.dataNascimento, user.dataNascimento)) {
-          throw new BadRequestException(
-            'Como você faz parte da equipe, a data de nascimento do 1º atleta precisa continuar igual à da sua conta.',
-          );
-        }
-      }
-
-      if (
-        !inscricao.representanteNaEquipe &&
-        validado.cpf === inscricao.representanteCpf
-      ) {
-        throw new BadRequestException(
-          'Seu CPF aparece na lista de atletas. Marque "Faço parte da equipe" ou informe outro participante.',
-        );
-      }
-
-      const cpfDuplicadoNaEquipe = inscricao.integrantes.some(
-        (outro) => outro.id !== integranteAlvo.id && outro.cpf === validado.cpf,
-      );
-      if (cpfDuplicadoNaEquipe) {
-        throw new BadRequestException(
-          'Já existe outro integrante com este CPF na mesma equipe.',
-        );
-      }
-
-      await this.garantirSemConflitoRn02(
-        tx,
-        inscricao.categoria.modalidadeId,
-        [validado.cpf],
-        new Map([[validado.cpf, validado.nomeCompleto]]),
-        integranteAlvo.id,
-      );
-
-      const docsDoIntegrante = inscricao.documentos.filter(
-        (doc) =>
-          doc.alvoChave === integranteAlvo.id ||
-          doc.integranteId === integranteAlvo.id,
-      );
-      const idsDocsRemovidos = new Set(docsDoIntegrante.map((doc) => doc.id));
-      const caminhosParaExcluir = docsDoIntegrante.map(
-        (doc) => doc.caminhoArquivo,
-      );
-
-      if (idsDocsRemovidos.size > 0) {
-        await tx.documentoInscricao.deleteMany({
-          where: { id: { in: Array.from(idsDocsRemovidos) } },
-        });
-      }
-
-      await tx.integranteInscricao.update({
-        where: { id: integranteAlvo.id },
-        data: {
-          nomeCompleto: validado.nomeCompleto,
-          cpf: validado.cpf,
-          dataNascimento: validado.dataNascimento,
-          telefoneContato: validado.telefoneContato,
-          emailContato: validado.emailContato,
-          endereco: validado.endereco,
-          isMenorIdade: validado.isMenorIdade,
-          responsavelNome: validado.responsavelNome,
-          responsavelCpf: validado.responsavelCpf,
-        },
-      });
-
-      if (inscricao.status !== InscricaoStatus.LISTA_DE_ESPERA) {
-        const integrantesAtualizados = inscricao.integrantes.map((item) =>
-          item.id === integranteAlvo.id
-            ? { id: item.id, isMenorIdade: validado.isMenorIdade }
-            : { id: item.id, isMenorIdade: item.isMenorIdade },
-        );
-
-        const requisitos = listarDocumentosObrigatoriosInscricao({
-          representanteNaEquipe: inscricao.representanteNaEquipe,
-          exigeDeclaracaoCategoria:
-            inscricao.categoria.exigeDeclaracaoCategoria,
-          integrantes: integrantesAtualizados,
-        });
-
-        const documentosRestantes = inscricao.documentos
-          .filter((doc) => !idsDocsRemovidos.has(doc.id))
-          .map((doc) => ({
-            alvoChave: doc.alvoChave,
-            tipo: doc.tipo,
-            status: doc.status,
-          }));
-
-        const novoStatus = calcularProximoStatusInscricaoOcupandoVaga(
-          requisitos,
-          documentosRestantes,
-        );
-
-        if (novoStatus !== inscricao.status) {
-          await tx.inscricao.update({
-            where: { id: inscricao.id },
-            data: { status: novoStatus },
-          });
-        }
-      }
-
-      return caminhosParaExcluir;
-    });
-
-    if (caminhosAntigos.length > 0) {
-      await this.storageService.excluirArquivos(caminhosAntigos);
-    }
-
-    return this.buscarMinhaInscricaoPorId(user.id, inscricaoId);
-  }
-
-  async cancelarPorRepresentante(
-    userId: string,
-    inscricaoId: string,
-    dto?: CancelarInscricaoDto,
-  ): Promise<CancelarInscricaoResponse> {
-    const referencia = await this.buscarReferenciaParaMutacao(
-      userId,
-      inscricaoId,
-    );
-    const motivoFinal =
-      dto?.motivo?.trim() || 'Cancelada pelo próprio representante.';
-
-    const { resposta, caminhosParaExcluir } = await this.prisma.$transaction(
-      async (tx) => {
-        await this.adquirirLockModalidadeECategoria(
-          tx,
-          referencia.modalidadeId,
-          referencia.categoriaId,
-        );
-
-        const inscricaoAtual = await tx.inscricao.findUnique({
-          where: { id: inscricaoId },
-          include: {
-            categoria: {
-              select: { id: true, limiteVagas: true },
-            },
-            documentos: {
-              select: { caminhoArquivo: true },
-            },
-          },
-        });
-
-        if (!inscricaoAtual) {
-          throw new NotFoundException('Inscrição não encontrada.');
-        }
-        if (inscricaoAtual.userId !== userId) {
-          throw new ForbiddenException(
-            'Você não tem permissão para cancelar esta inscrição.',
-          );
-        }
-        if (inscricaoAtual.status === InscricaoStatus.CANCELADA) {
-          throw new BadRequestException('Esta inscrição já está cancelada.');
-        }
-
-        const ocupavaVaga = STATUS_QUE_OCUPAM_VAGA.includes(
-          inscricaoAtual.status,
-        );
-        const caminhos = inscricaoAtual.documentos.map(
-          (doc) => doc.caminhoArquivo,
-        );
-
-        await tx.documentoInscricao.deleteMany({
-          where: { inscricaoId: inscricaoAtual.id },
-        });
-
-        const canceladaEm = new Date();
-        const atualizada = await tx.inscricao.update({
-          where: { id: inscricaoAtual.id },
-          data: {
-            status: InscricaoStatus.CANCELADA,
-            motivoCancelamento: motivoFinal,
-            canceladaEm,
-          },
-          select: {
-            id: true,
-            protocolo: true,
-            status: true,
-            motivoCancelamento: true,
-            canceladaEm: true,
-          },
-        });
-
-        if (ocupavaVaga) {
-          const vagasOcupadasRestantes = await tx.inscricao.count({
-            where: {
-              categoriaId: inscricaoAtual.categoria.id,
-              status: { in: STATUS_QUE_OCUPAM_VAGA },
-            },
-          });
-
-          const capacidadeAberta = Math.max(
-            0,
-            Math.min(
-              1,
-              inscricaoAtual.categoria.limiteVagas - vagasOcupadasRestantes,
-            ),
-          );
-
-          if (capacidadeAberta > 0) {
-            await this.filaEsperaService.promoverProximos(
-              tx,
-              inscricaoAtual.categoria.id,
-              capacidadeAberta,
-            );
-          }
-        }
-
-        return {
-          resposta: atualizada,
-          caminhosParaExcluir: caminhos,
-        };
-      },
-    );
-
-    if (caminhosParaExcluir.length > 0) {
-      await this.storageService.excluirArquivos(caminhosParaExcluir);
-    }
-
-    return resposta;
-  }
-
-  private async buscarReferenciaParaMutacao(
-    userId: string,
-    inscricaoId: string,
-  ): Promise<{ categoriaId: string; modalidadeId: string }> {
-    const inscricao = await this.prisma.inscricao.findUnique({
-      where: { id: inscricaoId },
-      select: {
-        userId: true,
-        categoriaId: true,
-        categoria: {
-          select: { modalidadeId: true },
-        },
-      },
-    });
-
-    if (!inscricao) {
-      throw new NotFoundException('Inscrição não encontrada.');
-    }
-
-    if (inscricao.userId !== userId) {
-      throw new ForbiddenException(
-        'Você não tem permissão para acessar esta inscrição.',
-      );
-    }
-
-    return {
-      categoriaId: inscricao.categoriaId,
-      modalidadeId: inscricao.categoria.modalidadeId,
-    };
-  }
-
-  private async adquirirLockModalidadeECategoria(
-    tx: Prisma.TransactionClient,
-    modalidadeId: string,
-    categoriaId: string,
-  ): Promise<void> {
-    // Ordem fixa Modalidade -> Categoria previne race na RN-02 e evita deadlock AB-BA
-    await tx.$queryRaw`SELECT id FROM modalidades WHERE id = ${modalidadeId} FOR UPDATE`;
-    await tx.$queryRaw`SELECT id FROM categorias WHERE id = ${categoriaId} FOR UPDATE`;
-  }
-
-  private garantirModalidadeEJanelasAbertas(
-    categoria: CategoriaRegrasInput,
-    agora: Date,
-  ): void {
-    if (!categoria.modalidade.ativa) {
-      throw new BadRequestException(
-        'Esta modalidade está inativa no momento.',
-      );
-    }
-
     if (!estaComInscricoesEfetivamenteAbertas(categoria, agora)) {
-      throw new BadRequestException(
-        'As inscrições para esta categoria não estão abertas no momento.',
-      );
+      throw new BadRequestException('As inscrições desta categoria não estão abertas.');
     }
+    return categoria;
   }
 
-  private resolverAnoReferencia(
-    categoria: Pick<CategoriaRegrasInput, 'dataHoraInicio' | 'inscricoesInicio'>,
-    agora: Date,
-  ): number {
-    if (categoria.dataHoraInicio) {
-      return categoria.dataHoraInicio.getUTCFullYear();
-    }
-    if (categoria.inscricoesInicio) {
-      return categoria.inscricoesInicio.getUTCFullYear();
-    }
-
-    const editionEnv = Number(
-      this.configService.get<string>('FESTIVAL_EDITION_YEAR'),
-    );
-    return Number.isInteger(editionEnv) && editionEnv >= 2000
-      ? editionEnv
-      : agora.getUTCFullYear();
+  private conferirIdade(
+    nome: string,
+    nascimento: Date,
+    categoria: { idadeMinima: number | null; idadeMaxima: number | null },
+    ano: number,
+  ) {
+    const erro = cabeNaCategoria(nome, nascimento, categoria, ano);
+    if (erro) throw new BadRequestException(erro);
   }
 
-  private validarECalcularIntegrante(
-    input: IntegranteInputDto,
-    categoria: Pick<
-      CategoriaRegrasInput,
-      'idadeMinima' | 'idadeMaxima' | 'inscricoesInicio'
-    >,
-    anoReferencia: number,
+  private async validarIntegrante(
+    tx: Prisma.TransactionClient,
+    usuarioId: string,
+    item: IntegranteNovoDto,
+    categoria: { idadeMinima: number | null; idadeMaxima: number | null },
+    ano: number,
     agora: Date,
-  ): IntegranteValidado {
-    const nomeCompleto = input.nomeCompleto.trim();
-    if (nomeCompleto.length < 3) {
-      throw new BadRequestException(
-        'Nome completo do integrante deve ter pelo menos 3 caracteres.',
-      );
-    }
-    const cpf = this.validarCpfObrigatorio(
-      input.cpf,
-      `CPF inválido para o integrante ${nomeCompleto || 'informado'}.`,
-    );
-    const dataNascimento = parseDataNascimentoUtc(input.dataNascimento);
-    const telefoneContato = this.normalizarTelefoneObrigatorio(
-      input.telefoneContato,
-      `Telefone de contato de ${nomeCompleto || 'integrante'}`,
-    );
-    const emailContato = input.emailContato.trim().toLowerCase();
-    const endereco = input.endereco.trim();
-    if (endereco.length < 5) {
-      throw new BadRequestException(
-        `Endereço de ${nomeCompleto || 'integrante'} deve ter pelo menos 5 caracteres.`,
-      );
-    }
-
-    const idadeEsportiva = calcularIdadeEsportivaPorAno(
-      dataNascimento,
-      anoReferencia,
-    );
-
-    if (
-      categoria.idadeMinima !== null &&
-      idadeEsportiva < categoria.idadeMinima
-    ) {
-      throw new BadRequestException(
-        `O atleta ${nomeCompleto} não atinge a idade mínima da categoria (${categoria.idadeMinima} anos no ano-base ${anoReferencia}).`,
-      );
-    }
-
-    if (
-      categoria.idadeMaxima !== null &&
-      idadeEsportiva > categoria.idadeMaxima
-    ) {
-      throw new BadRequestException(
-        `O atleta ${nomeCompleto} excede a idade máxima da categoria (${categoria.idadeMaxima} anos no ano-base ${anoReferencia}).`,
-      );
-    }
-
-    const dataRefMenor = categoria.inscricoesInicio ?? agora;
-    const isMenorIdade =
-      categoriaExigeModoMenorPadrao(categoria.idadeMaxima) ||
-      calcularIdadeExataEmData(dataNascimento, dataRefMenor) < 18;
-
-    if (!isMenorIdade) {
+  ): Promise<IntegranteValidado> {
+    if (item.tipo === 'dependente') {
+      const dep = await tx.dependente.findFirst({
+        where: { id: item.dependenteId, responsavelId: usuarioId },
+      });
+      if (!dep) throw new NotFoundException('Dependente não encontrado.');
+      this.conferirIdade(dep.nomeCompleto, dep.dataNascimento, categoria, ano);
       return {
-        nomeCompleto,
-        cpf,
-        dataNascimento,
-        telefoneContato,
-        emailContato,
-        endereco,
-        isMenorIdade: false,
+        situacao: 'CONFIRMADO',
+        ehResponsavel: false,
+        userId: null,
+        dependenteId: dep.id,
+        nomeCompleto: dep.nomeCompleto,
+        cpf: dep.cpf,
+        dataNascimento: dep.dataNascimento,
+        camiseta: item.camiseta ?? null,
+        responsavelEmail: null,
         responsavelNome: null,
-        responsavelCpf: null,
+        // O próprio responsável da inscrição é o responsável do dependente: a autorização é dada aqui.
+        autorizacaoTokenHash: null,
+        autorizadoEm: agora,
       };
     }
 
-    const responsavelNome = input.responsavelNome?.trim() || '';
-    if (responsavelNome.length < 3) {
-      throw new BadRequestException(
-        `Nome do responsável legal é obrigatório para o atleta menor de idade ${nomeCompleto}.`,
-      );
+    const nome = item.nome!.trim();
+    if (!validarCpf(item.cpf ?? '')) throw new BadRequestException(`CPF inválido para ${nome}.`);
+    const nascimento = parseDataNascimentoUtc(item.nascimento!);
+    if (calcularIdadeExataEmData(nascimento, agora) >= 18) {
+      throw new BadRequestException(`${nome} é maior de idade: mande o link de convite da equipe para entrar com a própria conta.`);
     }
-
-    if (!input.responsavelCpf) {
-      throw new BadRequestException(
-        `CPF do responsável legal é obrigatório para o atleta menor de idade ${nomeCompleto}.`,
-      );
-    }
-
-    const responsavelCpf = this.validarCpfObrigatorio(
-      input.responsavelCpf,
-      `CPF do responsável legal inválido para o atleta ${nomeCompleto}.`,
-    );
-
-    if (responsavelCpf === cpf) {
-      throw new BadRequestException(
-        'O CPF do responsável legal não pode ser igual ao CPF do próprio atleta menor de idade.',
-      );
-    }
-
+    this.conferirIdade(nome, nascimento, categoria, ano);
+    const token = gerarToken();
     return {
-      nomeCompleto,
-      cpf,
-      dataNascimento,
-      telefoneContato,
-      emailContato,
-      endereco,
-      isMenorIdade: true,
-      responsavelNome,
-      responsavelCpf,
+      situacao: 'AGUARDANDO_AUTORIZACAO',
+      ehResponsavel: false,
+      userId: null,
+      dependenteId: null,
+      nomeCompleto: nome,
+      cpf: limparCpf(item.cpf!),
+      dataNascimento: nascimento,
+      camiseta: item.camiseta ?? null,
+      responsavelEmail: item.responsavelEmail!.trim().toLowerCase(),
+      responsavelNome: item.responsavelNome?.trim() || null,
+      autorizacaoTokenHash: token.hash,
+      autorizadoEm: null,
+      tokenAutorizacao: token.cru,
     };
   }
 
-  private async garantirSemConflitoRn02(
-    tx: Prisma.TransactionClient,
-    modalidadeId: string,
+  private conferirCpfsRepetidos(integrantes: { cpf: string }[]) {
+    const cpfs = integrantes.map((i) => i.cpf);
+    if (new Set(cpfs).size !== cpfs.length) {
+      throw new BadRequestException('A mesma pessoa aparece duas vezes na equipe.');
+    }
+  }
+
+  /** Ninguém (pelo CPF) em duas inscrições ativas da mesma categoria. */
+  async conferirCpfsNaCategoria(
+    tx: Prisma.TransactionClient | PrismaService,
+    categoriaId: string,
     cpfs: string[],
-    nomesPorCpf: Map<string, string>,
-    excluirIntegranteId?: string,
-  ): Promise<void> {
-    const conflito = await tx.integranteInscricao.findFirst({
+    excetoInscricaoId?: string,
+  ) {
+    const repetido = await tx.integranteInscricao.findFirst({
       where: {
         cpf: { in: cpfs },
-        ...(excluirIntegranteId ? { id: { not: excluirIntegranteId } } : {}),
         inscricao: {
-          status: { not: InscricaoStatus.CANCELADA },
-          categoria: { modalidadeId },
+          categoriaId,
+          status: { in: STATUS_ATIVOS },
+          ...(excetoInscricaoId ? { id: { not: excetoInscricaoId } } : {}),
         },
       },
-      select: { cpf: true },
+      select: { nomeCompleto: true },
     });
-
-    if (conflito) {
-      const nome = nomesPorCpf.get(conflito.cpf) ?? 'informado';
-      throw new ConflictException(
-        `O atleta ${nome} já possui inscrição ativa ou em lista de espera nesta modalidade.`,
-      );
+    if (repetido) {
+      throw new ConflictException(`${repetido.nomeCompleto} já está inscrito(a) nesta categoria.`);
     }
   }
 
-  private validarCpfObrigatorio(valor: string, mensagemErro: string): string {
-    if (!validarCpf(valor)) {
-      throw new BadRequestException(mensagemErro);
+  private async criarComProtocolo(
+    tx: Prisma.TransactionClient,
+    ano: number,
+    dados: Omit<Prisma.InscricaoUncheckedCreateInput, 'protocolo'>,
+  ) {
+    for (let tentativa = 0; tentativa < MAX_TENTATIVAS_PROTOCOLO; tentativa += 1) {
+      try {
+        return await tx.inscricao.create({
+          data: { ...dados, protocolo: this.gerarProtocolo(ano) },
+          select: { id: true },
+        });
+      } catch (error) {
+        const repetiu =
+          error instanceof Prisma.PrismaClientKnownRequestError &&
+          error.code === 'P2002' &&
+          String(error.meta?.target ?? '').includes('protocolo');
+        if (!repetiu) throw error;
+      }
     }
-    return limparCpf(valor);
+    throw new ConflictException('Não foi possível gerar o protocolo. Tente de novo.');
   }
 
-  private normalizarTelefoneObrigatorio(
-    valor: string,
-    rotuloCampo: string,
-  ): string {
-    const limpo = valor.trim();
-    const digitos = limpo.replace(/\D/g, '');
-    if (digitos.length < 10 || digitos.length > 11) {
-      throw new BadRequestException(
-        `${rotuloCampo} deve conter DDD e número válido (10 ou 11 dígitos).`,
-      );
-    }
-    return limpo;
-  }
-
-  private gerarCodigoProtocolo(anoReferencia: number): string {
+  private gerarProtocolo(ano: number): string {
     const bytes = crypto.randomBytes(6);
     let sufixo = '';
-    for (let i = 0; i < 6; i += 1) {
-      sufixo += PROTOCOLO_ALFABETO[bytes[i] % PROTOCOLO_ALFABETO.length];
-    }
-    return `FV${anoReferencia}-${sufixo}`;
+    for (let i = 0; i < 6; i += 1) sufixo += PROTOCOLO_ALFABETO[bytes[i] % PROTOCOLO_ALFABETO.length];
+    return `FV${String(ano).slice(-2)}-${sufixo}`;
   }
 
-  private async montarDetalheComPosicaoFila(
-    inscricao: InscricaoComDetalhes,
-  ): Promise<InscricaoDetalheResponse> {
-    let posicaoFilaEspera: number | null = null;
-
-    if (inscricao.status === InscricaoStatus.LISTA_DE_ESPERA) {
-      posicaoFilaEspera = await this.prisma.inscricao.count({
-        where: {
-          categoriaId: inscricao.categoriaId,
-          status: InscricaoStatus.LISTA_DE_ESPERA,
-          OR: [
-            { createdAt: { lt: inscricao.createdAt } },
-            { createdAt: inscricao.createdAt, id: { lte: inscricao.id } },
-          ],
-        },
-      });
-    }
-
-    const nomesAlvos = new Map<string, string>([
-      [ALVO_REPRESENTANTE, 'Representante da inscrição'],
-    ]);
-    for (const integrante of inscricao.integrantes) {
-      nomesAlvos.set(integrante.id, integrante.nomeCompleto);
-    }
-
-    const docsMapa = new Map(
-      inscricao.documentos.map((doc) => [`${doc.alvoChave}::${doc.tipo}`, doc]),
-    );
-
-    const requisitos = listarDocumentosObrigatoriosInscricao({
-      representanteNaEquipe: inscricao.representanteNaEquipe,
-      exigeDeclaracaoCategoria: inscricao.categoria.exigeDeclaracaoCategoria,
-      integrantes: inscricao.integrantes.map((i) => ({
-        id: i.id,
-        isMenorIdade: i.isMenorIdade,
-      })),
-    });
-
-    const requisitosDocumentais: RequisitoDocumentalResumo[] = requisitos.map(
-      (req) => {
-        const doc = docsMapa.get(`${req.alvoChave}::${req.tipo}`);
-        return {
-          alvoChave: req.alvoChave,
-          alvoNome: nomesAlvos.get(req.alvoChave) ?? 'Integrante',
-          tipo: req.tipo,
-          obrigatorio: true,
-          documento: doc
-            ? {
-                id: doc.id,
-                status: doc.status,
-                mimeType: doc.mimeType,
-                tamanhoBytes: doc.tamanhoBytes,
-                motivoRecusa: doc.motivoRecusa,
-                avaliadoEm: doc.avaliadoEm,
-                updatedAt: doc.updatedAt,
-              }
-            : null,
-        };
-      },
-    );
-
+  private avisoAutorizacao(
+    i: { nomeCompleto: string; responsavelEmail: string | null; responsavelNome: string | null; tokenAutorizacao?: string },
+    nomeProva: string,
+    quemInscreveu: string,
+  ): Aviso {
     return {
-      id: inscricao.id,
-      protocolo: inscricao.protocolo,
-      status: inscricao.status,
-      presencaDia: inscricao.presencaDia,
-      posicaoFilaEspera,
-      representanteNaEquipe: inscricao.representanteNaEquipe,
-      representanteCpf: inscricao.representanteCpf,
-      representanteTelefone: inscricao.representanteTelefone,
-      nomeEquipe: inscricao.nomeEquipe,
-      motivoCancelamento: inscricao.motivoCancelamento,
-      canceladaEm: inscricao.canceladaEm,
-      createdAt: inscricao.createdAt,
-      updatedAt: inscricao.updatedAt,
-      modalidade: inscricao.categoria.modalidade,
-      categoria: {
-        id: inscricao.categoria.id,
-        nome: inscricao.categoria.nome,
-        slug: inscricao.categoria.slug,
-        atletasMin: inscricao.categoria.atletasMin,
-        atletasMax: inscricao.categoria.atletasMax,
-        limiteVagas: inscricao.categoria.limiteVagas,
-        idadeMinima: inscricao.categoria.idadeMinima,
-        idadeMaxima: inscricao.categoria.idadeMaxima,
-        exigeDeclaracaoCategoria: inscricao.categoria.exigeDeclaracaoCategoria,
-        inscricoesInicio: inscricao.categoria.inscricoesInicio,
-        inscricoesFim: inscricao.categoria.inscricoesFim,
-        inscricoesAbertas: inscricao.categoria.inscricoesAbertas,
-      },
-      integrantes: inscricao.integrantes.map((i) => ({
-        id: i.id,
-        ordem: i.ordem,
-        nomeCompleto: i.nomeCompleto,
-        cpf: i.cpf,
-        dataNascimento: i.dataNascimento,
-        telefoneContato: i.telefoneContato,
-        emailContato: i.emailContato,
-        endereco: i.endereco,
-        isMenorIdade: i.isMenorIdade,
-        responsavelNome: i.responsavelNome,
-        responsavelCpf: i.responsavelCpf,
-      })),
-      requisitosDocumentais,
+      para: i.responsavelEmail!,
+      nome: i.responsavelNome ?? 'responsável',
+      assunto: `Autorize a inscrição de ${i.nomeCompleto}`,
+      paragrafos: [
+        `${quemInscreveu} inscreveu ${i.nomeCompleto} em ${nomeProva}.`,
+        'Como é menor de idade, a inscrição só segue com a sua autorização. Abra o link, confira os dados e autorize.',
+      ],
+      caminho: `/autorizacao?token=${encodeURIComponent(i.tokenAutorizacao!)}`,
+      rotuloLink: 'Autorizar a inscrição',
     };
+  }
+
+  private async enviar(avisos: Aviso[]) {
+    for (const a of avisos) await this.mail.avisar(a);
   }
 }

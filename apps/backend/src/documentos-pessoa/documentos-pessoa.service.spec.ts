@@ -99,6 +99,7 @@ describe('DocumentosPessoaService', () => {
     // Só documentos do titular ou dos dependentes dele
     expect(mockPrisma.documentoPessoa.findMany.mock.calls[0][0].where).toEqual({
       OR: [{ usuarioId: USUARIO }, { dependente: { responsavelId: USUARIO } }],
+      escopo: 'PERFIL',
     });
   });
 
@@ -109,7 +110,7 @@ describe('DocumentosPessoaService', () => {
     const res = await service.enviar(USUARIO, 'identidade', undefined, ARQUIVO);
 
     const args = mockPrisma.documentoPessoa.upsert.mock.calls[0][0];
-    expect(args.where).toEqual({ donoChave_tipoId: { donoChave: 'U:user-1', tipoId: 'tipo-rg' } });
+    expect(args.where).toEqual({ donoChave_tipoId_escopo: { donoChave: 'U:user-1', tipoId: 'tipo-rg', escopo: 'PERFIL' } });
     expect(args.create).toMatchObject({
       donoChave: 'U:user-1',
       usuarioId: USUARIO,

@@ -1,125 +1,153 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useActionState, useMemo, useState } from "react";
+import { inscrever, type EstadoInscricao } from "@/app/(site)/inscricao/acoes";
 import { Icone } from "@/components/ui/Icone";
-import { DocumentoSelo, FormatoSelo } from "@/components/ui/Selos";
+import { FormatoSelo } from "@/components/ui/Selos";
 import { aplicarMascaraCpf, aplicarMascaraData, aplicarMascaraTelefone } from "@/lib/conta";
-import { botao, corOnda, cx } from "@/lib/estilos";
-import type { Categoria, Modalidade } from "@/lib/tipos";
+import { botao, corOnda, cx, statusInscricao } from "@/lib/estilos";
+import {
+  CAMISETAS,
+  formatoDe,
+  montarCorpoInscricao,
+  rascunhoVazio,
+  vagasParaAtletas,
+  type AtletaRascunho,
+  type RascunhoInscricao,
+} from "@/lib/inscricao";
 import { hrefModalidade } from "@/lib/portal";
+import type { Categoria, Modalidade } from "@/lib/tipos";
+import { LinkConvite } from "./inscricao/LinkConvite";
 
-type Etapa = "dados" | "responsavel" | "time" | "documentos" | "termo" | "revisao";
+type Etapa = "voce" | "atletas" | "documentos" | "termo" | "revisao";
+
+export interface DependenteOpcao {
+  id: string;
+  nome: string;
+}
 
 interface Props {
   modalidade: Modalidade;
   categoria: Categoria;
-  participante: { nome: string; email: string; cpf: string; nascimento: string; telefone: string; cidade: string };
-  documentosAprovados: string[];
+  conta: { nome: string; email: string };
+  dependentes: DependenteOpcao[];
+  /** Nomes dos tipos de documento que a pessoa já mandou para a conta (aprovados ou em análise). */
+  documentosNaConta: string[];
+  /** Caminho desta página, para voltar depois do login se a sessão vencer. */
+  volta: string;
 }
 
-export function FormularioInscricao({ modalidade: m, categoria: c, participante: p, documentosAprovados }: Props) {
+export function FormularioInscricao({ modalidade: m, categoria: c, conta, dependentes, documentosNaConta, volta }: Props) {
   const lotada = c.inscritos >= c.vagas;
-  const [menor, setMenor] = useState(false);
+  const formato = formatoDe(c.atletasMax);
+  const [estado, acao, enviando] = useActionState<EstadoInscricao, FormData>(inscrever, {});
+  const [r, setR] = useState<RascunhoInscricao>(rascunhoVazio);
   const [etapaAtual, setEtapaAtual] = useState(0);
-  const [enviada, setEnviada] = useState(false);
-
-  const [dados, setDados] = useState({ ...p, camiseta: "M", emergenciaNome: "", emergenciaTel: "" });
-  const [resp, setResp] = useState({ nome: "", cpf: "", email: "", parentesco: "Mãe" });
-  const [nomeEquipe, setNomeEquipe] = useState("");
-  const [convites, setConvites] = useState<string[]>(m.formato === "dupla" ? [""] : ["", "", ""]);
-  const [arquivos, setArquivos] = useState<Record<string, string>>({});
-  const [aceites, setAceites] = useState({ regulamento: false, termo: false, imagem: true });
+  const [erroEtapa, setErroEtapa] = useState("");
 
   const etapas = useMemo(() => {
-    const e: { id: Etapa; rotulo: string }[] = [{ id: "dados", rotulo: "Seus dados" }];
-    if (menor) e.push({ id: "responsavel", rotulo: "Responsável" });
-    if (m.formato !== "individual") e.push({ id: "time", rotulo: m.formato === "dupla" ? "Dupla" : "Equipe" });
+    const e: { id: Etapa; rotulo: string }[] = [{ id: "voce", rotulo: "Você" }];
+    if (formato !== "individual" || !r.compete) e.push({ id: "atletas", rotulo: formato === "individual" ? "Atleta" : formato === "dupla" ? "Dupla" : "Equipe" });
     e.push({ id: "documentos", rotulo: "Documentos" }, { id: "termo", rotulo: "Termo" }, { id: "revisao", rotulo: "Revisão" });
     return e;
-  }, [menor, m.formato]);
+  }, [formato, r.compete]);
 
   const indice = Math.min(etapaAtual, etapas.length - 1);
   const etapa = etapas[indice].id;
-  const convidados = convites.filter((x) => x.trim()).length;
-  const maxConvites = m.atletasMax - 1;
-  const minConvites = m.atletasMin - 1;
+  const cabem = vagasParaAtletas(c, r.compete);
+  const nomeDependente = (id: string) => dependentes.find((d) => d.id === id)?.nome ?? "Dependente";
 
-  const podeAvancar =
-    etapa === "termo" ? aceites.regulamento && aceites.termo : etapa === "time" && m.formato === "equipe" ? nomeEquipe.trim().length > 0 : true;
-
-  const statusFinal = lotada
-    ? "Lista de espera"
-    : menor
-      ? "Aguardando autorização"
-      : m.formato !== "individual"
-        ? "Aguardando " + (m.formato === "dupla" ? "dupla" : "equipe")
-        : "Em análise";
-
-  function avancar() {
-    if (indice < etapas.length - 1) {
-      setEtapaAtual(indice + 1);
-      window.scrollTo({ top: 0, behavior: "smooth" });
-    } else {
-      setEnviada(true);
-      window.scrollTo({ top: 0, behavior: "smooth" });
-    }
+  function mudar(parcial: Partial<RascunhoInscricao>) {
+    setR((atual) => ({ ...atual, ...parcial }));
+    setErroEtapa("");
+  }
+  function mudarAtleta(i: number, novo: AtletaRascunho) {
+    mudar({ atletas: r.atletas.map((a, j) => (j === i ? novo : a)) });
   }
 
-  if (enviada) {
+  /** Confere a etapa antes de seguir; os termos só contam na etapa deles. */
+  function conferir(): string {
+    if (etapa === "atletas") {
+      const teste = montarCorpoInscricao({ ...r, aceiteRegulamento: true, aceiteTermo: true }, c);
+      return "erro" in teste ? teste.erro : "";
+    }
+    if (etapa === "termo" && (!r.aceiteRegulamento || !r.aceiteTermo)) return "Marque o regulamento e o termo para continuar.";
+    return "";
+  }
+
+  function avancar() {
+    const erro = conferir();
+    if (erro) {
+      setErroEtapa(erro);
+      return;
+    }
+    setEtapaAtual(indice + 1);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  if (estado.criada) {
+    const criada = estado.criada;
+    const fila = criada.status === "lista_espera";
+    const temMenor = r.atletas.some((a) => a.tipo === "menor");
     return (
       <div className="mx-auto flex max-w-2xl flex-col items-center gap-5 px-4 py-12 text-center">
         <span className="flex h-24 w-24 items-center justify-center rounded-full border-[3px] border-tinta bg-turquesa">
-          <Icone nome="check" tamanho={48} traco={3} />
+          <Icone nome={fila ? "fila" : "check"} tamanho={48} traco={3} />
         </span>
-        <h1 className="titulo text-4xl text-roxo">{lotada ? "Você entrou na lista de espera!" : "Inscrição enviada!"}</h1>
+        <h1 className="titulo text-4xl text-roxo">{fila ? "Você entrou na lista de espera" : "Inscrição feita!"}</h1>
         <p className="text-tinta-2">
-          {m.nome} · {c.nome}. Protocolo <strong>FV27-0421</strong>. Enviamos os detalhes para {dados.email}.
+          {m.nome} · {c.nome}. Protocolo <strong>{criada.protocolo}</strong>. Situação: <strong>{statusInscricao[criada.status].rotulo}</strong>.
         </p>
+        {criada.conviteToken && (
+          <div className="w-full rounded-3xl border-2 border-tinta bg-white p-5 text-left shadow-solida-sm">
+            <p className="mb-1 font-bold">Agora chame sua {formato === "dupla" ? "dupla" : "equipe"}</p>
+            <p className="mb-4 text-sm text-tinta-2">
+              Mande este link para quem vai competir com você. Quem abrir cria a conta ali mesmo (ou entra com a que já tem) e já
+              cai na {formato === "dupla" ? "dupla" : "equipe"}. O link também fica na página da inscrição.
+            </p>
+            <LinkConvite token={criada.conviteToken} prova={`${m.nome} · ${c.nome}`} />
+          </div>
+        )}
         <div className="w-full rounded-3xl bg-areia p-5 text-left">
           <p className="mb-3 text-sm font-bold">Próximos passos</p>
           <ul className="flex flex-col gap-2 text-sm">
-            {lotada && (
+            {fila && (
               <li className="flex gap-2">
-                <Icone nome="fila" className="shrink-0 text-tinta-2" /> Você é o número {c.listaEspera + 1} da fila. Se abrir vaga, avisamos por e-mail e você terá 48 horas para confirmar.
+                <Icone nome="fila" className="shrink-0 text-tinta-2" /> Você é o número {criada.posicaoEspera ?? "?"} da fila. Se abrir vaga,
+                avisamos por e-mail e você terá 48 horas para confirmar.
               </li>
             )}
-            {menor && (
+            {temMenor && (
               <li className="flex gap-2">
-                <Icone nome="escudo" className="shrink-0 text-laranja-escuro" /> {resp.nome || "Seu responsável"} recebeu o link para autorizar a inscrição.
+                <Icone nome="escudo" className="shrink-0 text-laranja-escuro" /> O responsável de cada menor recebeu um e-mail para autorizar
+                e enviar os documentos dele.
               </li>
             )}
-            {m.formato !== "individual" && (
+            {!fila && (
               <li className="flex gap-2">
-                <Icone nome="email" className="shrink-0 text-pink-escuro" /> {convidados} convite{convidados === 1 ? "" : "s"} enviado{convidados === 1 ? "" : "s"}. Acompanhe quem aceitou em Minhas inscrições.
+                <Icone nome="relogio" className="shrink-0 text-roxo" /> Você tem 7 dias para completar a inscrição: equipe, autorizações e
+                documentos. Sem isso, a vaga passa para a lista de espera.
               </li>
             )}
             <li className="flex gap-2">
-              <Icone nome="documento" className="shrink-0 text-roxo" /> A organização confere os documentos em até 3 dias úteis.
+              <Icone nome="documento" className="shrink-0 text-roxo" /> Os documentos que faltam você envia na página da inscrição.
             </li>
           </ul>
         </div>
-        <p className="text-sm">
-          Situação atual: <strong>{statusFinal}</strong>
-        </p>
-        <div className="flex flex-wrap justify-center gap-3">
-          <Link href="/minha-conta" className={botao("principal")}>
-            Acompanhar inscrição
-          </Link>
-          <Link href="/minha-conta/documentos" className={botao("secundario")}>
-            Enviar documentos
-          </Link>
-        </div>
+        <Link href={`/minha-conta/inscricoes/${criada.id}`} className={botao("principal")}>
+          Acompanhar inscrição
+        </Link>
       </div>
     );
   }
 
   const cor = corOnda[m.cor];
+  const erro = erroEtapa || estado.erro;
 
   return (
     <div className="mx-auto grid max-w-6xl gap-8 px-4 py-6 sm:px-6 sm:py-10 lg:grid-cols-[1fr_320px]">
       <div className="flex min-w-0 flex-col gap-6">
-        {/* Etapas: barra compacta no celular, lista completa a partir do tablet */}
         <div className="flex flex-col gap-2 sm:hidden">
           <div className="flex items-baseline justify-between text-sm">
             <span className="font-bold text-pink-profundo">{etapas[indice].rotulo}</span>
@@ -161,179 +189,194 @@ export function FormularioInscricao({ modalidade: m, categoria: c, participante:
         )}
 
         <form
+          action={acao}
           onSubmit={(e) => {
-            e.preventDefault();
-            if (podeAvancar) avancar();
+            // Enter num campo no meio do caminho só avança a etapa.
+            if (etapa !== "revisao") {
+              e.preventDefault();
+              avancar();
+            }
           }}
           className="flex flex-col gap-6 rounded-3xl border-2 border-linha bg-white p-5 sm:p-7"
         >
-          {etapa === "dados" && (
-            <fieldset className="flex flex-col gap-5">
-              <legend className="titulo mb-1 text-3xl text-roxo">Seus dados</legend>
-              <p className="-mt-2 text-sm text-tinta-3">Trouxemos o que já está na sua conta. Confira antes de seguir.</p>
-              <div className="grid gap-4 md:grid-cols-2">
-                <Campo id="nome" rotulo="Nome completo" valor={dados.nome} onChange={(v) => setDados({ ...dados, nome: v })} className="md:col-span-2" />
-                <Campo id="cpf" rotulo="CPF" valor={dados.cpf} onChange={(v) => setDados({ ...dados, cpf: aplicarMascaraCpf(v) })} inputMode="numeric" maxLength={14} placeholder="000.000.000-00" />
-                <Campo id="nasc" rotulo="Data de nascimento" valor={menor ? "02/08/2010" : dados.nascimento} onChange={(v) => setDados({ ...dados, nascimento: aplicarMascaraData(v) })} inputMode="numeric" maxLength={10} placeholder="dd/mm/aaaa" />
-                <Campo id="email" rotulo="E-mail" tipo="email" valor={dados.email} onChange={(v) => setDados({ ...dados, email: v })} />
-                <Campo id="tel" rotulo="Celular com DDD" tipo="tel" valor={dados.telefone} onChange={(v) => setDados({ ...dados, telefone: aplicarMascaraTelefone(v) })} maxLength={15} />
-                <Campo id="cidade" rotulo="Cidade" valor={dados.cidade} onChange={(v) => setDados({ ...dados, cidade: v })} />
-                <div className="flex flex-col gap-1.5">
-                  <label htmlFor="camiseta" className="rotulo">
-                    Tamanho da camiseta
-                  </label>
-                  <select id="camiseta" className="campo" value={dados.camiseta} onChange={(e) => setDados({ ...dados, camiseta: e.target.value })}>
-                    {["PP", "P", "M", "G", "GG", "XG"].map((t) => (
-                      <option key={t}>{t}</option>
-                    ))}
-                  </select>
-                </div>
-                <Campo id="emerg" rotulo="Contato de emergência" valor={dados.emergenciaNome} onChange={(v) => setDados({ ...dados, emergenciaNome: v })} placeholder="Nome" />
-                <Campo id="emergtel" rotulo="Telefone de emergência" tipo="tel" valor={dados.emergenciaTel} onChange={(v) => setDados({ ...dados, emergenciaTel: aplicarMascaraTelefone(v) })} maxLength={15} placeholder="(22) 90000-0000" />
-              </div>
-              <label className="flex cursor-pointer items-start gap-3 rounded-2xl border-2 border-dashed border-laranja bg-laranja-claro p-4 text-sm text-laranja-profundo">
-                <input type="checkbox" checked={menor} onChange={(e) => setMenor(e.target.checked)} className="mt-0.5 h-5 w-5 shrink-0 accent-pink-escuro" />
-                <span>
-                  <strong>Simular atleta menor de idade.</strong> Só para o protótipo: mostra a etapa de autorização do responsável, que no
-                  sistema real aparece sozinha pela data de nascimento.
-                </span>
-              </label>
-            </fieldset>
-          )}
+          <input type="hidden" name="rascunho" value={JSON.stringify(r)} />
+          <input type="hidden" name="categoria" value={JSON.stringify({ id: c.id, atletasMin: c.atletasMin, atletasMax: c.atletasMax })} />
+          <input type="hidden" name="volta" value={volta} />
 
-          {etapa === "responsavel" && (
+          {etapa === "voce" && (
             <fieldset className="flex flex-col gap-5">
-              <legend className="titulo mb-1 text-3xl text-roxo">Responsável legal</legend>
-              <div className="-mt-2 flex items-start gap-3 rounded-2xl bg-laranja-claro p-4 text-sm text-laranja-profundo">
-                <Icone nome="escudo" className="mt-0.5 shrink-0" />
-                <p>Como você tem menos de 18 anos, seu responsável recebe um link por e-mail para autorizar. A inscrição só é confirmada depois disso.</p>
-              </div>
-              <div className="grid gap-4 md:grid-cols-2">
-                <Campo id="rnome" rotulo="Nome do responsável" valor={resp.nome} onChange={(v) => setResp({ ...resp, nome: v })} className="md:col-span-2" />
-                <Campo id="rcpf" rotulo="CPF do responsável" valor={resp.cpf} onChange={(v) => setResp({ ...resp, cpf: aplicarMascaraCpf(v) })} inputMode="numeric" maxLength={14} placeholder="000.000.000-00" />
-                <div className="flex flex-col gap-1.5">
-                  <label htmlFor="rpar" className="rotulo">
-                    Parentesco
-                  </label>
-                  <select id="rpar" className="campo" value={resp.parentesco} onChange={(e) => setResp({ ...resp, parentesco: e.target.value })}>
-                    <option>Mãe</option>
-                    <option>Pai</option>
-                    <option>Responsável legal</option>
-                  </select>
-                </div>
-                <Campo id="remail" rotulo="E-mail do responsável" tipo="email" valor={resp.email} onChange={(v) => setResp({ ...resp, email: v })} className="md:col-span-2" ajuda="O link de autorização vai para este e-mail." />
-              </div>
-            </fieldset>
-          )}
-
-          {etapa === "time" && (
-            <fieldset className="flex flex-col gap-5">
-              <legend className="titulo mb-1 text-3xl text-roxo">{m.formato === "dupla" ? "Sua dupla" : "Sua equipe"}</legend>
+              <legend className="titulo mb-1 text-3xl text-roxo">Você</legend>
               <p className="-mt-2 text-sm text-tinta-3">
-                {m.formato === "dupla"
-                  ? "Convide seu parceiro ou parceira. A pessoa recebe um link, entra com o login dela e aceita."
-                  : `Você é o capitão. Convide de ${minConvites} a ${maxConvites} colegas; cada um aceita com o próprio login.`}
+                Inscrição em nome de <strong>{conta.nome}</strong> ({conta.email}). Os dados vêm da sua conta.
               </p>
-              {m.formato === "equipe" && (
-                <Campo id="equipe" rotulo="Nome da equipe" valor={nomeEquipe} onChange={setNomeEquipe} placeholder="Ex.: Remadores da Vila" />
-              )}
-              <div className="flex flex-col gap-3">
-                <div className="flex items-baseline justify-between">
-                  <span className="rotulo">Convites por e-mail</span>
-                  <span className={cx("text-sm font-bold tabular-nums", convidados + 1 >= m.atletasMin ? "text-turquesa-escuro" : "text-laranja-escuro")}>
-                    {convidados + 1} de {m.atletasMin === m.atletasMax ? m.atletasMax : `${m.atletasMin}–${m.atletasMax}`} atletas
-                  </span>
-                </div>
-                <div className="flex items-center gap-3 rounded-xl bg-areia px-3 py-2.5 text-sm">
-                  <span className="titulo flex h-9 w-9 items-center justify-center rounded-full bg-turquesa">M</span>
-                  <span className="flex-1 font-semibold">Você ({m.formato === "dupla" ? "responsável" : "capitão"})</span>
-                  <span className="text-xs font-bold text-turquesa-profundo">Confirmado</span>
-                </div>
-                {convites.map((v, i) => (
-                  <div key={i} className="flex gap-2">
-                    <label htmlFor={`conv-${i}`} className="sr-only">
-                      E-mail do atleta {i + 2}
+              <div className="flex flex-col gap-2" role="radiogroup" aria-label="Você vai competir?">
+                <Opcao
+                  marcado={r.compete}
+                  // Na individual, quem compete é o próprio responsável: o passo de atletas some, então não pode sobrar ninguém nele.
+                  onChange={() => mudar({ compete: true, ...(formato === "individual" ? { atletas: [] } : {}) })}
+                  nome="compete"
+                >
+                  <strong>Vou competir.</strong>
+                  {formato !== "individual" && " Você entra como responsável e chama o resto pelo link."}
+                </Opcao>
+                <Opcao marcado={!r.compete} onChange={() => mudar({ compete: false })} nome="compete">
+                  <strong>Só vou inscrever.</strong> Por exemplo, um filho ou uma filha; você cuida da inscrição sem competir.
+                </Opcao>
+              </div>
+              <div className="grid gap-4 md:grid-cols-2">
+                {r.compete && (
+                  <div className="flex flex-col gap-1.5">
+                    <label htmlFor="camiseta" className="rotulo">
+                      Tamanho da sua camiseta
                     </label>
-                    <input
-                      id={`conv-${i}`}
-                      type="email"
-                      value={v}
-                      onChange={(e) => setConvites(convites.map((x, j) => (j === i ? e.target.value : x)))}
-                      placeholder={`E-mail do atleta ${i + 2}`}
-                      className="campo"
-                    />
-                    {convites.length > 1 && (
+                    <select id="camiseta" className="campo" value={r.camiseta} onChange={(e) => mudar({ camiseta: e.target.value })}>
+                      {CAMISETAS.map((t) => (
+                        <option key={t}>{t}</option>
+                      ))}
+                    </select>
+                  </div>
+                )}
+                <Campo id="emerg" rotulo="Contato de emergência (opcional)" valor={r.emergenciaNome} onChange={(v) => mudar({ emergenciaNome: v })} placeholder="Nome" className={r.compete ? "" : "md:col-span-2"} />
+                <Campo id="emergtel" rotulo="Telefone de emergência (opcional)" tipo="tel" valor={r.emergenciaTelefone} onChange={(v) => mudar({ emergenciaTelefone: aplicarMascaraTelefone(v) })} maxLength={15} placeholder="(22) 90000-0000" />
+              </div>
+            </fieldset>
+          )}
+
+          {etapa === "atletas" && (
+            <fieldset className="flex flex-col gap-5">
+              <legend className="titulo mb-1 text-3xl text-roxo">{formato === "individual" ? "Quem vai competir" : formato === "dupla" ? "Sua dupla" : "Sua equipe"}</legend>
+              {formato !== "individual" && (
+                <div className="-mt-2 flex items-start gap-3 rounded-2xl bg-azul-claro p-4 text-sm text-azul-escuro">
+                  <Icone nome="compartilhar" className="mt-0.5 shrink-0" />
+                  <p>
+                    Ao enviar, você recebe um <strong>link da {formato === "dupla" ? "dupla" : "equipe"}</strong>. Quem abrir cria a conta ali
+                    mesmo e já entra. {c.atletasMin === c.atletasMax ? `São ${c.atletasMax} atletas` : `São de ${c.atletasMin} a ${c.atletasMax} atletas`}; aqui
+                    você só põe quem não tem conta própria: seus dependentes e menores de idade.
+                  </p>
+                </div>
+              )}
+              {formato === "equipe" && (
+                <Campo id="equipe" rotulo="Nome da equipe" valor={r.nomeEquipe} onChange={(v) => mudar({ nomeEquipe: v })} placeholder="Ex.: Remadores da Vila" />
+              )}
+
+              <ul className="flex flex-col gap-3">
+                {r.compete && (
+                  <li className="flex items-center gap-3 rounded-xl bg-areia px-3 py-2.5 text-sm">
+                    <span className="titulo flex h-9 w-9 items-center justify-center rounded-full bg-turquesa" aria-hidden>
+                      {conta.nome.charAt(0)}
+                    </span>
+                    <span className="flex-1 font-semibold">{conta.nome} (você)</span>
+                  </li>
+                )}
+                {r.atletas.map((a, i) => (
+                  <li key={i} className="flex flex-col gap-3 rounded-2xl border-2 border-linha p-4">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-sm font-bold">{a.tipo === "dependente" ? "Dependente" : "Menor de idade sem conta"}</span>
                       <button
                         type="button"
-                        onClick={() => setConvites(convites.filter((_, j) => j !== i))}
-                        aria-label={`Remover convite ${i + 2}`}
-                        className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border-2 border-linha text-tinta-2 hover:border-pink-escuro hover:text-pink-escuro"
+                        onClick={() => mudar({ atletas: r.atletas.filter((_, j) => j !== i) })}
+                        aria-label={`Remover atleta ${i + 1}`}
+                        className="flex h-11 w-11 items-center justify-center rounded-xl border-2 border-linha text-tinta-2 hover:border-pink-escuro hover:text-pink-escuro"
                       >
                         <Icone nome="lixo" />
                       </button>
+                    </div>
+                    {a.tipo === "dependente" ? (
+                      <div className="grid gap-4 md:grid-cols-2">
+                        <div className="flex flex-col gap-1.5">
+                          <label htmlFor={`dep-${i}`} className="rotulo">
+                            Dependente
+                          </label>
+                          <select id={`dep-${i}`} className="campo" value={a.dependenteId} onChange={(e) => mudarAtleta(i, { ...a, dependenteId: e.target.value })}>
+                            {dependentes.map((d) => (
+                              <option key={d.id} value={d.id}>
+                                {d.nome}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                        <SeletorCamiseta id={`cam-${i}`} valor={a.camiseta} onChange={(v) => mudarAtleta(i, { ...a, camiseta: v })} />
+                      </div>
+                    ) : (
+                      <div className="grid gap-4 md:grid-cols-2">
+                        <Campo id={`mnome-${i}`} rotulo="Nome completo do atleta" valor={a.nome} onChange={(v) => mudarAtleta(i, { ...a, nome: v })} className="md:col-span-2" />
+                        <Campo id={`mnasc-${i}`} rotulo="Data de nascimento" valor={a.nascimento} onChange={(v) => mudarAtleta(i, { ...a, nascimento: aplicarMascaraData(v) })} placeholder="dd/mm/aaaa" inputMode="numeric" maxLength={10} />
+                        <Campo id={`mcpf-${i}`} rotulo="CPF do atleta" valor={a.cpf} onChange={(v) => mudarAtleta(i, { ...a, cpf: aplicarMascaraCpf(v) })} placeholder="000.000.000-00" inputMode="numeric" maxLength={14} />
+                        <Campo id={`mrnome-${i}`} rotulo="Nome do responsável legal" valor={a.responsavelNome} onChange={(v) => mudarAtleta(i, { ...a, responsavelNome: v })} />
+                        <Campo
+                          id={`mremail-${i}`}
+                          rotulo="E-mail do responsável legal"
+                          tipo="email"
+                          valor={a.responsavelEmail}
+                          onChange={(v) => mudarAtleta(i, { ...a, responsavelEmail: v })}
+                          ajuda="Recebe o link para autorizar e enviar os documentos."
+                        />
+                        <SeletorCamiseta id={`mcam-${i}`} valor={a.camiseta} onChange={(v) => mudarAtleta(i, { ...a, camiseta: v })} />
+                      </div>
                     )}
-                  </div>
+                  </li>
                 ))}
-                {convites.length < maxConvites && (
-                  <button type="button" onClick={() => setConvites([...convites, ""])} className="inline-flex min-h-11 items-center gap-2 self-start font-bold text-pink-escuro hover:underline">
-                    <Icone nome="mais" /> Adicionar atleta
+              </ul>
+
+              {r.atletas.length < cabem && (
+                <div className="flex flex-wrap gap-3">
+                  {dependentes.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => mudar({ atletas: [...r.atletas, { tipo: "dependente", dependenteId: dependentes[0].id, camiseta: "" }] })}
+                      className={botao("secundario", "sm")}
+                    >
+                      <Icone nome="mais" tamanho={16} /> Incluir dependente
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() =>
+                      mudar({
+                        atletas: [...r.atletas, { tipo: "menor", nome: "", nascimento: "", cpf: "", responsavelEmail: "", responsavelNome: "", camiseta: "" }],
+                      })
+                    }
+                    className={botao("secundario", "sm")}
+                  >
+                    <Icone nome="mais" tamanho={16} /> Incluir menor sem conta
                   </button>
-                )}
-                {m.formato === "equipe" && convidados + 1 < m.atletasMin && (
-                  <p className="flex items-start gap-2 rounded-xl bg-amarelo-claro p-3 text-sm text-amarelo-profundo">
-                    <Icone nome="alerta" className="mt-0.5 shrink-0" tamanho={18} />
-                    Pode seguir assim e convidar o resto depois. A inscrição fica como “Aguardando equipe” até completar {m.atletasMin} atletas.
-                  </p>
-                )}
-              </div>
+                </div>
+              )}
+              {dependentes.length === 0 && (
+                <p className="text-sm text-tinta-3">
+                  Para incluir um filho ou uma filha como dependente, cadastre em{" "}
+                  <Link href="/minha-conta/dependentes" className="font-semibold text-pink-escuro underline">
+                    Minha conta › Dependentes
+                  </Link>
+                  .
+                </p>
+              )}
             </fieldset>
           )}
 
           {etapa === "documentos" && (
             <fieldset className="flex flex-col gap-5">
               <legend className="titulo mb-1 text-3xl text-roxo">Documentos</legend>
-              <p className="-mt-2 text-sm text-tinta-3">Foto ou PDF, até 10 MB. Se preferir, envie depois pela página Documentos.</p>
+              <p className="-mt-2 text-sm text-tinta-3">
+                Depois de enviar a inscrição, cada documento que falta é enviado na página dela (foto ou PDF, até 10 MB). Quem entrar pelo
+                link envia os próprios; o responsável de um menor envia pelo link de autorização.
+              </p>
               <ul className="flex flex-col gap-3">
-                {(menor ? [...m.documentos, "Autorização do responsável"] : m.documentos).map((d) => {
-                  const aprovado = documentosAprovados.includes(d);
-                  const arquivo = arquivos[d];
-                  const auto = d === "Autorização do responsável";
+                {m.documentos.map((d) => {
+                  const pronto = r.compete && documentosNaConta.includes(d);
                   return (
-                    <li key={d} className="flex flex-col gap-3 rounded-2xl border-2 border-linha p-4 sm:flex-row sm:items-center sm:justify-between">
-                      <div className="flex items-start gap-3">
-                        <Icone nome="documento" className="mt-0.5 shrink-0 text-pink-escuro" />
-                        <div className="flex flex-col gap-1">
-                          <span className="font-semibold">{d}</span>
-                          {aprovado ? (
-                            <span className="text-xs text-tinta-3">Já está na sua conta</span>
-                          ) : auto ? (
-                            <span className="text-xs text-tinta-3">Preenchida online pelo responsável</span>
-                          ) : arquivo ? (
-                            <span className="text-xs text-tinta-3">{arquivo}</span>
-                          ) : null}
-                        </div>
-                      </div>
-                      {aprovado ? (
-                        <DocumentoSelo status="aprovado" />
-                      ) : auto ? (
-                        <DocumentoSelo status="pendente" />
-                      ) : (
-                        <label className={cx(botao(arquivo ? "secundario" : "principal", "sm"), "cursor-pointer")}>
-                          <Icone nome="upload" tamanho={16} /> {arquivo ? "Trocar arquivo" : "Enviar arquivo"}
-                          <input
-                            type="file"
-                            accept="image/*,.pdf"
-                            className="sr-only"
-                            onChange={(e) => {
-                              const f = e.target.files?.[0];
-                              if (f) setArquivos({ ...arquivos, [d]: f.name });
-                            }}
-                          />
-                        </label>
-                      )}
+                    <li key={d} className="flex items-center justify-between gap-3 rounded-2xl border-2 border-linha p-4">
+                      <span className="flex items-center gap-3 font-semibold">
+                        <Icone nome="documento" className="shrink-0 text-pink-escuro" />
+                        {d}
+                      </span>
+                      <span className={cx("text-xs font-bold", pronto ? "text-verde-escuro" : "text-tinta-3")}>
+                        {pronto ? "Já está na sua conta" : "Enviar depois"}
+                      </span>
                     </li>
                   );
                 })}
+                {m.documentos.length === 0 && <li className="text-sm text-tinta-3">Esta modalidade não pede documentos.</li>}
               </ul>
             </fieldset>
           )}
@@ -343,26 +386,23 @@ export function FormularioInscricao({ modalidade: m, categoria: c, participante:
               <legend className="titulo mb-1 text-3xl text-roxo">Termo de responsabilidade</legend>
               <div className="max-h-56 overflow-y-auto rounded-2xl bg-areia p-4 text-sm leading-relaxed text-tinta-2" tabIndex={0}>
                 <p className="mb-2">
-                  Declaro estar em boas condições de saúde para a prática de {m.nome.toLowerCase()} e que li o regulamento da modalidade. Assumo
-                  a responsabilidade pelas informações enviadas e autorizo a organização a usar meus dados apenas para a gestão do evento.
+                  Declaro que os atletas desta inscrição estão em boas condições de saúde para a prática de {m.nome.toLowerCase()} e que li o
+                  regulamento da modalidade. Assumo a responsabilidade pelas informações enviadas e autorizo a organização a usar os dados
+                  apenas para a gestão do evento.
                 </p>
-                <p className="mb-2">
-                  Texto fictício: o termo definitivo será definido pela organização do Festival de Verão e pela Prefeitura de Saquarema.
-                </p>
-                <p>Em caso de desistência, comprometo-me a avisar com antecedência para liberar a vaga à lista de espera.</p>
+                <p>Em caso de desistência, comprometo-me a cancelar a inscrição com antecedência para liberar a vaga à lista de espera.</p>
               </div>
               <div className="flex flex-col gap-3">
-                <Aceite marcado={aceites.regulamento} onChange={(v) => setAceites({ ...aceites, regulamento: v })}>
+                <Aceite marcado={r.aceiteRegulamento} onChange={(v) => mudar({ aceiteRegulamento: v })}>
                   Li e aceito o regulamento de {m.nome}.
                 </Aceite>
-                <Aceite marcado={aceites.termo} onChange={(v) => setAceites({ ...aceites, termo: v })}>
+                <Aceite marcado={r.aceiteTermo} onChange={(v) => mudar({ aceiteTermo: v })}>
                   Li e aceito o termo de responsabilidade.
                 </Aceite>
-                <Aceite marcado={aceites.imagem} onChange={(v) => setAceites({ ...aceites, imagem: v })}>
-                  Autorizo o uso da minha imagem na divulgação do festival (opcional).
+                <Aceite marcado={r.aceiteImagem} onChange={(v) => mudar({ aceiteImagem: v })}>
+                  Autorizo o uso de imagem na divulgação do evento (opcional).
                 </Aceite>
               </div>
-              {!podeAvancar && <p className="text-sm font-semibold text-pink-profundo">Marque o regulamento e o termo para continuar.</p>}
             </fieldset>
           )}
 
@@ -371,20 +411,22 @@ export function FormularioInscricao({ modalidade: m, categoria: c, participante:
               <h2 className="titulo text-3xl text-roxo">Revise e envie</h2>
               <dl className="grid gap-3 sm:grid-cols-2">
                 <Resumo rotulo="Modalidade" valor={`${m.nome} · ${c.nome}`} />
-                <Resumo rotulo="Atleta" valor={dados.nome} />
-                <Resumo rotulo="E-mail" valor={dados.email} />
-                <Resumo rotulo="Camiseta" valor={dados.camiseta} />
-                {menor && <Resumo rotulo="Responsável" valor={resp.nome || "Não informado"} />}
-                {m.formato !== "individual" && (
-                  <Resumo
-                    rotulo={m.formato === "dupla" ? "Dupla" : "Equipe"}
-                    valor={`${m.formato === "equipe" ? nomeEquipe + " · " : ""}${convidados} convite${convidados === 1 ? "" : "s"}`}
-                  />
+                <Resumo rotulo="Responsável" valor={`${conta.nome}${r.compete ? ` (compete, camiseta ${r.camiseta})` : " (não compete)"}`} />
+                {formato === "equipe" && <Resumo rotulo="Equipe" valor={r.nomeEquipe} />}
+                {r.atletas.length > 0 && (
+                  <Resumo rotulo="Atletas incluídos" valor={r.atletas.map((a) => (a.tipo === "dependente" ? nomeDependente(a.dependenteId) : a.nome)).join(", ")} />
                 )}
-                <Resumo rotulo="Documentos anexados" valor={`${Object.keys(arquivos).length + documentosAprovados.filter((d) => m.documentos.includes(d)).length} de ${m.documentos.length}`} />
-                <Resumo rotulo="Situação ao enviar" valor={statusFinal} />
+                {formato !== "individual" && <Resumo rotulo="Os outros" valor="Entram pelo link, depois de enviar" />}
+                <Resumo rotulo="Ao enviar" valor={lotada ? "Lista de espera" : "Vaga reservada por 7 dias"} />
               </dl>
             </div>
+          )}
+
+          {erro && (
+            <p role="alert" className="flex items-start gap-2 rounded-xl bg-pink-claro p-3 text-sm font-semibold text-pink-profundo">
+              <Icone nome="alerta" className="mt-0.5 shrink-0" tamanho={18} />
+              {erro}
+            </p>
           )}
 
           <div className="flex flex-col-reverse gap-3 border-t border-linha pt-5 sm:flex-row sm:justify-between">
@@ -397,9 +439,17 @@ export function FormularioInscricao({ modalidade: m, categoria: c, participante:
                 Cancelar
               </Link>
             )}
-            <button type="submit" disabled={!podeAvancar} className={botao("principal", "lg")}>
-              {etapa === "revisao" ? (lotada ? "Entrar na lista de espera" : "Enviar inscrição") : "Continuar"}
-            </button>
+            {etapa === "revisao" ? (
+              // key diferente: o React monta outro botão. Reaproveitando o "Continuar", ele viraria submit no meio do clique
+              // e a inscrição seria enviada sem passar pela revisão.
+              <button key="enviar" type="submit" disabled={enviando} className={botao("principal", "lg")}>
+                {enviando ? "Enviando…" : lotada ? "Entrar na lista de espera" : "Enviar inscrição"}
+              </button>
+            ) : (
+              <button key="continuar" type="button" onClick={avancar} className={botao("principal", "lg")}>
+                Continuar
+              </button>
+            )}
           </div>
         </form>
       </div>
@@ -408,7 +458,7 @@ export function FormularioInscricao({ modalidade: m, categoria: c, participante:
         <div className="overflow-hidden rounded-3xl border-2 border-tinta bg-white shadow-solida-sm">
           <div className={cx("flex items-center justify-between gap-2 border-b-2 border-tinta px-5 py-4", cor.faixa, m.cor === "roxo" ? "text-white" : "text-tinta")}>
             <span className="titulo text-2xl">{m.nome}</span>
-            <FormatoSelo formato={m.formato} />
+            <FormatoSelo formato={formato} />
           </div>
           <dl className="flex flex-col gap-2 p-5 text-sm">
             <Linha rotulo="Categoria" valor={c.nome} />
@@ -417,7 +467,6 @@ export function FormularioInscricao({ modalidade: m, categoria: c, participante:
             <Linha rotulo="Vagas" valor={lotada ? `Lotada (${c.listaEspera} na fila)` : `${c.vagas - c.inscritos} de ${c.vagas}`} />
           </dl>
         </div>
-        <p className="px-1 text-xs text-tinta-3">Protótipo: nada é gravado. Os campos servem para avaliar o fluxo.</p>
       </aside>
     </div>
   );
@@ -454,6 +503,31 @@ function Campo({
       <input id={id} type={tipo} value={valor} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} inputMode={inputMode} maxLength={maxLength} className="campo" />
       {ajuda && <span className="ajuda">{ajuda}</span>}
     </div>
+  );
+}
+
+function SeletorCamiseta({ id, valor, onChange }: { id: string; valor: string; onChange: (v: string) => void }) {
+  return (
+    <div className="flex flex-col gap-1.5">
+      <label htmlFor={id} className="rotulo">
+        Camiseta
+      </label>
+      <select id={id} className="campo" value={valor} onChange={(e) => onChange(e.target.value)}>
+        <option value="">Escolher depois</option>
+        {CAMISETAS.map((t) => (
+          <option key={t}>{t}</option>
+        ))}
+      </select>
+    </div>
+  );
+}
+
+function Opcao({ marcado, onChange, nome, children }: { marcado: boolean; onChange: () => void; nome: string; children: React.ReactNode }) {
+  return (
+    <label className={cx("flex min-h-11 cursor-pointer items-start gap-3 rounded-2xl border-2 p-4 text-sm", marcado ? "border-pink-escuro bg-pink-claro/40" : "border-linha")}>
+      <input type="radio" name={nome} checked={marcado} onChange={onChange} className="mt-0.5 h-5 w-5 shrink-0 accent-pink-escuro" />
+      <span>{children}</span>
+    </label>
   );
 }
 

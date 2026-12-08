@@ -32,7 +32,7 @@ const SELECT_RESUMO = {
   tipo: { select: { slug: true } },
 } as const;
 
-interface LinhaResumo {
+export interface LinhaResumo {
   id: string;
   nomeArquivo: string;
   status: DocumentoPessoaResumo['status'];
@@ -48,6 +48,19 @@ interface LinhaResumo {
 function decodificarNomeMulter(nome: string): string {
   const utf8 = Buffer.from(nome, 'latin1').toString('utf8');
   return utf8.includes('\uFFFD') ? nome : utf8;
+}
+
+/** Escopo dos documentos reaproveitáveis (do perfil); os outros usam o id da inscrição. */
+export const ESCOPO_PERFIL = 'PERFIL';
+
+/** Dono de um documento: titular (U:), dependente (D:) ou menor sem conta identificado pelo CPF (C:). */
+export interface DonoDocumento {
+  donoChave: string;
+  tipoId: string;
+  escopo: string;
+  usuarioId?: string | null;
+  dependenteId?: string | null;
+  cpfAvulso?: string | null;
 }
 
 export interface ArquivoAberto {
@@ -93,7 +106,7 @@ export class DocumentosPessoaService {
         select: { id: true, nomeCompleto: true },
       }),
       this.prisma.documentoPessoa.findMany({
-        where: this.filtroDoDono(usuarioId),
+        where: { ...this.filtroDoDono(usuarioId), escopo: ESCOPO_PERFIL },
         select: SELECT_RESUMO,
       }),
     ]);
@@ -150,9 +163,31 @@ export class DocumentosPessoaService {
       throw new BadRequestException('Selecione o arquivo do documento.');
     }
 
-    const donoChave = this.donoChave(usuarioId, dependenteId);
+    const documento = await this.gravar(
+      {
+        donoChave: this.donoChave(usuarioId, dependenteId),
+        tipoId: tipo.id,
+        escopo: ESCOPO_PERFIL,
+        usuarioId: dependenteId ? null : usuarioId,
+        dependenteId: dependenteId ?? null,
+      },
+      arquivo,
+    );
+    return this.serializar(documento);
+  }
+
+  /**
+   * Grava (ou troca) o arquivo de um documento e o deixa em análise. Usado pelo perfil e pelas inscrições; quem chama
+   * já conferiu que a pessoa pode enviar para aquele dono.
+   */
+  async gravar(dono: DonoDocumento, arquivo: ArquivoRecebido): Promise<LinhaResumo> {
+    if (!arquivo?.buffer?.length) {
+      throw new BadRequestException('Selecione o arquivo do documento.');
+    }
+    const { donoChave, tipoId, escopo } = dono;
+    const chave = { donoChave_tipoId_escopo: { donoChave, tipoId, escopo } };
     const anterior = await this.prisma.documentoPessoa.findUnique({
-      where: { donoChave_tipoId: { donoChave, tipoId: tipo.id } },
+      where: chave,
       select: { caminhoArquivo: true },
     });
 
@@ -172,13 +207,15 @@ export class DocumentosPessoaService {
     let documento: LinhaResumo;
     try {
       documento = await this.prisma.documentoPessoa.upsert({
-        where: { donoChave_tipoId: { donoChave, tipoId: tipo.id } },
+        where: chave,
         create: {
           ...dadosArquivo,
           donoChave,
-          tipoId: tipo.id,
-          usuarioId: dependenteId ? null : usuarioId,
-          dependenteId: dependenteId ?? null,
+          tipoId,
+          escopo,
+          usuarioId: dono.usuarioId ?? null,
+          dependenteId: dono.dependenteId ?? null,
+          cpfAvulso: dono.cpfAvulso ?? null,
         },
         update: {
           ...dadosArquivo,
@@ -197,7 +234,7 @@ export class DocumentosPessoaService {
       await this.storage.excluirArquivos([anterior.caminhoArquivo]);
     }
 
-    return this.serializar(documento);
+    return documento;
   }
 
   async abrirArquivo(usuarioId: string, id: string): Promise<ArquivoAberto> {

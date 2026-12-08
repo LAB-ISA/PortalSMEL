@@ -57,6 +57,7 @@ describe('ModalidadesService', () => {
 
   const mockFilaEsperaService = {
     promoverProximos: jest.fn(),
+    avisarPromovidos: jest.fn(),
   };
 
   beforeEach(async () => {
@@ -110,7 +111,7 @@ describe('ModalidadesService', () => {
             inscricoesAbertas: true,
             inscricoes: [
               { status: InscricaoStatus.PENDENTE_DOCUMENTOS },
-              { status: InscricaoStatus.PENDENTE_ANALISE },
+              { status: InscricaoStatus.EM_ANALISE },
               { status: InscricaoStatus.CONFIRMADA },
             ],
           },
@@ -131,9 +132,9 @@ describe('ModalidadesService', () => {
             inscricoesAbertas: true,
             inscricoes: [
               { status: InscricaoStatus.CONFIRMADA },
-              { status: InscricaoStatus.PENDENTE_CORRECAO },
-              { status: InscricaoStatus.LISTA_DE_ESPERA },
-              { status: InscricaoStatus.LISTA_DE_ESPERA },
+              { status: InscricaoStatus.AGUARDANDO_EQUIPE },
+              { status: InscricaoStatus.LISTA_ESPERA },
+              { status: InscricaoStatus.LISTA_ESPERA },
             ],
           },
         ],
@@ -607,7 +608,7 @@ describe('ModalidadesService', () => {
         {
           inscricaoId: 'insc-2',
           protocolo: 'FVS-2027-BBBB',
-          novoStatus: InscricaoStatus.PENDENTE_ANALISE,
+          novoStatus: InscricaoStatus.EM_ANALISE,
         },
       ]);
       mockTx.categoria.findUniqueOrThrow.mockResolvedValueOnce({
@@ -629,7 +630,7 @@ describe('ModalidadesService', () => {
           ...Array.from({ length: 12 }, () => ({
             status: InscricaoStatus.CONFIRMADA,
           })),
-          { status: InscricaoStatus.LISTA_DE_ESPERA },
+          { status: InscricaoStatus.LISTA_ESPERA },
         ],
       });
 

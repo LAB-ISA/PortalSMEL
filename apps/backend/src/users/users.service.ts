@@ -57,6 +57,14 @@ const SELECT_PERFIL = {
 
 type UsuarioPerfil = Prisma.UserGetPayload<{ select: typeof SELECT_PERFIL }>;
 
+export interface ContaCriada {
+  id: string;
+  nomeCompleto: string;
+  email: string;
+  cpf: string;
+  dataNascimento: Date;
+}
+
 @Injectable()
 export class UsersService {
   private readonly logger = new Logger(UsersService.name);
@@ -68,6 +76,15 @@ export class UsersService {
   ) {}
 
   async cadastrar(dto: CreateUserDto): Promise<MensagemApi> {
+    await this.criarConta(dto);
+    return {
+      message:
+        'Conta criada. Enviamos um link de confirmação para o seu e-mail.',
+    };
+  }
+
+  /** Cria a conta (sem login: o e-mail precisa ser confirmado) e manda o link de confirmação. */
+  async criarConta(dto: CreateUserDto): Promise<ContaCriada> {
     const nomeCompleto = dto.nomeCompleto.trim().replace(/\s+/g, ' ');
     if (nomeCompleto.length < 3) {
       throw new BadRequestException(
@@ -133,7 +150,13 @@ export class UsersService {
           emailConfirmacaoEnviadoEm: agora,
           aceiteTermosEm: agora,
         },
-        select: { id: true, nomeCompleto: true, email: true },
+        select: {
+          id: true,
+          nomeCompleto: true,
+          email: true,
+          cpf: true,
+          dataNascimento: true,
+        },
       });
 
       this.enviarConfirmacaoSemBloquear(
@@ -142,10 +165,7 @@ export class UsersService {
         token.cru,
       );
 
-      return {
-        message:
-          'Conta criada. Enviamos um link de confirmação para o seu e-mail.',
-      };
+      return user;
     } catch (error) {
       if (
         error instanceof Prisma.PrismaClientKnownRequestError &&

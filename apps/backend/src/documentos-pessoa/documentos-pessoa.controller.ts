@@ -24,6 +24,7 @@ import {
 } from '@festival-de-verao/shared-types';
 import { Response } from 'express';
 import { memoryStorage } from 'multer';
+import { MAX_UPLOAD_BYTES } from '../common/constants/upload.constants';
 import { ParseUuidPtPipe } from '../common/pipes/parse-uuid-pt.pipe';
 import { CurrentUser } from '../users/decorators/current-user.decorator';
 import { UserJwtGuard } from '../users/guards/user-jwt.guard';
@@ -34,12 +35,6 @@ import {
 } from './documentos-pessoa.service';
 import { EnviarDocumentoPessoaDto } from './dtos/enviar-documento-pessoa.dto';
 
-const DEFAULT_MAX_UPLOAD_BYTES = 1_048_576;
-const configuredMaxUploadBytes = Number(process.env.MAX_UPLOAD_SIZE_BYTES);
-const MAX_UPLOAD_BYTES =
-  Number.isFinite(configuredMaxUploadBytes) && configuredMaxUploadBytes > 0
-    ? configuredMaxUploadBytes
-    : DEFAULT_MAX_UPLOAD_BYTES;
 
 /** filename ASCII de reserva + filename* em UTF-8 (nomes com acento). */
 function contentDisposition(nome: string): string {

@@ -22,17 +22,9 @@ export type {
   Turma,
 } from "@festival-de-verao/shared-types";
 
-export type StatusInscricao =
-  | "confirmada"
-  | "em_analise"
-  | "pendente_documentos"
-  | "aguardando_equipe"
-  | "aguardando_autorizacao"
-  | "lista_espera"
-  | "recusada"
-  | "cancelada";
-
-export type StatusDocumento = "aprovado" | "em_analise" | "recusado" | "pendente";
+export type { StatusInscricao } from "@festival-de-verao/shared-types";
+export type { StatusDocumentoExigido as StatusDocumento } from "@festival-de-verao/shared-types";
+import type { StatusDocumentoExigido as StatusDocumento, StatusInscricao } from "@festival-de-verao/shared-types";
 
 export interface DocumentoParticipante {
   id: string;
@@ -47,32 +39,6 @@ export interface DocumentoParticipante {
   status: StatusDocumento;
   motivo?: string;
   inscricoes: string[];
-}
-
-export interface MembroEquipe {
-  nome: string;
-  email: string;
-  situacao: "confirmado" | "convite_enviado" | "falta_autorizacao";
-  capitao?: boolean;
-}
-
-export interface EventoLinhaDoTempo {
-  data: string;
-  titulo: string;
-  descricao?: string;
-  feito: boolean;
-}
-
-export interface InscricaoParticipante {
-  id: string;
-  protocolo: string;
-  modalidadeSlug: string;
-  categoriaId: string;
-  status: StatusInscricao;
-  criadaEm: string;
-  equipe?: { nome: string; membros: MembroEquipe[] };
-  posicaoEspera?: number;
-  linhaDoTempo: EventoLinhaDoTempo[];
 }
 
 export interface InscricaoAdmin {

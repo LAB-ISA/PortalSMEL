@@ -5,10 +5,8 @@ import { totaisModalidade } from "./portal";
 
 import type {
   DocumentoAnalise,
-  DocumentoParticipante,
   Evento,
   InscricaoAdmin,
-  InscricaoParticipante,
   Jogo,
   Modalidade,
   Noticia,
@@ -590,110 +588,6 @@ export function buscarCategoria(slug: string, categoriaId: string) {
   return modalidade && categoria ? { modalidade, categoria } : undefined;
 }
 
-// ---------- participante logado (fictício) ----------
-
-export const participante = {
-  nome: "Marina Costa",
-  primeiroNome: "Marina",
-  email: "marina.costa@email.com",
-  cpf: "123.456.789-00",
-  nascimento: "14/03/1996",
-  telefone: "(22) 99876-5432",
-  cidade: "Saquarema",
-};
-
-export const minhasInscricoes: InscricaoParticipante[] = [
-  {
-    id: "i1",
-    protocolo: "FV27-0142",
-    modalidadeSlug: "futevolei",
-    categoriaId: "fute-misto",
-    status: "confirmada",
-    criadaEm: "18/11/2026",
-    equipe: {
-      nome: "Dupla Marina e Rafael",
-      membros: [
-        { nome: "Marina Costa", email: "marina.costa@email.com", situacao: "confirmado", capitao: true },
-        { nome: "Rafael Lima", email: "rafael.lima@email.com", situacao: "confirmado" },
-      ],
-    },
-    linhaDoTempo: [
-      { data: "18/11", titulo: "Inscrição enviada", feito: true },
-      { data: "18/11", titulo: "Rafael aceitou o convite", feito: true },
-      { data: "20/11", titulo: "Documentos aprovados", feito: true },
-      { data: "20/11", titulo: "Inscrição confirmada", descricao: "QR code de check-in liberado.", feito: true },
-    ],
-  },
-  {
-    id: "i2",
-    protocolo: "FV27-0287",
-    modalidadeSlug: "canoa-oc6",
-    categoriaId: "oc6-f",
-    status: "aguardando_equipe",
-    criadaEm: "24/11/2026",
-    equipe: {
-      nome: "Remadoras da Vila",
-      membros: [
-        { nome: "Marina Costa", email: "marina.costa@email.com", situacao: "confirmado", capitao: true },
-        { nome: "Ana Souza", email: "ana.souza@email.com", situacao: "confirmado" },
-        { nome: "Beatriz Nunes", email: "bia.nunes@email.com", situacao: "confirmado" },
-        { nome: "Júlia Pires", email: "julia.pires@email.com", situacao: "falta_autorizacao" },
-        { nome: "camila.r@email.com", email: "camila.r@email.com", situacao: "convite_enviado" },
-        { nome: "leticia.m@email.com", email: "leticia.m@email.com", situacao: "convite_enviado" },
-      ],
-    },
-    linhaDoTempo: [
-      { data: "24/11", titulo: "Equipe criada e convites enviados", feito: true },
-      { data: "25/11", titulo: "3 de 6 atletas confirmadas", feito: true },
-      { data: "—", titulo: "Equipe completa", descricao: "Faltam 2 convites e 1 autorização de responsável.", feito: false },
-      { data: "—", titulo: "Análise de documentos", feito: false },
-      { data: "—", titulo: "Inscrição confirmada", feito: false },
-    ],
-  },
-  {
-    id: "i3",
-    protocolo: "FV27-0311",
-    modalidadeSlug: "stand-up-paddle",
-    categoriaId: "sup-race",
-    status: "pendente_documentos",
-    criadaEm: "26/11/2026",
-    linhaDoTempo: [
-      { data: "26/11", titulo: "Inscrição enviada", feito: true },
-      { data: "27/11", titulo: "Atestado médico recusado", descricao: "Arquivo ilegível. Envie uma nova foto ou PDF.", feito: true },
-      { data: "—", titulo: "Análise de documentos", feito: false },
-      { data: "—", titulo: "Inscrição confirmada", feito: false },
-    ],
-  },
-  {
-    id: "i4",
-    protocolo: "FV27-0356",
-    modalidadeSlug: "beach-tennis",
-    categoriaId: "bt-av",
-    status: "lista_espera",
-    criadaEm: "28/11/2026",
-    posicaoEspera: 3,
-    equipe: {
-      nome: "Dupla Marina e Paula",
-      membros: [
-        { nome: "Marina Costa", email: "marina.costa@email.com", situacao: "confirmado", capitao: true },
-        { nome: "Paula Reis", email: "paula.reis@email.com", situacao: "confirmado" },
-      ],
-    },
-    linhaDoTempo: [
-      { data: "28/11", titulo: "Entrou na lista de espera", descricao: "Categoria lotada. Posição 3 na fila.", feito: true },
-      { data: "—", titulo: "Vaga liberada", descricao: "Você terá 48 horas para confirmar.", feito: false },
-      { data: "—", titulo: "Inscrição confirmada", feito: false },
-    ],
-  },
-];
-
-export const meusDocumentos: DocumentoParticipante[] = [
-  { id: "d1", tipoSlug: "rg", pessoaId: "u1", exigido: true, tipo: "Documento de identidade (RG ou CNH)", arquivo: "rg-marina.pdf", enviadoEm: "18/11/2026", status: "aprovado", inscricoes: ["i1", "i2", "i3", "i4"] },
-  { id: "d2", tipoSlug: "atestado-medico", pessoaId: "u1", exigido: true, tipo: "Atestado médico", arquivo: "atestado-foto.jpg", enviadoEm: "26/11/2026", status: "recusado", motivo: "Arquivo ilegível: a assinatura e o CRM do médico não aparecem.", inscricoes: ["i2", "i3"] },
-  { id: "d3", tipoSlug: "termo-responsabilidade", pessoaId: "u1", exigido: true, tipo: "Termo de responsabilidade assinado", arquivo: "termo-assinado.pdf", enviadoEm: "29/11/2026", status: "em_analise", inscricoes: ["i2", "i3"] },
-  { id: "d4", tipoSlug: "comprovante-natacao", pessoaId: "u1", exigido: true, tipo: "Comprovante de habilidade em natação", status: "pendente", inscricoes: ["i2"] },
-];
-
 // ---------- dados da administração ----------
 
 const nomes = [
@@ -809,14 +703,6 @@ export const generoPorModalidade = modalidades
     const fem = Math.round(total * [0.4, 0.45, 0.38, 0.52, 0.5, 0.47][i]);
     return { modalidade: m.nome, feminino: fem, masculino: total - fem };
   });
-
-export function inscricaoPorId(id: string) {
-  return minhasInscricoes.find((i) => i.id === id);
-}
-
-export function documentosDaInscricao(id: string) {
-  return meusDocumentos.filter((d) => d.inscricoes.includes(id));
-}
 
 /** Nome curto "Modalidade · Categoria" a partir dos ids. */
 export function nomeProva(modalidadeSlug: string, categoriaId: string) {

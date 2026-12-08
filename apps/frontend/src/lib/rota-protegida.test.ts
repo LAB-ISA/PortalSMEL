@@ -8,6 +8,13 @@ describe("destinoSemSessao", () => {
     expect(destinoSemSessao("/minha-conta/dados", "?x=1", sem)).toBe("/entrar?volta=%2Fminha-conta%2Fdados%3Fx%3D1");
   });
 
+  it("inscrição também pede login (o convite e a autorização não)", () => {
+    expect(destinoSemSessao("/inscricao/canoa/c1", "", sem)).toBe("/entrar?volta=%2Finscricao%2Fcanoa%2Fc1");
+    expect(destinoSemSessao("/inscricao/canoa/c1", "", { ...sem, usuario: true })).toBeNull();
+    expect(destinoSemSessao("/inscricoes-abertas", "", sem)).toBeNull();
+    expect(destinoSemSessao("/convite", "?token=x", sem)).toBeNull();
+  });
+
   it("minha conta com sessão segue", () => {
     expect(destinoSemSessao("/minha-conta", "", { ...sem, usuario: true })).toBeNull();
   });

@@ -1,102 +1,136 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   HttpCode,
   HttpStatus,
   Param,
-  Patch,
   Post,
+  Put,
+  UploadedFile,
   UseGuards,
+  UseInterceptors,
 } from '@nestjs/common';
-import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { FileInterceptor } from '@nestjs/platform-express';
+import { ApiBearerAuth, ApiConsumes, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
+import type {
+  DocumentoExigido,
+  InscricaoCriada,
+  InscricaoDetalhe,
+  InscricaoResumo,
+} from '@festival-de-verao/shared-types';
+import { memoryStorage } from 'multer';
+import { MAX_UPLOAD_BYTES } from '../common/constants/upload.constants';
 import { ParseUuidPtPipe } from '../common/pipes/parse-uuid-pt.pipe';
+import type { ArquivoRecebido } from '../documentos-pessoa/documentos-pessoa.service';
 import { CurrentUser } from '../users/decorators/current-user.decorator';
 import { UserJwtGuard } from '../users/guards/user-jwt.guard';
 import { AuthenticatedUser } from '../users/strategies/user-jwt.strategy';
 import { CancelarInscricaoDto } from './dtos/cancelar-inscricao.dto';
-import { CreateInscricaoDto } from './dtos/create-inscricao.dto';
-import { SubstituirIntegranteDto } from './dtos/substituir-integrante.dto';
-import {
-  CancelarInscricaoResponse,
-  InscricaoDetalheResponse,
-  InscricoesService,
-} from './inscricoes.service';
+import { CriarInscricaoDto } from './dtos/criar-inscricao.dto';
+import { IntegranteNovoDto } from './dtos/integrante.dto';
+import { InscricoesService } from './inscricoes.service';
 
-@ApiTags('Inscrições (Representante 18+)')
+@ApiTags('Inscrições')
 @ApiBearerAuth('user-jwt')
 @UseGuards(UserJwtGuard)
 @Controller('inscricoes')
 export class InscricoesController {
-  constructor(private readonly inscricoesService: InscricoesService) {}
+  constructor(private readonly service: InscricoesService) {}
 
   @Post()
-  @HttpCode(HttpStatus.CREATED)
   @Throttle({ default: { limit: 15, ttl: 60_000 } })
-  @ApiOperation({
-    summary:
-      'Cria uma inscrição garantindo reserva atômica de vaga ou entrada na lista de espera',
-  })
-  criar(
-    @CurrentUser() user: AuthenticatedUser,
-    @Body() dto: CreateInscricaoDto,
-  ): Promise<InscricaoDetalheResponse> {
-    return this.inscricoesService.criarInscricao(user, dto);
+  @ApiOperation({ summary: 'Cria a inscrição (vaga ou lista de espera); dupla/equipe ganha o link de convite' })
+  criar(@CurrentUser() user: AuthenticatedUser, @Body() dto: CriarInscricaoDto): Promise<InscricaoCriada> {
+    return this.service.criar(user.id, dto);
   }
 
   @Get('minhas')
-  @ApiOperation({
-    summary: 'Lista as inscrições do representante autenticado',
-  })
-  listarMinhas(
-    @CurrentUser() user: AuthenticatedUser,
-  ): Promise<InscricaoDetalheResponse[]> {
-    return this.inscricoesService.listarMinhasInscricoes(user.id);
+  listarMinhas(@CurrentUser() user: AuthenticatedUser): Promise<InscricaoResumo[]> {
+    return this.service.listarMinhas(user.id);
   }
 
   @Get('minhas/:id')
-  @ApiOperation({
-    summary:
-      'Retorna os detalhes, posição na fila e checklist documental de uma inscrição do representante',
-  })
-  buscarMinhaPorId(
+  buscarMinha(
     @CurrentUser() user: AuthenticatedUser,
     @Param('id', ParseUuidPtPipe) id: string,
-  ): Promise<InscricaoDetalheResponse> {
-    return this.inscricoesService.buscarMinhaInscricaoPorId(user.id, id);
+  ): Promise<InscricaoDetalhe> {
+    return this.service.buscarMinha(user.id, id);
   }
 
-  @Patch(':id/integrantes/:integranteId')
-  @ApiOperation({
-    summary:
-      'Substitui os dados de um integrante da equipe mantendo a mesma vaga/posição na fila',
-  })
-  substituirIntegrante(
+  @Put(':id/integrantes/:integranteId/documentos/:tipoSlug')
+  @ApiConsumes('multipart/form-data')
+  @Throttle({ default: { limit: 30, ttl: 60_000 } })
+  @UseInterceptors(
+    FileInterceptor('arquivo', { storage: memoryStorage(), limits: { files: 1, fileSize: MAX_UPLOAD_BYTES } }),
+  )
+  enviarDocumento(
     @CurrentUser() user: AuthenticatedUser,
     @Param('id', ParseUuidPtPipe) id: string,
     @Param('integranteId', ParseUuidPtPipe) integranteId: string,
-    @Body() dto: SubstituirIntegranteDto,
-  ): Promise<InscricaoDetalheResponse> {
-    return this.inscricoesService.substituirIntegrante(
-      user,
-      id,
-      integranteId,
-      dto,
-    );
+    @Param('tipoSlug') tipoSlug: string,
+    @UploadedFile() arquivo?: ArquivoRecebido,
+  ): Promise<DocumentoExigido[]> {
+    return this.service.enviarDocumento(user.id, id, integranteId, tipoSlug, arquivo);
+  }
+
+  @Post(':id/convite')
+  @ApiOperation({ summary: 'Gera outro link de convite (o anterior para de valer)' })
+  gerarConvite(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id', ParseUuidPtPipe) id: string,
+  ): Promise<{ conviteToken: string }> {
+    return this.service.gerarConvite(user.id, id);
+  }
+
+  @Post(':id/integrantes')
+  @ApiOperation({ summary: 'Acrescenta um dependente ou um menor (autorizado pelo responsável legal)' })
+  adicionarIntegrante(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id', ParseUuidPtPipe) id: string,
+    @Body() dto: IntegranteNovoDto,
+  ): Promise<InscricaoDetalhe> {
+    return this.service.adicionarIntegrante(user.id, id, dto);
+  }
+
+  @Delete(':id/integrantes/:integranteId')
+  removerIntegrante(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id', ParseUuidPtPipe) id: string,
+    @Param('integranteId', ParseUuidPtPipe) integranteId: string,
+  ): Promise<InscricaoDetalhe> {
+    return this.service.removerIntegrante(user.id, id, integranteId);
+  }
+
+  @Post(':id/integrantes/:integranteId/reenviar')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @Throttle({ default: { limit: 5, ttl: 60_000 } })
+  reenviarAutorizacao(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id', ParseUuidPtPipe) id: string,
+    @Param('integranteId', ParseUuidPtPipe) integranteId: string,
+  ): Promise<void> {
+    return this.service.reenviarAutorizacao(user.id, id, integranteId);
   }
 
   @Post(':id/cancelar')
   @HttpCode(HttpStatus.OK)
-  @ApiOperation({
-    summary:
-      'Cancela a inscrição, apaga os documentos do disco e promove o próximo da lista de espera quando aplicável',
-  })
   cancelar(
     @CurrentUser() user: AuthenticatedUser,
     @Param('id', ParseUuidPtPipe) id: string,
     @Body() dto: CancelarInscricaoDto,
-  ): Promise<CancelarInscricaoResponse> {
-    return this.inscricoesService.cancelarPorRepresentante(user.id, id, dto);
+  ): Promise<InscricaoDetalhe> {
+    return this.service.cancelar(user.id, id, dto.motivo);
+  }
+
+  @Post(':id/confirmar-vaga')
+  @HttpCode(HttpStatus.OK)
+  confirmarVaga(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id', ParseUuidPtPipe) id: string,
+  ): Promise<InscricaoDetalhe> {
+    return this.service.confirmarVaga(user.id, id);
   }
 }

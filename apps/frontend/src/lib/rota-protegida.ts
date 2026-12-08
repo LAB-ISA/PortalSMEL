@@ -9,7 +9,7 @@ export function destinoSemSessao(
   search: string,
   sessoes: { usuario: boolean; admin: boolean },
 ): string | null {
-  const ehConta = pathname === "/minha-conta" || pathname.startsWith("/minha-conta/");
+  const ehConta = pathname === "/minha-conta" || pathname.startsWith("/minha-conta/") || pathname.startsWith("/inscricao/");
   if (ehConta && !sessoes.usuario) {
     return `/entrar?volta=${encodeURIComponent(pathname + search)}`;
   }

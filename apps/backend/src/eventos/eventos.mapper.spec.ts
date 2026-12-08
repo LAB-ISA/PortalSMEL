@@ -188,8 +188,8 @@ describe('mapModalidade', () => {
     const c = cat({
       inscricoes: [
         { status: 'CONFIRMADA' },
-        { status: 'PENDENTE_ANALISE' },
-        { status: 'LISTA_DE_ESPERA' },
+        { status: 'EM_ANALISE' },
+        { status: 'LISTA_ESPERA' },
         { status: 'CANCELADA' },
       ],
     });

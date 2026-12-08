@@ -41,7 +41,7 @@ export function FormatoSelo({ formato, className }: { formato: Formato; classNam
 /** Indicador de vagas: barra + texto. Cores fixas por situação, sempre com texto. */
 export function IndicadorVagas({ categoria, modalidade, compacto }: { categoria: Categoria; modalidade: Modalidade; compacto?: boolean }) {
   const restantes = vagasRestantes(categoria);
-  const ocupacao = Math.min(100, Math.round((categoria.inscritos / categoria.vagas) * 100));
+  const ocupacao = categoria.vagas ? Math.min(100, Math.round((categoria.inscritos / categoria.vagas) * 100)) : 100;
   const lotada = restantes === 0;
   const ultimas = !lotada && restantes / categoria.vagas <= 0.2;
   const cor = lotada ? "bg-tinta-3" : ultimas ? "bg-laranja" : "bg-verde";

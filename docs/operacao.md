@@ -9,7 +9,8 @@ pnpm --filter festival-verao-back db:seed:exemplo
 ```
 
 Ele cria (ou atualiza) a cidadã **Marina Costa**, `marina.costa@email.com`, senha `festival2027`, já com o e-mail
-confirmado, e o dependente **Theo Costa**. O acesso do painel é o admin inicial do `db:seed`
+confirmado, e o dependente **Theo Costa**. Também cria no surf do Festival a categoria **"Exemplo: lista de espera"**,
+sem vagas, para ver a fila funcionando (toda inscrição nela entra na lista de espera). O acesso do painel é o admin inicial do `db:seed`
 (`ADMIN_INITIAL_EMAIL` / `ADMIN_INITIAL_PASSWORD` do `apps/backend/.env`).
 
 ## Confirmar e-mail sem SMTP
@@ -38,13 +39,30 @@ partir dele. Em desenvolvimento, há dois caminhos:
 O mesmo vale para a recuperação de senha (`reset_password_token_hash` e `reset_password_expires_at`, link
 `/redefinir-senha?token=`).
 
+## Inscrições: prazos, fila e e-mails
+
+- **Prazo de 7 dias** para completar a inscrição (equipe, autorizações e documentos), contado de quando ela é criada
+  (ou de quando a vaga da fila é confirmada). O prazo para quando tudo foi enviado (em análise). Um documento recusado
+  depois disso dá mais 7 dias.
+- **Lista de espera:** quando uma vaga abre (cancelamento, prazo vencido ou aumento de vagas no painel), a primeira da
+  fila fica com a vaga reservada e tem **48 horas** para confirmar em Minha conta. Sem confirmar, perde a vaga e ela
+  passa para a próxima.
+- A tarefa que vence prazos, avisa 24 h antes e passa as vagas roda **a cada 15 minutos** dentro da API (não precisa
+  de cron no servidor). Rodar em mais de um processo não causa problema.
+- **Link da equipe:** fica na página da inscrição do responsável, que pode gerar outro (o anterior para de valer).
+- **Sem SMTP**, os avisos (convite aceito, autorização do menor, prazo, vaga aberta) não saem; aparece só um aviso no
+  log. Para testar os links sem SMTP, defina `MAIL_CAPTURA_ARQUIVO=/caminho/emails.jsonl` no `apps/backend/.env`: cada
+  e-mail vira uma linha JSON nesse arquivo, com o link no texto. Não use em produção.
+
 ## Testes de tela com a API
 
 `pnpm --filter frontend test:e2e` sobe a API na porta 3334 com o banco `festival_verao_e2e` (`scripts/e2e-api.mjs`:
 cria o banco se faltar, aplica as migrations e roda `db:seed` e `db:seed:exemplo`, sem apagar nada), gera o build do
 front e sobe o `next start` na 3200. O projeto `setup` entra como Marina e como a admin Carla e guarda as sessões em
 `apps/frontend/e2e/.auth/` (fora do git). Os arquivos enviados nos testes ficam em `apps/backend/storage-e2e/`
-(também fora do git). Fora do CI, se já houver algo nas portas 3334 ou 3200, o Playwright reaproveita: pare a API de
+(também fora do git), assim como os e-mails da API de teste (`apps/backend/storage-e2e/emails.jsonl`, de onde os testes
+leem os links de confirmação e de autorização). Os testes de inscrição criam contas novas a cada execução e cancelam o
+que inscreveram no fim. Fora do CI, se já houver algo nas portas 3334 ou 3200, o Playwright reaproveita: pare a API de
 desenvolvimento que estiver na 3334 antes de rodar.
 
 ## Publicar um evento ou projeto novo

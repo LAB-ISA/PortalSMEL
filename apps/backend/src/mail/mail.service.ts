@@ -1,5 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { appendFile } from 'node:fs/promises';
 import * as nodemailer from 'nodemailer';
 
 function escaparHtml(texto: string): string {
@@ -95,6 +96,46 @@ export class MailService {
     );
   }
 
+  /**
+   * Aviso curto da inscrição (convite aceito, autorização, vaga, prazo...). Nunca derruba a operação: falha de SMTP só
+   * vai para o log. `caminho` é uma rota do site (ex.: `/minha-conta/inscricoes/<id>`).
+   */
+  async avisar(aviso: {
+    para: string;
+    nome: string;
+    assunto: string;
+    paragrafos: string[];
+    caminho?: string;
+    rotuloLink?: string;
+  }): Promise<void> {
+    const link = aviso.caminho ? `${this.baseFrontend()}${aviso.caminho}` : null;
+    const rotulo = aviso.rotuloLink ?? 'Abrir no site';
+    try {
+      await this.enviar(
+        {
+          to: aviso.para,
+          subject: `${aviso.assunto} — Esporte e Lazer Saquarema`,
+          text: [
+            `Olá, ${aviso.nome}!`,
+            '',
+            ...aviso.paragrafos,
+            ...(link ? ['', `${rotulo}: ${link}`] : []),
+          ].join('\n'),
+          html: [
+            `<p>Olá, <strong>${escaparHtml(aviso.nome)}</strong>!</p>`,
+            ...aviso.paragrafos.map((p) => `<p>${escaparHtml(p)}</p>`),
+            ...(link ? [`<p><a href="${link}">${escaparHtml(rotulo)}</a></p>`] : []),
+          ].join('\n'),
+        },
+        `SMTP_HOST não configurado — aviso "${aviso.assunto}" não enviado.`,
+      );
+    } catch (erro) {
+      this.logger.error(
+        `Falha ao enviar o aviso "${aviso.assunto}": ${(erro as Error).message}`,
+      );
+    }
+  }
+
   private baseFrontend(): string {
     return resolverBaseFrontendSegura(
       this.configService.get<string>('FRONTEND_URL'),
@@ -105,6 +146,15 @@ export class MailService {
     mensagem: MensagemEmail,
     avisoSemSmtp: string,
   ): Promise<void> {
+    // Testes de tela: grava a mensagem num arquivo (uma por linha) em vez de enviar.
+    const captura = (
+      this.configService.get<string>('MAIL_CAPTURA_ARQUIVO') || ''
+    ).trim();
+    if (captura) {
+      await appendFile(captura, JSON.stringify(mensagem) + '\n');
+      return;
+    }
+
     const smtpHost = (this.configService.get<string>('SMTP_HOST') || '').trim();
 
     if (!smtpHost) {

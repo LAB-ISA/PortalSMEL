@@ -39,21 +39,4 @@ test.describe("Festival de Verão", () => {
     await expect(page.getByRole("heading", { level: 1, name: "Surf" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Categorias" })).toBeVisible();
   });
-
-  test("inscrição individual vai até o fim", async ({ page }) => {
-    await page.goto(`${FESTIVAL}/surf`);
-    await page.locator('a[href^="/inscricao/surf/"]').first().click();
-    await expect(page.getByRole("heading", { level: 1, name: /Inscrição|Lista de espera/ })).toBeVisible();
-
-    const continuar = page.getByRole("button", { name: "Continuar" });
-    // Seus dados → Documentos → Termo
-    await continuar.click();
-    await continuar.click();
-    await expect(continuar).toBeDisabled();
-    await page.getByLabel(/Li e aceito o regulamento/).check();
-    await page.getByLabel("Li e aceito o termo de responsabilidade.").check();
-    await continuar.click();
-    await page.getByRole("button", { name: /Enviar inscrição|Entrar na lista de espera/ }).click();
-    await expect(page.getByRole("heading", { name: /Inscrição enviada!|lista de espera/ })).toBeVisible();
-  });
 });

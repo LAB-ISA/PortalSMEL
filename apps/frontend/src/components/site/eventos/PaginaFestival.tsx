@@ -1,14 +1,14 @@
 import Image from "next/image";
+import { Suspense } from "react";
 import Link from "next/link";
 import { ListaModalidadesFestival } from "@/components/site/ListaModalidadesFestival";
+import { MinhasInscricoesNoEvento } from "@/components/site/eventos/MinhasInscricoesNoEvento";
 import { AberturaInicio } from "@/components/site/inicio/AberturaInicio";
 import { FaixaModalidades } from "@/components/site/inicio/FaixaModalidades";
 import { OndaSaquarema } from "@/components/site/inicio/OndaSaquarema";
 import { ParallaxInicio } from "@/components/site/inicio/ParallaxInicio";
 import { Icone } from "@/components/ui/Icone";
-import { StatusSelo } from "@/components/ui/Selos";
 import { botaoFestival, cx } from "@/lib/estilos";
-import { minhasInscricoes, participante } from "@/lib/dados";
 import type { Evento } from "@/lib/tipos";
 import { formatarData, totaisModalidade } from "@/lib/portal";
 
@@ -17,7 +17,6 @@ export function PaginaFestival({ evento: festival }: { evento: Evento }) {
   const modalidades = festival.modalidades;
   const abertas = modalidades.filter((m) => m.situacao === "aberta");
   const vagasLivres = abertas.reduce((s, m) => s + totaisModalidade(m).restantes, 0);
-  const pendencias = minhasInscricoes.filter((i) => i.status !== "confirmada").length;
 
   return (
     // .tema-festival devolve a letra Lilita e as sombras duras só aqui (globals.css).
@@ -113,27 +112,9 @@ export function PaginaFestival({ evento: festival }: { evento: Evento }) {
         </div>
       </section>
 
-      <section className="mx-auto max-w-6xl px-4 pb-6 sm:px-6">
-        <div className="flex flex-col gap-4 rounded-3xl bg-roxo p-5 text-white sm:flex-row sm:items-center sm:justify-between sm:p-6">
-          <div className="flex items-start gap-4">
-            <span className="titulo flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-amarelo text-xl text-tinta">M</span>
-            <div className="flex flex-col gap-1">
-              <span className="titulo text-2xl">Olá, {participante.primeiroNome}!</span>
-              <span className="text-sm">
-                Você tem {minhasInscricoes.length} inscrições, {pendencias} com algo para acompanhar.
-              </span>
-              <span className="mt-1 flex flex-wrap gap-1.5">
-                {minhasInscricoes.slice(0, 3).map((i) => (
-                  <StatusSelo key={i.id} status={i.status} />
-                ))}
-              </span>
-            </div>
-          </div>
-          <Link href="/minha-conta" className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-white px-5 font-bold text-roxo">
-            Acompanhar inscrições <Icone nome="seta" tamanho={18} />
-          </Link>
-        </div>
-      </section>
+      <Suspense fallback={null}>
+        <MinhasInscricoesNoEvento eventoSlug={festival.slug} />
+      </Suspense>
 
       <section id="modalidades" className="mx-auto max-w-6xl scroll-mt-24 px-4 py-10 sm:px-6">
         <div className="mb-6">

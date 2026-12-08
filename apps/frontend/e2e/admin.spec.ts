@@ -101,6 +101,20 @@ test.describe("painel da organização", () => {
     await expect(cartao.getByText("Foto padrão", { exact: true })).toBeVisible();
   });
 
+  test("dados do evento: a foto de capa pode ser trocada ali mesmo", async ({ page }) => {
+    await page.goto("/admin/eventos/copa-de-futsal-2026/dados");
+    const capa = page.getByRole("region", { name: "Foto de capa" });
+    await expect(capa.getByRole("link", { name: /Ver no site/ })).toHaveAttribute("href", "/eventos/copa-de-futsal-2026");
+    await capa.getByRole("button", { name: "Trocar foto" }).click();
+
+    const arquivo = capa.getByLabel(/Foto \(JPG, PNG ou WebP/);
+    await arquivo.setInputFiles({ name: "regulamento.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4") });
+    await expect(capa.getByText("Envie uma foto em JPG, PNG ou WebP.")).toBeVisible();
+    // Trocar de verdade não tem volta para evento; o envio é o mesmo da tela de fotos, testado acima.
+    await capa.getByRole("button", { name: "Cancelar" }).click();
+    await expect(capa.getByRole("button", { name: "Trocar foto" })).toBeVisible();
+  });
+
   test("resultados: lança placar, vê a tabela recalculada, confere erros e publica", async ({ page }) => {
     await page.goto("/admin/eventos/copa-de-futsal-2026/resultados");
     await expect(page.getByRole("heading", { level: 1, name: "Resultados" })).toBeVisible();
