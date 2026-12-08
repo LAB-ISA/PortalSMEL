@@ -27,8 +27,12 @@ export function listarInscricoesPainel(
   return api<InscricaoPainelItem[]>(`/admin/inscricoes?${qs.toString()}`, { token });
 }
 
-export function listarDocumentosParaAnalise(token: string): Promise<DocumentoAnaliseAdmin[]> {
-  return api<DocumentoAnaliseAdmin[]>("/admin/documentos-pessoa", { token });
+export function listarDocumentosParaAnalise(
+  token: string,
+  eventoSlug?: string,
+): Promise<DocumentoAnaliseAdmin[]> {
+  const query = eventoSlug ? `?eventoSlug=${encodeURIComponent(eventoSlug)}` : "";
+  return api<DocumentoAnaliseAdmin[]>(`/admin/documentos-pessoa${query}`, { token });
 }
 
 export function buscarRelatorioEvento(

@@ -39,18 +39,18 @@
   confirmar), prazo de 7 dias para os documentos que a turma pede. Aparece em Minha conta › Inscrições; o painel tem
   a lista de matrículas por projeto e turma. A Visão geral do Festival no painel deixou de usar dados fictícios.
   Plano: `docs/superpowers/plans/2026-12-08-matricula-turmas.md`.
+- Dados reais, etapa 5 (`feat/painel-festival`): painel do Festival 100% conectado à API real (visão geral, inscrições
+  com atletas/prazos/presença/cancelamento invalidando tokens e avisando por e-mail, mesa avaliadora de documentos por
+  evento e global em `/admin/documentos` recalculando inscrições e matrículas via `PrazosService.aoRecusarDocumento`,
+  `InscricoesService.recalcularDoDono` e `MatriculasService.recalcularDoDono`, lista de espera com convocação manual e
+  painel de confirmações 48 h, relatórios por integrantes e exportação CSV por atleta). Removidos `src/lib/dados.ts`,
+  `picsum.photos` e o controller público legado `/api/modalidades`.
+- Dados reais, etapa 6 (`feat/login-unico`): login único em `/entrar` para cidadão e organização (`POST /api/auth/login`
+  com tempo constante e unicidade cruzada de e-mail); `/admin/login` redireciona para `/entrar` e o link antigo saiu.
 
 ## Próximos passos
 
-Dados reais (próximas etapas do design `2026-12-07-dados-reais-design.md`, uma branch por etapa):
-
-- Etapa 5 `feat/painel-festival`: painel do Festival com dados reais (inscrições, análise de documentos chamando
-  `PrazosService.aoRecusarDocumento` e `MatriculasService.recalcularDoDono`, lista de espera, exportação, gráficos e
-  pendências da Visão geral) e remoção final de `src/lib/dados.ts` e do `PainelFestival.tsx` sem uso.
-- Etapa 6 `feat/login-unico`: um login só em `/entrar` para cidadão e organização (a conta admin vem do seed pelo
-  `.env` do back); some a tela `/admin/login` e o link para a área administrativa.
-
-Portal (fases seguintes do design):
+Portal (melhorias futuras):
 
 - Fase 2: inscrição em eventos e matrícula em turmas nas novas rotas.
 - Fase 3: Minhas inscrições com a situação de cada documento (Meus documentos reaproveitados e dependentes no perfil

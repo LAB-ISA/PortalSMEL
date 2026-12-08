@@ -197,6 +197,7 @@ test.describe("painel da organização", () => {
 
   test("painel do festival carrega telas operacionais da API real e exporta CSV", async ({ page }) => {
     for (const rota of [
+      "/admin/documentos",
       "/admin/eventos/festival-de-verao-2027",
       "/admin/eventos/festival-de-verao-2027/inscricoes",
       "/admin/eventos/festival-de-verao-2027/documentos",
@@ -215,5 +216,8 @@ test.describe("painel da organização", () => {
     const resp = await page.request.get(href!);
     expect(resp.status()).toBe(200);
     expect(resp.headers()["content-type"]).toContain("text/csv");
+    const csv = await resp.text();
+    expect(csv).toContain("Atleta");
+    expect(csv).toContain("CPF");
   });
 });

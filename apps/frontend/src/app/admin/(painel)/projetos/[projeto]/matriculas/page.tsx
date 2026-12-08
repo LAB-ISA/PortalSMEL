@@ -156,7 +156,13 @@ export default async function PaginaMatriculasProjeto({
               </tbody>
             </table>
           </div>
-          <p className="text-xs text-tinta-3">A análise dos documentos fica na área de documentos do painel.</p>
+          <p className="text-xs text-tinta-3">
+            A análise dos documentos fica em{" "}
+            <Link href="/admin/documentos" className="font-semibold text-azul hover:underline">
+              Documentos do portal
+            </Link>
+            .
+          </p>
         </section>
       )}
     </>

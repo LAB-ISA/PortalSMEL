@@ -9,7 +9,8 @@ const nextConfig: NextConfig = {
       { source: "/modalidades", destination: "/eventos/festival-de-verao-2027", permanent: true },
       { source: "/modalidades/:slug", destination: "/eventos/festival-de-verao-2027/:slug", permanent: true },
       // O painel passou a ser separado por evento: os endereços antigos (só do Festival) levam à área do Festival.
-      ...["modalidades", "categorias", "inscricoes", "documentos", "lista-de-espera", "relatorios"].flatMap((secao) => [
+      // /admin/documentos agora é a mesa global (eventos, projetos e perfil).
+      ...["modalidades", "categorias", "inscricoes", "lista-de-espera", "relatorios"].flatMap((secao) => [
         { source: `/admin/${secao}`, destination: `/admin/eventos/festival-de-verao-2027/${secao}`, permanent: false },
         { source: `/admin/${secao}/:resto*`, destination: `/admin/eventos/festival-de-verao-2027/${secao}/:resto*`, permanent: false },
       ]),
@@ -22,13 +23,6 @@ const nextConfig: NextConfig = {
   // para o multipart. Quem passa disso é barrado antes, no navegador, com a mensagem de limite.
   experimental: {
     serverActions: { bodySizeLimit: "11mb" },
-  },
-  // Fotos fictícias do protótipo (picsum.photos redireciona para fastly.picsum.photos). Sair daqui com as fotos reais.
-  images: {
-    remotePatterns: [
-      { protocol: "https", hostname: "picsum.photos" },
-      { protocol: "https", hostname: "fastly.picsum.photos" },
-    ],
   },
   turbopack: {
     rules: {

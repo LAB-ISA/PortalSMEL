@@ -18,7 +18,7 @@ export default async function PaginaVisaoGeral({ params }: PageProps<"/admin/eve
     buscarResumoEvento(token, evento.slug),
     buscarRelatorioEvento(token, evento.slug),
     listarInscricoesPainel(token, evento.slug),
-    evento.destaque ? listarDocumentosParaAnalise(token) : Promise.resolve([]),
+    listarDocumentosParaAnalise(token, evento.slug),
   ]);
 
   if (relatorio.totalInscricoes === 0 && documentos.length === 0) {
