@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
+const cabecalhosDoPedido = vi.fn<() => Promise<Headers>>();
+vi.mock("next/headers", () => ({ headers: () => cabecalhosDoPedido() }));
 
 import { api, ErroApi } from "./cliente";
 
@@ -18,6 +20,8 @@ describe("api()", () => {
     vi.stubEnv("API_URL", "http://api.teste/api");
     vi.stubGlobal("fetch", fetchMock);
     fetchMock.mockReset();
+    cabecalhosDoPedido.mockReset();
+    cabecalhosDoPedido.mockRejectedValue(new Error("fora de um pedido"));
   });
   afterEach(() => {
     vi.unstubAllEnvs();
@@ -92,6 +96,23 @@ describe("api()", () => {
       status: 503,
       message: "Não foi possível falar com o servidor. Tente de novo em instantes.",
     });
+  });
+
+  it("repassa o IP de quem abriu o site (último do X-Forwarded-For gravado pelo nginx)", async () => {
+    cabecalhosDoPedido.mockResolvedValue(new Headers({ "x-forwarded-for": "10.0.0.9, 200.1.2.3" }));
+    fetchMock.mockResolvedValueOnce(resposta(200, {}));
+    await api("/users/login", { metodo: "POST", corpo: {} });
+    expect(fetchMock.mock.calls[0][1].headers["X-Forwarded-For"]).toBe("200.1.2.3");
+  });
+
+  it("não repassa IP fora de um pedido, em chamada de cache nem com valor estranho", async () => {
+    fetchMock.mockImplementation(async () => resposta(200, {}));
+    await api("/health");
+    cabecalhosDoPedido.mockResolvedValue(new Headers({ "x-forwarded-for": "200.1.2.3" }));
+    await api("/eventos", { emCache: true });
+    cabecalhosDoPedido.mockResolvedValue(new Headers({ "x-forwarded-for": "<script>" }));
+    await api("/health");
+    for (const chamada of fetchMock.mock.calls) expect(chamada[1].headers["X-Forwarded-For"]).toBeUndefined();
   });
 
   it("sem API_URL lança erro claro", async () => {

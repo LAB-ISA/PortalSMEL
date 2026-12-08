@@ -21,7 +21,7 @@ test("envs de teste: porta 3334, admin Carla e sem SMTP", () => {
 test("e-mails dos testes de tela vão para um arquivo, que o Playwright lê", () => {
   const env = envE2e("mysql://x");
   assert.equal(env.MAIL_CAPTURA_ARQUIVO, ARQUIVO_EMAILS_E2E);
-  assert.ok(ARQUIVO_EMAILS_E2E.endsWith("apps/backend/storage-e2e/emails.jsonl"));
+  assert.ok(ARQUIVO_EMAILS_E2E.replaceAll("\\", "/").endsWith("apps/backend/storage-e2e/emails.jsonl"));
 });
 
 test("API de teste com limite de requisições alto: todos os testes saem do mesmo IP", () => {

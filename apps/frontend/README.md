@@ -1,85 +1,71 @@
-# Festival de Verão Saquarema · Front-end
+# Portal de Esporte e Lazer de Saquarema · Front-end
 
-Primeiro protótipo visual da plataforma de inscrições esportivas do Festival de Verão Saquarema 2027.
+Site do portal da Secretaria Municipal de Esporte e Lazer (eventos, projetos, notícias, calendário e resultados), a
+conta do cidadão (inscrições no Festival de Verão, matrículas, dependentes e documentos) e o painel da organização.
 
-Esta etapa mostra só a cara do produto: **não tem back-end, banco de dados, autenticação real nem integração com API**. Todas as telas usam dados fictícios e nenhuma ação é gravada.
+> **English version below.**
+
+## Como funciona
+
+- Next.js (App Router, `cacheComponents`) com React, TypeScript e Tailwind CSS 4. Fonte Gilroy em `src/app/fonts`.
+- O navegador nunca fala com a API direto. Páginas e Server Actions chamam a API do Nest pelo servidor do Next
+  (`src/lib/api/cliente.ts`), com o token guardado em cookie `httpOnly` (`sessao` para o cidadão, `sessao_admin` para o
+  painel). Arquivos privados passam pelas rotas `src/app/arquivos` e `src/app/admin/arquivos`.
+- Conteúdo público (eventos, projetos, notícias, resultados, fotos e redes) fica em cache por alguns minutos
+  (`src/lib/api/conteudo.ts`); o painel limpa o cache quando salva.
+- `src/proxy.ts` manda para `/entrar` quem abre uma área logada sem o cookie. Quem valida a sessão é a API.
 
 ## Como rodar
 
-Precisa do Node.js 20 ou mais novo e do pnpm. Este app faz parte do monorepo: rode os comandos a partir da raiz
-(veja o README principal) ou só o front com:
+Precisa do Node.js 20 ou mais novo, do pnpm e da API no ar (veja o README da raiz). Crie `apps/frontend/.env.local` a
+partir de `.env.example` (`API_URL`, só lida pelo servidor) e rode:
 
 ```bash
-pnpm install
 pnpm --filter frontend dev
 ```
 
 Depois abra http://localhost:3000.
 
-Outros comandos:
-
 | Comando | O que faz |
 | --- | --- |
-| `pnpm --filter frontend build` | Gera a versão de produção |
-| `pnpm --filter frontend start` | Sobe a versão de produção gerada |
-| `pnpm --filter frontend lint` | Confere o código com o ESLint |
-
-## Tecnologias
-
-- Next.js (App Router) com React e TypeScript
-- Tailwind CSS 4, com as cores da identidade em `src/app/globals.css`
-- Fontes: Lilita One nos títulos e Poppins nos textos (provisória até a licença da Gilroy ser confirmada)
-- Gráficos em SVG próprio, sem biblioteca
-
-## Telas
-
-### Site do participante
-
-| Rota | Tela |
-| --- | --- |
-| `/` | Página inicial |
-| `/modalidades` | Lista de modalidades com filtro por formato e busca |
-| `/modalidades/[slug]` | Modalidade com categorias, vagas e documentos exigidos |
-| `/inscricao/[slug]/[categoria]` | Formulário de inscrição, muda conforme o formato (individual, dupla, equipe) e vira lista de espera quando a categoria lota |
-| `/minha-conta` | Acompanhamento das inscrições e pendências |
-| `/minha-conta/inscricoes/[id]` | Detalhe da inscrição: andamento, equipe, documentos e QR code |
-| `/minha-conta/documentos` | Envio e reenvio de documentos |
-| `/entrar` | Entrar e criar conta (com confirmação por e-mail) |
-| `/convite` | Atleta aceitando o convite do capitão |
-| `/autorizacao` | Responsável autorizando um atleta menor de idade |
-
-### Administração
-
-| Rota | Tela |
-| --- | --- |
-| `/admin/login` | Login da organização |
-| `/admin` | Painel com indicadores, gráfico diário, ocupação e pendências |
-| `/admin/modalidades` | Gerenciamento de modalidades |
-| `/admin/modalidades/nova` e `/admin/modalidades/[slug]` | Cadastro e edição, com prévia do card |
-| `/admin/categorias/[slug]` | Categorias, limite de vagas e lista de espera |
-| `/admin/inscricoes` | Busca, filtros, tabela (cards no celular) e detalhe |
-| `/admin/documentos` | Análise com aprovar ou recusar com motivo |
-| `/admin/lista-de-espera` | Fila por categoria lotada, chamar o próximo |
-| `/admin/relatorios` | Gráficos com visão em tabela e exportação (fictícia) |
+| `pnpm --filter frontend build` | Versão de produção (não precisa da API no ar) |
+| `pnpm --filter frontend start` | Sobe a versão de produção |
+| `pnpm --filter frontend lint` | ESLint |
+| `pnpm --filter frontend test` | Testes do Vitest (`src/lib` e ações) |
+| `pnpm --filter frontend test:e2e` | Testes de tela com Playwright e axe, no computador e no celular, com API e banco de teste |
 
 ## Onde mexer
 
 ```
 src/
   app/
-    (site)/        páginas do participante, com cabeçalho e rodapé
-    (acesso)/      entrar, convite e autorização
-    admin/
-      login/       login da organização
-      (painel)/    páginas com a barra lateral do painel
-  components/
-    site/          componentes do site do participante
-    admin/         componentes do painel (gráficos, tabelas, formulários)
-    ui/            ícones, selos de status, topo das páginas
+    (site)/        páginas públicas e a conta do cidadão (minha-conta, inscrição, matrícula)
+    (acesso)/      entrar, criar conta, confirmar e-mail, esqueci a senha, convite e autorização do responsável
+    admin/(painel) painel: eventos, modalidades, categorias, inscrições, documentos, lista de espera, relatórios,
+                   resultados, projetos, notícias, fotos e redes
+    arquivos/      repasse de documentos e fotos vindos da API
+  components/      site/, admin/ e ui/
   lib/
-    tipos.ts       tipos do domínio, proposta de contrato para a API
-    dados.ts       dados fictícios e funções de busca
-    estilos.ts     botões, cores por modalidade e status
+    api/           chamadas à API (uma função por recurso) e sessão
+    *.ts           regras de tela testadas com Vitest (datas, máscaras, destino depois do login...)
+e2e/               testes do Playwright
 ```
 
-Quando o back-end existir, as funções de `src/lib/dados.ts` serão trocadas por chamadas à API. Os tipos em `src/lib/tipos.ts` servem de ponto de partida para combinar esse contrato.
+---
+
+# Saquarema Sports and Leisure Portal · Front-end
+
+Website of the Sports and Leisure Department portal (events, projects, news, calendar and results), the citizen account
+(Summer Festival registrations, class enrollments, dependents and documents) and the staff dashboard.
+
+## How it works
+
+- Next.js (App Router, `cacheComponents`), React, TypeScript and Tailwind CSS 4.
+- The browser never calls the API directly: pages and Server Actions call the NestJS API from the Next server, with the
+  token kept in an `httpOnly` cookie. Public content is cached for a few minutes and the dashboard clears it on save.
+
+## Getting started
+
+Requires Node.js 20+, pnpm and the API running (see the root README). Copy `.env.example` to `.env.local` (`API_URL`)
+and run `pnpm --filter frontend dev`, then open http://localhost:3000. Other commands: `build`, `start`, `lint`,
+`test` (Vitest) and `test:e2e` (Playwright + axe).

@@ -101,4 +101,33 @@ describe('AdminJwtStrategy', () => {
       }),
     ).rejects.toThrow(UnauthorizedException);
   });
+
+  it('recusa sessão emitida antes da última troca de senha e aceita a emitida depois', async () => {
+    const trocaEm = new Date('2026-12-08T12:00:00Z');
+    const admin = {
+      id: 'gestor-1',
+      nome: 'Gestor',
+      email: 'g@saq.gov.br',
+      role: AdminRole.GESTOR_MODALIDADE,
+      ativo: true,
+      senhaAlteradaEm: trocaEm,
+    };
+    const payload = {
+      sub: 'gestor-1',
+      email: 'g@saq.gov.br',
+      role: AdminRole.GESTOR_MODALIDADE,
+      type: 'ADMIN_USER' as const,
+    };
+    const segundos = Math.floor(trocaEm.getTime() / 1000);
+
+    mockPrisma.adminUser.findUnique.mockResolvedValueOnce(admin);
+    await expect(
+      strategy.validate({ ...payload, iat: segundos - 60 }),
+    ).rejects.toThrow('Sessão encerrada. Entre de novo.');
+
+    mockPrisma.adminUser.findUnique.mockResolvedValueOnce(admin);
+    await expect(
+      strategy.validate({ ...payload, iat: segundos + 60 }),
+    ).resolves.toMatchObject({ id: 'gestor-1' });
+  });
 });

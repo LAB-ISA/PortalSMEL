@@ -1,3 +1,4 @@
+import { ipDoVisitante } from "@/lib/api/cliente";
 import { lerToken } from "@/lib/api/sessao";
 
 const REPASSAR = ["content-type", "content-disposition", "x-content-type-options"] as const;
@@ -13,10 +14,11 @@ export async function GET(
   const base = process.env.API_URL?.replace(/\/+$/, "");
   if (!base) return new Response("API_URL não configurada.", { status: 500 });
 
+  const ip = await ipDoVisitante();
   let resposta: Response;
   try {
     resposta = await fetch(`${base}/admin/documentos-pessoa/${encodeURIComponent(id)}/arquivo`, {
-      headers: { Authorization: `Bearer ${token}` },
+      headers: { Authorization: `Bearer ${token}`, ...(ip ? { "X-Forwarded-For": ip } : {}) },
       cache: "no-store",
     });
   } catch {

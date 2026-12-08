@@ -12,7 +12,8 @@ export function LinkEntrar() {
       className="flex h-11 items-center gap-2 rounded-full px-3 text-sm font-semibold text-marinho transition-colors duration-200 hover:bg-nevoa group-data-[sobre-foto=true]/cab:text-white group-data-[sobre-foto=true]/cab:hover:bg-white/15"
     >
       <Icone nome="sair" tamanho={18} className="rotate-180" />
-      Entrar
+      {/* Em tela de 320 px o texto não cabe ao lado da marca e do menu: fica só o ícone (o nome continua para leitor de tela). */}
+      <span className="max-[359px]:sr-only">Entrar</span>
     </Link>
   );
 }

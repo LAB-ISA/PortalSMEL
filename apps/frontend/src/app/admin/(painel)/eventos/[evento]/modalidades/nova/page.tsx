@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { connection } from "next/server";
 import { CabecalhoAdmin } from "@/components/admin/CabecalhoAdmin";
 import { FormularioModalidade } from "@/components/admin/FormularioModalidade";
 import { eventoDaRota } from "@/components/admin/areaEvento";
@@ -9,6 +10,8 @@ import { listarTiposDocumento } from "@/lib/api/painel";
 export const metadata: Metadata = { title: "Nova modalidade" };
 
 export default async function PaginaNovaModalidade({ params }: PageProps<"/admin/eventos/[evento]/modalidades/nova">) {
+  // Lido no pedido, não no build: os tipos de documento vêm da API (o CI faz o build sem API_URL).
+  await connection();
   const [{ evento, base }, tipos] = await Promise.all([eventoDaRota(params), listarTiposDocumento()]);
   return (
     <>

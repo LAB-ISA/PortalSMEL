@@ -11,6 +11,8 @@ export interface AdminJwtPayload {
   email: string;
   role: AdminRole;
   type: 'ADMIN_USER';
+  /** Emitido em (segundos), posto pelo jsonwebtoken. */
+  iat?: number;
 }
 
 export interface AuthenticatedAdmin {
@@ -46,11 +48,21 @@ export class AdminJwtStrategy extends PassportStrategy(Strategy, 'admin-jwt') {
         email: true,
         role: true,
         ativo: true,
+        senhaAlteradaEm: true,
       },
     });
 
     if (!admin || !admin.ativo) {
       throw new UnauthorizedException('Sessão administrativa inválida.');
+    }
+
+    // Sessão aberta antes da última troca de senha não vale mais (o iat é em segundos).
+    if (
+      admin.senhaAlteradaEm &&
+      (!payload.iat ||
+        payload.iat < Math.floor(admin.senhaAlteradaEm.getTime() / 1000))
+    ) {
+      throw new UnauthorizedException('Sessão encerrada. Entre de novo.');
     }
 
     return {
