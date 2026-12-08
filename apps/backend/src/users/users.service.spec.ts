@@ -56,6 +56,7 @@ describe('UsersService', () => {
     email: 'carlos@email.com',
     dataNascimento: '1995-05-14',
     senha: 'SenhaForte123',
+    aceiteTermos: true,
   };
 
   beforeEach(async () => {
@@ -139,11 +140,9 @@ describe('UsersService', () => {
     it('rejeita nome composto apenas por espaços em branco', async () => {
       await expect(
         service.cadastrar({
+          ...DADOS_CADASTRO,
           nomeCompleto: '     ',
-          cpf: CPF_VALIDO,
           email: 'teste@email.com',
-          dataNascimento: '1995-05-14',
-          senha: 'SenhaForte123',
         }),
       ).rejects.toThrow(
         new BadRequestException(
@@ -153,14 +152,21 @@ describe('UsersService', () => {
       expect(mockPrisma.user.findFirst).not.toHaveBeenCalled();
     });
 
+    it('rejeita nome sem sobrenome', async () => {
+      await expect(
+        service.cadastrar({
+          ...DADOS_CADASTRO,
+          nomeCompleto: 'Carlos',
+        }),
+      ).rejects.toThrow(new BadRequestException('Informe nome e sobrenome.'));
+      expect(mockPrisma.user.findFirst).not.toHaveBeenCalled();
+    });
+
     it('deve rejeitar cadastro com CPF inválido', async () => {
       await expect(
         service.cadastrar({
-          nomeCompleto: 'Carlos Eduardo',
+          ...DADOS_CADASTRO,
           cpf: '111.111.111-11',
-          email: 'carlos@email.com',
-          dataNascimento: '1995-05-14',
-          senha: 'SenhaForte123',
         }),
       ).rejects.toThrow('Informe um CPF válido.');
 
@@ -172,11 +178,10 @@ describe('UsersService', () => {
 
       await expect(
         service.cadastrar({
+          ...DADOS_CADASTRO,
           nomeCompleto: 'Atleta Jovem',
-          cpf: CPF_VALIDO,
           email: 'jovem@email.com',
           dataNascimento: `${anoMenor}-01-01`,
-          senha: 'SenhaForte123',
         }),
       ).rejects.toThrow(BadRequestException);
 
@@ -188,11 +193,10 @@ describe('UsersService', () => {
 
       await expect(
         service.cadastrar({
+          ...DADOS_CADASTRO,
           nomeCompleto: 'Outro Nome',
-          cpf: CPF_VALIDO,
           email: 'outro@email.com',
           dataNascimento: '1990-01-10',
-          senha: 'SenhaForte123',
         }),
       ).rejects.toThrow(
         'Não foi possível concluir o cadastro. Verifique os dados ou faça login.',
@@ -212,11 +216,10 @@ describe('UsersService', () => {
 
       await expect(
         service.cadastrar({
+          ...DADOS_CADASTRO,
           nomeCompleto: 'Outro Nome',
-          cpf: CPF_VALIDO,
           email: 'admin@saquarema.rj.gov.br',
           dataNascimento: '1990-01-10',
-          senha: 'SenhaForte123',
         }),
       ).rejects.toThrow(
         'Não foi possível concluir o cadastro. Verifique os dados ou faça login.',

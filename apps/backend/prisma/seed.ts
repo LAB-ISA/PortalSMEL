@@ -328,6 +328,16 @@ async function main() {
   const adminPassword = process.env.ADMIN_INITIAL_PASSWORD;
 
   if (adminPassword && adminPassword.length >= 8) {
+    const cidadaoConflitante = await prisma.user.findUnique({
+      where: { email: adminEmail },
+      select: { id: true },
+    });
+    if (cidadaoConflitante) {
+      throw new Error(
+        'ADMIN_INITIAL_EMAIL já está em uso por uma conta de cidadão. Configure um e-mail exclusivo para a organização.',
+      );
+    }
+
     const passwordHash = await bcrypt.hash(adminPassword, 12);
     await prisma.adminUser.upsert({
       where: { email: adminEmail },

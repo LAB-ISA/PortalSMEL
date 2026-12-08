@@ -68,11 +68,14 @@ export class UsersService {
   ) {}
 
   async cadastrar(dto: CreateUserDto): Promise<MensagemApi> {
-    const nomeCompleto = dto.nomeCompleto.trim();
+    const nomeCompleto = dto.nomeCompleto.trim().replace(/\s+/g, ' ');
     if (nomeCompleto.length < 3) {
       throw new BadRequestException(
         'Nome completo deve ter pelo menos 3 caracteres.',
       );
+    }
+    if (nomeCompleto.split(' ').length < 2) {
+      throw new BadRequestException('Informe nome e sobrenome.');
     }
 
     if (!validarCpf(dto.cpf)) {

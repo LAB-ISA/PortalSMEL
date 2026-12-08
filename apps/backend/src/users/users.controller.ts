@@ -34,6 +34,7 @@ export class UsersController {
 
   @Post('cadastro')
   @HttpCode(HttpStatus.CREATED)
+  @Throttle({ default: { limit: 5, ttl: 900_000 } })
   @ApiOperation({
     summary:
       'Cadastra uma conta (obrigatório >= 18 anos) e envia o link de confirmação de e-mail',
@@ -44,6 +45,7 @@ export class UsersController {
 
   @Post('login')
   @HttpCode(HttpStatus.OK)
+  @Throttle({ default: { limit: 10, ttl: 900_000 } })
   @ApiOperation({
     summary: 'Autentica o representante e retorna o JWT de acesso',
   })

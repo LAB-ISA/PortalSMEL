@@ -7,6 +7,10 @@ import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { AuthModule } from './auth/auth.module';
 import { StorageModule } from './common/storage/storage.module';
+import {
+  extrairIpRequisicao,
+  rastrearPorIpEConta,
+} from './common/utils/throttle-tracker.util';
 import { DependentesModule } from './dependentes/dependentes.module';
 import { DocumentosModule } from './documentos/documentos.module';
 import { DocumentosPessoaModule } from './documentos-pessoa/documentos-pessoa.module';
@@ -26,8 +30,16 @@ import { UsersModule } from './users/users.module';
         'Muitas tentativas seguidas. Aguarde um instante e tente novamente.',
       throttlers: [
         {
+          name: 'default',
           ttl: 60_000,
           limit: 60,
+          getTracker: rastrearPorIpEConta,
+        },
+        {
+          name: 'ip',
+          ttl: 60_000,
+          limit: 60,
+          getTracker: extrairIpRequisicao,
         },
       ],
     }),
