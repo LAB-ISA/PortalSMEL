@@ -96,6 +96,15 @@ export class AdminAuthService {
       throw new UnauthorizedException('E-mail ou senha inválidos.');
     }
 
+    return this.gerarRespostaAutenticacao({
+      id: admin.id,
+      nome: admin.nome,
+      email: admin.email,
+      role: admin.role,
+    });
+  }
+
+  gerarRespostaAutenticacao(admin: AuthenticatedAdmin): AuthAdminResponse {
     const payload: AdminJwtPayload = {
       sub: admin.id,
       email: admin.email,
@@ -145,14 +154,20 @@ export class AdminAuthService {
     }
 
     const email = dto.email.trim().toLowerCase();
-    const existente = await this.prisma.adminUser.findUnique({
-      where: { email },
-      select: { id: true },
-    });
+    const [existente, usuarioExistente] = await Promise.all([
+      this.prisma.adminUser.findUnique({
+        where: { email },
+        select: { id: true },
+      }),
+      this.prisma.user.findUnique({
+        where: { email },
+        select: { id: true },
+      }),
+    ]);
 
-    if (existente) {
+    if (existente || usuarioExistente) {
       throw new ConflictException(
-        'Já existe um usuário administrativo cadastrado com este e-mail.',
+        'Já existe uma conta cadastrada com este e-mail.',
       );
     }
 
@@ -175,7 +190,7 @@ export class AdminAuthService {
         error.code === 'P2002'
       ) {
         throw new ConflictException(
-          'Já existe um usuário administrativo cadastrado com este e-mail.',
+          'Já existe uma conta cadastrada com este e-mail.',
         );
       }
       throw error;

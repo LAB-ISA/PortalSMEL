@@ -17,7 +17,6 @@ const publicas = [
   "/esqueci-senha",
   "/confirmar-email?token=token-de-teste",
   "/redefinir-senha?token=token-de-teste",
-  "/admin/login",
 ];
 const daConta = ["/minha-conta", "/minha-conta/inscricoes", "/minha-conta/documentos", "/minha-conta/dependentes", "/minha-conta/dados"];
 const doPainel = [

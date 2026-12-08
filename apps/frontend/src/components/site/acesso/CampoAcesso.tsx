@@ -2,6 +2,15 @@
 
 import { useState } from "react";
 import { Icone } from "@/components/ui/Icone";
+import { aplicarMascaraCpf, aplicarMascaraData, aplicarMascaraTelefone } from "@/lib/conta";
+
+type TipoMascara = "data" | "cpf" | "telefone";
+
+const MASCARAS: Record<TipoMascara, { formatar: (v: string) => string; maxLength: number }> = {
+  data: { formatar: aplicarMascaraData, maxLength: 10 },
+  cpf: { formatar: aplicarMascaraCpf, maxLength: 14 },
+  telefone: { formatar: aplicarMascaraTelefone, maxLength: 15 },
+};
 
 /** Campo de texto das telas de acesso, com o erro ligado por aria-describedby. */
 export function CampoAcesso({
@@ -9,15 +18,46 @@ export function CampoAcesso({
   rotulo,
   erro,
   ajuda,
+  mascara,
+  onChange,
+  defaultValue,
+  maxLength,
   ...input
-}: { id: string; rotulo: string; erro?: string; ajuda?: string } & React.InputHTMLAttributes<HTMLInputElement>) {
+}: {
+  id: string;
+  rotulo: string;
+  erro?: string;
+  ajuda?: string;
+  mascara?: TipoMascara;
+} & React.InputHTMLAttributes<HTMLInputElement>) {
   const descricao = [erro && `${id}-erro`, ajuda && `${id}-ajuda`].filter(Boolean).join(" ") || undefined;
+  const configMascara = mascara ? MASCARAS[mascara] : undefined;
+  const valorInicial =
+    configMascara && typeof defaultValue === "string" ? configMascara.formatar(defaultValue) : defaultValue;
+
+  function aoAlterar(e: React.ChangeEvent<HTMLInputElement>) {
+    if (configMascara) {
+      e.currentTarget.value = configMascara.formatar(e.currentTarget.value);
+    }
+    onChange?.(e);
+  }
+
   return (
     <div className="flex flex-col gap-1.5">
       <label htmlFor={id} className="rotulo">
         {rotulo}
       </label>
-      <input id={id} name={id} className="campo" aria-invalid={Boolean(erro)} aria-describedby={descricao} {...input} />
+      <input
+        id={id}
+        name={id}
+        className="campo"
+        aria-invalid={Boolean(erro)}
+        aria-describedby={descricao}
+        defaultValue={valorInicial}
+        maxLength={maxLength ?? configMascara?.maxLength}
+        onChange={aoAlterar}
+        {...input}
+      />
       {ajuda && (
         <p id={`${id}-ajuda`} className="ajuda">
           {ajuda}

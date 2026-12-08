@@ -29,6 +29,11 @@ describe('ImagensPublicasService', () => {
       .png()
       .toBuffer();
 
+  beforeAll(() => {
+    // No Windows, o cache do libvips mantém o arquivo aberto e trava o rmSync do afterEach
+    sharp.cache(false);
+  });
+
   beforeEach(() => {
     pasta = fs.mkdtempSync(path.join(os.tmpdir(), 'publico-'));
     servico = criar();

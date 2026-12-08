@@ -33,6 +33,9 @@ describe('UsersService', () => {
       create: jest.fn(),
       update: jest.fn(),
     },
+    adminUser: {
+      findUnique: jest.fn(),
+    },
   };
 
   const mockJwtService = {
@@ -53,10 +56,12 @@ describe('UsersService', () => {
     email: 'carlos@email.com',
     dataNascimento: '1995-05-14',
     senha: 'SenhaForte123',
+    aceiteTermos: true,
   };
 
   beforeEach(async () => {
     jest.clearAllMocks();
+    mockPrisma.adminUser.findUnique.mockResolvedValue(null);
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -105,6 +110,7 @@ describe('UsersService', () => {
       expect(validade).toBeGreaterThanOrEqual(24 * 60 * 60 * 1000 - 1000);
       expect(validade).toBeLessThanOrEqual(24 * 60 * 60 * 1000 + 1000);
       expect(data.emailConfirmacaoEnviadoEm).toBeInstanceOf(Date);
+      expect(data.aceiteTermosEm).toBeInstanceOf(Date);
 
       expect(mockMailService.enviarConfirmacaoEmail).toHaveBeenCalledTimes(1);
       const [email, nome, tokenCru] =
@@ -135,11 +141,9 @@ describe('UsersService', () => {
     it('rejeita nome composto apenas por espaços em branco', async () => {
       await expect(
         service.cadastrar({
+          ...DADOS_CADASTRO,
           nomeCompleto: '     ',
-          cpf: CPF_VALIDO,
           email: 'teste@email.com',
-          dataNascimento: '1995-05-14',
-          senha: 'SenhaForte123',
         }),
       ).rejects.toThrow(
         new BadRequestException(
@@ -149,14 +153,21 @@ describe('UsersService', () => {
       expect(mockPrisma.user.findFirst).not.toHaveBeenCalled();
     });
 
+    it('rejeita nome sem sobrenome', async () => {
+      await expect(
+        service.cadastrar({
+          ...DADOS_CADASTRO,
+          nomeCompleto: 'Carlos',
+        }),
+      ).rejects.toThrow(new BadRequestException('Informe nome e sobrenome.'));
+      expect(mockPrisma.user.findFirst).not.toHaveBeenCalled();
+    });
+
     it('deve rejeitar cadastro com CPF inválido', async () => {
       await expect(
         service.cadastrar({
-          nomeCompleto: 'Carlos Eduardo',
+          ...DADOS_CADASTRO,
           cpf: '111.111.111-11',
-          email: 'carlos@email.com',
-          dataNascimento: '1995-05-14',
-          senha: 'SenhaForte123',
         }),
       ).rejects.toThrow('Informe um CPF válido.');
 
@@ -168,11 +179,10 @@ describe('UsersService', () => {
 
       await expect(
         service.cadastrar({
+          ...DADOS_CADASTRO,
           nomeCompleto: 'Atleta Jovem',
-          cpf: CPF_VALIDO,
           email: 'jovem@email.com',
           dataNascimento: `${anoMenor}-01-01`,
-          senha: 'SenhaForte123',
         }),
       ).rejects.toThrow(BadRequestException);
 
@@ -184,11 +194,10 @@ describe('UsersService', () => {
 
       await expect(
         service.cadastrar({
+          ...DADOS_CADASTRO,
           nomeCompleto: 'Outro Nome',
-          cpf: CPF_VALIDO,
           email: 'outro@email.com',
           dataNascimento: '1990-01-10',
-          senha: 'SenhaForte123',
         }),
       ).rejects.toThrow(
         'Não foi possível concluir o cadastro. Verifique os dados ou faça login.',
@@ -198,6 +207,25 @@ describe('UsersService', () => {
         where: { OR: [{ email: 'outro@email.com' }, { cpf: CPF_VALIDO }] },
         select: { id: true },
       });
+      expect(bcrypt.hash).toHaveBeenCalledTimes(1);
+      expect(mockPrisma.user.create).not.toHaveBeenCalled();
+    });
+
+    it('deve recusar cadastro com e-mail já usado por admin mantendo tempo constante e erro genérico', async () => {
+      mockPrisma.user.findFirst.mockResolvedValueOnce(null);
+      mockPrisma.adminUser.findUnique.mockResolvedValueOnce({ id: 'admin-1' });
+
+      await expect(
+        service.cadastrar({
+          ...DADOS_CADASTRO,
+          nomeCompleto: 'Outro Nome',
+          email: 'admin@saquarema.rj.gov.br',
+          dataNascimento: '1990-01-10',
+        }),
+      ).rejects.toThrow(
+        'Não foi possível concluir o cadastro. Verifique os dados ou faça login.',
+      );
+
       expect(bcrypt.hash).toHaveBeenCalledTimes(1);
       expect(mockPrisma.user.create).not.toHaveBeenCalled();
     });

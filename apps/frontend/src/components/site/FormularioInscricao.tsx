@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import { Icone } from "@/components/ui/Icone";
 import { DocumentoSelo, FormatoSelo } from "@/components/ui/Selos";
+import { aplicarMascaraCpf, aplicarMascaraData, aplicarMascaraTelefone } from "@/lib/conta";
 import { botao, corOnda, cx } from "@/lib/estilos";
 import type { Categoria, Modalidade } from "@/lib/tipos";
 import { hrefModalidade } from "@/lib/portal";
@@ -172,10 +173,10 @@ export function FormularioInscricao({ modalidade: m, categoria: c, participante:
               <p className="-mt-2 text-sm text-tinta-3">Trouxemos o que já está na sua conta. Confira antes de seguir.</p>
               <div className="grid gap-4 md:grid-cols-2">
                 <Campo id="nome" rotulo="Nome completo" valor={dados.nome} onChange={(v) => setDados({ ...dados, nome: v })} className="md:col-span-2" />
-                <Campo id="cpf" rotulo="CPF" valor={dados.cpf} onChange={(v) => setDados({ ...dados, cpf: v })} inputMode="numeric" />
-                <Campo id="nasc" rotulo="Data de nascimento" valor={menor ? "02/08/2010" : dados.nascimento} onChange={(v) => setDados({ ...dados, nascimento: v })} inputMode="numeric" />
+                <Campo id="cpf" rotulo="CPF" valor={dados.cpf} onChange={(v) => setDados({ ...dados, cpf: aplicarMascaraCpf(v) })} inputMode="numeric" maxLength={14} placeholder="000.000.000-00" />
+                <Campo id="nasc" rotulo="Data de nascimento" valor={menor ? "02/08/2010" : dados.nascimento} onChange={(v) => setDados({ ...dados, nascimento: aplicarMascaraData(v) })} inputMode="numeric" maxLength={10} placeholder="dd/mm/aaaa" />
                 <Campo id="email" rotulo="E-mail" tipo="email" valor={dados.email} onChange={(v) => setDados({ ...dados, email: v })} />
-                <Campo id="tel" rotulo="Celular com DDD" tipo="tel" valor={dados.telefone} onChange={(v) => setDados({ ...dados, telefone: v })} />
+                <Campo id="tel" rotulo="Celular com DDD" tipo="tel" valor={dados.telefone} onChange={(v) => setDados({ ...dados, telefone: aplicarMascaraTelefone(v) })} maxLength={15} />
                 <Campo id="cidade" rotulo="Cidade" valor={dados.cidade} onChange={(v) => setDados({ ...dados, cidade: v })} />
                 <div className="flex flex-col gap-1.5">
                   <label htmlFor="camiseta" className="rotulo">
@@ -188,7 +189,7 @@ export function FormularioInscricao({ modalidade: m, categoria: c, participante:
                   </select>
                 </div>
                 <Campo id="emerg" rotulo="Contato de emergência" valor={dados.emergenciaNome} onChange={(v) => setDados({ ...dados, emergenciaNome: v })} placeholder="Nome" />
-                <Campo id="emergtel" rotulo="Telefone de emergência" tipo="tel" valor={dados.emergenciaTel} onChange={(v) => setDados({ ...dados, emergenciaTel: v })} placeholder="(22) 90000-0000" />
+                <Campo id="emergtel" rotulo="Telefone de emergência" tipo="tel" valor={dados.emergenciaTel} onChange={(v) => setDados({ ...dados, emergenciaTel: aplicarMascaraTelefone(v) })} maxLength={15} placeholder="(22) 90000-0000" />
               </div>
               <label className="flex cursor-pointer items-start gap-3 rounded-2xl border-2 border-dashed border-laranja bg-laranja-claro p-4 text-sm text-laranja-profundo">
                 <input type="checkbox" checked={menor} onChange={(e) => setMenor(e.target.checked)} className="mt-0.5 h-5 w-5 shrink-0 accent-pink-escuro" />
@@ -209,7 +210,7 @@ export function FormularioInscricao({ modalidade: m, categoria: c, participante:
               </div>
               <div className="grid gap-4 md:grid-cols-2">
                 <Campo id="rnome" rotulo="Nome do responsável" valor={resp.nome} onChange={(v) => setResp({ ...resp, nome: v })} className="md:col-span-2" />
-                <Campo id="rcpf" rotulo="CPF do responsável" valor={resp.cpf} onChange={(v) => setResp({ ...resp, cpf: v })} inputMode="numeric" />
+                <Campo id="rcpf" rotulo="CPF do responsável" valor={resp.cpf} onChange={(v) => setResp({ ...resp, cpf: aplicarMascaraCpf(v) })} inputMode="numeric" maxLength={14} placeholder="000.000.000-00" />
                 <div className="flex flex-col gap-1.5">
                   <label htmlFor="rpar" className="rotulo">
                     Parentesco
@@ -432,6 +433,7 @@ function Campo({
   placeholder,
   ajuda,
   inputMode,
+  maxLength,
 }: {
   id: string;
   rotulo: string;
@@ -442,13 +444,14 @@ function Campo({
   placeholder?: string;
   ajuda?: string;
   inputMode?: React.HTMLAttributes<HTMLInputElement>["inputMode"];
+  maxLength?: number;
 }) {
   return (
     <div className={cx("flex flex-col gap-1.5", className)}>
       <label htmlFor={id} className="rotulo">
         {rotulo}
       </label>
-      <input id={id} type={tipo} value={valor} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} inputMode={inputMode} className="campo" />
+      <input id={id} type={tipo} value={valor} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} inputMode={inputMode} maxLength={maxLength} className="campo" />
       {ajuda && <span className="ajuda">{ajuda}</span>}
     </div>
   );
