@@ -145,7 +145,7 @@ export function PaginaFestival({ evento: festival }: { evento: Evento }) {
 
       {/* Mesmas ondas do topo do Início, nas cores do Festival; a da frente é a cor da seção de baixo. */}
       <div className="relative h-16 md:h-24">
-        <OndaSaquarema corFundo="fa2a65" corMeio="00b8cf" corFrente="faf8f5" />
+        <OndaSaquarema corFundo="fa2a65" corFrente="faf8f5" />
       </div>
       <section className="-mt-px bg-areia-2">
         <div className="mx-auto max-w-6xl px-4 pb-12 pt-6 sm:px-6">

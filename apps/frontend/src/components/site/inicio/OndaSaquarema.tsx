@@ -6,8 +6,7 @@ import { cx } from "@/lib/estilos";
  * na horizontal; a faixa anda exatamente um ladrilho e recomeça, então a emenda não aparece.
  * A onda de trás é no azul da Prefeitura; a da frente tem a cor da seção de baixo (branco), para a foto "desaguar" na página.
  * Quem pede menos movimento vê as ondas paradas (globals.css).
- * Fora do topo (divisória entre seções) dá para trocar a cor da frente pela da seção de baixo e pôr uma
- * terceira onda no meio, como na página do Festival.
+ * Fora do topo (divisória entre seções) dá para trocar a cor da frente pela da seção de baixo, como na página do Festival.
  */
 /** Onda de trás na cor pedida (hex sem #). O padrão é o azul da Prefeitura; o Festival usa o rosa dele. */
 const ondaFundo = (cor = "2f6fb3") =>
@@ -16,11 +15,10 @@ const ondaFundo = (cor = "2f6fb3") =>
 const ondaFrente = (cor = "ffffff") =>
   `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 40' preserveAspectRatio='none'%3E%3Cpath d='M0 24 C40 12 80 12 120 24 S200 36 240 24 V40 H0Z' fill='%23${cor}'/%3E%3C/svg%3E")`;
 
-type Cores = { corFundo?: string; corMeio?: string; corFrente?: string };
+type Cores = { corFundo?: string; corFrente?: string };
 
-const camadas = ({ corFundo, corMeio, corFrente }: Cores) => [
+const camadas = ({ corFundo, corFrente }: Cores) => [
   { imagem: ondaFundo(corFundo), largura: 720, classe: "opacity-50 onda-borda-reversa", duracao: "38s" },
-  ...(corMeio ? [{ imagem: ondaFundo(corMeio), largura: 600, classe: "opacity-40 translate-y-1.5", duracao: "31s" }] : []),
   { imagem: ondaFrente(corFrente), largura: 480, classe: "", duracao: "26s" },
 ];
 
