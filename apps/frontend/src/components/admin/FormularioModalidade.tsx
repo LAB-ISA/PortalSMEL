@@ -2,7 +2,7 @@
 
 import type { TipoDocumentoResumo } from "@festival-de-verao/shared-types";
 import Link from "next/link";
-import { useActionState, useState } from "react";
+import { startTransition, useActionState, useState } from "react";
 import { CardModalidade } from "@/components/site/CardModalidade";
 import { CardModalidadeFestival } from "@/components/site/CardModalidadeFestival";
 import { PictogramaModalidade } from "@/components/site/PictogramaModalidade";
@@ -56,6 +56,9 @@ export function FormularioModalidade({
   const [docs, setDocs] = useState<string[]>(admin?.documentos ?? tipos.slice(0, 1).map((t) => t.slug));
 
   const muda = <K extends keyof typeof f>(k: K, valor: (typeof f)[K]) => setF((x) => ({ ...x, [k]: valor }));
+  // Na ordem em que o formulário manda (a dos tipos). A pergunta da API só vale para a lista que ela viu.
+  const marcados = tipos.filter((t) => docs.includes(t.slug)).map((t) => t.slug);
+  const pergunta = estado.confirmar && estado.valores?.documentos === marcados.join(",") ? estado.confirmar : null;
 
   const previa: Modalidade = {
     id: inicial?.id ?? "nova",
@@ -83,7 +86,16 @@ export function FormularioModalidade({
   const cartao = "flex flex-col gap-4 cartao p-5 sm:p-6";
 
   return (
-    <form action={enviar} className="grid gap-6 lg:grid-cols-[1fr_320px]">
+    <form
+      // Sem `action`: o React limparia o formulário depois de cada envio e as caixas de documento voltariam ao estado
+      // inicial (o aviso de documento novo mandaria a lista antiga). O botão clicado vai junto (confirmarDocumentos).
+      onSubmit={(e) => {
+        e.preventDefault();
+        const dados = new FormData(e.currentTarget, (e.nativeEvent as SubmitEvent).submitter);
+        startTransition(() => enviar(dados));
+      }}
+      className="grid gap-6 lg:grid-cols-[1fr_320px]"
+    >
       <input type="hidden" name="eventoSlug" value={eventoSlug} />
       {inicial ? <input type="hidden" name="id" value={inicial.id} /> : <input type="hidden" name="eventoId" value={eventoId} />}
       <div className="flex flex-col gap-6">
@@ -196,7 +208,19 @@ export function FormularioModalidade({
               );
             })}
           </div>
-          <p className="ajuda">Precisa de outro documento? Peça à equipe do site para cadastrar o tipo.</p>
+          {inicial && (
+            <p className="ajuda">
+              Quem já está inscrito também passa a precisar de um documento novo. Antes de salvar, mostramos quantas inscrições
+              mudam; cada responsável recebe um e-mail e tem 7 dias para enviar.
+            </p>
+          )}
+          <p className="ajuda">
+            Precisa de outro documento?{" "}
+            <Link href="/admin/tipos-documento" className="font-bold text-azul hover:underline">
+              Cadastre em Tipos de documento
+            </Link>{" "}
+            (administração geral).
+          </p>
         </fieldset>
 
         <section aria-labelledby="titulo-aparencia" className={cartao}>
@@ -226,6 +250,18 @@ export function FormularioModalidade({
             </p>
           )}
         </section>
+
+        {pergunta && (
+          <div role="alert" className="flex flex-col gap-3 rounded-2xl border-2 border-laranja bg-laranja-claro p-4 text-sm text-laranja-profundo">
+            <p className="flex items-start gap-2 font-semibold">
+              <Icone nome="alerta" className="mt-0.5 shrink-0" /> {pergunta}
+            </p>
+            <p>Nada foi salvo ainda. Confirme para salvar e avisar os inscritos, ou desmarque o documento novo.</p>
+            <button type="submit" name="confirmarDocumentos" value="sim" disabled={enviando} className={cx(botao("principal"), "self-start")}>
+              <Icone nome="check" tamanho={18} /> {enviando ? "Salvando…" : "Salvar e avisar os inscritos"}
+            </button>
+          </div>
+        )}
 
         <div className="flex flex-wrap justify-end gap-2">
           <Link href={`${base}/modalidades`} className={botao("fantasma")}>

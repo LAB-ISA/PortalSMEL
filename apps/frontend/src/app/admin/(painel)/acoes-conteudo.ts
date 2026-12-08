@@ -99,7 +99,10 @@ export async function salvarModalidade(_estado: EstadoFormulario, form: FormData
     contatoNome: valores.responsavel || null,
     dataProva: valores.dataProva || null,
     documentos: form.getAll("documentos").map(String),
+    ...(form.get("confirmarDocumentos") === "sim" ? { confirmarDocumentos: true } : {}),
   };
+  // A tela compara com a lista atual: se a pessoa mexer nos documentos depois do aviso, a pergunta some.
+  valores.documentos = corpo.documentos.join(",");
   if (!SLUG.test(eventoSlug) || (id && !UUID.test(id))) return { erro: "Modalidade inválida.", valores };
 
   let slug: string;
@@ -112,13 +115,18 @@ export async function salvarModalidade(_estado: EstadoFormulario, form: FormData
       ({ slug } = await api<{ slug: string }>("/admin/modalidades", { metodo: "POST", token: await token(), corpo: { ...corpo, eventoId } }));
     }
   } catch (e) {
+    // Documento novo com gente já inscrita: a API não salvou e devolve a pergunta para a organização confirmar.
+    if (e instanceof ErroApi && e.codigo === "CONFIRMAR_DOCUMENTOS") return { confirmar: e.message, valores };
     return { erro: mensagemDeErro(e), valores };
   }
   if (!id) {
     updateTag("eventos");
     redirect(`/admin/eventos/${eventoSlug}/categorias/${slug}`);
   }
-  return concluir(["eventos"], "Modalidade salva. O site já mostra a versão nova.", valores);
+  const mensagem = corpo.confirmarDocumentos
+    ? "Modalidade salva. Avisamos por e-mail quem precisa enviar o documento novo."
+    : "Modalidade salva. O site já mostra a versão nova.";
+  return concluir(["eventos"], mensagem, valores);
 }
 
 /** Campos numéricos da categoria: nome no formulário → nome na API. */
@@ -317,4 +325,40 @@ export async function removerNoticia(_estado: EstadoFormulario, form: FormData):
   }
   updateTag("noticias");
   redirect("/admin/noticias");
+}
+
+/** Cria um tipo de documento (só a administração geral; a API confere). */
+export async function criarTipoDocumento(_estado: EstadoFormulario, form: FormData): Promise<EstadoFormulario> {
+  const valores = { nome: texto(form, "nome"), descricao: texto(form, "descricao"), reaproveitavel: texto(form, "reaproveitavel") };
+  if (valores.nome.length < 3) return { erro: "Informe o nome do documento.", valores };
+  if (valores.reaproveitavel !== "sim" && valores.reaproveitavel !== "nao") {
+    return { erro: "Diga se o documento vale para todas as inscrições ou se é um por inscrição.", valores };
+  }
+  try {
+    await api("/admin/tipos-documento", {
+      metodo: "POST",
+      token: await token(),
+      corpo: { nome: valores.nome, descricao: valores.descricao || null, reaproveitavel: valores.reaproveitavel === "sim" },
+    });
+  } catch (e) {
+    return { erro: mensagemDeErro(e), valores };
+  }
+  return concluir([], `"${valores.nome}" cadastrado. Já dá para marcar nas modalidades.`);
+}
+
+/** Edita nome e descrição, ou ativa/desativa (`ativo` = "sim" | "nao"). Só vai para a API o que veio no formulário. */
+export async function salvarTipoDocumento(_estado: EstadoFormulario, form: FormData): Promise<EstadoFormulario> {
+  const id = idValido(form);
+  if (!id) return { erro: "Tipo de documento inválido." };
+  const corpo: Record<string, string | boolean | null> = {};
+  if (form.has("nome")) corpo.nome = texto(form, "nome");
+  if (form.has("descricao")) corpo.descricao = texto(form, "descricao") || null;
+  if (form.has("ativo")) corpo.ativo = texto(form, "ativo") === "sim";
+  try {
+    await api(`/admin/tipos-documento/${id}`, { metodo: "PATCH", token: await token(), corpo });
+  } catch (e) {
+    return { erro: mensagemDeErro(e) };
+  }
+  const mensagem = "ativo" in corpo ? (corpo.ativo ? "Documento ativado." : "Documento desativado.") : "Documento salvo.";
+  return concluir(["eventos"], mensagem);
 }

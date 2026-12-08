@@ -16,7 +16,7 @@ vi.mock("@/lib/api/cliente", async () => {
 });
 
 import { ErroApi } from "@/lib/api/cliente";
-import { removerCategoria, salvarCategoria, salvarFoto, salvarModalidade, salvarRedes } from "./acoes-conteudo";
+import { criarTipoDocumento, removerCategoria, salvarCategoria, salvarFoto, salvarModalidade, salvarRedes, salvarTipoDocumento } from "./acoes-conteudo";
 
 const ID = "3f2b8c1e-1d2a-4b3c-8d4e-5f6a7b8c9d0e";
 const form = (campos: Record<string, string | string[]>) => {
@@ -109,5 +109,62 @@ describe("ações do painel", () => {
     api.mockResolvedValueOnce({});
     await salvarRedes({}, form({ instagram: "" }));
     expect(api).toHaveBeenCalledWith("/admin/redes", { metodo: "PUT", token: "tk", corpo: { instagram: null } });
+  });
+});
+
+describe("documentos exigidos e tipos de documento", () => {
+  beforeEach(() => {
+    api.mockReset();
+    updateTag.mockReset();
+  });
+
+  const edicao = { eventoSlug: "festival-de-verao-2027", id: ID, nome: "Surf", local: "Itaúna", data: "20/01", horario: "8h", documentos: ["identidade", "atestado-medico"] };
+
+  it("documento novo com gente inscrita: a API pede confirmação e a tela recebe a pergunta, sem salvar", async () => {
+    api.mockRejectedValueOnce(new ErroApi(409, "Esta mudança pede Atestado médico a 2 inscrições já feitas.", "CONFIRMAR_DOCUMENTOS"));
+    const r = await salvarModalidade({}, form(edicao));
+    expect(r).toMatchObject({ confirmar: "Esta mudança pede Atestado médico a 2 inscrições já feitas.", valores: { nome: "Surf", documentos: "identidade,atestado-medico" } });
+    expect(r.erro).toBeUndefined();
+    expect(api.mock.calls[0][1].corpo.confirmarDocumentos).toBeUndefined();
+    expect(updateTag).not.toHaveBeenCalled();
+  });
+
+  it("confirmado, manda confirmarDocumentos e diz que os inscritos foram avisados", async () => {
+    api.mockResolvedValueOnce({ slug: "surf" });
+    const r = await salvarModalidade({}, form({ ...edicao, confirmarDocumentos: "sim" }));
+    expect(api.mock.calls[0][1].corpo.confirmarDocumentos).toBe(true);
+    expect(r.ok).toBe(true);
+    expect(r.mensagem).toMatch(/avisamos por e-mail/i);
+  });
+
+  it("criarTipoDocumento manda nome, descrição e se vale para todas as inscrições", async () => {
+    api.mockResolvedValueOnce({});
+    const r = await criarTipoDocumento({}, form({ nome: "Carteira da federação", descricao: "", reaproveitavel: "nao" }));
+    expect(api).toHaveBeenCalledWith("/admin/tipos-documento", {
+      metodo: "POST",
+      token: "tk",
+      corpo: { nome: "Carteira da federação", descricao: null, reaproveitavel: false },
+    });
+    expect(r.ok).toBe(true);
+  });
+
+  it("criarTipoDocumento sem dizer se vale para todas não chama a API", async () => {
+    const r = await criarTipoDocumento({}, form({ nome: "Carteira da federação" }));
+    expect(r.erro).toBeDefined();
+    expect(api).not.toHaveBeenCalled();
+  });
+
+  it("salvarTipoDocumento edita ou ativa/desativa e expira o site (o nome aparece nas modalidades)", async () => {
+    api.mockResolvedValue({});
+    await salvarTipoDocumento({}, form({ id: ID, nome: "Carteira federativa", descricao: "Estadual" }));
+    expect(api).toHaveBeenLastCalledWith(`/admin/tipos-documento/${ID}`, { metodo: "PATCH", token: "tk", corpo: { nome: "Carteira federativa", descricao: "Estadual" } });
+    await salvarTipoDocumento({}, form({ id: ID, ativo: "nao" }));
+    expect(api).toHaveBeenLastCalledWith(`/admin/tipos-documento/${ID}`, { metodo: "PATCH", token: "tk", corpo: { ativo: false } });
+    expect(updateTag).toHaveBeenCalledWith("eventos");
+  });
+
+  it("salvarTipoDocumento recusa id estranho", async () => {
+    expect((await salvarTipoDocumento({}, form({ id: "../x", ativo: "nao" }))).erro).toBeDefined();
+    expect(api).not.toHaveBeenCalled();
   });
 });
