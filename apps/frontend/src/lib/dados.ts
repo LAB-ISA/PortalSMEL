@@ -1,8 +1,9 @@
 // Dados fictícios do protótipo. Nada aqui vem de um banco ou de uma API.
 // Quando o back-end existir, estas funções serão trocadas por chamadas à API.
 
+import { totaisModalidade } from "./portal";
+
 import type {
-  Categoria,
   DocumentoAnalise,
   DocumentoParticipante,
   Evento,
@@ -52,10 +53,10 @@ const modalidadesFestival: Modalidade[] = [
     eventoSlug: FESTIVAL_SLUG,
     dataISO: "2027-01-30",
     categorias: [
-      { id: "surf-open-m", nome: "Open Masculino", descricao: "A partir de 18 anos", faixaEtaria: "18+", genero: "masculino", vagas: 40, inscritos: 34, listaEspera: 0 },
-      { id: "surf-open-f", nome: "Open Feminino", descricao: "A partir de 18 anos", faixaEtaria: "18+", genero: "feminino", vagas: 24, inscritos: 24, listaEspera: 5 },
-      { id: "surf-sub16", nome: "Sub-16", descricao: "De 12 a 16 anos, com autorização do responsável", faixaEtaria: "12 a 16", genero: "livre", vagas: 20, inscritos: 11, listaEspera: 0 },
-      { id: "surf-long", nome: "Longboard", descricao: "Prancha a partir de 9 pés", faixaEtaria: "16+", genero: "livre", vagas: 16, inscritos: 9, listaEspera: 0 },
+      { id: "surf-open-m", slug: "surf-open-m", nome: "Open Masculino", descricao: "A partir de 18 anos", faixaEtaria: "18+", idadeMinima: 18, idadeMaxima: null, atletasMin: 1, atletasMax: 1, genero: "masculino", vagas: 40, inscritos: 34, listaEspera: 0 },
+      { id: "surf-open-f", slug: "surf-open-f", nome: "Open Feminino", descricao: "A partir de 18 anos", faixaEtaria: "18+", idadeMinima: 18, idadeMaxima: null, atletasMin: 1, atletasMax: 1, genero: "feminino", vagas: 24, inscritos: 24, listaEspera: 5 },
+      { id: "surf-sub16", slug: "surf-sub16", nome: "Sub-16", descricao: "De 12 a 16 anos, com autorização do responsável", faixaEtaria: "12 a 16", idadeMinima: 12, idadeMaxima: 16, atletasMin: 1, atletasMax: 1, genero: "livre", vagas: 20, inscritos: 11, listaEspera: 0 },
+      { id: "surf-long", slug: "surf-long", nome: "Longboard", descricao: "Prancha a partir de 9 pés", faixaEtaria: "16+", idadeMinima: 16, idadeMaxima: null, atletasMin: 1, atletasMax: 1, genero: "livre", vagas: 16, inscritos: 9, listaEspera: 0 },
     ],
   },
   {
@@ -79,9 +80,9 @@ const modalidadesFestival: Modalidade[] = [
     eventoSlug: FESTIVAL_SLUG,
     dataISO: "2027-01-09",
     categorias: [
-      { id: "fute-m", nome: "Masculino", descricao: "Duplas masculinas", faixaEtaria: "16+", genero: "masculino", vagas: 24, inscritos: 20, listaEspera: 0 },
-      { id: "fute-f", nome: "Feminino", descricao: "Duplas femininas", faixaEtaria: "16+", genero: "feminino", vagas: 16, inscritos: 16, listaEspera: 3 },
-      { id: "fute-misto", nome: "Misto", descricao: "Um homem e uma mulher", faixaEtaria: "16+", genero: "misto", vagas: 16, inscritos: 7, listaEspera: 0 },
+      { id: "fute-m", slug: "fute-m", nome: "Masculino", descricao: "Duplas masculinas", faixaEtaria: "16+", idadeMinima: 16, idadeMaxima: null, atletasMin: 2, atletasMax: 2, genero: "masculino", vagas: 24, inscritos: 20, listaEspera: 0 },
+      { id: "fute-f", slug: "fute-f", nome: "Feminino", descricao: "Duplas femininas", faixaEtaria: "16+", idadeMinima: 16, idadeMaxima: null, atletasMin: 2, atletasMax: 2, genero: "feminino", vagas: 16, inscritos: 16, listaEspera: 3 },
+      { id: "fute-misto", slug: "fute-misto", nome: "Misto", descricao: "Um homem e uma mulher", faixaEtaria: "16+", idadeMinima: 16, idadeMaxima: null, atletasMin: 2, atletasMax: 2, genero: "misto", vagas: 16, inscritos: 7, listaEspera: 0 },
     ],
   },
   {
@@ -105,9 +106,9 @@ const modalidadesFestival: Modalidade[] = [
     eventoSlug: FESTIVAL_SLUG,
     dataISO: "2027-01-16",
     categorias: [
-      { id: "volei-m", nome: "Masculino", descricao: "Equipes masculinas", faixaEtaria: "15+", genero: "masculino", vagas: 12, inscritos: 9, listaEspera: 0 },
-      { id: "volei-f", nome: "Feminino", descricao: "Equipes femininas", faixaEtaria: "15+", genero: "feminino", vagas: 12, inscritos: 5, listaEspera: 0 },
-      { id: "volei-misto", nome: "Misto", descricao: "Ao menos 2 mulheres em quadra", faixaEtaria: "15+", genero: "misto", vagas: 8, inscritos: 8, listaEspera: 2 },
+      { id: "volei-m", slug: "volei-m", nome: "Masculino", descricao: "Equipes masculinas", faixaEtaria: "15+", idadeMinima: 15, idadeMaxima: null, atletasMin: 4, atletasMax: 6, genero: "masculino", vagas: 12, inscritos: 9, listaEspera: 0 },
+      { id: "volei-f", slug: "volei-f", nome: "Feminino", descricao: "Equipes femininas", faixaEtaria: "15+", idadeMinima: 15, idadeMaxima: null, atletasMin: 4, atletasMax: 6, genero: "feminino", vagas: 12, inscritos: 5, listaEspera: 0 },
+      { id: "volei-misto", slug: "volei-misto", nome: "Misto", descricao: "Ao menos 2 mulheres em quadra", faixaEtaria: "15+", idadeMinima: 15, idadeMaxima: null, atletasMin: 4, atletasMax: 6, genero: "misto", vagas: 8, inscritos: 8, listaEspera: 2 },
     ],
   },
   {
@@ -124,15 +125,16 @@ const modalidadesFestival: Modalidade[] = [
     idadeMinima: 14,
     cor: "magenta",
     icone: "remo",
+    pictograma: null,
     situacao: "aberta",
     documentos: [...docsPadrao, "Comprovante de habilidade em natação"],
     responsavel: "Fernanda Rocha",
     eventoSlug: FESTIVAL_SLUG,
     dataISO: "2027-01-31",
     categorias: [
-      { id: "oc6-m", nome: "Masculino", descricao: "6 homens", faixaEtaria: "14+", genero: "masculino", vagas: 8, inscritos: 6, listaEspera: 0 },
-      { id: "oc6-f", nome: "Feminino", descricao: "6 mulheres", faixaEtaria: "14+", genero: "feminino", vagas: 8, inscritos: 3, listaEspera: 0 },
-      { id: "oc6-misto", nome: "Misto", descricao: "3 homens e 3 mulheres", faixaEtaria: "14+", genero: "misto", vagas: 6, inscritos: 2, listaEspera: 0 },
+      { id: "oc6-m", slug: "oc6-m", nome: "Masculino", descricao: "6 homens", faixaEtaria: "14+", idadeMinima: 14, idadeMaxima: null, atletasMin: 6, atletasMax: 7, genero: "masculino", vagas: 8, inscritos: 6, listaEspera: 0 },
+      { id: "oc6-f", slug: "oc6-f", nome: "Feminino", descricao: "6 mulheres", faixaEtaria: "14+", idadeMinima: 14, idadeMaxima: null, atletasMin: 6, atletasMax: 7, genero: "feminino", vagas: 8, inscritos: 3, listaEspera: 0 },
+      { id: "oc6-misto", slug: "oc6-misto", nome: "Misto", descricao: "3 homens e 3 mulheres", faixaEtaria: "14+", idadeMinima: 14, idadeMaxima: null, atletasMin: 6, atletasMax: 7, genero: "misto", vagas: 6, inscritos: 2, listaEspera: 0 },
     ],
   },
   {
@@ -156,9 +158,9 @@ const modalidadesFestival: Modalidade[] = [
     eventoSlug: FESTIVAL_SLUG,
     dataISO: "2027-01-22",
     categorias: [
-      { id: "bt-ini", nome: "Iniciante", descricao: "Até 1 ano de prática", faixaEtaria: "12+", genero: "livre", vagas: 32, inscritos: 30, listaEspera: 0 },
-      { id: "bt-int", nome: "Intermediário", descricao: "De 1 a 3 anos de prática", faixaEtaria: "12+", genero: "livre", vagas: 32, inscritos: 18, listaEspera: 0 },
-      { id: "bt-av", nome: "Avançado", descricao: "Mais de 3 anos ou ranqueados", faixaEtaria: "16+", genero: "livre", vagas: 16, inscritos: 16, listaEspera: 4 },
+      { id: "bt-ini", slug: "bt-ini", nome: "Iniciante", descricao: "Até 1 ano de prática", faixaEtaria: "12+", idadeMinima: 12, idadeMaxima: null, atletasMin: 2, atletasMax: 2, genero: "livre", vagas: 32, inscritos: 30, listaEspera: 0 },
+      { id: "bt-int", slug: "bt-int", nome: "Intermediário", descricao: "De 1 a 3 anos de prática", faixaEtaria: "12+", idadeMinima: 12, idadeMaxima: null, atletasMin: 2, atletasMax: 2, genero: "livre", vagas: 32, inscritos: 18, listaEspera: 0 },
+      { id: "bt-av", slug: "bt-av", nome: "Avançado", descricao: "Mais de 3 anos ou ranqueados", faixaEtaria: "16+", idadeMinima: 16, idadeMaxima: null, atletasMin: 2, atletasMax: 2, genero: "livre", vagas: 16, inscritos: 16, listaEspera: 4 },
     ],
   },
   {
@@ -175,14 +177,15 @@ const modalidadesFestival: Modalidade[] = [
     idadeMinima: 14,
     cor: "ciano",
     icone: "ondas",
+    pictograma: null,
     situacao: "aberta",
     documentos: docsPadrao,
     responsavel: "Fernanda Rocha",
     eventoSlug: FESTIVAL_SLUG,
     dataISO: "2027-01-23",
     categorias: [
-      { id: "sup-race", nome: "Race 8 km", descricao: "Prova competitiva", faixaEtaria: "16+", genero: "livre", vagas: 40, inscritos: 15, listaEspera: 0 },
-      { id: "sup-fun", nome: "Fun 3 km", descricao: "Participativa, sem cronometragem", faixaEtaria: "14+", genero: "livre", vagas: 60, inscritos: 44, listaEspera: 0 },
+      { id: "sup-race", slug: "sup-race", nome: "Race 8 km", descricao: "Prova competitiva", faixaEtaria: "16+", idadeMinima: 16, idadeMaxima: null, atletasMin: 1, atletasMax: 1, genero: "livre", vagas: 40, inscritos: 15, listaEspera: 0 },
+      { id: "sup-fun", slug: "sup-fun", nome: "Fun 3 km", descricao: "Participativa, sem cronometragem", faixaEtaria: "14+", idadeMinima: 14, idadeMaxima: null, atletasMin: 1, atletasMax: 1, genero: "livre", vagas: 60, inscritos: 44, listaEspera: 0 },
     ],
   },
   {
@@ -199,14 +202,15 @@ const modalidadesFestival: Modalidade[] = [
     idadeMinima: 16,
     cor: "laranja",
     icone: "bola",
+    pictograma: null,
     situacao: "em_breve",
     documentos: docsPadrao,
     responsavel: "Rodrigo Alves",
     eventoSlug: FESTIVAL_SLUG,
     dataISO: "2027-01-24",
     categorias: [
-      { id: "bs-m", nome: "Masculino", descricao: "Equipes masculinas", faixaEtaria: "16+", genero: "masculino", vagas: 10, inscritos: 0, listaEspera: 0 },
-      { id: "bs-f", nome: "Feminino", descricao: "Equipes femininas", faixaEtaria: "16+", genero: "feminino", vagas: 8, inscritos: 0, listaEspera: 0 },
+      { id: "bs-m", slug: "bs-m", nome: "Masculino", descricao: "Equipes masculinas", faixaEtaria: "16+", idadeMinima: 16, idadeMaxima: null, atletasMin: 5, atletasMax: 10, genero: "masculino", vagas: 10, inscritos: 0, listaEspera: 0 },
+      { id: "bs-f", slug: "bs-f", nome: "Feminino", descricao: "Equipes femininas", faixaEtaria: "16+", idadeMinima: 16, idadeMaxima: null, atletasMin: 5, atletasMax: 10, genero: "feminino", vagas: 8, inscritos: 0, listaEspera: 0 },
     ],
   },
 ];
@@ -220,11 +224,12 @@ export const festival: Evento = {
   resumo: "Provas de praia e de água em janeiro, com inscrição gratuita em todas as modalidades.",
   periodo: "9 a 31 de janeiro de 2027",
   local: "Praias de Saquarema, RJ",
-  inscricoesAte: "20 de dezembro de 2026",
+  inscricoesAte: "2026-12-20",
   dataInicio: "2027-01-09",
   dataFim: "2027-01-31",
   situacao: "aberto",
   destaque: true,
+  publicado: true,
   identidade: { corPrincipal: "#ec1270", corTexto: "#ffffff", logo: "/marca/logo-festival.png" },
   modalidades: modalidadesFestival,
 };
@@ -241,10 +246,13 @@ const corrida: Evento = {
   resumo: "Corrida de rua pela orla, com percursos de 5 km e 10 km e caminhada.",
   periodo: "14 de março de 2027",
   local: "Orla de Itaúna",
-  inscricoesAte: "28 de fevereiro de 2027",
+  inscricoesAte: "2027-02-28",
   dataInicio: "2027-03-14",
   dataFim: "2027-03-14",
   situacao: "em_breve",
+  destaque: false,
+  publicado: true,
+  identidade: null,
   modalidades: [
     {
       id: "c1",
@@ -260,14 +268,15 @@ const corrida: Evento = {
       idadeMinima: 16,
       cor: "laranja",
       icone: "pessoas",
+      pictograma: null,
       situacao: "em_breve",
       documentos: ["Documento de identidade (RG ou CNH)", "Termo de responsabilidade assinado"],
       responsavel: "Equipe de corridas",
       eventoSlug: "corrida-de-saquarema-2027",
       dataISO: "2027-03-14",
       categorias: [
-        { id: "10k-m", nome: "Geral Masculino", descricao: "A partir de 16 anos", faixaEtaria: "16+", genero: "masculino", vagas: 300, inscritos: 0, listaEspera: 0 },
-        { id: "10k-f", nome: "Geral Feminino", descricao: "A partir de 16 anos", faixaEtaria: "16+", genero: "feminino", vagas: 300, inscritos: 0, listaEspera: 0 },
+        { id: "10k-m", slug: "10k-m", nome: "Geral Masculino", descricao: "A partir de 16 anos", faixaEtaria: "16+", idadeMinima: 16, idadeMaxima: null, atletasMin: 1, atletasMax: 1, genero: "masculino", vagas: 300, inscritos: 0, listaEspera: 0 },
+        { id: "10k-f", slug: "10k-f", nome: "Geral Feminino", descricao: "A partir de 16 anos", faixaEtaria: "16+", idadeMinima: 16, idadeMaxima: null, atletasMin: 1, atletasMax: 1, genero: "feminino", vagas: 300, inscritos: 0, listaEspera: 0 },
       ],
     },
     {
@@ -284,13 +293,14 @@ const corrida: Evento = {
       idadeMinima: 12,
       cor: "amarelo",
       icone: "pessoas",
+      pictograma: null,
       situacao: "em_breve",
       documentos: ["Documento de identidade (RG ou CNH)", "Termo de responsabilidade assinado"],
       responsavel: "Equipe de corridas",
       eventoSlug: "corrida-de-saquarema-2027",
       dataISO: "2027-03-14",
       categorias: [
-        { id: "5k-livre", nome: "Livre", descricao: "A partir de 12 anos", faixaEtaria: "12+", genero: "livre", vagas: 400, inscritos: 0, listaEspera: 0 },
+        { id: "5k-livre", slug: "5k-livre", nome: "Livre", descricao: "A partir de 12 anos", faixaEtaria: "12+", idadeMinima: 12, idadeMaxima: null, atletasMin: 1, atletasMax: 1, genero: "livre", vagas: 400, inscritos: 0, listaEspera: 0 },
       ],
     },
   ],
@@ -305,10 +315,13 @@ const copaFutsal: Evento = {
   resumo: "Campeonato municipal de futsal com equipes dos bairros.",
   periodo: "3 a 25 de outubro de 2026",
   local: "Ginásio Poliesportivo de Bacaxá",
-  inscricoesAte: "20 de setembro de 2026",
+  inscricoesAte: "2026-09-20",
   dataInicio: "2026-10-03",
   dataFim: "2026-10-25",
   situacao: "encerrado",
+  destaque: false,
+  publicado: true,
+  identidade: null,
   modalidades: [
     {
       id: "f1",
@@ -324,14 +337,15 @@ const copaFutsal: Evento = {
       idadeMinima: 15,
       cor: "roxo",
       icone: "bola",
+      pictograma: null,
       situacao: "encerrada",
       documentos: ["Documento de identidade (RG ou CNH)", "Atestado médico"],
       responsavel: "Coordenação de futsal",
       eventoSlug: "copa-de-futsal-2026",
       dataISO: "2026-10-03",
       categorias: [
-        { id: "futsal-adulto", nome: "Adulto Masculino", descricao: "A partir de 18 anos", faixaEtaria: "18+", genero: "masculino", vagas: 16, inscritos: 16, listaEspera: 0 },
-        { id: "futsal-sub17", nome: "Sub-17", descricao: "De 15 a 17 anos", faixaEtaria: "15 a 17", genero: "livre", vagas: 12, inscritos: 12, listaEspera: 0 },
+        { id: "futsal-adulto", slug: "futsal-adulto", nome: "Adulto Masculino", descricao: "A partir de 18 anos", faixaEtaria: "18+", idadeMinima: 18, idadeMaxima: null, atletasMin: 8, atletasMax: 12, genero: "masculino", vagas: 16, inscritos: 16, listaEspera: 0 },
+        { id: "futsal-sub17", slug: "futsal-sub17", nome: "Sub-17", descricao: "De 15 a 17 anos", faixaEtaria: "15 a 17", idadeMinima: 15, idadeMaxima: 17, atletasMin: 8, atletasMax: 12, genero: "livre", vagas: 12, inscritos: 12, listaEspera: 0 },
       ],
     },
   ],
@@ -352,9 +366,9 @@ function jogo(rodada: number, dataISO: string, horario: string, mandante: string
     local: ginasio,
     mandante,
     visitante,
-    golsMandante: placar?.[0],
-    golsVisitante: placar?.[1],
-    penaltis: penaltis && { mandante: penaltis[0], visitante: penaltis[1] },
+    golsMandante: placar?.[0] ?? null,
+    golsVisitante: placar?.[1] ?? null,
+    penaltis: penaltis ? { mandante: penaltis[0], visitante: penaltis[1] } : null,
   };
 }
 
@@ -362,7 +376,9 @@ export const resultados: Resultado[] = [
   {
     eventoSlug: "copa-de-futsal-2026",
     modalidadeSlug: "futsal",
+    categoriaId: "futsal-adulto",
     categoria: "Adulto Masculino",
+    publicado: true,
     classificacao: [
       { posicao: 1, nome: "Bacaxá FC" },
       { posicao: 2, nome: "Unidos de Itaúna" },
@@ -412,7 +428,9 @@ export const resultados: Resultado[] = [
   {
     eventoSlug: "copa-de-futsal-2026",
     modalidadeSlug: "futsal",
+    categoriaId: "futsal-sub17",
     categoria: "Sub-17",
+    publicado: true,
     classificacao: [
       { posicao: 1, nome: "Escolinha Saquá" },
       { posicao: 2, nome: "Sampaio Correia Jovem" },
@@ -451,9 +469,10 @@ export const projetos: Projeto[] = [
     responsavel: "Prof. André Lima",
     contatoWhatsapp: "5522999990001",
     icone: "ondas",
+    ativo: true,
     turmas: [
-      { id: "surf-t1", nome: "Iniciantes (7 a 11 anos)", diasSemana: ["terça", "quinta"], horario: "8h às 9h30", local: "Praia de Itaúna", faixaEtaria: "7 a 11 anos", vagas: 20, inscritos: 20, listaEspera: 6, matriculasAbertas: true },
-      { id: "surf-t2", nome: "Iniciantes (12 a 17 anos)", diasSemana: ["quarta", "sexta"], horario: "8h às 9h30", local: "Praia de Itaúna", faixaEtaria: "12 a 17 anos", vagas: 20, inscritos: 12, listaEspera: 0, matriculasAbertas: true },
+      { id: "surf-t1", nome: "Iniciantes (7 a 11 anos)", diasSemana: ["terça", "quinta"], horario: "8h às 9h30", local: "Praia de Itaúna", faixaEtaria: "7 a 11 anos", idadeMinima: 7, idadeMaxima: 11, vagas: 20, inscritos: 20, listaEspera: 6, matriculasAbertas: true },
+      { id: "surf-t2", nome: "Iniciantes (12 a 17 anos)", diasSemana: ["quarta", "sexta"], horario: "8h às 9h30", local: "Praia de Itaúna", faixaEtaria: "12 a 17 anos", idadeMinima: 12, idadeMaxima: 17, vagas: 20, inscritos: 12, listaEspera: 0, matriculasAbertas: true },
     ],
   },
   {
@@ -467,9 +486,10 @@ export const projetos: Projeto[] = [
     responsavel: "Profª Juliana Rocha",
     contatoWhatsapp: "5522999990002",
     icone: "bola",
+    ativo: true,
     turmas: [
-      { id: "volei-t1", nome: "8 a 10 anos", diasSemana: ["segunda", "quarta"], horario: "16h às 17h", local: "Praia da Vila", faixaEtaria: "8 a 10 anos", vagas: 24, inscritos: 15, listaEspera: 0, matriculasAbertas: true },
-      { id: "volei-t2", nome: "11 a 14 anos", diasSemana: ["terça", "quinta"], horario: "16h às 17h30", local: "Praia da Vila", faixaEtaria: "11 a 14 anos", vagas: 24, inscritos: 24, listaEspera: 3, matriculasAbertas: false },
+      { id: "volei-t1", nome: "8 a 10 anos", diasSemana: ["segunda", "quarta"], horario: "16h às 17h", local: "Praia da Vila", faixaEtaria: "8 a 10 anos", idadeMinima: 8, idadeMaxima: 10, vagas: 24, inscritos: 15, listaEspera: 0, matriculasAbertas: true },
+      { id: "volei-t2", nome: "11 a 14 anos", diasSemana: ["terça", "quinta"], horario: "16h às 17h30", local: "Praia da Vila", faixaEtaria: "11 a 14 anos", idadeMinima: 11, idadeMaxima: 14, vagas: 24, inscritos: 24, listaEspera: 3, matriculasAbertas: false },
     ],
   },
   {
@@ -482,21 +502,24 @@ export const projetos: Projeto[] = [
     publico: "Pessoas a partir de 60 anos",
     responsavel: "Prof. Roberto Alves",
     contatoWhatsapp: "5522999990003",
-    icone: "joinha",
+    icone: "pessoas",
+    ativo: true,
     turmas: [
-      { id: "gin-t1", nome: "Orla de Itaúna", diasSemana: ["segunda", "quarta", "sexta"], horario: "7h às 8h", local: "Orla de Itaúna", faixaEtaria: "60+", vagas: 40, inscritos: 31, listaEspera: 0, matriculasAbertas: true },
-      { id: "gin-t2", nome: "Praça de Bacaxá", diasSemana: ["terça", "quinta"], horario: "7h às 8h", local: "Praça de Bacaxá", faixaEtaria: "60+", vagas: 40, inscritos: 18, listaEspera: 0, matriculasAbertas: true },
+      { id: "gin-t1", nome: "Orla de Itaúna", diasSemana: ["segunda", "quarta", "sexta"], horario: "7h às 8h", local: "Orla de Itaúna", faixaEtaria: "60+", idadeMinima: 60, idadeMaxima: null, vagas: 40, inscritos: 31, listaEspera: 0, matriculasAbertas: true },
+      { id: "gin-t2", nome: "Praça de Bacaxá", diasSemana: ["terça", "quinta"], horario: "7h às 8h", local: "Praça de Bacaxá", faixaEtaria: "60+", idadeMinima: 60, idadeMaxima: null, vagas: 40, inscritos: 18, listaEspera: 0, matriculasAbertas: true },
     ],
   },
 ];
 
 export const noticias: Noticia[] = [
   {
+    id: "n1",
     slug: "inscricoes-festival-de-verao-2027",
     imagem: fotoFicticia("noticia-festival"),
     titulo: "Abertas as inscrições para o Festival de Verão 2027",
     dataISO: "2026-12-01",
     resumo: "Surf, futevôlei, vôlei de praia, beach tennis e outras provas, de 9 a 31 de janeiro. Inscrição gratuita.",
+    publicada: true,
     paragrafos: [
       "A Secretaria de Esporte e Lazer abriu as inscrições para o Festival de Verão Saquarema 2027, com provas de 9 a 31 de janeiro nas praias da cidade.",
       "As inscrições são gratuitas e vão até 20 de dezembro. Cada modalidade tem vagas limitadas; quando a categoria lota, a inscrição entra na lista de espera.",
@@ -504,11 +527,13 @@ export const noticias: Noticia[] = [
     eventoSlug: FESTIVAL_SLUG,
   },
   {
+    id: "n2",
     slug: "resultado-copa-de-futsal-2026",
     imagem: fotoFicticia("noticia-futsal"),
     titulo: "Bacaxá FC é campeão da Copa Saquarema de Futsal",
     dataISO: "2026-10-26",
     resumo: "A final no Ginásio de Bacaxá reuniu mais de 800 torcedores. Veja a classificação completa.",
+    publicada: true,
     paragrafos: [
       "O Bacaxá FC venceu a Unidos de Itaúna na final da Copa Saquarema de Futsal 2026, disputada no Ginásio Poliesportivo de Bacaxá.",
       "Na categoria Sub-17, o título ficou com a Escolinha Saquá. A classificação completa está na página de resultados.",
@@ -516,22 +541,27 @@ export const noticias: Noticia[] = [
     eventoSlug: "copa-de-futsal-2026",
   },
   {
+    id: "n3",
     slug: "novas-turmas-escolinha-de-surf",
     imagem: fotoFicticia("noticia-surf"),
     titulo: "Escolinha de Surf abre nova turma para adolescentes",
     dataISO: "2026-11-18",
     resumo: "A nova turma, para jovens de 12 a 17 anos, tem aulas às quartas e sextas na Praia de Itaúna.",
+    publicada: true,
     paragrafos: [
       "A Escolinha de Surf ganhou uma turma para adolescentes de 12 a 17 anos, com aulas às quartas e sextas, das 8h às 9h30.",
       "As pranchas e lycras são fornecidas pela Secretaria. As matrículas são feitas pelo portal.",
     ],
+    eventoSlug: null,
   },
   {
+    id: "n4",
     slug: "corrida-de-saquarema-2027",
     imagem: fotoFicticia("noticia-corrida"),
     titulo: "Corrida de Saquarema volta em março de 2027",
     dataISO: "2026-11-05",
     resumo: "A prova terá percursos de 5 km e 10 km pela orla de Itaúna. Inscrições a partir de fevereiro.",
+    publicada: true,
     paragrafos: [
       "A Corrida de Saquarema acontece em 14 de março de 2027, com largada e chegada no Casarão, na orla de Itaúna.",
       "As inscrições abrem em fevereiro, aqui no portal.",
@@ -542,10 +572,6 @@ export const noticias: Noticia[] = [
 
 export function buscarProjeto(slug: string) {
   return projetos.find((p) => p.slug === slug);
-}
-
-export function buscarNoticia(slug: string) {
-  return noticias.find((n) => n.slug === slug);
 }
 
 export function resultadosDoEvento(eventoSlug: string) {
@@ -562,31 +588,6 @@ export function buscarCategoria(slug: string, categoriaId: string) {
   const modalidade = buscarModalidade(slug);
   const categoria = modalidade?.categorias.find((c) => c.id === categoriaId);
   return modalidade && categoria ? { modalidade, categoria } : undefined;
-}
-
-export function categoriaPorId(categoriaId: string) {
-  for (const m of modalidades) {
-    const c = m.categorias.find((x) => x.id === categoriaId);
-    if (c) return { modalidade: m, categoria: c };
-  }
-  return undefined;
-}
-
-export function vagasRestantes(c: Categoria) {
-  return Math.max(0, c.vagas - c.inscritos);
-}
-
-export function totaisModalidade(m: Modalidade) {
-  const vagas = m.categorias.reduce((s, c) => s + c.vagas, 0);
-  const inscritos = m.categorias.reduce((s, c) => s + c.inscritos, 0);
-  const espera = m.categorias.reduce((s, c) => s + c.listaEspera, 0);
-  return { vagas, inscritos, espera, restantes: Math.max(0, vagas - inscritos) };
-}
-
-export function unidadeVaga(m: Modalidade, n: number) {
-  if (m.formato === "dupla") return n === 1 ? "dupla" : "duplas";
-  if (m.formato === "equipe") return n === 1 ? "equipe" : "equipes";
-  return n === 1 ? "vaga" : "vagas";
 }
 
 // ---------- participante logado (fictício) ----------
@@ -822,12 +823,3 @@ export function nomeProva(modalidadeSlug: string, categoriaId: string) {
   const achado = buscarCategoria(modalidadeSlug, categoriaId);
   return achado ? `${achado.modalidade.nome} · ${achado.categoria.nome}` : categoriaId;
 }
-
-// ---------- pessoa da organização logada (fictícia) ----------
-
-export const administrador = {
-  nome: "Carla Menezes",
-  iniciais: "CM",
-  papel: "Coordenação geral",
-  email: "carla.menezes@organizacao.exemplo",
-};

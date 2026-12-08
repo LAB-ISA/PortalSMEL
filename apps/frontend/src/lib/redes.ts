@@ -1,8 +1,4 @@
-/**
- * Instagram da Secretaria. Preenchido pela organização no painel (/admin/redes); enquanto estiver vazio, o site não
- * mostra Instagram nenhum. Quando houver API, este valor vem do servidor.
- */
-export const instagramSecretaria: { usuario?: string } = { usuario: undefined };
+/** Instagram da Secretaria: vem da API (`GET /redes`); vazio = o site não mostra Instagram. */
 
 const perfilValido = /^[A-Za-z0-9._]{1,30}$/;
 

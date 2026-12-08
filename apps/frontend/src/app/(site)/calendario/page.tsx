@@ -6,7 +6,9 @@ import { SeletorModalidade } from "@/components/site/calendario/FiltrosCalendari
 import { Icone } from "@/components/ui/Icone";
 import { TopoPagina } from "@/components/ui/Topo";
 import { cx } from "@/lib/estilos";
-import { eventos } from "@/lib/dados";
+import { fotoDaPagina } from "@/lib/api/capa";
+import { buscarEventos } from "@/lib/api/conteudo";
+import type { Evento } from "@/lib/tipos";
 import {
   agenda,
   chaveModalidade,
@@ -26,9 +28,11 @@ import {
 export const metadata: Metadata = { title: "Calendário" };
 
 // Opções de modalidade: uma por nome, juntando eventos diferentes (ex.: "Surf" em mais de um evento).
-const opcoesModalidade = [
-  ...new Map(eventos.flatMap((e) => e.modalidades).map((m) => [chaveModalidade(m.nome), m.nome])).entries(),
-].sort((a, b) => a[1].localeCompare(b[1], "pt-BR"));
+function opcoesDeModalidade(eventos: Evento[]) {
+  return [
+    ...new Map(eventos.flatMap((e) => e.modalidades).map((m) => [chaveModalidade(m.nome), m.nome])).entries(),
+  ].sort((a, b) => a[1].localeCompare(b[1], "pt-BR"));
+}
 
 const MAX_POR_DIA = 3;
 
@@ -52,6 +56,8 @@ function rotuloProva(item: ItemAgenda) {
 async function Calendario({ searchParams }: Pick<PageProps<"/calendario">, "searchParams">) {
   const busca = await searchParams;
   await connection();
+  const eventos = await buscarEventos();
+  const opcoesModalidade = opcoesDeModalidade(eventos);
   const { modalidade } = lerFiltroAgenda(busca, opcoesModalidade.map(([chave]) => chave));
   const hoje = hojeEmSaquarema();
   const todas = agenda(eventos, { modalidade });
@@ -219,14 +225,16 @@ async function Calendario({ searchParams }: Pick<PageProps<"/calendario">, "sear
   );
 }
 
-export default function PaginaCalendario(props: PageProps<"/calendario">) {
+export default async function PaginaCalendario(props: PageProps<"/calendario">) {
+  await connection();
+  const foto = await fotoDaPagina("calendario");
   return (
     <>
       <TopoPagina
         titulo="Calendário"
         subtitulo="Todas as provas e eventos da Secretaria."
         trilha={[{ href: "/", rotulo: "Início" }]}
-        imagem="/fotos/calendario-canoagem-largada.webp"
+        imagem={foto}
         onda
       />
       <div className="mx-auto w-full max-w-6xl px-4 pb-16 pt-4 sm:px-6">

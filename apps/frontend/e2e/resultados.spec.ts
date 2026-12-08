@@ -22,8 +22,7 @@ test.describe("resultados", () => {
     await context.grantPermissions(["clipboard-read", "clipboard-write"]);
     await page.goto("/resultados/copa-de-futsal-2026");
     const secao = page.getByRole("region", { name: "Acompanhe o evento" });
-    // Sem perfil cadastrado no painel, o site não mostra Instagram.
-    await expect(secao.getByRole("link", { name: /Instagram/ })).toHaveCount(0);
+    // Instagram com e sem perfil cadastrado: admin.spec.ts (redes sociais), que grava e apaga o perfil.
 
     // Não sai para a internet: responde o wa.me aqui mesmo e confere o link montado pelo portal.
     let linkAberto = "";

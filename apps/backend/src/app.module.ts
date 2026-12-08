@@ -14,10 +14,15 @@ import {
 import { DependentesModule } from './dependentes/dependentes.module';
 import { DocumentosModule } from './documentos/documentos.module';
 import { DocumentosPessoaModule } from './documentos-pessoa/documentos-pessoa.module';
+import { EventosModule } from './eventos/eventos.module';
 import { InscricoesModule } from './inscricoes/inscricoes.module';
 import { MailModule } from './mail/mail.module';
 import { ModalidadesModule } from './modalidades/modalidades.module';
 import { PrismaModule } from './prisma/prisma.module';
+import { ProjetosModule } from './projetos/projetos.module';
+import { NoticiasModule } from './noticias/noticias.module';
+import { ResultadosModule } from './resultados/resultados.module';
+import { SiteModule } from './site/site.module';
 import { UsersModule } from './users/users.module';
 
 @Module({
@@ -54,6 +59,11 @@ import { UsersModule } from './users/users.module';
     DocumentosModule,
     DependentesModule,
     DocumentosPessoaModule,
+    EventosModule,
+    ProjetosModule,
+    NoticiasModule,
+    ResultadosModule,
+    SiteModule,
   ],
   controllers: [AppController],
   providers: [

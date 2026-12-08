@@ -1,15 +1,22 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   HttpCode,
   HttpStatus,
   Param,
   Patch,
   Post,
+  Query,
   UseGuards,
 } from '@nestjs/common';
-import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import {
+  ApiBearerAuth,
+  ApiOperation,
+  ApiQuery,
+  ApiTags,
+} from '@nestjs/swagger';
 import { AdminRole } from '@prisma/client';
 import { AdminRoles } from '../admin-auth/decorators/admin-roles.decorator';
 import { CurrentAdmin } from '../admin-auth/decorators/current-admin.decorator';
@@ -19,6 +26,7 @@ import { AuthenticatedAdmin } from '../admin-auth/strategies/admin-jwt.strategy'
 import { ParseUuidPtPipe } from '../common/pipes/parse-uuid-pt.pipe';
 import { CreateCategoriaDto } from './dtos/create-categoria.dto';
 import { CreateModalidadeDto } from './dtos/create-modalidade.dto';
+import { ListarModalidadesAdminQuery } from './dtos/listar-modalidades-admin.query';
 import { UpdateCategoriaDto } from './dtos/update-categoria.dto';
 import { UpdateModalidadeDto } from './dtos/update-modalidade.dto';
 import {
@@ -41,17 +49,20 @@ export class AdminModalidadesController {
     summary:
       'Lista modalidades e categorias do painel administrativo (filtradas por coordenador para GESTOR_MODALIDADE)',
   })
+  @ApiQuery({ name: 'evento', required: false, description: 'Slug do evento' })
   listar(
     @CurrentAdmin() admin: AuthenticatedAdmin,
+    @Query() query: ListarModalidadesAdminQuery,
   ): Promise<ModalidadeAdminDto[]> {
-    return this.modalidadesService.listarAdmin(admin);
+    return this.modalidadesService.listarAdmin(admin, query.evento);
   }
 
   @Post('modalidades')
   @HttpCode(HttpStatus.CREATED)
   @AdminRoles(AdminRole.ADMIN)
   @ApiOperation({
-    summary: 'Cria uma nova modalidade (exclusivo ADMIN)',
+    summary:
+      'Cria uma modalidade num evento existente, com a aparência padrão (exclusivo ADMIN)',
   })
   criarModalidade(
     @Body() dto: CreateModalidadeDto,
@@ -60,41 +71,59 @@ export class AdminModalidadesController {
   }
 
   @Patch('modalidades/:id')
-  @AdminRoles(AdminRole.ADMIN)
+  @AdminRoles(AdminRole.ADMIN, AdminRole.GESTOR_MODALIDADE)
   @ApiOperation({
     summary:
-      'Atualiza dados, status ativo ou coordenador de uma modalidade (exclusivo ADMIN)',
+      'Atualiza dados de uma modalidade (ADMIN ou o gestor que a coordena; só ADMIN troca o coordenador)',
   })
   atualizarModalidade(
     @Param('id', ParseUuidPtPipe) id: string,
     @Body() dto: UpdateModalidadeDto,
+    @CurrentAdmin() admin: AuthenticatedAdmin,
   ): Promise<ModalidadeAdminDto> {
-    return this.modalidadesService.atualizarModalidade(id, dto);
+    return this.modalidadesService.atualizarModalidade(id, dto, admin);
   }
 
   @Post('modalidades/:modalidadeId/categorias')
   @HttpCode(HttpStatus.CREATED)
-  @AdminRoles(AdminRole.ADMIN)
+  @AdminRoles(AdminRole.ADMIN, AdminRole.GESTOR_MODALIDADE)
   @ApiOperation({
-    summary: 'Cria uma nova categoria em uma modalidade (exclusivo ADMIN)',
+    summary:
+      'Cria uma categoria em uma modalidade (ADMIN ou o gestor que a coordena)',
   })
   criarCategoria(
     @Param('modalidadeId', ParseUuidPtPipe) modalidadeId: string,
     @Body() dto: CreateCategoriaDto,
+    @CurrentAdmin() admin: AuthenticatedAdmin,
   ): Promise<CategoriaDisponibilidadeDto> {
-    return this.modalidadesService.criarCategoria(modalidadeId, dto);
+    return this.modalidadesService.criarCategoria(modalidadeId, dto, admin);
   }
 
   @Patch('categorias/:id')
-  @AdminRoles(AdminRole.ADMIN)
+  @AdminRoles(AdminRole.ADMIN, AdminRole.GESTOR_MODALIDADE)
   @ApiOperation({
     summary:
-      'Atualiza categoria, trava tamanhoEquipe com inscritos e confirma promoção de fila ao aumentar limiteVagas (exclusivo ADMIN)',
+      'Atualiza categoria, trava atletasMin/atletasMax com inscritos e confirma promoção de fila ao aumentar limiteVagas (ADMIN ou o gestor que coordena a modalidade)',
   })
   atualizarCategoria(
     @Param('id', ParseUuidPtPipe) id: string,
     @Body() dto: UpdateCategoriaDto,
+    @CurrentAdmin() admin: AuthenticatedAdmin,
   ): Promise<AtualizarCategoriaResponse> {
-    return this.modalidadesService.atualizarCategoria(id, dto);
+    return this.modalidadesService.atualizarCategoria(id, dto, admin);
+  }
+
+  @Delete('categorias/:id')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @AdminRoles(AdminRole.ADMIN, AdminRole.GESTOR_MODALIDADE)
+  @ApiOperation({
+    summary:
+      'Remove uma categoria sem nenhuma inscrição (ADMIN ou o gestor que coordena a modalidade)',
+  })
+  removerCategoria(
+    @Param('id', ParseUuidPtPipe) id: string,
+    @CurrentAdmin() admin: AuthenticatedAdmin,
+  ): Promise<void> {
+    return this.modalidadesService.removerCategoria(id, admin);
   }
 }

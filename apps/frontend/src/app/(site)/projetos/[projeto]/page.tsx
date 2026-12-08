@@ -1,22 +1,21 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { connection } from "next/server";
 import { Icone } from "@/components/ui/Icone";
 import { TopoPagina } from "@/components/ui/Topo";
 import { botao, cx } from "@/lib/estilos";
-import { buscarProjeto, projetos } from "@/lib/dados";
-
-export function generateStaticParams() {
-  return projetos.map((p) => ({ projeto: p.slug }));
-}
+import { buscarProjetoPorSlug } from "@/lib/api/conteudo";
 
 export async function generateMetadata({ params }: PageProps<"/projetos/[projeto]">): Promise<Metadata> {
+  await connection();
   const { projeto } = await params;
-  return { title: buscarProjeto(projeto)?.nome ?? "Projeto" };
+  return { title: (await buscarProjetoPorSlug(projeto))?.nome ?? "Projeto" };
 }
 
 export default async function PaginaProjeto({ params }: PageProps<"/projetos/[projeto]">) {
+  await connection();
   const { projeto: slug } = await params;
-  const p = buscarProjeto(slug);
+  const p = await buscarProjetoPorSlug(slug);
   if (!p) notFound();
 
   return (
@@ -24,7 +23,7 @@ export default async function PaginaProjeto({ params }: PageProps<"/projetos/[pr
       <TopoPagina
         titulo={p.nome}
         subtitulo={p.publico}
-        imagem={p.imagem}
+        imagem={p.imagem ?? undefined}
         trilha={[
           { href: "/", rotulo: "Início" },
           { href: "/projetos", rotulo: "Projetos e escolinhas" },

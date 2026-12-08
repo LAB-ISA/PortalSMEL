@@ -161,7 +161,7 @@ describe('AdminInscricoesService', () => {
             id: 'cat-1',
             nome: 'Individual',
             slug: 'surf-ind',
-            tamanhoEquipe: 1,
+            atletasMin: 1, atletasMax: 1,
             limiteVagas: 16,
             exigeDeclaracaoCategoria: true,
             modalidade: { id: 'mod-1', nome: 'Surf', slug: 'surf' },

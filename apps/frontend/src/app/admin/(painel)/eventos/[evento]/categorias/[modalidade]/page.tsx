@@ -2,12 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { GestaoCategorias } from "@/components/admin/GestaoCategorias";
 import { eventoDaRota } from "@/components/admin/areaEvento";
-import { eventos } from "@/lib/dados";
 import { buscarModalidadeDoEvento } from "@/lib/portal";
-
-export function generateStaticParams() {
-  return eventos.flatMap((e) => e.modalidades.map((m) => ({ evento: e.slug, modalidade: m.slug })));
-}
 
 async function carregar(params: PageProps<"/admin/eventos/[evento]/categorias/[modalidade]">["params"]) {
   const { modalidade } = await params;

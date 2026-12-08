@@ -18,9 +18,9 @@ export function Campo({ rotulo, className, children }: { rotulo: string; classNa
   );
 }
 
-/** Campo numérico vazio vira `undefined` (placar ainda não lançado). */
-export function numeroOuVazio(valor: string): number | undefined {
-  return valor.trim() === "" ? undefined : Number(valor);
+/** Campo numérico vazio vira `null` (placar ainda não lançado). */
+export function numeroOuVazio(valor: string): number | null {
+  return valor.trim() === "" ? null : Number(valor);
 }
 
 export function novoId() {
@@ -28,7 +28,7 @@ export function novoId() {
 }
 
 export function jogoNovo(parcial: Partial<Jogo> = {}): Jogo {
-  return { id: novoId(), rodada: 1, dataISO: "", horario: "", local: "", mandante: "", visitante: "", ...parcial };
+  return { id: novoId(), rodada: 1, dataISO: "", horario: "", local: "", mandante: "", visitante: "", golsMandante: null, golsVisitante: null, penaltis: null, ...parcial };
 }
 
 /** Botão só com ícone (subir, descer, remover), com nome para leitor de tela. */

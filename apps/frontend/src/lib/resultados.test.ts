@@ -3,14 +3,16 @@ import { validarResultado } from "./resultados";
 import type { Jogo, Resultado } from "./tipos";
 
 function jogo(parcial: Partial<Jogo> = {}): Jogo {
-  return { id: "j1", rodada: 1, dataISO: "2026-10-03", horario: "19h", local: "Ginásio", mandante: "A", visitante: "B", golsMandante: 1, golsVisitante: 0, ...parcial };
+  return { id: "j1", rodada: 1, dataISO: "2026-10-03", horario: "19h", local: "Ginásio", mandante: "A", visitante: "B", golsMandante: 1, golsVisitante: 0, penaltis: null, ...parcial };
 }
 
 function resultado(parcial: Partial<Resultado> = {}): Resultado {
   return {
     eventoSlug: "e",
     modalidadeSlug: "m",
+    categoriaId: "c1",
     categoria: "Adulto",
+    publicado: true,
     classificacao: [
       { posicao: 1, nome: "A" },
       { posicao: 2, nome: "B" },

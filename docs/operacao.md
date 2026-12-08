@@ -46,3 +46,32 @@ front e sobe o `next start` na 3200. O projeto `setup` entra como Marina e como 
 `apps/frontend/e2e/.auth/` (fora do git). Os arquivos enviados nos testes ficam em `apps/backend/storage-e2e/`
 (também fora do git). Fora do CI, se já houver algo nas portas 3334 ou 3200, o Playwright reaproveita: pare a API de
 desenvolvimento que estiver na 3334 antes de rodar.
+
+## Publicar um evento ou projeto novo
+
+Eventos e projetos são criados pela equipe do site, no código, para cada página ter o visual feito à mão. O painel
+não cria evento nem projeto, mas cria e edita as modalidades e as categorias dentro de um evento que já existe.
+
+1. **Dados.** Crie `apps/backend/prisma/conteudo/<nome>.ts` exportando um `DadosEvento` (ou `DadosProjeto`), no molde
+   de `festival-2027.ts` (os exemplos de `conteudo/exemplo/` mostram evento simples, projeto com turmas e notícias).
+   O `slug` vira o endereço (`/eventos/<slug>`). Ali ficam a aparência (cor, ícone, pictograma, logo), `publicado` e
+   `destaque`.
+2. **Seed.** Acrescente uma linha `await semearEvento(prisma, MEU_EVENTO)` (ou `semearProjeto`) em
+   `apps/backend/prisma/seed.ts`.
+3. **Página.** O evento já aparece com a página padrão (`PaginaEvento`). Se ele tiver visual próprio, como o Festival,
+   crie o componente em `apps/frontend/src/components/site/eventos/` e escolha-o pelo slug em
+   `app/(site)/eventos/[evento]/page.tsx`.
+4. **Teste local.** `pnpm db:seed` e abra `/eventos/<slug>` e o painel (`/admin`).
+5. **Produção.** Faça o deploy da versão (`deploy/README.md`) e rode `pnpm db:seed` no servidor. O evento aparece no
+   site e no painel na hora (o cache do site dura poucos minutos).
+
+O seed pode rodar quantas vezes precisar. Ele **não sobrescreve** o que a organização editou pelo painel (textos,
+datas, modalidades, categorias, vagas, prazos e documentos exigidos): no que já existe, só atualiza a aparência, a
+ordem, `publicado`, `destaque` e `ativo`.
+
+**Modalidade criada pelo painel** nasce com a aparência padrão (cor do rodízio e ícone de bola). Para trocar, copie a
+entrada dela (mesmo `slug`) para o arquivo de dados do evento com a cor, o ícone ou o pictograma certos e rode o seed.
+As categorias dela, criadas no painel, continuam como estão.
+
+**Fotos** de capa enviadas pelo painel ficam em `PUBLIC_STORAGE_PATH` (convertidas para WebP) e entram no backup
+(`deploy/backup.example.sh`).

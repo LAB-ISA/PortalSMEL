@@ -5,7 +5,7 @@ import type { Jogo } from "./tipos";
 let n = 0;
 function jogo(rodada: number, mandante: string, gm: number | undefined, gv: number | undefined, visitante: string, dataISO = `2026-10-0${rodada}`): Jogo {
   n += 1;
-  return { id: `j${n}`, rodada, dataISO, horario: "19h", local: "Ginásio", mandante, visitante, golsMandante: gm, golsVisitante: gv };
+  return { id: `j${n}`, rodada, dataISO, horario: "19h", local: "Ginásio", mandante, visitante, golsMandante: gm ?? null, golsVisitante: gv ?? null, penaltis: null };
 }
 
 describe("calcularTabela", () => {

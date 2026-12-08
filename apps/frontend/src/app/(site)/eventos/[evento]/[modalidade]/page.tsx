@@ -8,17 +8,14 @@ import { Icone } from "@/components/ui/Icone";
 import { LinhasQuadra } from "@/components/ui/LinhasQuadra";
 import { IndicadorVagas } from "@/components/ui/Selos";
 import { botao, botaoFestival, circuloSobreRoxo, corOnda, cx, nomeFormato, textoFaixa } from "@/lib/estilos";
-import { eventos, festival, totaisModalidade, unidadeVaga, vagasRestantes } from "@/lib/dados";
-import { buscarEvento, buscarModalidadeDoEvento } from "@/lib/portal";
-
-export function generateStaticParams() {
-  return eventos.flatMap((e) => e.modalidades.map((m) => ({ evento: e.slug, modalidade: m.slug })));
-}
+import { connection } from "next/server";
+import { buscarEventoPorSlug, buscarModalidade } from "@/lib/api/conteudo";
+import { SLUG_FESTIVAL, totaisModalidade, unidadeVaga, vagasRestantes } from "@/lib/portal";
 
 async function carregar(params: PageProps<"/eventos/[evento]/[modalidade]">["params"]) {
+  await connection();
   const { evento: eventoSlug, modalidade: modalidadeSlug } = await params;
-  const evento = buscarEvento(eventos, eventoSlug);
-  const m = evento && buscarModalidadeDoEvento(evento, modalidadeSlug);
+  const [evento, m] = await Promise.all([buscarEventoPorSlug(eventoSlug), buscarModalidade(eventoSlug, modalidadeSlug)]);
   return evento && m ? { evento, m } : undefined;
 }
 
@@ -35,7 +32,7 @@ export default async function PaginaModalidade({ params }: PageProps<"/eventos/[
   const t = totaisModalidade(m);
   const cor = corOnda[m.cor];
   const emBreve = m.situacao === "em_breve";
-  const doFestival = evento.slug === festival.slug;
+  const doFestival = evento.slug === SLUG_FESTIVAL;
   const btn = (v: "principal" | "secundario") => (doFestival ? botaoFestival(v) : botao(v));
   const atletas = m.atletasMin === m.atletasMax ? `${m.atletasMin}` : `${m.atletasMin} a ${m.atletasMax}`;
 

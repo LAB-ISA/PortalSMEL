@@ -99,3 +99,8 @@ export interface AuthAdminResposta {
 export type RespostaLoginUnico =
   | ({ tipo: 'usuario' } & AuthUsuarioResposta)
   | ({ tipo: 'admin' } & AuthAdminResposta);
+
+// ---------- conteúdo público ----------
+
+export * from './conteudo';
+export * from './resultados';

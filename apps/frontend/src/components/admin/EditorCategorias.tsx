@@ -1,9 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useActionState, useState } from "react";
 import { Icone } from "@/components/ui/Icone";
 import { botao, cx, nomeFormato } from "@/lib/estilos";
+import { estadoInicial } from "@/lib/formulario";
 import type { Categoria, Modalidade } from "@/lib/tipos";
+import { removerCategoria, salvarCategoria } from "@/app/admin/(painel)/acoes-conteudo";
 
 const generos: Record<Categoria["genero"], string> = {
   masculino: "Masculino",
@@ -16,222 +18,213 @@ function unidade(m: Modalidade) {
   return m.formato === "dupla" ? "duplas" : m.formato === "equipe" ? "equipes" : "atletas";
 }
 
+/** Categorias de uma modalidade: vagas de cada uma (salvas por cartão), remoção e criação. */
 export function EditorCategorias({ modalidade: m }: { modalidade: Modalidade }) {
-  const [cats, setCats] = useState<(Categoria & { filaAtiva: boolean })[]>(m.categorias.map((c) => ({ ...c, filaAtiva: true })));
-  const [alteradas, setAlteradas] = useState<Set<string>>(new Set());
-  const [aviso, setAviso] = useState<string | null>(null);
-  const [nova, setNova] = useState({ nome: "", faixa: "18+", genero: "livre" as Categoria["genero"], vagas: 16 });
-
-  function atualiza(id: string, mudanca: Partial<Categoria & { filaAtiva: boolean }>) {
-    setAviso(null);
-    setCats((x) => x.map((c) => (c.id === id ? { ...c, ...mudanca } : c)));
-    setAlteradas((s) => new Set(s).add(id));
-  }
-
-  const totalVagas = cats.reduce((s, c) => s + c.vagas, 0);
-  const totalInscritos = cats.reduce((s, c) => s + c.inscritos, 0);
+  const totalVagas = m.categorias.reduce((s, c) => s + c.vagas, 0);
+  const totalInscritos = m.categorias.reduce((s, c) => s + c.inscritos, 0);
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-col gap-3 cartao p-5 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex flex-wrap gap-x-6 gap-y-2 text-sm">
-          <span>
-            <span className="text-tinta-3">Formato </span>
-            <strong>{nomeFormato[m.formato]}</strong>
-          </span>
-          <span>
-            <span className="text-tinta-3">Atletas por inscrição </span>
-            <strong>{m.atletasMin === m.atletasMax ? m.atletasMin : `${m.atletasMin} a ${m.atletasMax}`}</strong>
-          </span>
-          <span>
-            <span className="text-tinta-3">Vagas contadas em </span>
-            <strong>{unidade(m)}</strong>
-          </span>
-          <span>
-            <span className="text-tinta-3">Total </span>
-            <strong className="tabular-nums">
-              {totalInscritos}/{totalVagas}
-            </strong>
-          </span>
-        </div>
-        <button
-          type="button"
-          disabled={alteradas.size === 0}
-          onClick={() => {
-            setAviso(`${alteradas.size} ${alteradas.size === 1 ? "categoria atualizada" : "categorias atualizadas"}. No protótipo nada é gravado.`);
-            setAlteradas(new Set());
-          }}
-          className={botao("principal", "sm")}
-        >
-          <Icone nome="check" tamanho={16} /> Salvar alterações{alteradas.size ? ` (${alteradas.size})` : ""}
-        </button>
+      <div className="cartao flex flex-wrap gap-x-6 gap-y-2 p-5 text-sm">
+        {m.categorias.length > 0 && (
+          <>
+            <span>
+              <span className="text-tinta-3">Formato </span>
+              <strong>{nomeFormato[m.formato]}</strong>
+            </span>
+            <span>
+              <span className="text-tinta-3">Atletas por inscrição </span>
+              <strong>{m.atletasMin === m.atletasMax ? m.atletasMin : `${m.atletasMin} a ${m.atletasMax}`}</strong>
+            </span>
+          </>
+        )}
+        <span>
+          <span className="text-tinta-3">Vagas contadas em </span>
+          <strong>{unidade(m)}</strong>
+        </span>
+        <span>
+          <span className="text-tinta-3">Total </span>
+          <strong className="tabular-nums">
+            {totalInscritos}/{totalVagas}
+          </strong>
+        </span>
       </div>
 
-      {aviso && (
-        <p role="status" className="flex items-center gap-3 rounded-2xl border-2 border-turquesa bg-turquesa-claro p-4 text-sm font-semibold text-turquesa-profundo">
-          <Icone nome="check" /> {aviso}
-        </p>
+      {m.categorias.length === 0 ? (
+        <p className="cartao p-5 text-sm text-tinta-2">Nenhuma categoria ainda. Crie a primeira abaixo.</p>
+      ) : (
+        <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+          {m.categorias.map((c) => (
+            // A chave muda quando o servidor devolve outras vagas, e o cartão recomeça do valor salvo.
+            <li key={`${c.id}-${c.vagas}`}>
+              <CartaoCategoria categoria={c} modalidade={m} />
+            </li>
+          ))}
+        </ul>
       )}
 
-      <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-        {cats.map((c) => {
-          const pct = Math.min(100, Math.round((c.inscritos / c.vagas) * 100));
-          const lotada = c.inscritos >= c.vagas;
-          const abaixo = c.vagas < c.inscritos;
-          return (
-            <li key={c.id}>
-              <article className={cx("flex h-full flex-col gap-4 rounded-2xl border-2 bg-white p-5", alteradas.has(c.id) ? "border-pink-escuro" : "border-linha")}>
-                <div className="flex items-start justify-between gap-2">
-                  <div className="flex flex-col">
-                    <h3 className="titulo text-2xl leading-tight">{c.nome}</h3>
-                    <p className="text-sm text-tinta-3">
-                      {c.faixaEtaria} anos · {generos[c.genero]}
-                    </p>
-                  </div>
-                  {lotada ? (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-areia px-2.5 py-1 text-xs font-bold text-tinta-2">
-                      <Icone nome="parar" tamanho={13} traco={2.2} /> Lotada
-                    </span>
-                  ) : (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-turquesa-claro px-2.5 py-1 text-xs font-bold text-turquesa-profundo">
-                      <Icone nome="check" tamanho={13} traco={2.2} /> Com vagas
-                    </span>
-                  )}
-                </div>
+      <NovaCategoria modalidade={m} />
+    </div>
+  );
+}
 
-                <div className="flex flex-col gap-1.5">
-                  <label htmlFor={`vagas-${c.id}`} className="rotulo">
-                    Limite de vagas ({unidade(m)})
-                  </label>
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      aria-label="Diminuir vagas"
-                      onClick={() => atualiza(c.id, { vagas: Math.max(1, c.vagas - 1) })}
-                      className="flex h-12 w-12 items-center justify-center rounded-xl border border-marinho/25 text-xl font-bold text-marinho hover:bg-nevoa"
-                    >
-                      −
-                    </button>
-                    <input
-                      id={`vagas-${c.id}`}
-                      type="number"
-                      min={1}
-                      value={c.vagas}
-                      onChange={(e) => atualiza(c.id, { vagas: Math.max(1, Number(e.target.value) || 1) })}
-                      className={cx("campo w-24 text-center text-lg font-bold tabular-nums", abaixo && "border-pink-escuro")}
-                      aria-describedby={`ajuda-${c.id}`}
-                    />
-                    <button
-                      type="button"
-                      aria-label="Aumentar vagas"
-                      onClick={() => atualiza(c.id, { vagas: c.vagas + 1 })}
-                      className="flex h-12 w-12 items-center justify-center rounded-xl border border-marinho/25 text-xl font-bold text-marinho hover:bg-nevoa"
-                    >
-                      +
-                    </button>
-                  </div>
-                  <p id={`ajuda-${c.id}`} className={cx("text-xs", abaixo ? "font-bold text-pink-profundo" : "text-tinta-3")}>
-                    {abaixo ? `Não pode ficar abaixo dos ${c.inscritos} já inscritos.` : `${c.inscritos} inscritos · ${Math.max(0, c.vagas - c.inscritos)} livres`}
-                  </p>
-                </div>
+function CartaoCategoria({ categoria: c, modalidade: m }: { categoria: Categoria; modalidade: Modalidade }) {
+  const [vagas, setVagas] = useState(c.vagas);
+  const [salvo, salvar, salvando] = useActionState(salvarCategoria, estadoInicial);
+  const [removido, remover, removendo] = useActionState(removerCategoria, estadoInicial);
+  // Não dá para ficar com menos vagas do que inscritos (a API também recusa).
+  const minimo = Math.max(1, c.inscritos);
+  const abaixo = vagas < c.inscritos;
+  const alterada = vagas !== c.vagas;
+  const promovidos = vagas > c.vagas ? Math.min(Math.max(0, vagas - c.inscritos), c.listaEspera) : 0;
+  const pct = c.vagas ? Math.min(100, Math.round((c.inscritos / c.vagas) * 100)) : 0;
+  const lotada = c.inscritos >= c.vagas;
+  const erro = salvo.erro ?? removido.erro;
 
-                <div className="h-2.5 rounded-full bg-[#efebe5]" role="progressbar" aria-label={`Ocupação de ${c.nome}`} aria-valuemin={0} aria-valuemax={c.vagas} aria-valuenow={c.inscritos}>
-                  <div className={cx("h-full rounded-full", lotada ? "bg-tinta-3" : pct >= 80 ? "bg-laranja" : "bg-turquesa")} style={{ width: `${pct}%` }} />
-                </div>
+  return (
+    <article className={cx("flex h-full flex-col gap-4 rounded-2xl border-2 bg-white p-5", alterada ? "border-pink-escuro" : "border-linha")}>
+      <div className="flex items-start justify-between gap-2">
+        <div className="flex flex-col">
+          <h3 className="titulo text-2xl leading-tight">{c.nome}</h3>
+          <p className="text-sm text-tinta-3">
+            {c.faixaEtaria} anos · {generos[c.genero]}
+          </p>
+        </div>
+        {lotada ? (
+          <span className="inline-flex items-center gap-1 rounded-full bg-areia px-2.5 py-1 text-xs font-bold text-tinta-2">
+            <Icone nome="parar" tamanho={13} traco={2.2} /> Lotada
+          </span>
+        ) : (
+          <span className="inline-flex items-center gap-1 rounded-full bg-turquesa-claro px-2.5 py-1 text-xs font-bold text-turquesa-profundo">
+            <Icone nome="check" tamanho={13} traco={2.2} /> Com vagas
+          </span>
+        )}
+      </div>
 
-                <label className="flex min-h-11 cursor-pointer items-center justify-between gap-3 text-sm">
-                  <span>
-                    <span className="font-semibold">Lista de espera</span>
-                    {c.listaEspera > 0 && <span className="text-tinta-3"> · {c.listaEspera} na fila</span>}
-                  </span>
-                  <input
-                    type="checkbox"
-                    role="switch"
-                    checked={c.filaAtiva}
-                    onChange={(e) => atualiza(c.id, { filaAtiva: e.target.checked })}
-                    className="peer sr-only"
-                  />
-                  <span
-                    aria-hidden
-                    className={cx(
-                      "relative h-7 w-12 shrink-0 rounded-full transition-colors peer-focus-visible:outline-3 peer-focus-visible:outline-turquesa",
-                      c.filaAtiva ? "bg-turquesa-escuro" : "bg-borda",
-                    )}
-                  >
-                    <span className={cx("absolute top-1 h-5 w-5 rounded-full bg-white transition-all", c.filaAtiva ? "left-6" : "left-1")} />
-                  </span>
-                </label>
+      <form action={salvar} className="flex flex-col gap-1.5">
+        <input type="hidden" name="id" value={c.id} />
+        {promovidos > 0 && <input type="hidden" name="confirmarPromocaoFila" value="sim" />}
+        <label htmlFor={`vagas-${c.id}`} className="rotulo">
+          Limite de vagas ({unidade(m)})
+        </label>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            aria-label="Diminuir vagas"
+            disabled={vagas <= minimo}
+            onClick={() => setVagas((v) => Math.max(minimo, v - 1))}
+            className="flex h-12 w-12 items-center justify-center rounded-xl border border-marinho/25 text-xl font-bold text-marinho hover:bg-nevoa disabled:opacity-40"
+          >
+            −
+          </button>
+          <input
+            id={`vagas-${c.id}`}
+            name="vagas"
+            type="number"
+            min={minimo}
+            value={vagas}
+            onChange={(e) => setVagas(Math.max(1, Math.trunc(Number(e.target.value)) || 1))}
+            className={cx("campo w-24 text-center text-lg font-bold tabular-nums", abaixo && "border-pink-escuro")}
+            aria-describedby={`ajuda-${c.id}`}
+          />
+          <button
+            type="button"
+            aria-label="Aumentar vagas"
+            onClick={() => setVagas((v) => v + 1)}
+            className="flex h-12 w-12 items-center justify-center rounded-xl border border-marinho/25 text-xl font-bold text-marinho hover:bg-nevoa"
+          >
+            +
+          </button>
+          {alterada && (
+            <button type="submit" disabled={abaixo || salvando} className={botao("principal", "sm")}>
+              <Icone nome="check" tamanho={16} /> {salvando ? "Salvando…" : "Salvar"}
+            </button>
+          )}
+        </div>
+        <p id={`ajuda-${c.id}`} className={cx("text-xs", abaixo ? "font-bold text-pink-profundo" : "text-tinta-3")}>
+          {abaixo
+            ? `Não pode ficar abaixo dos ${c.inscritos} já inscritos.`
+            : promovidos > 0
+              ? `Ao salvar, ${promovidos} da lista de espera ${promovidos === 1 ? "entra" : "entram"} nas vagas novas.`
+              : `${c.inscritos} inscritos · ${Math.max(0, c.vagas - c.inscritos)} livres`}
+        </p>
+      </form>
 
-                <div className="mt-auto flex gap-2 border-t border-linha pt-4">
-                  <button type="button" className={botao("fantasma", "sm")}>
-                    <Icone nome="editar" tamanho={16} /> Editar
-                  </button>
-                  <button
-                    type="button"
-                    disabled={c.inscritos > 0}
-                    title={c.inscritos > 0 ? "Categorias com inscritos não podem ser removidas" : undefined}
-                    onClick={() => setCats((x) => x.filter((y) => y.id !== c.id))}
-                    className={cx(botao("fantasma", "sm"), "ml-auto text-pink-profundo")}
-                  >
-                    <Icone nome="lixo" tamanho={16} /> Remover
-                  </button>
-                </div>
-              </article>
-            </li>
-          );
-        })}
-      </ul>
+      <div className="h-2.5 rounded-full bg-[#efebe5]" role="progressbar" aria-label={`Ocupação de ${c.nome}`} aria-valuemin={0} aria-valuemax={c.vagas} aria-valuenow={c.inscritos}>
+        <div className={cx("h-full rounded-full", lotada ? "bg-tinta-3" : pct >= 80 ? "bg-laranja" : "bg-turquesa")} style={{ width: `${pct}%` }} />
+      </div>
+      {c.listaEspera > 0 && <p className="text-sm text-tinta-2">{c.listaEspera} na lista de espera</p>}
+
+      <p role="status" className={cx("text-sm font-semibold", erro ? "text-pink-profundo" : "text-verde-escuro", !erro && !salvo.mensagem && "sr-only")}>
+        {erro ?? salvo.mensagem}
+      </p>
 
       <form
-        className="flex flex-col gap-4 rounded-2xl border-2 border-dashed border-borda bg-white p-5"
+        action={remover}
         onSubmit={(e) => {
-          e.preventDefault();
-          if (!nova.nome.trim()) return;
-          const id = `nova-${cats.length}`;
-          setCats((x) => [...x, { id, nome: nova.nome, descricao: "", faixaEtaria: nova.faixa, genero: nova.genero, vagas: nova.vagas, inscritos: 0, listaEspera: 0, filaAtiva: true }]);
-          setAlteradas((s) => new Set(s).add(id));
-          setNova({ nome: "", faixa: "18+", genero: "livre", vagas: 16 });
+          if (!window.confirm(`Remover a categoria ${c.nome}? Isso não pode ser desfeito.`)) e.preventDefault();
         }}
+        className="mt-auto flex border-t border-linha pt-4"
       >
-        <h2 className="flex items-center gap-2 text-lg font-bold">
-          <Icone nome="mais" /> Nova categoria em {m.nome}
-        </h2>
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-[2fr_1fr_1fr_1fr_auto] xl:items-end">
-          <div className="flex flex-col gap-1.5">
-            <label htmlFor="nc-nome" className="rotulo">
-              Nome
-            </label>
-            <input id="nc-nome" className="campo" placeholder="Ex.: Master 40+" value={nova.nome} onChange={(e) => setNova((x) => ({ ...x, nome: e.target.value }))} />
-          </div>
-          <div className="flex flex-col gap-1.5">
-            <label htmlFor="nc-faixa" className="rotulo">
-              Faixa etária
-            </label>
-            <input id="nc-faixa" className="campo" value={nova.faixa} onChange={(e) => setNova((x) => ({ ...x, faixa: e.target.value }))} />
-          </div>
-          <div className="flex flex-col gap-1.5">
-            <label htmlFor="nc-genero" className="rotulo">
-              Gênero
-            </label>
-            <select id="nc-genero" className="campo" value={nova.genero} onChange={(e) => setNova((x) => ({ ...x, genero: e.target.value as Categoria["genero"] }))}>
-              {Object.entries(generos).map(([v, r]) => (
-                <option key={v} value={v}>
-                  {r}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div className="flex flex-col gap-1.5">
-            <label htmlFor="nc-vagas" className="rotulo">
-              Vagas
-            </label>
-            <input id="nc-vagas" type="number" min={1} className="campo" value={nova.vagas} onChange={(e) => setNova((x) => ({ ...x, vagas: Number(e.target.value) || 1 }))} />
-          </div>
-          <button type="submit" className={botao("secundario")}>
-            Adicionar
-          </button>
-        </div>
+        <input type="hidden" name="id" value={c.id} />
+        <button
+          type="submit"
+          disabled={c.inscritos > 0 || removendo}
+          title={c.inscritos > 0 ? "Categorias com inscritos não podem ser removidas" : undefined}
+          className={cx(botao("fantasma", "sm"), "ml-auto text-pink-profundo")}
+        >
+          <Icone nome="lixo" tamanho={16} /> {removendo ? "Removendo…" : "Remover"}
+        </button>
       </form>
+    </article>
+  );
+}
+
+function NovaCategoria({ modalidade: m }: { modalidade: Modalidade }) {
+  const [estado, criar, criando] = useActionState(salvarCategoria, estadoInicial);
+  const v = estado.valores;
+  const campo = (id: string, rotulo: string, props: React.InputHTMLAttributes<HTMLInputElement>) => (
+    <div className="flex flex-col gap-1.5">
+      <label htmlFor={`nc-${id}`} className="rotulo">
+        {rotulo}
+      </label>
+      <input id={`nc-${id}`} name={id} className="campo" {...props} />
     </div>
+  );
+
+  return (
+    <form action={criar} className="flex flex-col gap-4 rounded-2xl border-2 border-dashed border-borda bg-white p-5">
+      <input type="hidden" name="modalidadeId" value={m.id} />
+      <h2 className="flex items-center gap-2 text-lg font-bold">
+        <Icone nome="mais" /> Nova categoria em {m.nome}
+      </h2>
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        {campo("nome", "Nome", { required: true, maxLength: 120, placeholder: "Ex.: Master 40+", defaultValue: v?.nome })}
+        <div className="flex flex-col gap-1.5">
+          <label htmlFor="nc-genero" className="rotulo">
+            Gênero
+          </label>
+          <select id="nc-genero" name="genero" className="campo" defaultValue={v?.genero ?? "livre"}>
+            {Object.entries(generos).map(([valor, r]) => (
+              <option key={valor} value={valor}>
+                {r}
+              </option>
+            ))}
+          </select>
+        </div>
+        {campo("idadeMinima", "Idade mínima", { type: "number", min: 0, max: 120, placeholder: "Sem mínimo", defaultValue: v?.idadeMinima })}
+        {campo("idadeMaxima", "Idade máxima", { type: "number", min: 0, max: 120, placeholder: "Sem máximo", defaultValue: v?.idadeMaxima })}
+        {campo("atletasMin", "Mínimo de atletas por inscrição", { type: "number", min: 1, required: true, defaultValue: v?.atletasMin ?? m.atletasMin })}
+        {campo("atletasMax", "Máximo de atletas por inscrição", { type: "number", min: 1, required: true, defaultValue: v?.atletasMax ?? m.atletasMax })}
+        {campo("vagas", `Vagas (${unidade(m)})`, { type: "number", min: 1, required: true, defaultValue: v?.vagas ?? 16 })}
+        <button type="submit" disabled={criando} className={cx(botao("secundario"), "self-end")}>
+          {criando ? "Criando…" : "Criar categoria"}
+        </button>
+      </div>
+      <p className="ajuda">1 atleta: individual. 2: dupla. 3 ou mais: equipe.</p>
+      <p role="status" className={cx("text-sm font-semibold", estado.erro ? "text-pink-profundo" : "text-verde-escuro", !estado.erro && !estado.mensagem && "sr-only")}>
+        {estado.erro ?? estado.mensagem}
+      </p>
+    </form>
   );
 }

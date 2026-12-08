@@ -3,9 +3,9 @@ import Link from "next/link";
 import { OndaSaquarema } from "@/components/site/inicio/OndaSaquarema";
 import { PictogramaModalidade } from "@/components/site/PictogramaModalidade";
 import { Icone } from "@/components/ui/Icone";
-import { festival } from "@/lib/dados";
 import type { Modalidade } from "@/lib/tipos";
 import { fotoModalidade } from "@/lib/visualModalidade";
+import { SLUG_FESTIVAL } from "@/lib/portal";
 
 /**
  * Topo das pÃ¡ginas internas do Festival de VerÃ£o (modalidade e inscriÃ§Ã£o), no padrÃ£o dos topos do portal:
@@ -23,7 +23,7 @@ export function TopoFestival({
   children,
 }: {
   /** Modalidade da pÃ¡gina: dÃ¡ a foto do fundo. */
-  modalidade: Pick<Modalidade, "slug" | "icone">;
+  modalidade: Pick<Modalidade, "slug" | "icone" | "pictograma">;
   /** Links depois do botÃ£o do Festival, como a modalidade na pÃ¡gina de inscriÃ§Ã£o. */
   voltas?: { href: string; rotulo: string }[];
   titulo: string;
@@ -50,7 +50,7 @@ export function TopoFestival({
       <div className="mx-auto flex max-w-6xl flex-col items-start gap-4 px-4 pb-24 pt-6 sm:px-6 sm:pb-32 sm:pt-10">
         <nav aria-label="Voltar" className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm font-bold">
           <Link
-            href={`/eventos/${festival.slug}`}
+            href={`/eventos/${SLUG_FESTIVAL}`}
             className="inline-flex min-h-10 items-center gap-2 rounded-full bg-white/15 py-1 pl-1 pr-4 ring-1 ring-white/40 backdrop-blur-sm transition-colors hover:bg-white hover:text-roxo"
           >
             <span className="flex size-8 items-center justify-center rounded-full bg-white text-roxo">

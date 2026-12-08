@@ -1,21 +1,21 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { connection } from "next/server";
 import { FormularioInscricao } from "@/components/site/FormularioInscricao";
 import { TopoFestival } from "@/components/site/eventos/TopoFestival";
-import { buscarCategoria, meusDocumentos, modalidades, participante } from "@/lib/dados";
-import { hrefModalidade } from "@/lib/portal";
-
-export function generateStaticParams() {
-  return modalidades.filter((m) => m.situacao === "aberta").flatMap((m) => m.categorias.map((c) => ({ slug: m.slug, categoria: c.id })));
-}
+import { buscarModalidade } from "@/lib/api/conteudo";
+import { meusDocumentos, participante } from "@/lib/dados";
+import { hrefModalidade, SLUG_FESTIVAL } from "@/lib/portal";
 
 export const metadata: Metadata = { title: "Inscrição" };
 
 export default async function PaginaInscricao({ params }: PageProps<"/inscricao/[slug]/[categoria]">) {
+  await connection();
   const { slug, categoria } = await params;
-  const achado = buscarCategoria(slug, categoria);
-  if (!achado) notFound();
-  const { modalidade, categoria: cat } = achado;
+  // Modalidade e categoria reais do Festival; o envio da inscrição ainda é de exemplo (etapa 3).
+  const modalidade = await buscarModalidade(SLUG_FESTIVAL, slug);
+  const cat = modalidade?.categorias.find((c) => c.id === categoria);
+  if (!modalidade || !cat) notFound();
   const aprovados = meusDocumentos.filter((d) => d.status === "aprovado").map((d) => d.tipo);
 
   return (

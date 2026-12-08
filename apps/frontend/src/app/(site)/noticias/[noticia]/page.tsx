@@ -1,23 +1,22 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { connection } from "next/server";
 import { Icone } from "@/components/ui/Icone";
 import { TopoPagina } from "@/components/ui/Topo";
-import { buscarNoticia, noticias } from "@/lib/dados";
+import { buscarNoticiaPorSlug } from "@/lib/api/conteudo";
 import { formatarData } from "@/lib/portal";
 
-export function generateStaticParams() {
-  return noticias.map((n) => ({ noticia: n.slug }));
-}
-
 export async function generateMetadata({ params }: PageProps<"/noticias/[noticia]">): Promise<Metadata> {
+  await connection();
   const { noticia } = await params;
-  return { title: buscarNoticia(noticia)?.titulo ?? "Notícia" };
+  return { title: (await buscarNoticiaPorSlug(noticia))?.titulo ?? "Notícia" };
 }
 
 export default async function PaginaNoticia({ params }: PageProps<"/noticias/[noticia]">) {
+  await connection();
   const { noticia: slug } = await params;
-  const n = buscarNoticia(slug);
+  const n = await buscarNoticiaPorSlug(slug);
   if (!n) notFound();
 
   return (
@@ -25,7 +24,7 @@ export default async function PaginaNoticia({ params }: PageProps<"/noticias/[no
       <TopoPagina
         titulo={n.titulo}
         subtitulo={formatarData(n.dataISO)}
-        imagem={n.imagem}
+        imagem={n.imagem ?? undefined}
         trilha={[
           { href: "/", rotulo: "Início" },
           { href: "/noticias", rotulo: "Notícias" },

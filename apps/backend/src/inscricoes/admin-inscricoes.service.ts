@@ -78,7 +78,8 @@ export interface InscricaoAdminItemResponse {
     id: string;
     nome: string;
     slug: string;
-    tamanhoEquipe: number;
+    atletasMin: number;
+    atletasMax: number;
     limiteVagas: number;
     exigeDeclaracaoCategoria: boolean;
   };
@@ -285,7 +286,8 @@ export class AdminInscricoesService {
             id: true,
             nome: true,
             slug: true,
-            tamanhoEquipe: true,
+            atletasMin: true,
+            atletasMax: true,
             limiteVagas: true,
             exigeDeclaracaoCategoria: true,
             modalidade: {
@@ -428,7 +430,8 @@ export class AdminInscricoesService {
           id: insc.categoria.id,
           nome: insc.categoria.nome,
           slug: insc.categoria.slug,
-          tamanhoEquipe: insc.categoria.tamanhoEquipe,
+          atletasMin: insc.categoria.atletasMin,
+          atletasMax: insc.categoria.atletasMax,
           limiteVagas: insc.categoria.limiteVagas,
           exigeDeclaracaoCategoria: insc.categoria.exigeDeclaracaoCategoria,
         },

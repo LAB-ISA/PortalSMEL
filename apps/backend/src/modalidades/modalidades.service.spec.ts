@@ -8,9 +8,17 @@ import { AdminRole, InscricaoStatus, Prisma } from '@prisma/client';
 import { FilaEsperaService } from '../inscricoes/fila-espera.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { ModalidadesService } from './modalidades.service';
+import { STATUS_QUE_OCUPAM_VAGA } from '../common/constants/inscricao-vagas.constants';
 
 describe('ModalidadesService', () => {
   let service: ModalidadesService;
+
+  const adminGeral = {
+    id: 'admin-1',
+    nome: 'Administrador Geral',
+    email: 'admin@email.com',
+    role: AdminRole.ADMIN,
+  };
 
   const mockTx = {
     $queryRaw: jest.fn(),
@@ -25,7 +33,10 @@ describe('ModalidadesService', () => {
   };
 
   const mockPrisma = {
+    evento: { findUnique: jest.fn() },
+    tipoDocumento: { findMany: jest.fn() },
     modalidade: {
+      count: jest.fn(),
       findMany: jest.fn(),
       findFirst: jest.fn(),
       findUnique: jest.fn(),
@@ -51,6 +62,8 @@ describe('ModalidadesService', () => {
   beforeEach(async () => {
     jest.clearAllMocks();
     mockTx.$queryRaw.mockResolvedValue([{ id: 'locked' }]);
+    mockPrisma.evento.findUnique.mockResolvedValue({ id: 'ev-1' });
+    mockPrisma.modalidade.count.mockResolvedValue(0);
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -84,10 +97,12 @@ describe('ModalidadesService', () => {
             id: 'cat-1',
             nome: 'Dupla Escolinha (8 a 15 anos)',
             slug: 'volei-dupla-escolinha',
-            tamanhoEquipe: 2,
+            atletasMin: 2, atletasMax: 2,
             limiteVagas: 4,
             idadeMinima: 8,
             idadeMaxima: 15,
+            descricao: null,
+            genero: 'LIVRE',
             exigeDeclaracaoCategoria: true,
             dataHoraInicio: null,
             inscricoesInicio: null,
@@ -103,10 +118,12 @@ describe('ModalidadesService', () => {
             id: 'cat-2',
             nome: 'Dupla Master 40+',
             slug: 'volei-master-40',
-            tamanhoEquipe: 2,
+            atletasMin: 2, atletasMax: 2,
             limiteVagas: 2,
             idadeMinima: 40,
             idadeMaxima: null,
+            descricao: null,
+            genero: 'LIVRE',
             exigeDeclaracaoCategoria: true,
             dataHoraInicio: null,
             inscricoesInicio: null,
@@ -162,10 +179,12 @@ describe('ModalidadesService', () => {
           id: 'cat-expired',
           nome: 'Individual Masculino',
           slug: 'futmesa-ind',
-          tamanhoEquipe: 1,
+          atletasMin: 1, atletasMax: 1,
           limiteVagas: 1,
           idadeMinima: null,
           idadeMaxima: null,
+          descricao: null,
+          genero: 'LIVRE',
           exigeDeclaracaoCategoria: true,
           dataHoraInicio: null,
           inscricoesInicio: null,
@@ -197,6 +216,20 @@ describe('ModalidadesService', () => {
     ).rejects.toThrow(NotFoundException);
   });
 
+  it('rotas públicas antigas só mostram modalidade ativa de evento publicado', async () => {
+    mockPrisma.modalidade.findMany.mockResolvedValueOnce([]);
+    await service.listarPublicas();
+    expect(mockPrisma.modalidade.findMany).toHaveBeenLastCalledWith(
+      expect.objectContaining({ where: { ativa: true, evento: { publicado: true } } }),
+    );
+
+    mockPrisma.modalidade.findFirst.mockResolvedValueOnce(null);
+    await expect(service.buscarPublicaPorSlug('surf')).rejects.toThrow(NotFoundException);
+    expect(mockPrisma.modalidade.findFirst).toHaveBeenLastCalledWith(
+      expect.objectContaining({ where: { slug: 'surf', ativa: true, evento: { publicado: true } } }),
+    );
+  });
+
   describe('listarAdmin', () => {
     const modalidadeAdminMock = {
       id: 'mod-1',
@@ -206,6 +239,9 @@ describe('ModalidadesService', () => {
       local: 'Praia de Itaúna',
       dataResumo: '17/01',
       horarioResumo: '08:00h',
+      eventoId: 'ev-1',
+      dataProva: null,
+      documentos: [],
       ativa: true,
       contatoNome: 'Ernane',
       contatoWhatsapp: '5522999990000',
@@ -267,6 +303,9 @@ describe('ModalidadesService', () => {
         local: 'Praia de Itaúna',
         dataResumo: '11/01',
         horarioResumo: '08:00h',
+        eventoId: 'ev-1',
+        dataProva: null,
+        documentos: [],
         ativa: true,
         contatoNome: null,
         contatoWhatsapp: null,
@@ -276,6 +315,7 @@ describe('ModalidadesService', () => {
       });
 
       const res = await service.criarModalidade({
+        eventoId: 'ev-1',
         nome: '  Futevôlei de Areia  ',
         local: 'Praia de Itaúna',
         dataResumo: '11/01',
@@ -304,6 +344,7 @@ describe('ModalidadesService', () => {
 
       await expect(
         service.criarModalidade({
+          eventoId: 'ev-1',
           nome: 'Beach Tennis',
           local: 'Praia de Itaúna',
           dataResumo: '15/01',
@@ -320,6 +361,7 @@ describe('ModalidadesService', () => {
 
       await expect(
         service.criarModalidade({
+          eventoId: 'ev-1',
           nome: 'Beach Tennis',
           local: 'Praia de Itaúna',
           dataResumo: '15/01',
@@ -338,6 +380,7 @@ describe('ModalidadesService', () => {
 
       await expect(
         service.criarModalidade({
+          eventoId: 'ev-1',
           nome: 'Surf',
           local: 'Itaúna',
           dataResumo: '17/01',
@@ -356,6 +399,9 @@ describe('ModalidadesService', () => {
         local: 'Itaúna',
         dataResumo: '17/01',
         horarioResumo: '08:00h',
+        eventoId: 'ev-1',
+        dataProva: null,
+        documentos: [],
         ativa: true,
         contatoNome: null,
         contatoWhatsapp: null,
@@ -364,7 +410,7 @@ describe('ModalidadesService', () => {
         categorias: [],
       });
 
-      await service.atualizarModalidade('mod-1', { coordenadorId: null });
+      await service.atualizarModalidade('mod-1', { coordenadorId: null }, adminGeral);
 
       expect(mockPrisma.modalidade.update).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -387,10 +433,12 @@ describe('ModalidadesService', () => {
         id: 'cat-1',
         nome: 'Dupla Mista Open',
         slug: 'volei-de-praia-dupla-mista-open',
-        tamanhoEquipe: 2,
+        atletasMin: 2, atletasMax: 2,
         limiteVagas: 16,
         idadeMinima: 16,
         idadeMaxima: null,
+        descricao: null,
+        genero: 'LIVRE',
         exigeDeclaracaoCategoria: true,
         dataHoraInicio: null,
         inscricoesInicio: null,
@@ -400,11 +448,12 @@ describe('ModalidadesService', () => {
       });
 
       const res = await service.criarCategoria('mod-1', {
-        nome: 'Dupla Mista Open',
-        tamanhoEquipe: 2,
+        genero: 'livre',
+          nome: 'Dupla Mista Open',
+        atletasMin: 2, atletasMax: 2,
         limiteVagas: 16,
         idadeMinima: 16,
-      });
+      }, adminGeral);
 
       expect(res.slug).toBe('volei-de-praia-dupla-mista-open');
       expect(res.exigeDeclaracaoCategoria).toBe(true);
@@ -418,30 +467,40 @@ describe('ModalidadesService', () => {
 
       await expect(
         service.criarCategoria('mod-1', {
+          genero: 'livre',
           nome: 'Faixa Inválida',
-          tamanhoEquipe: 1,
+          atletasMin: 1, atletasMax: 1,
           limiteVagas: 10,
           idadeMinima: 18,
           idadeMaxima: 15,
-        }),
+        }, adminGeral),
       ).rejects.toThrow(BadRequestException);
 
       await expect(
         service.criarCategoria('mod-1', {
+          genero: 'livre',
           nome: 'Janela Inválida',
-          tamanhoEquipe: 1,
+          atletasMin: 1, atletasMax: 1,
           limiteVagas: 10,
           inscricoesInicio: '2027-01-20T00:00:00.000Z',
           inscricoesFim: '2027-01-10T00:00:00.000Z',
-        }),
+        }, adminGeral),
       ).rejects.toThrow(BadRequestException);
+    });
+    it('recusa atletasMin maior que atletasMax', async () => {
+      mockPrisma.modalidade.findUnique.mockResolvedValue({ id: 'mod-1', slug: 'futsal' });
+
+      await expect(
+        service.criarCategoria('mod-1', { genero: 'livre', nome: 'Adulto', atletasMin: 12, atletasMax: 8, limiteVagas: 10 }, adminGeral),
+      ).rejects.toThrow('O mínimo de atletas não pode passar do máximo.');
+      expect(mockPrisma.categoria.create).not.toHaveBeenCalled();
     });
   });
 
   describe('atualizarCategoria', () => {
     const categoriaBase = {
       id: 'cat-1',
-      tamanhoEquipe: 2,
+      atletasMin: 2, atletasMax: 2,
       limiteVagas: 8,
       idadeMinima: null,
       idadeMaxima: null,
@@ -449,18 +508,53 @@ describe('ModalidadesService', () => {
       inscricoesFim: null,
     };
 
-    it('bloqueia alteração de tamanhoEquipe quando a categoria já possui inscrições', async () => {
+    it('bloqueia alteração de atletasMin/atletasMax quando a categoria já possui inscrições', async () => {
       mockPrisma.categoria.findUnique.mockResolvedValueOnce({
         id: 'cat-1',
         modalidadeId: 'mod-1',
+        modalidade: { coordenadorId: null },
       });
       mockTx.categoria.findUnique.mockResolvedValueOnce(categoriaBase);
       mockTx.inscricao.count.mockResolvedValueOnce(3);
 
       await expect(
-        service.atualizarCategoria('cat-1', { tamanhoEquipe: 4 }),
+        service.atualizarCategoria('cat-1', { atletasMax: 4 }, adminGeral),
       ).rejects.toThrow(ConflictException);
       expect(mockTx.categoria.update).not.toHaveBeenCalled();
+    });
+
+    it('recusa atletasMin maior que atletasMax, contando o valor que já está salvo', async () => {
+      mockPrisma.categoria.findUnique.mockResolvedValueOnce({ id: 'cat-1', modalidadeId: 'mod-1', modalidade: { coordenadorId: null } });
+      mockTx.categoria.findUnique.mockResolvedValueOnce(categoriaBase);
+
+      await expect(service.atualizarCategoria('cat-1', { atletasMin: 3 }, adminGeral)).rejects.toThrow(
+        'O mínimo de atletas não pode passar do máximo.',
+      );
+      expect(mockTx.categoria.update).not.toHaveBeenCalled();
+    });
+
+    it('aceita mudar a faixa de atletas quando não há inscrições', async () => {
+      mockPrisma.categoria.findUnique.mockResolvedValueOnce({ id: 'cat-1', modalidadeId: 'mod-1', modalidade: { coordenadorId: null } });
+      mockTx.categoria.findUnique.mockResolvedValueOnce(categoriaBase);
+      mockTx.inscricao.count.mockResolvedValueOnce(0);
+      mockTx.categoria.findUniqueOrThrow.mockResolvedValueOnce({
+        ...categoriaBase,
+        atletasMin: 2,
+        atletasMax: 4,
+        nome: 'Dupla',
+        slug: 'dupla',
+        descricao: null,
+        genero: 'LIVRE',
+        exigeDeclaracaoCategoria: true,
+        dataHoraInicio: null,
+        inscricoesAbertas: true,
+        inscricoes: [],
+      });
+
+      await service.atualizarCategoria('cat-1', { atletasMax: 4 }, adminGeral);
+      expect(mockTx.categoria.update).toHaveBeenCalledWith(
+        expect.objectContaining({ data: expect.objectContaining({ atletasMax: 4 }) }),
+      );
     });
 
     it('retorna 409 FILA_ESPERA_PROMOCAO_PENDENTE usando capacidadeRealAberta (não delta bruto) quando faltar confirmação', async () => {
@@ -468,6 +562,7 @@ describe('ModalidadesService', () => {
       mockPrisma.categoria.findUnique.mockResolvedValueOnce({
         id: 'cat-1',
         modalidadeId: 'mod-1',
+        modalidade: { coordenadorId: null },
       });
       mockTx.categoria.findUnique.mockResolvedValueOnce(categoriaBase);
       mockTx.inscricao.count
@@ -476,7 +571,7 @@ describe('ModalidadesService', () => {
 
       let erroCapturado: unknown;
       try {
-        await service.atualizarCategoria('cat-1', { limiteVagas: 12 });
+        await service.atualizarCategoria('cat-1', { limiteVagas: 12 }, adminGeral);
       } catch (err) {
         erroCapturado = err;
       }
@@ -496,6 +591,7 @@ describe('ModalidadesService', () => {
       mockPrisma.categoria.findUnique.mockResolvedValueOnce({
         id: 'cat-1',
         modalidadeId: 'mod-1',
+        modalidade: { coordenadorId: null },
       });
       mockTx.categoria.findUnique.mockResolvedValueOnce(categoriaBase);
       mockTx.inscricao.count
@@ -518,10 +614,12 @@ describe('ModalidadesService', () => {
         id: 'cat-1',
         nome: 'Dupla Open',
         slug: 'volei-dupla-open',
-        tamanhoEquipe: 2,
+        atletasMin: 2, atletasMax: 2,
         limiteVagas: 12,
         idadeMinima: null,
         idadeMaxima: null,
+        descricao: null,
+        genero: 'LIVRE',
         exigeDeclaracaoCategoria: true,
         dataHoraInicio: null,
         inscricoesInicio: null,
@@ -538,7 +636,7 @@ describe('ModalidadesService', () => {
       const res = await service.atualizarCategoria('cat-1', {
         limiteVagas: 12,
         confirmarPromocaoFila: true,
-      });
+      }, adminGeral);
 
       expect(mockTx.$queryRaw).toHaveBeenCalledTimes(2);
       expect(mockFilaEsperaService.promoverProximos).toHaveBeenCalledWith(
@@ -551,24 +649,48 @@ describe('ModalidadesService', () => {
       expect(res.totalListaEspera).toBe(1);
     });
 
-    it('permite diminuir limiteVagas abaixo das vagas já ocupadas sem cancelar inscrições nem acionar fila', async () => {
+    it('recusa diminuir limiteVagas abaixo das vagas já ocupadas', async () => {
       mockPrisma.categoria.findUnique.mockResolvedValueOnce({
         id: 'cat-1',
         modalidadeId: 'mod-1',
+        modalidade: { coordenadorId: null },
       });
       mockTx.categoria.findUnique.mockResolvedValueOnce({
         ...categoriaBase,
         limiteVagas: 16,
       });
+      mockTx.inscricao.count.mockResolvedValueOnce(10);
+
+      await expect(
+        service.atualizarCategoria('cat-1', { limiteVagas: 9 }, adminGeral),
+      ).rejects.toThrow(
+        'Esta categoria já tem 10 inscritos. O número de vagas não pode ser menor que isso.',
+      );
+      expect(mockTx.categoria.update).not.toHaveBeenCalled();
+    });
+
+    it('permite diminuir limiteVagas até o número de vagas já ocupadas', async () => {
+      mockPrisma.categoria.findUnique.mockResolvedValueOnce({
+        id: 'cat-1',
+        modalidadeId: 'mod-1',
+        modalidade: { coordenadorId: null },
+      });
+      mockTx.categoria.findUnique.mockResolvedValueOnce({
+        ...categoriaBase,
+        limiteVagas: 16,
+      });
+      mockTx.inscricao.count.mockResolvedValueOnce(10);
       mockTx.categoria.update.mockResolvedValueOnce({});
       mockTx.categoria.findUniqueOrThrow.mockResolvedValueOnce({
         id: 'cat-1',
         nome: 'Dupla Open',
         slug: 'volei-dupla-open',
-        tamanhoEquipe: 2,
-        limiteVagas: 6,
+        atletasMin: 2, atletasMax: 2,
+        limiteVagas: 10,
         idadeMinima: null,
         idadeMaxima: null,
+        descricao: null,
+        genero: 'LIVRE',
         exigeDeclaracaoCategoria: true,
         dataHoraInicio: null,
         inscricoesInicio: null,
@@ -579,13 +701,14 @@ describe('ModalidadesService', () => {
         })),
       });
 
-      const res = await service.atualizarCategoria('cat-1', { limiteVagas: 6 });
+      const res = await service.atualizarCategoria('cat-1', { limiteVagas: 10 }, adminGeral);
 
+      expect(mockTx.inscricao.count).toHaveBeenCalledWith({
+        where: { categoriaId: 'cat-1', status: { in: STATUS_QUE_OCUPAM_VAGA } },
+      });
       expect(mockFilaEsperaService.promoverProximos).not.toHaveBeenCalled();
-      expect(res.limiteVagas).toBe(6);
-      expect(res.vagasOcupadas).toBe(10);
+      expect(res.limiteVagas).toBe(10);
       expect(res.vagasDisponiveis).toBe(0);
-      expect(res.inscricoesPromovidas).toEqual([]);
     });
   });
 });

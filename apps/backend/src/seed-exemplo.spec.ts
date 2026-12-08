@@ -1,5 +1,5 @@
 import * as bcrypt from 'bcryptjs';
-import { semearExemplo } from '../prisma/seed-exemplo';
+import { semearConteudoExemplo, semearExemplo } from '../prisma/seed-exemplo';
 
 function prismaFalso() {
   return {
@@ -44,5 +44,76 @@ describe('seed de exemplo', () => {
       cpf: '39053344705',
     });
     expect(argsDep.create.dataNascimento.toISOString().slice(0, 10)).toBe('2016-05-20');
+  });
+});
+
+function prismaConteudoFalso() {
+  let n = 0;
+  const modelo = () => ({
+    upsert: jest.fn(async () => ({ id: `id-${++n}` })),
+    create: jest.fn(),
+    update: jest.fn(),
+    deleteMany: jest.fn(),
+  });
+  return {
+    evento: modelo(),
+    modalidade: modelo(),
+    categoria: modelo(),
+    projeto: modelo(),
+    turma: modelo(),
+    noticia: modelo(),
+    resultado: modelo(),
+  };
+}
+
+describe('conteúdo de exemplo', () => {
+  it('recusa rodar em produção', async () => {
+    const prisma = prismaConteudoFalso();
+    await expect(
+      semearConteudoExemplo(prisma as never, { NODE_ENV: 'production' }),
+    ).rejects.toThrow(/produção/);
+    expect(prisma.evento.upsert).not.toHaveBeenCalled();
+  });
+
+  it('cria os eventos, projetos, notícias e resultados de exemplo, sem imagem e publicados', async () => {
+    const prisma = prismaConteudoFalso();
+    await semearConteudoExemplo(prisma as never, { NODE_ENV: 'development' });
+
+    const eventos = prisma.evento.upsert.mock.calls.map((c: unknown[]) => (c[0] as { where: unknown }).where);
+    expect(eventos).toEqual([{ slug: 'corrida-de-saquarema-2027' }, { slug: 'copa-de-futsal-2026' }]);
+    expect(prisma.projeto.upsert).toHaveBeenCalledTimes(3);
+    expect(prisma.turma.upsert).toHaveBeenCalledTimes(6);
+    expect(prisma.noticia.upsert).toHaveBeenCalledTimes(4);
+    expect(prisma.resultado.upsert).toHaveBeenCalledTimes(2);
+
+    const todos = [prisma.evento, prisma.projeto, prisma.noticia].flatMap((m) =>
+      m.upsert.mock.calls.map((c: unknown[]) => (c[0] as { create: Record<string, unknown> }).create),
+    );
+    for (const create of todos) expect(create.imagem).toBeUndefined();
+    for (const c of prisma.noticia.upsert.mock.calls as unknown as Array<[{ create: { publicada: boolean } }]>) {
+      expect(c[0].create.publicada).toBe(true);
+    }
+    for (const c of prisma.resultado.upsert.mock.calls as unknown as Array<[{ create: { publicado: boolean } }]>) {
+      expect(c[0].create.publicado).toBe(true);
+    }
+  });
+
+  it('rodar duas vezes não duplica: só usa upsert, com as mesmas chaves', async () => {
+    const prisma = prismaConteudoFalso();
+    await semearConteudoExemplo(prisma as never, { NODE_ENV: 'development' });
+    const chaves = () =>
+      Object.values(prisma).flatMap((m) =>
+        m.upsert.mock.calls.map((c: unknown[]) => JSON.stringify((c[0] as { where: unknown }).where)),
+      );
+    const primeira = chaves().filter((c) => !c.includes('id-'));
+    await semearConteudoExemplo(prisma as never, { NODE_ENV: 'development' });
+    const segunda = chaves().filter((c) => !c.includes('id-'));
+
+    expect(segunda.sort()).toEqual([...primeira, ...primeira].sort());
+    for (const m of Object.values(prisma)) {
+      expect(m.create).not.toHaveBeenCalled();
+      expect(m.update).not.toHaveBeenCalled();
+      expect(m.deleteMany).not.toHaveBeenCalled();
+    }
   });
 });

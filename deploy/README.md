@@ -7,7 +7,7 @@ segredo: copie, troque os valores marcados com `TROQUE` e valide antes de usar.
 |---|---|
 | [`nginx.festival.example.conf`](nginx.festival.example.conf) | Proxy HTTPS do site e da API (`/api`) |
 | [`ecosystem.config.example.cjs`](ecosystem.config.example.cjs) | Processos do PM2 (backend e frontend) |
-| [`backup.example.sh`](backup.example.sh) | Backup do banco MySQL e dos documentos enviados, com cópia externa |
+| [`backup.example.sh`](backup.example.sh) | Backup do banco MySQL, dos documentos enviados e das fotos do site, com cópia externa |
 
 ## Primeira instalação
 
@@ -18,11 +18,12 @@ cp .env.example apps/backend/.env          # preencha com os valores de produç�
 pnpm install --frozen-lockfile
 pnpm build
 pnpm --filter festival-verao-back db:deploy
-pnpm db:seed                               # só na primeira vez
+pnpm db:seed                               # tipos de documento, admin inicial e os eventos do código
 ```
 
 Em produção: `NODE_ENV=production`, segredos JWT novos (`openssl rand -hex 32`), `FRONTEND_URL` com o domínio real e
-`PRIVATE_STORAGE_PATH` numa pasta fora da web pública.
+`PRIVATE_STORAGE_PATH` numa pasta fora da web pública. `PUBLIC_STORAGE_PATH` guarda as fotos de capa enviadas pelo
+painel (o nginx serve direto de lá, veja abaixo).
 
 ## Atualizar o servidor (a cada versão nova)
 
@@ -32,16 +33,21 @@ git pull
 pnpm install --frozen-lockfile
 pnpm build
 pnpm --filter festival-verao-back db:deploy   # aplica as migrations novas
+pnpm db:seed                                   # só se a versão trouxer evento ou projeto novo (veja docs/operacao.md)
 pm2 restart ecosystem.config.cjs --update-env
 ```
+
+O `db:seed` pode rodar de novo sem medo: ele cria o que falta e só atualiza a aparência e as flags que são do código.
+Textos, datas, modalidades, categorias e vagas editados pelo painel ficam como estão.
 
 Depois confira `pm2 logs` por alguns segundos e abra o site.
 
 ## nginx
 
 1. Copie para `/etc/nginx/sites-available/festival-de-verao`, ative com um link em `sites-enabled` e troque o domínio.
-2. `sudo nginx -t && sudo systemctl reload nginx`.
-3. Feche as portas 3000 e 3333 no firewall: só o nginx deve alcançá-las (`ufw allow 80,443/tcp`).
+2. Troque também o `alias` do bloco `/arquivos/publicos/` pelo `PUBLIC_STORAGE_PATH` (caminho absoluto).
+3. `sudo nginx -t && sudo systemctl reload nginx`.
+4. Feche as portas 3000 e 3333 no firewall: só o nginx deve alcançá-las (`ufw allow 80,443/tcp`).
 
 ## PM2
 

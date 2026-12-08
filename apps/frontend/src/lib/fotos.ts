@@ -19,3 +19,12 @@ export function validarDescricaoFoto(texto: string): string | undefined {
   if (limpo.length > LIMITE_DESCRICAO_FOTO) return `Use no máximo ${LIMITE_DESCRICAO_FOTO} caracteres.`;
   return undefined;
 }
+
+/** Foto de cada página do site enquanto a organização não trocar pelo painel (/admin/fotos). */
+export const FOTO_PADRAO = {
+  eventos: "/fotos/eventos-wsl-de-cima.webp",
+  projetos: "/fotos/projetos-futevolei.webp",
+  noticias: "/fotos/noticias-praia-itauna.webp",
+  calendario: "/fotos/calendario-canoagem-largada.webp",
+  resultados: "/fotos/resultados-bodysurf.webp",
+} as const;

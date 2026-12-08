@@ -14,8 +14,8 @@ import {
   modalidades,
   nomeProva,
   resumoStatus,
-  totaisModalidade,
 } from "@/lib/dados";
+import { formatarData, totaisModalidade } from "@/lib/portal";
 
 /**
  * Visão geral do Festival: números das inscrições, gráfico, pendências e últimas inscrições.
@@ -44,7 +44,7 @@ export function PainelFestival({ base }: { base: string }) {
     <>
       <CabecalhoAdmin
         titulo="Visão geral"
-        descricao={`Inscrições até ${festival.inscricoesAte}. Os números somam todas as modalidades abertas.`}
+        descricao={`Inscrições até ${festival.inscricoesAte ? formatarData(festival.inscricoesAte) : ""}. Os números somam todas as modalidades abertas.`}
         acoes={
           <>
             <Link href={`${base}/relatorios`} className={botao("secundario", "sm")}>

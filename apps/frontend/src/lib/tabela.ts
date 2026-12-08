@@ -20,7 +20,7 @@ export interface LinhaTabela {
 }
 
 function temPlacar(j: Jogo): j is Jogo & { golsMandante: number; golsVisitante: number } {
-  return j.golsMandante !== undefined && j.golsVisitante !== undefined;
+  return j.golsMandante != null && j.golsVisitante != null;
 }
 
 /**
