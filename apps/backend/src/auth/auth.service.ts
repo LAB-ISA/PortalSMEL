@@ -9,6 +9,7 @@ import {
 } from '@festival-de-verao/shared-types';
 import * as bcrypt from 'bcryptjs';
 import { AdminAuthService } from '../admin-auth/admin-auth.service';
+import { SELECT_BLOQUEIO_LOGIN } from '../common/utils/bloqueio-login.util';
 import { PrismaService } from '../prisma/prisma.service';
 import { UsersService } from '../users/users.service';
 import { LoginUnicoDto } from './dtos/login-unico.dto';
@@ -40,6 +41,7 @@ export class AuthService {
           role: true,
           passwordHash: true,
           ativo: true,
+          ...SELECT_BLOQUEIO_LOGIN,
         },
       }),
       this.prisma.user.findUnique({
@@ -56,6 +58,7 @@ export class AuthService {
           passwordHash: true,
           ativo: true,
           emailConfirmadoEm: true,
+          ...SELECT_BLOQUEIO_LOGIN,
         },
       }),
     ]);
@@ -70,9 +73,10 @@ export class AuthService {
     const senhaValida = await bcrypt.compare(dto.senha, hashAlvo);
 
     if (admin) {
-      if (!admin.ativo || !senhaValida) {
+      if (!admin.ativo) {
         throw new UnauthorizedException('E-mail ou senha inválidos.');
       }
+      await this.adminAuthService.conferirSenha(admin, senhaValida);
 
       return {
         tipo: 'admin',
@@ -86,9 +90,10 @@ export class AuthService {
     }
 
     if (user) {
-      if (!user.ativo || !senhaValida) {
+      if (!user.ativo) {
         throw new UnauthorizedException('E-mail ou senha inválidos.');
       }
+      await this.usersService.conferirSenha(user, senhaValida);
 
       // Só depois da senha certa: não revela a quem não sabe a senha que a conta existe
       if (!user.emailConfirmadoEm) {

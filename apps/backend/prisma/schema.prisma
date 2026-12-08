@@ -70,6 +70,9 @@ model AdminUser {
   passwordHash String    @map("password_hash") @db.VarChar(255)
   role         AdminRole @default(GESTOR_MODALIDADE)
   ativo        Boolean   @default(true)
+  /// Senhas erradas seguidas; no limite, a conta fica bloqueada até login_bloqueado_ate.
+  tentativasLogin   Int       @default(0) @map("tentativas_login")
+  loginBloqueadoAte DateTime? @map("login_bloqueado_ate")
   createdAt    DateTime  @default(now()) @map("created_at")
   updatedAt    DateTime  @updatedAt @map("updated_at")
 
@@ -94,6 +97,9 @@ model User {
   resetPasswordExpiresAt DateTime? @map("reset_password_expires_at")
   /// Sessões (JWT) emitidas antes desta data deixam de valer: muda quando a senha é redefinida.
   senhaAlteradaEm        DateTime? @map("senha_alterada_em")
+  /// Senhas erradas seguidas; no limite, a conta fica bloqueada até login_bloqueado_ate.
+  tentativasLogin        Int       @default(0) @map("tentativas_login")
+  loginBloqueadoAte      DateTime? @map("login_bloqueado_ate")
 
   emailConfirmadoEm         DateTime? @map("email_confirmado_em")
   emailConfirmacaoTokenHash String?   @unique @map("email_confirmacao_token_hash") @db.VarChar(64)

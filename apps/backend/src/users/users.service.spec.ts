@@ -31,7 +31,7 @@ describe('UsersService', () => {
       findUnique: jest.fn(),
       findFirst: jest.fn(),
       create: jest.fn(),
-      update: jest.fn(),
+      update: jest.fn().mockResolvedValue({ tentativasLogin: 1 }),
     },
     adminUser: {
       findUnique: jest.fn(),
@@ -265,6 +265,57 @@ describe('UsersService', () => {
         genero: 'FEMININO',
       });
       expect((res.user as unknown as Record<string, unknown>).passwordHash).toBeUndefined();
+    });
+
+    describe('bloqueio por tentativas', () => {
+      const conta = async (over: Record<string, unknown> = {}) => ({
+        id: 'user-1',
+        nomeCompleto: 'Carlos Eduardo',
+        cpf: CPF_VALIDO,
+        email: 'carlos@email.com',
+        dataNascimento: new Date('1995-05-14T00:00:00.000Z'),
+        telefone: null,
+        cidade: null,
+        genero: null,
+        passwordHash: await bcrypt.hash('SenhaCorreta123', 4),
+        ativo: true,
+        emailConfirmadoEm: new Date('2026-12-01T10:00:00.000Z'),
+        tentativasLogin: 0,
+        loginBloqueadoAte: null,
+        ...over,
+      });
+
+      it('conta bloqueada responde 429 mesmo com a senha certa e não gera sessão', async () => {
+        mockPrisma.user.findUnique.mockResolvedValueOnce(
+          await conta({ loginBloqueadoAte: new Date(Date.now() + 10 * 60_000) }),
+        );
+        await expect(
+          service.login({ email: 'carlos@email.com', senha: 'SenhaCorreta123' }),
+        ).rejects.toMatchObject({ status: 429 });
+        expect(mockPrisma.user.update).not.toHaveBeenCalled();
+      });
+
+      it('a 5ª senha errada seguida bloqueia a conta por 15 minutos', async () => {
+        mockPrisma.user.findUnique.mockResolvedValueOnce(await conta({ tentativasLogin: 4 }));
+        mockPrisma.user.update.mockResolvedValueOnce({ tentativasLogin: 5 }).mockResolvedValueOnce({ tentativasLogin: 0 });
+        await expect(
+          service.login({ email: 'carlos@email.com', senha: 'Errada123' }),
+        ).rejects.toBeInstanceOf(UnauthorizedException);
+        expect(mockPrisma.user.update.mock.calls[0][0].data).toEqual({ tentativasLogin: { increment: 1 } });
+        const bloqueio = mockPrisma.user.update.mock.calls[1][0].data;
+        expect(bloqueio.tentativasLogin).toBe(0);
+        expect(bloqueio.loginBloqueadoAte.getTime()).toBeGreaterThan(Date.now() + 14 * 60_000);
+      });
+
+      it('senha certa depois de erros zera o contador; bloqueio vencido não impede o login', async () => {
+        mockPrisma.user.findUnique.mockResolvedValueOnce(
+          await conta({ tentativasLogin: 3, loginBloqueadoAte: new Date(Date.now() - 60_000) }),
+        );
+        await expect(
+          service.login({ email: 'carlos@email.com', senha: 'SenhaCorreta123' }),
+        ).resolves.toMatchObject({ accessToken: 'jwt.token.mock' });
+        expect(mockPrisma.user.update.mock.calls[0][0].data).toEqual({ tentativasLogin: 0, loginBloqueadoAte: null });
+      });
     });
 
     it('deve executar bcrypt.compare com dummy hash e lançar a mesma mensagem quando e-mail não existir, estiver inativo ou senha errada', async () => {
@@ -612,6 +663,9 @@ describe('UsersService', () => {
       expect(updateData.resetPasswordExpiresAt).toBeNull();
       // Derruba as sessões antigas e, como o link chegou pelo e-mail, confirma o e-mail ainda não confirmado.
       expect(updateData.senhaAlteradaEm).toBeInstanceOf(Date);
+      // Quem redefine a senha sai do bloqueio por tentativas.
+      expect(updateData.tentativasLogin).toBe(0);
+      expect(updateData.loginBloqueadoAte).toBeNull();
       expect(updateData.emailConfirmadoEm).toBeInstanceOf(Date);
       expect(
         await bcrypt.compare('NovaSenha123', updateData.passwordHash),

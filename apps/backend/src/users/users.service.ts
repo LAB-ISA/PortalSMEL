@@ -17,6 +17,13 @@ import * as bcrypt from 'bcryptjs';
 import * as crypto from 'crypto';
 import { limparCpf, validarCpf } from '../common/utils/cpf.util';
 import {
+  DESBLOQUEAR_LOGIN,
+  exigirLoginLiberado,
+  registrarLoginCerto,
+  registrarSenhaErrada,
+  SELECT_BLOQUEIO_LOGIN,
+} from '../common/utils/bloqueio-login.util';
+import {
   calcularIdadeExataEmData,
   parseDataNascimentoUtc,
 } from '../common/utils/idade.util';
@@ -188,6 +195,7 @@ export class UsersService {
         passwordHash: true,
         ativo: true,
         emailConfirmadoEm: true,
+        ...SELECT_BLOQUEIO_LOGIN,
       },
     });
 
@@ -197,9 +205,10 @@ export class UsersService {
       user ? user.passwordHash : DUMMY_BCRYPT_HASH,
     );
 
-    if (!user || !user.ativo || !senhaValida) {
+    if (!user || !user.ativo) {
       throw new UnauthorizedException('E-mail ou senha inválidos.');
     }
+    await this.conferirSenha(user, senhaValida);
 
     // Só depois da senha certa: não revela a quem não sabe a senha que a conta existe
     if (!user.emailConfirmadoEm) {
@@ -211,6 +220,24 @@ export class UsersService {
     }
 
     return this.montarAuthResponse(user);
+  }
+
+  /**
+   * Bloqueio por tentativas da conta do portal (também usado pelo login único): conta bloqueada responde 429; senha
+   * errada soma uma tentativa e responde 401; senha certa zera o contador.
+   */
+  async conferirSenha(
+    user: { id: string; tentativasLogin: number; loginBloqueadoAte: Date | null },
+    senhaValida: boolean,
+  ): Promise<void> {
+    exigirLoginLiberado(user);
+    const atualizar = (data: Prisma.UserUpdateInput) =>
+      this.prisma.user.update({ where: { id: user.id }, data, select: { tentativasLogin: true } });
+    if (!senhaValida) {
+      await registrarSenhaErrada(atualizar);
+      throw new UnauthorizedException('E-mail ou senha inválidos.');
+    }
+    await registrarLoginCerto(user, atualizar);
   }
 
   async confirmarEmail(dto: ConfirmarEmailDto): Promise<AuthUsuarioResposta> {
@@ -412,6 +439,8 @@ export class UsersService {
         resetPasswordExpiresAt: null,
         // Derruba as sessões abertas com a senha antiga (quem pediu o reset pode ter perdido o acesso).
         senhaAlteradaEm: agora,
+        // Quem redefiniu a senha prova que é dono da conta: tira o bloqueio por tentativas.
+        ...DESBLOQUEAR_LOGIN,
         // O link chegou pelo e-mail da conta: isso também confirma o e-mail.
         ...(user.emailConfirmadoEm
           ? {}
