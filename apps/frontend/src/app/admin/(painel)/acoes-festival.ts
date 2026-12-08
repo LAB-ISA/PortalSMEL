@@ -5,7 +5,7 @@ import type {
   PresencaDiaApi,
   PromocaoFilaManualResposta,
 } from "@festival-de-verao/shared-types";
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { exigirAdmin } from "@/lib/api/admin";
 import { api, ErroApi } from "@/lib/api/cliente";
 
@@ -36,6 +36,8 @@ export async function cancelarInscricaoAdmin(
       `/admin/inscricoes/${encodeURIComponent(inscricaoId)}/cancelar`,
       { metodo: "POST", token, corpo: { motivo: motivoLimpo } },
     );
+    // A vaga liberada muda os números das páginas públicas (vagas restantes).
+    updateTag("eventos");
     revalidatePath("/admin", "layout");
     const promovidas = res.inscricoesPromovidas?.length ?? 0;
     return {
@@ -77,6 +79,7 @@ export async function promoverListaEsperaAdmin(
       `/admin/inscricoes/${encodeURIComponent(inscricaoId)}/promover-fila`,
       { metodo: "POST", token },
     );
+    updateTag("eventos");
     revalidatePath("/admin", "layout");
     return { ok: true, mensagem: res.message, dados: res };
   } catch (e) {

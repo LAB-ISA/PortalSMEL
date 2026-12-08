@@ -30,12 +30,12 @@ describe('PrazosService', () => {
       $transaction: jest.fn((cb: (tx: unknown) => unknown) => cb(prisma)),
       inscricao: {
         findMany: jest.fn().mockResolvedValueOnce([{ id: 'insc-1' }]).mockResolvedValue([]),
-        findUniqueOrThrow: jest.fn().mockResolvedValue({ categoriaId: 'cat-1' }),
+        findUniqueOrThrow: jest.fn().mockResolvedValue({ categoriaId: 'cat-1', status: 'PENDENTE_DOCUMENTOS' }),
         updateMany: jest.fn().mockResolvedValue({ count: 1 }),
       },
       documentoPessoa: { findUnique: jest.fn() },
     };
-    estado = { travarCategoria: jest.fn(), carregar: jest.fn().mockResolvedValue(inscricao()) };
+    estado = { travarCategoria: jest.fn(), recalcular: jest.fn(), carregar: jest.fn().mockResolvedValue(inscricao()) };
     inscricoes = { encerrar: jest.fn(), recalcularDoDono: jest.fn() };
     fila = { preencherVagas: jest.fn().mockResolvedValue([{ inscricaoId: 'outra' }]), avisarPromovidos: jest.fn() };
     mail = { avisar: jest.fn() };
@@ -67,6 +67,22 @@ describe('PrazosService', () => {
     expect(mail.avisar).not.toHaveBeenCalled();
   });
 
+  it('recalcula antes de avisar: se o documento chegou pelo perfil e saiu do prazo, não avisa', async () => {
+    prisma.inscricao.findMany.mockReset().mockResolvedValueOnce([]).mockResolvedValueOnce([{ id: 'insc-1' }]);
+    prisma.inscricao.findUniqueOrThrow.mockResolvedValue({ categoriaId: 'cat-1', status: 'EM_ANALISE' });
+    await expect(service.verificar(AGORA)).resolves.toEqual({ canceladas: 0, avisadas: 0 });
+    expect(estado.recalcular).toHaveBeenCalledWith(prisma, 'insc-1', AGORA);
+    expect(prisma.inscricao.updateMany).not.toHaveBeenCalled();
+    expect(mail.avisar).not.toHaveBeenCalled();
+  });
+
+  it('recalcula antes de cancelar: documento chegou pelo perfil e foi para análise, não cancela', async () => {
+    estado.carregar.mockResolvedValue(inscricao({ status: 'EM_ANALISE' }));
+    await expect(service.verificar(AGORA)).resolves.toEqual({ canceladas: 0, avisadas: 0 });
+    expect(estado.recalcular).toHaveBeenCalledWith(prisma, 'insc-1', AGORA);
+    expect(inscricoes.encerrar).not.toHaveBeenCalled();
+  });
+
   it('avisa uma vez quando faltam menos de 24 h; se outro processo marcou antes, não manda', async () => {
     prisma.inscricao.findMany.mockReset().mockResolvedValueOnce([]).mockResolvedValueOnce([{ id: 'insc-1' }]);
     estado.carregar.mockResolvedValue(inscricao({ prazoEm: new Date(AGORA.getTime() + 5 * HORA) }));
@@ -81,7 +97,7 @@ describe('PrazosService', () => {
     expect(mail.avisar).not.toHaveBeenCalled();
   });
 
-  it('documento recusado: recalcula as inscrições da pessoa e avisa quem voltou a pedir documento', async () => {
+  it('documento recusado: recalcula as inscrições da pessoa e avisa cada uma que pede documento (inclusive a já pendente)', async () => {
     prisma.documentoPessoa.findUnique.mockResolvedValue({ donoChave: 'U:u1', escopo: 'PERFIL', motivoRecusa: 'Ilegível', tipo: { nome: 'Identidade' } });
     prisma.inscricao.findMany
       .mockReset()
@@ -92,7 +108,22 @@ describe('PrazosService', () => {
       ]);
     await service.aoRecusarDocumento('doc-1', AGORA);
     expect(inscricoes.recalcularDoDono).toHaveBeenCalledWith(prisma, 'U:u1', null, AGORA);
-    expect(mail.avisar).toHaveBeenCalledTimes(1);
+    // A insc-2 já estava pendente por outro documento: também precisa saber deste.
+    expect(mail.avisar).toHaveBeenCalledTimes(2);
     expect(mail.avisar.mock.calls[0][0].paragrafos[0]).toContain('Ilegível');
+  });
+
+  it('documento recusado que vale só para uma inscrição avisa só aquela inscrição', async () => {
+    prisma.documentoPessoa.findUnique.mockResolvedValue({ donoChave: 'U:u1', escopo: 'insc-2', motivoRecusa: 'Sem assinatura', tipo: { nome: 'Termo' } });
+    prisma.inscricao.findMany
+      .mockReset()
+      .mockResolvedValueOnce([{ id: 'insc-1', status: 'EM_ANALISE' }, { id: 'insc-2', status: 'EM_ANALISE' }])
+      .mockResolvedValueOnce([
+        { id: 'insc-1', protocolo: 'P1', user: { email: 'a@b.com', nomeCompleto: 'Ana' } },
+        { id: 'insc-2', protocolo: 'P2', user: { email: 'a@b.com', nomeCompleto: 'Ana' } },
+      ]);
+    await service.aoRecusarDocumento('doc-2', AGORA);
+    expect(mail.avisar).toHaveBeenCalledTimes(1);
+    expect(mail.avisar.mock.calls[0][0].paragrafos[0]).toContain('P2');
   });
 });

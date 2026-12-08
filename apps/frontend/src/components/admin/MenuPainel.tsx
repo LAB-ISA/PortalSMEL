@@ -10,10 +10,12 @@ import { ordenarEventos } from "@/lib/portal";
  * Menu do painel com os eventos e projetos da API e contadores reais de documentos e fila.
  */
 export async function MenuPainel() {
-  const { token } = await exigirAdmin();
+  const { admin, token } = await exigirAdmin();
+  // Projetos são só da equipe do site: o gestor de modalidade não tem acesso a eles.
+  const ehAdmin = admin.role === "ADMIN";
   const [eventos, projetos, pendencias] = await Promise.all([
     listarEventosAdmin(token),
-    listarProjetosAdmin(token),
+    ehAdmin ? listarProjetosAdmin(token) : Promise.resolve([]),
     buscarPendenciasEventos(token).catch(() => []),
   ]);
   const pendenciasPorEvento = new Map(pendencias.map((p) => [p.eventoSlug, p]));
@@ -40,6 +42,7 @@ export async function MenuPainel() {
       }
       eventos={menuEventos}
       projetos={menuProjetos}
+      somenteDocumentos={!ehAdmin}
     />
   );
 }

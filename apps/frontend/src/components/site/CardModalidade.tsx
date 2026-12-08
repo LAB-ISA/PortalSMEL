@@ -38,7 +38,7 @@ export function CardModalidade({ modalidade: m }: { modalidade: Modalidade }) {
         </p>
         <div className="mt-auto flex flex-col gap-1.5 border-t border-linha pt-4">
           {emBreve ? (
-            <span className="text-sm font-bold text-azul-escuro">Inscrições abrem em 15/12</span>
+            <span className="text-sm font-bold text-azul-escuro">Inscrições em breve</span>
           ) : (
             <>
               <div className="flex items-baseline justify-between text-sm">

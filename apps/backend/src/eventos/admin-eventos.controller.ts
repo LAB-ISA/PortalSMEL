@@ -21,8 +21,10 @@ import type { Evento } from '@festival-de-verao/shared-types';
 import { AdminRole } from '@prisma/client';
 import { memoryStorage } from 'multer';
 import { AdminRoles } from '../admin-auth/decorators/admin-roles.decorator';
+import { CurrentAdmin } from '../admin-auth/decorators/current-admin.decorator';
 import { AdminJwtGuard } from '../admin-auth/guards/admin-jwt.guard';
 import { AdminRolesGuard } from '../admin-auth/guards/admin-roles.guard';
+import { AuthenticatedAdmin } from '../admin-auth/strategies/admin-jwt.strategy';
 import { ParseUuidPtPipe } from '../common/pipes/parse-uuid-pt.pipe';
 import { EditarEventoDto } from './dtos/editar-evento.dto';
 import { TrocarImagemEventoDto } from './dtos/trocar-imagem-evento.dto';
@@ -42,9 +44,12 @@ export class AdminEventosController {
   constructor(private readonly eventos: EventosService) {}
 
   @Get()
-  @ApiOperation({ summary: 'Lista todos os eventos, inclusive os despublicados' })
-  listar(): Promise<Evento[]> {
-    return this.eventos.listarAdmin();
+  @AdminRoles(AdminRole.ADMIN, AdminRole.GESTOR_MODALIDADE)
+  @ApiOperation({
+    summary: 'Lista os eventos, inclusive os despublicados (gestor de modalidade vê só os eventos das suas modalidades)',
+  })
+  listar(@CurrentAdmin() admin: AuthenticatedAdmin): Promise<Evento[]> {
+    return this.eventos.listarAdmin(admin.role === AdminRole.GESTOR_MODALIDADE ? admin.id : undefined);
   }
 
   @Patch(':id')

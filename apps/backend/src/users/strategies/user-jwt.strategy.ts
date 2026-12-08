@@ -9,6 +9,8 @@ export interface UserJwtPayload {
   sub: string;
   email: string;
   type: 'USER';
+  /** Emitido em (segundos), posto pelo jsonwebtoken. */
+  iat?: number;
 }
 
 export interface AuthenticatedUser {
@@ -46,11 +48,20 @@ export class UserJwtStrategy extends PassportStrategy(Strategy, 'user-jwt') {
         email: true,
         dataNascimento: true,
         ativo: true,
+        senhaAlteradaEm: true,
       },
     });
 
     if (!user || !user.ativo) {
       throw new UnauthorizedException('Sessão inválida.');
+    }
+
+    // Sessão aberta antes da última troca de senha não vale mais (o iat é em segundos).
+    if (
+      user.senhaAlteradaEm &&
+      (!payload.iat || payload.iat < Math.floor(user.senhaAlteradaEm.getTime() / 1000))
+    ) {
+      throw new UnauthorizedException('Sessão encerrada. Entre de novo.');
     }
 
     return {

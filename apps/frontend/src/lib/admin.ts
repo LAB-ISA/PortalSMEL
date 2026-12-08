@@ -2,7 +2,7 @@ import type { Evento, NomeIcone, Projeto } from "./tipos";
 
 /**
  * Regras da área administrativa separada por evento e projeto.
- * Funções puras: as páginas passam os dados (hoje fictícios em dados.ts, depois da API).
+ * Funções puras: as páginas passam os dados que vêm da API.
  */
 
 export const baseEvento = (slug: string) => `/admin/eventos/${slug}`;

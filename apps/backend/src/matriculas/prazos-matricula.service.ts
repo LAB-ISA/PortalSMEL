@@ -100,6 +100,14 @@ export class PrazosMatriculaService {
     });
     let enviados = 0;
     for (const { id } of perto) {
+      // Um documento pode ter chegado pelo perfil: recalcula antes de avisar.
+      const status = await this.prisma.$transaction(async (tx) => {
+        const ref = await tx.matricula.findUniqueOrThrow({ where: { id }, select: { turmaId: true } });
+        await this.matriculas.travarTurma(tx, ref.turmaId);
+        await this.matriculas.recalcular(tx, id, agora);
+        return (await tx.matricula.findUniqueOrThrow({ where: { id }, select: { status: true } })).status;
+      });
+      if (status !== 'PENDENTE_DOCUMENTOS') continue;
       const marcado = await this.prisma.matricula.updateMany({
         where: { id, avisoPrazoEnviadoEm: null },
         data: { avisoPrazoEnviadoEm: agora },

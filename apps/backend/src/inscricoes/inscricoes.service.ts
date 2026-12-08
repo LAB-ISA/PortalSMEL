@@ -4,6 +4,7 @@ import {
   ForbiddenException,
   Injectable,
   NotFoundException,
+  OnModuleInit,
 } from '@nestjs/common';
 import { IntegranteSituacao, Prisma } from '@prisma/client';
 import type {
@@ -88,7 +89,7 @@ export function hashToken(cru: string): string {
 }
 
 @Injectable()
-export class InscricoesService {
+export class InscricoesService implements OnModuleInit {
   constructor(
     private readonly prisma: PrismaService,
     private readonly estado: InscricaoEstadoService,
@@ -96,6 +97,13 @@ export class InscricoesService {
     private readonly documentos: DocumentosPessoaService,
     private readonly mail: MailService,
   ) {}
+
+  /** Documento enviado pelo perfil: as inscrições ativas da pessoa saem de "pendente" na hora. */
+  onModuleInit(): void {
+    this.documentos.aoEnviarDoPerfil((donoChave) =>
+      this.prisma.$transaction((tx) => this.recalcularDoDono(tx, donoChave, null, new Date())),
+    );
+  }
 
   // ---------- criar ----------
 
@@ -209,6 +217,7 @@ export class InscricoesService {
   // ---------- acompanhar ----------
 
   async listarMinhas(usuarioId: string): Promise<InscricaoResumo[]> {
+    await this.recalcularAtivas(this.estado.filtroParticipante(usuarioId));
     const lista = await this.prisma.inscricao.findMany({
       where: this.estado.filtroParticipante(usuarioId),
       include: INCLUIR_INSCRICAO,
@@ -218,6 +227,8 @@ export class InscricoesService {
   }
 
   async buscarMinha(usuarioId: string, id: string): Promise<InscricaoDetalhe> {
+    await this.daPessoa(usuarioId, id);
+    await this.recalcularAtivas({ id });
     const inscricao = await this.daPessoa(usuarioId, id);
     return this.estado.detalhe(this.prisma, inscricao, usuarioId);
   }
@@ -288,8 +299,27 @@ export class InscricoesService {
       select: { id: true },
     });
     const todos = new Set(ids.map((i) => i.id));
-    if (inscricaoAtualId) todos.add(inscricaoAtualId);
+    // O escopo de um documento pode ser o id de uma matrícula (etapa 4): só entra se for mesmo uma inscrição.
+    if (inscricaoAtualId && !todos.has(inscricaoAtualId)) {
+      const existe = await tx.inscricao.findUnique({ where: { id: inscricaoAtualId }, select: { id: true } });
+      if (existe) todos.add(inscricaoAtualId);
+    }
     for (const id of todos) await this.estado.recalcular(tx, id, agora);
+  }
+
+  /**
+   * Recalcula as inscrições ativas antes de mostrar: um documento enviado pelo perfil (ou trocado depois de aprovado)
+   * muda a situação mesmo sem ter passado pela inscrição.
+   */
+  async recalcularAtivas(filtro: Prisma.InscricaoWhereInput, agora: Date = new Date()) {
+    const ativas = await this.prisma.inscricao.findMany({
+      where: { ...filtro, status: { in: STATUS_QUE_OCUPAM_VAGA } },
+      select: { id: true },
+    });
+    if (!ativas.length) return;
+    await this.prisma.$transaction(async (tx) => {
+      for (const { id } of ativas) await this.estado.recalcular(tx, id, agora);
+    });
   }
 
   // ---------- ações do responsável ----------

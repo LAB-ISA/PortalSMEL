@@ -193,6 +193,30 @@ describe('AdminPainelService', () => {
     expect(res.status).toBe('cancelada');
   });
 
+  it('atualizarPresenca só marca presença ou falta em inscrição confirmada', async () => {
+    const linha = (status: InscricaoStatus) => ({
+      id: 'i1',
+      status,
+      categoria: { modalidade: { coordenadorId: null } },
+    });
+    mockPrisma.inscricao.findUnique.mockResolvedValueOnce(linha(InscricaoStatus.LISTA_ESPERA));
+    await expect(
+      service.atualizarPresenca(admin, 'i1', { presencaDia: 'PRESENTE' } as never),
+    ).rejects.toThrow(BadRequestException);
+    expect(mockPrisma.inscricao.update).not.toHaveBeenCalled();
+
+    mockPrisma.inscricao.findUnique.mockResolvedValueOnce(linha(InscricaoStatus.CONFIRMADA));
+    mockPrisma.inscricao.update.mockResolvedValueOnce({
+      id: 'i1',
+      protocolo: 'FV-001',
+      status: InscricaoStatus.CONFIRMADA,
+      presencaDia: 'PRESENTE',
+    });
+    await expect(
+      service.atualizarPresenca(admin, 'i1', { presencaDia: 'PRESENTE' } as never),
+    ).resolves.toMatchObject({ presencaDia: 'PRESENTE' });
+  });
+
   it('promoverDaFilaManual promove quando há vaga e avisa o responsável', async () => {
     mockPrisma.inscricao.findUnique.mockResolvedValueOnce({
       id: 'i1',

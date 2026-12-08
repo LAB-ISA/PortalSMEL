@@ -30,6 +30,8 @@ interface Props {
   usuario: React.ReactNode;
   eventos: AreaMenu[];
   projetos: AreaMenu[];
+  /** Só a equipe do site (ADMIN) vê notícias, fotos e redes; o gestor de modalidade vê só os documentos. */
+  somenteDocumentos?: boolean;
 }
 
 /**
@@ -42,7 +44,7 @@ export function BarraLateral(props: Props) {
 
 /** O menu com o caminho por prop: nas rotas dinâmicas o layout mostra esta versão (`pathname=""`) até o caminho chegar. */
 /** `carregando`: versão provisória enquanto a sessão e o menu chegam; o botão do menu fica desligado para o toque não se perder. */
-export function BarraLateralBase({ usuario, eventos, projetos, pathname, carregando = false }: Props & { pathname: string; carregando?: boolean }) {
+export function BarraLateralBase({ usuario, eventos, projetos, somenteDocumentos = false, pathname, carregando = false }: Props & { pathname: string; carregando?: boolean }) {
   const [aberto, setAberto] = useState(false);
   const area = areaAtual(pathname);
   const atual = area ? (area.tipo === "evento" ? eventos : projetos).find((a) => a.slug === area.slug) : undefined;
@@ -69,9 +71,13 @@ export function BarraLateralBase({ usuario, eventos, projetos, pathname, carrega
         titulo: "Portal",
         itens: [
           { href: "/admin/documentos", rotulo: "Documentos", icone: "escudo" },
-          { href: "/admin/noticias", rotulo: "Notícias", icone: "documento" },
-          { href: "/admin/fotos", rotulo: "Fotos do site", icone: "upload" },
-          { href: "/admin/redes", rotulo: "Redes sociais", icone: "instagram" },
+          ...(somenteDocumentos
+            ? []
+            : ([
+                { href: "/admin/noticias", rotulo: "Notícias", icone: "documento" },
+                { href: "/admin/fotos", rotulo: "Fotos do site", icone: "upload" },
+                { href: "/admin/redes", rotulo: "Redes sociais", icone: "instagram" },
+              ] satisfies Item[])),
         ],
       },
     ];

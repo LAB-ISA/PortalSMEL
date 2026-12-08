@@ -6,6 +6,7 @@ import {
 } from '@nestjs/common';
 import { Dependente } from '@festival-de-verao/shared-types';
 import { Dependente as DependenteRow, Prisma } from '@prisma/client';
+import { STATUS_ATIVOS } from '../common/constants/inscricao-vagas.constants';
 import { StorageService } from '../common/storage/storage.service';
 import { limparCpf, validarCpf } from '../common/utils/cpf.util';
 import { parseDataNascimentoUtc } from '../common/utils/idade.util';
@@ -78,6 +79,14 @@ export class DependentesService {
     });
     if (matriculaAtiva) {
       throw new ConflictException('Este dependente tem matrícula ativa numa turma. Cancele a matrícula antes de removê-lo.');
+    }
+    // O mesmo vale para a inscrição no Festival: o integrante perderia o vínculo e os documentos.
+    const inscricaoAtiva = await this.prisma.inscricao.findFirst({
+      where: { status: { in: STATUS_ATIVOS }, integrantes: { some: { dependenteId: id } } },
+      select: { id: true },
+    });
+    if (inscricaoAtiva) {
+      throw new ConflictException('Este dependente está numa inscrição ativa do Festival. Cancele a inscrição antes de removê-lo.');
     }
     const documentos = await this.prisma.documentoPessoa.findMany({
       where: { dependenteId: id },

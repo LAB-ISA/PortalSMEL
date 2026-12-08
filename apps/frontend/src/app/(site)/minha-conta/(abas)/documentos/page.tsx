@@ -47,9 +47,6 @@ export default async function PaginaDocumentos() {
                 </li>
               ))}
             </ul>
-            <a href="#" className="inline-flex min-h-11 items-center gap-2 font-bold text-azul hover:underline">
-              <Icone nome="baixar" tamanho={18} /> Baixar modelo do termo
-            </a>
           </div>
           <div className="flex items-start gap-3 rounded-md border border-laranja bg-laranja-claro p-5 text-sm text-laranja-profundo">
             <Icone nome="escudo" className="mt-0.5 shrink-0" />

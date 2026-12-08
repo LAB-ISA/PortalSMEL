@@ -1,6 +1,7 @@
 import {
   BadRequestException,
   Injectable,
+  Logger,
   NotFoundException,
 } from '@nestjs/common';
 import {
@@ -74,13 +75,27 @@ export interface ArquivoRecebido {
   originalname?: string;
 }
 
+/** Quem precisa saber que chegou um documento pelo perfil (inscrições e matrículas recalculam o status). */
+export type OuvinteDocumentoPerfil = (donoChave: string) => Promise<unknown>;
+
 @Injectable()
 export class DocumentosPessoaService {
+  private readonly logger = new Logger(DocumentosPessoaService.name);
+  private readonly ouvintes: OuvinteDocumentoPerfil[] = [];
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly storage: StorageService,
     private readonly dependentes: DependentesService,
   ) {}
+
+  /**
+   * Inscrições e matrículas se registram aqui (sem importar este módulo de volta): quando chega um documento pelo
+   * perfil, o status delas é recalculado na hora, e não só na próxima leitura ou na tarefa de prazos.
+   */
+  aoEnviarDoPerfil(ouvinte: OuvinteDocumentoPerfil): void {
+    this.ouvintes.push(ouvinte);
+  }
 
   async listarTipos(): Promise<TipoDocumentoResumo[]> {
     const tipos = await this.prisma.tipoDocumento.findMany({
@@ -163,9 +178,10 @@ export class DocumentosPessoaService {
       throw new BadRequestException('Selecione o arquivo do documento.');
     }
 
+    const donoChave = this.donoChave(usuarioId, dependenteId);
     const documento = await this.gravar(
       {
-        donoChave: this.donoChave(usuarioId, dependenteId),
+        donoChave,
         tipoId: tipo.id,
         escopo: ESCOPO_PERFIL,
         usuarioId: dependenteId ? null : usuarioId,
@@ -173,6 +189,12 @@ export class DocumentosPessoaService {
       },
       arquivo,
     );
+    for (const ouvinte of this.ouvintes) {
+      // O documento já está salvo: falha no recálculo não desfaz o envio (a leitura e a tarefa de prazos recalculam).
+      await ouvinte(donoChave).catch((erro: Error) =>
+        this.logger.error(`Falha ao recalcular depois do envio de documento: ${erro.message}`),
+      );
+    }
     return this.serializar(documento);
   }
 

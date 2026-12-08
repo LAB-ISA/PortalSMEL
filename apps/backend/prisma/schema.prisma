@@ -92,6 +92,8 @@ model User {
   genero                 Genero?
   resetPasswordTokenHash String?   @unique @map("reset_password_token_hash") @db.VarChar(64)
   resetPasswordExpiresAt DateTime? @map("reset_password_expires_at")
+  /// Sessões (JWT) emitidas antes desta data deixam de valer: muda quando a senha é redefinida.
+  senhaAlteradaEm        DateTime? @map("senha_alterada_em")
 
   emailConfirmadoEm         DateTime? @map("email_confirmado_em")
   emailConfirmacaoTokenHash String?   @unique @map("email_confirmacao_token_hash") @db.VarChar(64)

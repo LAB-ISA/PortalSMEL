@@ -68,6 +68,7 @@ describe('ConvitesService', () => {
     estado = {
       carregar: jest.fn().mockResolvedValue(inscricao()),
       travarInscricao: jest.fn(),
+      travarCategoria: jest.fn(),
       registrar: jest.fn(),
       recalcular: jest.fn(),
       documentosPorDono: jest.fn().mockResolvedValue(new Map()),
@@ -104,6 +105,21 @@ describe('ConvitesService', () => {
     it('inscrição cancelada: o link não vale mais (410)', async () => {
       estado.carregar.mockResolvedValue(inscricao({ status: 'CANCELADA' }));
       await expect(service.resumoConvite('tok')).rejects.toBeInstanceOf(GoneException);
+    });
+
+    it('prazo da inscrição vencido (ainda não cancelada pela tarefa): o link não vale mais (410)', async () => {
+      estado.carregar.mockResolvedValue(inscricao({ prazoEm: new Date(Date.now() - 60_000), filaConfirmarAte: null }));
+      await expect(service.entrar('user-novo', 'tok')).rejects.toBeInstanceOf(GoneException);
+      estado.carregar.mockResolvedValue(inscricao({ status: 'EM_ANALISE', filaConfirmarAte: new Date(Date.now() - 60_000) }));
+      await expect(service.resumoConvite('tok')).rejects.toBeInstanceOf(GoneException);
+      expect(prisma.integranteInscricao.create).not.toHaveBeenCalled();
+    });
+
+    it('confere o link de novo depois de travar: cancelada no meio do caminho não recebe ninguém', async () => {
+      estado.carregar.mockResolvedValueOnce(inscricao()).mockResolvedValueOnce(inscricao({ status: 'CANCELADA' }));
+      await expect(service.entrar('user-novo', 'tok')).rejects.toBeInstanceOf(GoneException);
+      expect(estado.travarCategoria).toHaveBeenCalledWith(prisma, 'cat-1');
+      expect(prisma.integranteInscricao.create).not.toHaveBeenCalled();
     });
 
     it('quem tem conta entra confirmado, com os dados da conta, e o responsável é avisado', async () => {
@@ -204,6 +220,11 @@ describe('ConvitesService', () => {
       await expect(service.autorizar('tok-aut', dto as never, { outro: { buffer: Buffer.from('x') } as never })).rejects.toBeInstanceOf(BadRequestException);
       await expect(service.autorizar('tok-aut', { ...dto, cpf: '123' } as never, {})).rejects.toThrow(/CPF/);
       expect(documentos.gravar).not.toHaveBeenCalled();
+    });
+
+    it('recusa o CPF do próprio menor como CPF do responsável', async () => {
+      await expect(service.autorizar('tok-aut', { ...dto, cpf: MENOR.cpf } as never, {})).rejects.toThrow(/mesmo do menor/);
+      expect(prisma.integranteInscricao.update).not.toHaveBeenCalled();
     });
 
     it('link usado ou inexistente: 404', async () => {

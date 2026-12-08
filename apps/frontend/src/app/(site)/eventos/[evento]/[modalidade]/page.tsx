@@ -33,6 +33,8 @@ export default async function PaginaModalidade({ params }: PageProps<"/eventos/[
   const cor = corOnda[m.cor];
   const emBreve = m.situacao === "em_breve";
   const doFestival = evento.slug === SLUG_FESTIVAL;
+  // A inscrição pelo site existe só para o Festival, e só com a modalidade aberta.
+  const inscreve = doFestival && m.situacao === "aberta";
   const btn = (v: "principal" | "secundario") => (doFestival ? botaoFestival(v) : botao(v));
   const atletas = m.atletasMin === m.atletasMax ? `${m.atletasMin}` : `${m.atletasMin} a ${m.atletasMax}`;
 
@@ -144,14 +146,14 @@ export default async function PaginaModalidade({ params }: PageProps<"/eventos/[
                     </div>
                     {emBreve ? (
                       <p className="text-sm font-bold text-marinho">
-                        {c.vagas} {unidadeVaga(m, c.vagas)} · inscrições abrem em 15/12
+                        {c.vagas} {unidadeVaga(m, c.vagas)} · inscrições ainda não abriram
                       </p>
                     ) : (
                       <IndicadorVagas categoria={c} modalidade={m} />
                     )}
-                    {emBreve ? (
+                    {!inscreve ? (
                       <button type="button" disabled className={btn("secundario")}>
-                        Em breve
+                        {emBreve ? "Em breve" : doFestival ? "Inscrições encerradas" : "Inscrições pelo site indisponíveis"}
                       </button>
                     ) : lotada ? (
                       <Link href={`/inscricao/${m.slug}/${c.id}`} className={btn("secundario")}>
@@ -171,12 +173,9 @@ export default async function PaginaModalidade({ params }: PageProps<"/eventos/[
           <section className="flex flex-col gap-3">
             <h2 className="text-4xl font-bold text-marinho">Regulamento</h2>
             <p className="text-tinta-2">
-              Resumo das regras cadastradas pela organização: horários de chegada, equipamentos obrigatórios, critérios de desempate e
-              conduta. O regulamento completo vale como parte do termo de responsabilidade.
+              Horários de chegada, equipamentos obrigatórios, critérios de desempate e conduta são passados pela coordenação da
+              modalidade. O regulamento vale como parte do termo de responsabilidade.
             </p>
-            <a href="#" className="inline-flex min-h-11 items-center gap-2 self-start font-bold text-azul hover:underline">
-              <Icone nome="baixar" tamanho={18} /> Baixar regulamento (PDF fictício)
-            </a>
           </section>
         </div>
 
