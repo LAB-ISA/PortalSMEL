@@ -1,155 +1,26 @@
-// Tipos do domínio. Servem de proposta de contrato para a futura API.
-
-export type Formato = "individual" | "dupla" | "equipe";
-
-export type CorOnda = "turquesa" | "amarelo" | "laranja" | "magenta" | "roxo" | "ciano";
-
-export type SituacaoModalidade = "aberta" | "em_breve" | "encerrada";
-
-export type SituacaoEvento = "aberto" | "em_breve" | "encerrado";
-
-/** Cores e logo próprios de um evento (ex.: o Festival). Sem identidade, a página usa as cores da Prefeitura. */
-export interface IdentidadeVisual {
-  corPrincipal: string;
-  corTexto: string;
-  logo?: string;
-}
-
-export interface Evento {
-  id: string;
-  slug: string;
-  nome: string;
-  edicao: string;
-  resumo: string;
-  periodo: string;
-  local: string;
-  inscricoesAte: string;
-  /** Datas em ISO (AAAA-MM-DD). */
-  dataInicio: string;
-  dataFim: string;
-  situacao: SituacaoEvento;
-  destaque?: boolean;
-  /** Foto de capa (URL). Por enquanto fictícia; trocar pelas fotos da Secretaria. */
-  imagem?: string;
-  identidade?: IdentidadeVisual;
-  modalidades: Modalidade[];
-}
-
-export interface Categoria {
-  id: string;
-  nome: string;
-  descricao: string;
-  faixaEtaria: string;
-  genero: "masculino" | "feminino" | "misto" | "livre";
-  vagas: number;
-  inscritos: number;
-  listaEspera: number;
-}
-
-export interface Modalidade {
-  id: string;
-  slug: string;
-  nome: string;
-  formato: Formato;
-  atletasMin: number;
-  atletasMax: number;
-  descricao: string;
-  local: string;
-  data: string;
-  horario: string;
-  idadeMinima: number;
-  cor: CorOnda;
-  icone: NomeIcone;
-  /** Ícone esportivo do banco de ícones (public/icones/modalidades). Quando existe, substitui `icone` no site e no painel. */
-  pictograma?: IdPictograma;
-  situacao: SituacaoModalidade;
-  documentos: string[];
-  categorias: Categoria[];
-  responsavel: string;
-  /** Slug do evento ao qual a modalidade pertence. */
-  eventoSlug: string;
-  /** Dia da prova em ISO (AAAA-MM-DD); usado no calendário. */
-  dataISO: string;
-}
-
-/** Turma de um projeto ou escolinha (matrícula contínua). */
-export interface Turma {
-  id: string;
-  nome: string;
-  diasSemana: string[];
-  horario: string;
-  local: string;
-  faixaEtaria: string;
-  vagas: number;
-  inscritos: number;
-  listaEspera: number;
-  matriculasAbertas: boolean;
-}
-
-export interface Projeto {
-  id: string;
-  slug: string;
-  nome: string;
-  resumo: string;
-  descricao: string;
-  publico: string;
-  responsavel: string;
-  contatoWhatsapp: string;
-  icone: NomeIcone;
-  /** Foto de capa (URL). */
-  imagem?: string;
-  turmas: Turma[];
-}
-
-export interface Noticia {
-  slug: string;
-  titulo: string;
-  dataISO: string;
-  resumo: string;
-  paragrafos: string[];
-  /** Foto da notícia (URL). */
-  imagem?: string;
-  eventoSlug?: string;
-}
-
-/** Jogo de um campeonato. Sem placar, o jogo ainda não aconteceu (não conta na tabela). */
-export interface Jogo {
-  id: string;
-  rodada: number;
-  /** Data em ISO (AAAA-MM-DD). */
-  dataISO: string;
-  horario: string;
-  local: string;
-  mandante: string;
-  visitante: string;
-  golsMandante?: number;
-  golsVisitante?: number;
-  penaltis?: { mandante: number; visitante: number };
-}
-
-/** Grupo da fase de grupos: todos jogam contra todos; os `classificados` primeiros seguem para o mata-mata. */
-export interface Grupo {
-  nome: string;
-  equipes: string[];
-  classificados: number;
-  jogos: Jogo[];
-}
-
-export interface FaseMataMata {
-  nome: string;
-  jogos: Jogo[];
-}
-
-export interface Resultado {
-  eventoSlug: string;
-  modalidadeSlug: string;
-  categoria: string;
-  /** Classificação final (pódio e demais colocados). */
-  classificacao: { posicao: number; nome: string }[];
-  /** Fase de grupos (só em modalidades com jogos, como o futsal). */
-  grupos?: Grupo[];
-  mataMata?: FaseMataMata[];
-}
+// Tipos do domínio. O que a API de conteúdo entrega vem de @festival-de-verao/shared-types;
+// aqui ficam os tipos de inscrição e documento (ainda fictícios) e o que é só visual.
+export type {
+  Categoria,
+  CorOnda,
+  Evento,
+  FaseMataMata,
+  FotoCapa,
+  Formato,
+  Grupo,
+  IconeConteudo,
+  IdPictograma,
+  IdentidadeVisual,
+  Jogo,
+  Modalidade,
+  Noticia,
+  Projeto,
+  Redes,
+  Resultado,
+  SituacaoEvento,
+  SituacaoModalidade,
+  Turma,
+} from "@festival-de-verao/shared-types";
 
 export type StatusInscricao =
   | "confirmada"
@@ -241,9 +112,6 @@ export interface PessoaEspera {
   entrouEm: string;
   contato: string;
 }
-
-/** Ícones esportivos do banco de ícones do portal (pasta 1-icones do cofre). */
-export type IdPictograma = "surf" | "bodysurf" | "natacao" | "futevolei" | "volei-de-praia" | "volei" | "beach-tennis" | "futmesa";
 
 export type NomeIcone =
   | "calendario"

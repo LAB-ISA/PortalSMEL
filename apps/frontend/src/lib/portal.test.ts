@@ -27,11 +27,14 @@ import {
   buscarNoticias,
   locaisDosProjetos,
   filtrarProjetos,
+  totaisModalidade,
+  unidadeVaga,
+  vagasRestantes,
 } from "./portal";
 import type { Categoria, Evento, Modalidade, Noticia, Projeto, Turma } from "./tipos";
 
 function categoria(vagas: number, inscritos: number): Categoria {
-  return { id: `c-${vagas}-${inscritos}`, nome: "Open", descricao: "", faixaEtaria: "18+", genero: "livre", vagas, inscritos, listaEspera: 0 };
+  return { id: `c-${vagas}-${inscritos}`, slug: `c-${vagas}-${inscritos}`, nome: "Open", descricao: "", faixaEtaria: "18+", idadeMinima: 18, idadeMaxima: null, atletasMin: 1, atletasMax: 1, genero: "livre", vagas, inscritos, listaEspera: 0 };
 }
 
 function modalidade(parcial: Partial<Modalidade> & Pick<Modalidade, "slug" | "nome" | "eventoSlug" | "dataISO">): Modalidade {
@@ -47,6 +50,7 @@ function modalidade(parcial: Partial<Modalidade> & Pick<Modalidade, "slug" | "no
     idadeMinima: 0,
     cor: "turquesa",
     icone: "ondas",
+    pictograma: null,
     situacao: "aberta",
     documentos: [],
     categorias: [categoria(10, 4)],
@@ -63,8 +67,12 @@ function evento(parcial: Partial<Evento> & Pick<Evento, "slug" | "situacao" | "d
     resumo: "",
     periodo: "",
     local: "Saquarema",
-    inscricoesAte: "",
+    inscricoesAte: null,
     dataFim: parcial.dataInicio,
+    destaque: false,
+    publicado: true,
+    imagem: null,
+    identidade: null,
     modalidades: [],
     ...parcial,
   };
@@ -78,6 +86,8 @@ function turma(parcial: Partial<Turma>): Turma {
     horario: "08:00",
     local: "Praia da Vila",
     faixaEtaria: "7 a 12",
+    idadeMinima: 7,
+    idadeMaxima: 12,
     vagas: 20,
     inscritos: 5,
     listaEspera: 0,
@@ -87,7 +97,7 @@ function turma(parcial: Partial<Turma>): Turma {
 }
 
 function projeto(slug: string, turmas: Turma[]): Projeto {
-  return { id: slug, slug, nome: slug, resumo: "", descricao: "", publico: "", responsavel: "", contatoWhatsapp: "", icone: "ondas", turmas };
+  return { id: slug, slug, nome: slug, resumo: "", descricao: "", publico: "", responsavel: "", contatoWhatsapp: "", icone: "ondas", ativo: true, imagem: null, turmas };
 }
 
 const surf = modalidade({ slug: "surf", nome: "Surf", eventoSlug: "festival", dataISO: "2027-01-30" });
@@ -207,7 +217,7 @@ describe("agenda", () => {
 });
 
 describe("notícias", () => {
-  const noticia = (slug: string, dataISO: string): Noticia => ({ slug, titulo: slug, dataISO, resumo: "", paragrafos: [] });
+  const noticia = (slug: string, dataISO: string): Noticia => ({ id: slug, slug, titulo: slug, dataISO, resumo: "", paragrafos: [], publicada: true, imagem: null, eventoSlug: null });
 
   test("noticiasRecentes ordena da mais nova e corta na quantidade", () => {
     const lista = [noticia("a", "2026-11-02"), noticia("b", "2026-12-01"), noticia("c", "2026-11-20")];
@@ -227,7 +237,7 @@ describe("calendário", () => {
 
 describe("grade do calendário", () => {
   test("agenda usa a cor da identidade do evento, ou o azul da Prefeitura", () => {
-    const comCor = { ...festival, identidade: { corPrincipal: "#ec1270", corTexto: "#fff" } };
+    const comCor = { ...festival, identidade: { corPrincipal: "#ec1270", corTexto: "#fff", logo: null } };
     expect(agenda([comCor], {})[0].cor).toBe("#ec1270");
     expect(agenda([corrida], {})[0].cor).toBe("#2f6fb3");
   });
@@ -282,7 +292,7 @@ describe("inscrições por evento", () => {
 
 describe("busca e filtros", () => {
   const noticia = (slug: string, titulo: string, resumo: string) =>
-    ({ slug, titulo, resumo, dataISO: "2026-12-01", paragrafos: [] }) as Noticia;
+    ({ id: slug, slug, titulo, resumo, dataISO: "2026-12-01", paragrafos: [], publicada: true, imagem: null, eventoSlug: null }) as Noticia;
   const lista = [
     noticia("a", "Inscrições do Futevôlei abertas", "Vagas para duplas"),
     noticia("b", "Escolinha de natação", "Matrículas na Lagoa"),
@@ -348,8 +358,8 @@ describe("separarPodio", () => {
 describe("compartilhar resultado", () => {
   const evento = { nome: "Copa de Futsal", edicao: "2026" } as Evento;
   const resultados = [
-    { eventoSlug: "c", modalidadeSlug: "futsal", categoria: "Adulto", classificacao: [{ posicao: 2, nome: "B" }, { posicao: 1, nome: "A" }] },
-    { eventoSlug: "c", modalidadeSlug: "futsal", categoria: "Sub-17", classificacao: [{ posicao: 1, nome: "C" }] },
+    { eventoSlug: "c", modalidadeSlug: "futsal", categoriaId: "futsal-adulto", categoria: "Adulto", publicado: true, grupos: null, mataMata: null, classificacao: [{ posicao: 2, nome: "B" }, { posicao: 1, nome: "A" }] },
+    { eventoSlug: "c", modalidadeSlug: "futsal", categoriaId: "futsal-sub17", categoria: "Sub-17", publicado: true, grupos: null, mataMata: null, classificacao: [{ posicao: 1, nome: "C" }] },
   ];
 
   test("texto cita o evento e o campeão de cada categoria", () => {
@@ -367,5 +377,29 @@ describe("compartilhar resultado", () => {
   test("notícias do evento, mais recentes primeiro", () => {
     const n = (slug: string, dataISO: string, eventoSlug?: string) => ({ slug, dataISO, eventoSlug }) as Noticia;
     expect(noticiasDoEvento([n("a", "2026-01-01", "c"), n("b", "2026-02-01"), n("c", "2026-03-01", "c")], "c").map((x) => x.slug)).toEqual(["c", "a"]);
+  });
+});
+
+describe("vagas da modalidade", () => {
+  test("vagasRestantes nunca fica negativo", () => {
+    expect(vagasRestantes(categoria(10, 4))).toBe(6);
+    expect(vagasRestantes(categoria(10, 12))).toBe(0);
+  });
+
+  test("totaisModalidade soma as categorias", () => {
+    const m = modalidade({ slug: "surf", nome: "Surf", eventoSlug: "festival", dataISO: "2027-01-10", categorias: [categoria(10, 4), { ...categoria(5, 5), listaEspera: 3 }] });
+    expect(totaisModalidade(m)).toEqual({ vagas: 15, inscritos: 9, espera: 3, restantes: 6 });
+  });
+
+  test("totaisModalidade de modalidade sem categoria é tudo zero", () => {
+    const m = modalidade({ slug: "surf", nome: "Surf", eventoSlug: "festival", dataISO: "2027-01-10", categorias: [] });
+    expect(totaisModalidade(m)).toEqual({ vagas: 0, inscritos: 0, espera: 0, restantes: 0 });
+  });
+
+  test("unidadeVaga segue o formato e o número", () => {
+    const base = { slug: "x", nome: "X", eventoSlug: "e", dataISO: "2027-01-10" };
+    expect(unidadeVaga(modalidade({ ...base, formato: "individual" }), 1)).toBe("vaga");
+    expect(unidadeVaga(modalidade({ ...base, formato: "dupla" }), 2)).toBe("duplas");
+    expect(unidadeVaga(modalidade({ ...base, formato: "equipe" }), 1)).toBe("equipe");
   });
 });

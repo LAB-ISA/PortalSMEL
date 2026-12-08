@@ -1,0 +1,113 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+vi.mock("server-only", () => ({}));
+const updateTag = vi.fn();
+vi.mock("next/cache", () => ({ updateTag: (t: string) => updateTag(t), refresh: () => {} }));
+vi.mock("next/navigation", () => ({
+  redirect: (url: string) => {
+    throw new Error(`redirect:${url}`);
+  },
+}));
+vi.mock("@/lib/api/sessao", () => ({ lerToken: async () => "tk" }));
+const api = vi.fn();
+vi.mock("@/lib/api/cliente", async () => {
+  const real = await vi.importActual<typeof import("@/lib/api/cliente")>("@/lib/api/cliente");
+  return { ...real, api: (...a: unknown[]) => api(...a) };
+});
+
+import { ErroApi } from "@/lib/api/cliente";
+import { removerCategoria, salvarCategoria, salvarFoto, salvarModalidade, salvarRedes } from "./acoes-conteudo";
+
+const ID = "3f2b8c1e-1d2a-4b3c-8d4e-5f6a7b8c9d0e";
+const form = (campos: Record<string, string | string[]>) => {
+  const f = new FormData();
+  for (const [k, v] of Object.entries(campos)) for (const item of [v].flat()) f.append(k, item);
+  return f;
+};
+
+describe("ações do painel", () => {
+  beforeEach(() => {
+    api.mockReset();
+    updateTag.mockReset();
+  });
+
+  it("salvarCategoria na tela de vagas manda só limiteVagas e a confirmação da fila", async () => {
+    api.mockResolvedValueOnce({});
+    const r = await salvarCategoria({}, form({ id: ID, vagas: "12", confirmarPromocaoFila: "sim" }));
+    expect(r.ok).toBe(true);
+    expect(api).toHaveBeenCalledWith(`/admin/categorias/${ID}`, {
+      metodo: "PATCH",
+      token: "tk",
+      corpo: { limiteVagas: 12, confirmarPromocaoFila: true },
+    });
+    expect(updateTag).toHaveBeenCalledWith("eventos");
+  });
+
+  it("salvarCategoria cria na modalidade, com idade máxima vazia como null", async () => {
+    api.mockResolvedValueOnce({});
+    await salvarCategoria(
+      {},
+      form({ modalidadeId: ID, nome: "Open", genero: "misto", vagas: "16", idadeMinima: "18", idadeMaxima: "", atletasMin: "2", atletasMax: "2" }),
+    );
+    expect(api).toHaveBeenCalledWith(`/admin/modalidades/${ID}/categorias`, {
+      metodo: "POST",
+      token: "tk",
+      corpo: { nome: "Open", genero: "misto", limiteVagas: 16, idadeMinima: 18, idadeMaxima: null, atletasMin: 2, atletasMax: 2 },
+    });
+  });
+
+  it("salvarCategoria recusa número quebrado sem chamar a API", async () => {
+    const r = await salvarCategoria({}, form({ id: ID, vagas: "2.5" }));
+    expect(r.erro).toMatch(/inteiros/);
+    expect(api).not.toHaveBeenCalled();
+  });
+
+  it("removerCategoria devolve a mensagem da API quando há inscrições", async () => {
+    api.mockRejectedValueOnce(new ErroApi(409, "Esta categoria tem inscrições e não pode ser removida."));
+    const r = await removerCategoria({}, form({ id: ID }));
+    expect(r.erro).toBe("Esta categoria tem inscrições e não pode ser removida.");
+    expect(updateTag).not.toHaveBeenCalled();
+  });
+
+  it("salvarModalidade cria no evento e abre as categorias da nova modalidade", async () => {
+    api.mockResolvedValueOnce({ slug: "beach-tennis" });
+    await expect(
+      salvarModalidade(
+        {},
+        form({ eventoSlug: "festival-de-verao-2027", eventoId: ID, nome: "Beach Tennis", local: "Itaúna", data: "20 de janeiro", horario: "8h", documentos: ["identidade", "termo"] }),
+      ),
+    ).rejects.toThrow("redirect:/admin/eventos/festival-de-verao-2027/categorias/beach-tennis");
+    expect(api.mock.calls[0][0]).toBe("/admin/modalidades");
+    expect(api.mock.calls[0][1].corpo).toMatchObject({ eventoId: ID, nome: "Beach Tennis", documentos: ["identidade", "termo"], descricao: null, dataProva: null });
+  });
+
+  it("salvarModalidade recusa slug de evento estranho (o redirect usa esse valor)", async () => {
+    const r = await salvarModalidade({}, form({ eventoSlug: "//fora.com", eventoId: ID, nome: "X" }));
+    expect(r.erro).toBeDefined();
+    expect(api).not.toHaveBeenCalled();
+  });
+
+  it("salvarFoto só aceita os alvos conhecidos", async () => {
+    const arquivo = new File(["x"], "f.jpg", { type: "image/jpeg" });
+    expect((await salvarFoto({}, form({ alvo: "admin", id: ID }))).erro).toBeDefined();
+    const f = form({ alvo: "pagina", id: "../segredo", descricao: "d" });
+    f.set("arquivo", arquivo);
+    expect((await salvarFoto({}, f)).erro).toBe("Página inválida.");
+    expect(api).not.toHaveBeenCalled();
+  });
+
+  it("salvarFoto de página manda para /admin/fotos/:chave e expira as fotos", async () => {
+    api.mockResolvedValueOnce({});
+    const f = form({ alvo: "pagina", id: "noticias", descricao: "Praia" });
+    f.set("arquivo", new File(["x"], "f.jpg", { type: "image/jpeg" }));
+    expect((await salvarFoto({}, f)).ok).toBe(true);
+    expect(api.mock.calls[0][0]).toBe("/admin/fotos/noticias");
+    expect(updateTag).toHaveBeenCalledWith("fotos");
+  });
+
+  it("salvarRedes manda null quando o campo fica vazio", async () => {
+    api.mockResolvedValueOnce({});
+    await salvarRedes({}, form({ instagram: "" }));
+    expect(api).toHaveBeenCalledWith("/admin/redes", { metodo: "PUT", token: "tk", corpo: { instagram: null } });
+  });
+});

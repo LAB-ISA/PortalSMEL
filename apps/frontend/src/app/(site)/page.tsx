@@ -3,7 +3,9 @@ import { AtalhosPortal } from "@/components/site/portal/AtalhosPortal";
 import { CardInscricaoAberta } from "@/components/site/portal/CardInscricaoAberta";
 import { DestaqueEvento } from "@/components/site/portal/DestaqueEvento";
 import { ListaNoticias } from "@/components/site/portal/ListaNoticias";
-import { eventos, noticias, projetos } from "@/lib/dados";
+import { connection } from "next/server";
+import { ListaVazia } from "@/components/ui/ListaVazia";
+import { buscarEventos, buscarNoticias, buscarProjetos } from "@/lib/api/conteudo";
 import { eventoEmDestaque, inscricoesAbertas, noticiasRecentes } from "@/lib/portal";
 
 /** Cabeça de seção: título em letra de placar e, à direita, o link para ver tudo. */
@@ -24,7 +26,9 @@ function CabecaSecao({ id, titulo, href, rotuloLink }: { id: string; titulo: str
 const fotoInicio = "/fotos/inicio-igreja-itauna.webp";
 
 /** Home do portal (formato misto): destaque, inscrições abertas, notícias e serviços. */
-export default function Inicio() {
+export default async function Inicio() {
+  await connection();
+  const [eventos, projetos, noticias] = await Promise.all([buscarEventos(), buscarProjetos(), buscarNoticias()]);
   const destaque = eventoEmDestaque(eventos);
   const abertas = inscricoesAbertas(eventos, projetos);
   const recentes = noticiasRecentes(noticias, 5);
@@ -54,7 +58,7 @@ export default function Inicio() {
         <div className="mx-auto grid w-full max-w-6xl gap-10 px-4 py-12 sm:px-6 lg:grid-cols-[1fr_320px]">
           <section aria-labelledby="titulo-noticias">
             <CabecaSecao id="titulo-noticias" titulo="Notícias" href="/noticias" rotuloLink="Todas as notícias" />
-            <ListaNoticias noticias={recentes} />
+            {recentes.length === 0 ? <ListaVazia titulo="Nenhuma notícia publicada ainda." /> : <ListaNoticias noticias={recentes} />}
           </section>
           <aside aria-labelledby="titulo-servicos">
             <div className="mb-5 border-b-2 border-marinho pb-2">

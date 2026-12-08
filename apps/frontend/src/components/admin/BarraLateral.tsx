@@ -36,8 +36,13 @@ interface Props {
  * Menu do painel. Na tela inicial mostra o que vale para o portal inteiro; dentro de um evento ou projeto,
  * mostra só as seções dele, com o caminho de volta para a lista e o nome de onde a pessoa está.
  */
-export function BarraLateral({ usuario, eventos, projetos }: Props) {
-  const pathname = usePathname();
+export function BarraLateral(props: Props) {
+  return <BarraLateralBase {...props} pathname={usePathname()} />;
+}
+
+/** O menu com o caminho por prop: nas rotas dinâmicas o layout mostra esta versão (`pathname=""`) até o caminho chegar. */
+/** `carregando`: versão provisória enquanto a sessão e o menu chegam; o botão do menu fica desligado para o toque não se perder. */
+export function BarraLateralBase({ usuario, eventos, projetos, pathname, carregando = false }: Props & { pathname: string; carregando?: boolean }) {
   const [aberto, setAberto] = useState(false);
   const area = areaAtual(pathname);
   const atual = area ? (area.tipo === "evento" ? eventos : projetos).find((a) => a.slug === area.slug) : undefined;
@@ -63,6 +68,7 @@ export function BarraLateral({ usuario, eventos, projetos }: Props) {
       {
         titulo: "Portal",
         itens: [
+          { href: "/admin/noticias", rotulo: "Notícias", icone: "documento" },
           { href: "/admin/fotos", rotulo: "Fotos do site", icone: "upload" },
           { href: "/admin/redes", rotulo: "Redes sociais", icone: "instagram" },
         ],
@@ -150,10 +156,11 @@ export function BarraLateral({ usuario, eventos, projetos }: Props) {
         <button
           type="button"
           onClick={() => setAberto(true)}
+          disabled={carregando}
           aria-expanded={aberto}
           aria-controls="gaveta-admin"
           aria-label="Abrir menu"
-          className="flex h-11 w-11 items-center justify-center rounded-xl bg-white/10 text-white"
+          className="flex h-11 w-11 items-center justify-center rounded-xl bg-white/10 text-white disabled:opacity-60"
         >
           <Icone nome="menu" tamanho={24} traco={2.4} />
         </button>

@@ -1,12 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useState, useTransition } from "react";
 import { PictogramaModalidade } from "@/components/site/PictogramaModalidade";
 import { Icone } from "@/components/ui/Icone";
 import { botao, corOnda, cx } from "@/lib/estilos";
 import { validarResultado } from "@/lib/resultados";
 import type { Modalidade, Resultado } from "@/lib/tipos";
+import { salvarResultado } from "@/app/admin/(painel)/acoes-conteudo";
 import { BotaoIcone, Campo, cartao } from "./campos";
 import { EditorGrupo } from "./EditorGrupo";
 import { EditorMataMata } from "./EditorMataMata";
@@ -15,19 +16,20 @@ export type ModalidadeResultado = Pick<Modalidade, "slug" | "nome" | "cor" | "ic
 
 export interface CategoriaResultado {
   modalidade: ModalidadeResultado;
+  categoriaId: string;
   categoria: string;
   resultado: Resultado;
-  /** Já tem resultado publicado no site. */
-  publicado: boolean;
+  /** O que já está salvo: publicado no site, salvo fora do site ou ainda sem resultado. */
+  situacao: "publicado" | "rascunho" | "sem";
 }
 
-type Situacao = "publicado" | "sem" | "alterado" | "pronto";
+type Situacao = "publicado" | "sem" | "alterado" | "rascunho";
 
 const selos: Record<Situacao, { rotulo: string; curto: string; classe: string }> = {
   publicado: { rotulo: "No site", curto: "No site", classe: "bg-verde-claro text-verde-escuro" },
   sem: { rotulo: "Sem resultado", curto: "Falta", classe: "bg-nevoa text-tinta-3" },
   alterado: { rotulo: "Alterado, falta salvar", curto: "Alterado", classe: "bg-amarelo-claro text-amarelo-profundo" },
-  pronto: { rotulo: "Pronto para publicar", curto: "Pronto", classe: "bg-azul-claro text-azul-escuro" },
+  rascunho: { rotulo: "Salvo, fora do site", curto: "Salvo", classe: "bg-azul-claro text-azul-escuro" },
 };
 
 const unidade: Record<Modalidade["formato"], string> = { individual: "atleta", dupla: "dupla", equipe: "equipe" };
@@ -39,17 +41,17 @@ function circulo(cor: Modalidade["cor"]) {
 /**
  * Gestão dos resultados de um evento em dois passos: a modalidade (lista à esquerda, ou seletor no celular)
  * e a categoria (abas da modalidade). Depois vêm a classificação final e, quando a modalidade tem jogos, grupos e mata-mata.
- * Protótipo: salvar confere tudo (validarResultado) e marca como pronto; o envio à API entra em `salvar`.
+ * Salvar confere tudo (validarResultado, a mesma regra da API) e envia; publicar põe o resultado no site.
  */
 export function EditorResultados({ eventoSlug, local, categorias }: { eventoSlug: string; local: string; categorias: CategoriaResultado[] }) {
   const [itens, setItens] = useState(categorias.map((c) => c.resultado));
-  const [situacoes, setSituacoes] = useState<Situacao[]>(categorias.map((c) => (c.publicado ? "publicado" : "sem")));
+  const [situacoes, setSituacoes] = useState<Situacao[]>(categorias.map((c) => c.situacao));
+  const [enviando, iniciar] = useTransition();
   const [atual, setAtual] = useState(0);
   const [erros, setErros] = useState<string[]>([]);
   const [aviso, setAviso] = useState("");
   const [soFalta, setSoFalta] = useState(false);
   const [abrirJogos, setAbrirJogos] = useState(false);
-  const [avisoPrototipo, setAvisoPrototipo] = useState(true);
 
   const r = itens[atual];
   const cat = categorias[atual];
@@ -85,16 +87,21 @@ export function EditorResultados({ eventoSlug, local, categorias }: { eventoSlug
     trocarCategoria((soFalta ? mod.indices.find(falta) : undefined) ?? mod.indices[0]);
   }
 
-  function salvar() {
+  function salvar(publicar: boolean) {
     const encontrados = validarResultado(r);
     setErros(encontrados);
-    if (encontrados.length > 0) {
-      setAviso("");
-      return;
-    }
-    // Quando a API existir: enviar `r` (PUT /admin/resultados/:evento/:categoria) e só então marcar como publicado.
-    setSituacoes((s) => s.map((item, i) => (i === atual ? "pronto" : item)));
-    setAviso(`Resultado de ${m.nome}, ${cat.categoria} conferido e pronto para publicar.`);
+    setAviso("");
+    if (encontrados.length > 0) return;
+    const indice = atual;
+    iniciar(async () => {
+      const resposta = await salvarResultado(cat.categoriaId, r, publicar);
+      if (resposta.erro) {
+        setErros([resposta.erro]);
+        return;
+      }
+      setSituacoes((s) => s.map((item, i) => (i === indice ? (publicar ? "publicado" : "rascunho") : item)));
+      setAviso(`${m.nome}, ${cat.categoria}: ${resposta.mensagem}`);
+    });
   }
 
   const classificacao = r.classificacao;
@@ -112,27 +119,19 @@ export function EditorResultados({ eventoSlug, local, categorias }: { eventoSlug
   const mostrarJogos = m.formato !== "individual" || temJogos || abrirJogos;
   const quem = unidade[m.formato];
   const botaoSalvar = (
-    <button type="button" className={botao("principal")} onClick={salvar}>
-      <Icone nome="check" tamanho={18} />
-      Salvar resultado
-    </button>
+    <span className="flex flex-wrap gap-2">
+      <button type="button" disabled={enviando} className={botao("principal")} onClick={() => salvar(true)}>
+        <Icone nome="check" tamanho={18} />
+        {enviando ? "Salvando…" : "Publicar no site"}
+      </button>
+      <button type="button" disabled={enviando} className={botao("fantasma")} onClick={() => salvar(false)}>
+        {situacoes[atual] === "publicado" ? "Tirar do site" : "Salvar sem publicar"}
+      </button>
+    </span>
   );
 
   return (
     <div className="flex flex-col gap-6">
-      {avisoPrototipo && (
-        <p className="flex items-center gap-3 rounded-xl bg-azul-claro px-4 py-2.5 text-sm text-marinho">
-          <Icone nome="alerta" tamanho={18} className="shrink-0" />
-          <span className="flex-1">
-            <strong>Protótipo:</strong> você já lança e confere os resultados. A publicação no site entra quando o servidor de resultados estiver
-            pronto.
-          </span>
-          <button type="button" onClick={() => setAvisoPrototipo(false)} className="-m-2 rounded-lg p-2 hover:bg-white/60" aria-label="Fechar aviso">
-            <Icone nome="fechar" tamanho={16} />
-          </button>
-        </p>
-      )}
-
       <div className="grid gap-6 lg:grid-cols-[17rem_minmax(0,1fr)] lg:items-start">
         <nav aria-label="Modalidades" className="cartao flex flex-col gap-4 p-4 lg:sticky lg:top-6">
           <div className="flex flex-col gap-2 px-1">
@@ -360,7 +359,7 @@ export function EditorResultados({ eventoSlug, local, categorias }: { eventoSlug
           )}
 
           <div className="sticky bottom-0 z-10 -mx-4 border-t border-linha bg-white/95 px-4 py-3 backdrop-blur sm:hidden">
-            <div className="[&>button]:w-full">{botaoSalvar}</div>
+            <div className="[&_button]:w-full">{botaoSalvar}</div>
           </div>
         </div>
       </div>

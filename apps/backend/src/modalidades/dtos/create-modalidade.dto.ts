@@ -1,6 +1,9 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
-  IsBoolean,
+  ArrayMaxSize,
+  ArrayUnique,
+  IsArray,
+  IsISO8601,
   IsNotEmpty,
   IsOptional,
   IsString,
@@ -11,9 +14,17 @@ import {
   ValidateIf,
 } from 'class-validator';
 
-const SLUG_REGEX = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const DIA = /^\d{4}-\d{2}-\d{2}$/;
 
+/**
+ * Modalidade criada pelo painel dentro de um evento que já existe. Slug e aparência
+ * (cor, ícone, pictograma) não vêm do painel: o serviço gera o slug e usa a aparência padrão.
+ */
 export class CreateModalidadeDto {
+  @ApiProperty({ description: 'Evento ao qual a modalidade pertence' })
+  @IsUUID('all', { message: 'eventoId deve ser um UUID válido.' })
+  eventoId!: string;
+
   @ApiProperty({ example: 'Beach Tennis' })
   @IsString({ message: 'Informe o nome da modalidade em formato de texto.' })
   @IsNotEmpty({ message: 'Nome da modalidade é obrigatório.' })
@@ -24,19 +35,6 @@ export class CreateModalidadeDto {
     message: 'Nome da modalidade deve ter no máximo 120 caracteres.',
   })
   nome!: string;
-
-  @ApiPropertyOptional({
-    example: 'beach-tennis',
-    description:
-      'Identificador amigável na URL (gerado automaticamente a partir do nome se omitido)',
-  })
-  @IsOptional()
-  @IsString({ message: 'Informe o slug em formato de texto.' })
-  @MaxLength(120, { message: 'Slug deve ter no máximo 120 caracteres.' })
-  @Matches(SLUG_REGEX, {
-    message: 'Slug deve conter apenas letras minúsculas, números e hífens.',
-  })
-  slug?: string;
 
   @ApiPropertyOptional({
     example: 'Torneio aberto nas quadras da Praia de Itaúna.',
@@ -92,11 +90,6 @@ export class CreateModalidadeDto {
   })
   contatoWhatsapp?: string | null;
 
-  @ApiPropertyOptional({ example: true })
-  @IsOptional()
-  @IsBoolean({ message: 'O campo ativa deve ser verdadeiro ou falso.' })
-  ativa?: boolean;
-
   @ApiPropertyOptional({
     example: null,
     nullable: true,
@@ -107,4 +100,23 @@ export class CreateModalidadeDto {
   @ValidateIf((_, value) => value !== null)
   @IsUUID('4', { message: 'coordenadorId deve ser um UUID válido.' })
   coordenadorId?: string | null;
+
+  @ApiPropertyOptional({ example: '2027-01-18', nullable: true, description: 'AAAA-MM-DD' })
+  @IsOptional()
+  @ValidateIf((_, value) => value !== null)
+  @Matches(DIA, { message: 'dataProva deve estar no formato AAAA-MM-DD.' })
+  @IsISO8601({ strict: true }, { message: 'dataProva deve ser uma data válida.' })
+  dataProva?: string | null;
+
+  @ApiPropertyOptional({
+    example: ['rg', 'termo-responsabilidade'],
+    description: 'Slugs dos tipos de documento exigidos, na ordem em que aparecem',
+  })
+  @IsOptional()
+  @IsArray({ message: 'documentos deve ser uma lista.' })
+  @ArrayMaxSize(20, { message: 'Informe no máximo 20 documentos.' })
+  @ArrayUnique({ message: 'Não repita o mesmo documento.' })
+  @IsString({ each: true, message: 'Cada documento deve ser o identificador do tipo.' })
+  @MaxLength(60, { each: true, message: 'Identificador de documento muito longo.' })
+  documentos?: string[];
 }

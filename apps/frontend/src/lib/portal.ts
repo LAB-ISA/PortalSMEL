@@ -1,6 +1,9 @@
 // Funções puras do portal: busca, ordenação, destaque, inscrições abertas, agenda e datas.
 // Recebem os dados por parâmetro para serem testadas sem depender de dados.ts.
-import type { Evento, Modalidade, Noticia, Projeto, Resultado, SituacaoEvento } from "./tipos";
+import type { Categoria, Evento, Modalidade, Noticia, Projeto, Resultado, SituacaoEvento } from "./tipos";
+
+/** O Festival de Verão tem página e identidade próprias no site. */
+export const SLUG_FESTIVAL = "festival-de-verao-2027";
 
 export const nomesMeses = [
   "janeiro",
@@ -318,4 +321,24 @@ export function linkWhatsapp(texto: string, url: string): string {
 /** Notícias ligadas a um evento, das mais recentes para as mais antigas. */
 export function noticiasDoEvento(noticias: Noticia[], eventoSlug: string): Noticia[] {
   return noticias.filter((n) => n.eventoSlug === eventoSlug).sort((a, b) => b.dataISO.localeCompare(a.dataISO));
+}
+
+/** Vagas que ainda sobram na categoria (nunca negativo). */
+export function vagasRestantes(c: Categoria) {
+  return Math.max(0, c.vagas - c.inscritos);
+}
+
+/** Somas das categorias da modalidade, para os cartões e a página dela. */
+export function totaisModalidade(m: Modalidade) {
+  const vagas = m.categorias.reduce((s, c) => s + c.vagas, 0);
+  const inscritos = m.categorias.reduce((s, c) => s + c.inscritos, 0);
+  const espera = m.categorias.reduce((s, c) => s + c.listaEspera, 0);
+  return { vagas, inscritos, espera, restantes: Math.max(0, vagas - inscritos) };
+}
+
+/** "vaga", "dupla" ou "equipe", no singular ou no plural, conforme o formato da modalidade. */
+export function unidadeVaga(m: Modalidade, n: number) {
+  if (m.formato === "dupla") return n === 1 ? "dupla" : "duplas";
+  if (m.formato === "equipe") return n === 1 ? "equipe" : "equipes";
+  return n === 1 ? "vaga" : "vagas";
 }

@@ -6,6 +6,7 @@ import { LinhasQuadra } from "@/components/ui/LinhasQuadra";
 import { FioBrasao } from "@/components/ui/Topo";
 import { cx } from "@/lib/estilos";
 import type { Evento, SituacaoEvento } from "@/lib/tipos";
+import { formatarData } from "@/lib/portal";
 
 const etiqueta: Record<SituacaoEvento, { rotulo: string; classe: string }> = {
   aberto: { rotulo: "Inscrições abertas", classe: "bg-amarelo text-marinho" },
@@ -22,7 +23,7 @@ export function CabecalhoEvento({ evento, acoes }: { evento: Evento; acoes?: Rea
   const info = [
     { rotulo: "Quando", valor: evento.periodo },
     { rotulo: "Onde", valor: evento.local },
-    ...(evento.situacao !== "encerrado" ? [{ rotulo: "Inscrições até", valor: evento.inscricoesAte }] : []),
+    ...(evento.situacao !== "encerrado" ? [{ rotulo: "Inscrições até", valor: evento.inscricoesAte ? formatarData(evento.inscricoesAte) : "" }] : []),
   ];
 
   return (

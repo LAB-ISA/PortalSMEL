@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Icone } from "@/components/ui/Icone";
 import { formatarData } from "@/lib/portal";
-import { instagramSecretaria, urlInstagram } from "@/lib/redes";
+import { urlInstagram } from "@/lib/redes";
 import type { Evento, Noticia } from "@/lib/tipos";
 import { CompartilharResultado } from "./CompartilharResultado";
 
@@ -9,8 +9,18 @@ import { CompartilharResultado } from "./CompartilharResultado";
  * Fecho da página de resultados: compartilhar o resultado e as notícias do evento. O Instagram da Secretaria só
  * aparece quando a organização cadastra o perfil no painel (/admin/redes).
  */
-export function AcompanheEvento({ evento, noticias, textoCompartilhar }: { evento: Evento; noticias: Noticia[]; textoCompartilhar: string }) {
-  const instagram = instagramSecretaria.usuario;
+export function AcompanheEvento({
+  evento,
+  noticias,
+  textoCompartilhar,
+  instagram,
+}: {
+  evento: Evento;
+  noticias: Noticia[];
+  textoCompartilhar: string;
+  /** Perfil da Secretaria (sem @), ou null quando não está cadastrado. */
+  instagram: string | null;
+}) {
 
   return (
     <section aria-labelledby="titulo-acompanhe" className="flex flex-col gap-6">

@@ -1,4 +1,4 @@
-import type { IdPictograma, Modalidade, NomeIcone } from "@/lib/tipos";
+import type { IconeConteudo, IdPictograma, Modalidade } from "@festival-de-verao/shared-types";
 
 /**
  * Banco de ícones esportivos do portal (pasta 1-icones do cofre), copiados para public/icones/modalidades
@@ -16,7 +16,7 @@ export const pictogramasEsporte: { id: IdPictograma; rotulo: string; src: string
 ];
 
 /** Ícones de traço para modalidade que ainda não tem desenho próprio no banco (canoa, SUP, beach soccer, corrida). */
-export const iconesGenericos: { id: NomeIcone; rotulo: string }[] = [
+export const iconesGenericos: { id: IconeConteudo; rotulo: string }[] = [
   { id: "ondas", rotulo: "Ondas" },
   { id: "remo", rotulo: "Remo" },
   { id: "bola", rotulo: "Bola" },

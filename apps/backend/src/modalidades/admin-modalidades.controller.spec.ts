@@ -16,6 +16,7 @@ describe('AdminModalidadesController', () => {
     atualizarModalidade: jest.fn(),
     criarCategoria: jest.fn(),
     atualizarCategoria: jest.fn(),
+    removerCategoria: jest.fn(),
   };
 
   const adminGeral: AuthenticatedAdmin = {
@@ -40,7 +41,7 @@ describe('AdminModalidadesController', () => {
     );
   });
 
-  it('configura RBAC corretamente: listar liberado para ADMIN e GESTOR_MODALIDADE; mutações exclusivas de ADMIN', () => {
+  it('configura RBAC: criar modalidade só ADMIN; listar, editar modalidade e categorias também para GESTOR_MODALIDADE (dono checado no serviço)', () => {
     expect(
       reflector.get(ADMIN_ROLES_KEY, AdminModalidadesController.prototype.listar),
     ).toEqual([AdminRole.ADMIN, AdminRole.GESTOR_MODALIDADE]);
@@ -57,21 +58,30 @@ describe('AdminModalidadesController', () => {
         ADMIN_ROLES_KEY,
         AdminModalidadesController.prototype.atualizarModalidade,
       ),
-    ).toEqual([AdminRole.ADMIN]);
+    ).toEqual([AdminRole.ADMIN, AdminRole.GESTOR_MODALIDADE]);
 
     expect(
       reflector.get(
         ADMIN_ROLES_KEY,
         AdminModalidadesController.prototype.criarCategoria,
       ),
-    ).toEqual([AdminRole.ADMIN]);
+    ).toEqual([AdminRole.ADMIN, AdminRole.GESTOR_MODALIDADE]);
 
     expect(
       reflector.get(
         ADMIN_ROLES_KEY,
         AdminModalidadesController.prototype.atualizarCategoria,
       ),
-    ).toEqual([AdminRole.ADMIN]);
+    ).toEqual([AdminRole.ADMIN, AdminRole.GESTOR_MODALIDADE]);
+  });
+
+  it('removerCategoria é liberado para ADMIN e GESTOR_MODALIDADE', () => {
+    expect(
+      reflector.get(
+        ADMIN_ROLES_KEY,
+        AdminModalidadesController.prototype.removerCategoria,
+      ),
+    ).toEqual([AdminRole.ADMIN, AdminRole.GESTOR_MODALIDADE]);
   });
 
   it('delega todas as rotas administrativas para ModalidadesService', async () => {
@@ -79,7 +89,7 @@ describe('AdminModalidadesController', () => {
     mockModalidadesService.criarModalidade.mockResolvedValueOnce({ id: 'm2' });
     mockModalidadesService.atualizarModalidade.mockResolvedValueOnce({
       id: 'm2',
-      ativa: false,
+      nome: 'Surf',
     });
     mockModalidadesService.criarCategoria.mockResolvedValueOnce({ id: 'c1' });
     mockModalidadesService.atualizarCategoria.mockResolvedValueOnce({
@@ -88,12 +98,16 @@ describe('AdminModalidadesController', () => {
       inscricoesPromovidas: [],
     });
 
-    await expect(controller.listar(adminGeral)).resolves.toEqual([
-      { id: 'm1' },
-    ]);
-    expect(mockModalidadesService.listarAdmin).toHaveBeenCalledWith(adminGeral);
+    await expect(
+      controller.listar(adminGeral, { evento: 'festival-de-verao' }),
+    ).resolves.toEqual([{ id: 'm1' }]);
+    expect(mockModalidadesService.listarAdmin).toHaveBeenCalledWith(
+      adminGeral,
+      'festival-de-verao',
+    );
 
     const createModDto = {
+      eventoId: 'ev-1',
       nome: 'Beach Tennis',
       local: 'Itaúna',
       dataResumo: '24/01',
@@ -107,31 +121,35 @@ describe('AdminModalidadesController', () => {
     );
 
     await expect(
-      controller.atualizarModalidade('m2', { ativa: false }),
-    ).resolves.toEqual({ id: 'm2', ativa: false });
+      controller.atualizarModalidade('m2', { nome: 'Surf' }, adminGeral),
+    ).resolves.toEqual({ id: 'm2', nome: 'Surf' });
     expect(mockModalidadesService.atualizarModalidade).toHaveBeenCalledWith(
       'm2',
-      { ativa: false },
+      { nome: 'Surf' },
+      adminGeral,
     );
 
     const createCatDto = {
       nome: 'Dupla Mista',
-      tamanhoEquipe: 2,
+      genero: 'misto' as const,
+      atletasMin: 2, atletasMax: 2,
       limiteVagas: 16,
     };
     await expect(
-      controller.criarCategoria('m2', createCatDto),
+      controller.criarCategoria('m2', createCatDto, adminGeral),
     ).resolves.toEqual({ id: 'c1' });
     expect(mockModalidadesService.criarCategoria).toHaveBeenCalledWith(
       'm2',
       createCatDto,
+      adminGeral,
     );
 
     await expect(
-      controller.atualizarCategoria('c1', {
-        limiteVagas: 20,
-        confirmarPromocaoFila: true,
-      }),
+      controller.atualizarCategoria(
+        'c1',
+        { limiteVagas: 20, confirmarPromocaoFila: true },
+        adminGeral,
+      ),
     ).resolves.toEqual({
       id: 'c1',
       limiteVagas: 20,
@@ -140,6 +158,14 @@ describe('AdminModalidadesController', () => {
     expect(mockModalidadesService.atualizarCategoria).toHaveBeenCalledWith(
       'c1',
       { limiteVagas: 20, confirmarPromocaoFila: true },
+      adminGeral,
+    );
+
+    mockModalidadesService.removerCategoria.mockResolvedValueOnce(undefined);
+    await controller.removerCategoria('c1', adminGeral);
+    expect(mockModalidadesService.removerCategoria).toHaveBeenCalledWith(
+      'c1',
+      adminGeral,
     );
   });
 });

@@ -46,6 +46,11 @@ test.describe("portal", () => {
     await expect(page.getByText(/projetos? encontrados?/)).toBeVisible();
   });
 
+  test("foto pública só aceita nome gerado pela API", async ({ request }) => {
+    expect((await request.get("/arquivos/publicos/..%2Fx.webp")).status()).toBe(404);
+    expect((await request.get("/arquivos/publicos/qualquer.webp")).status()).toBe(404);
+  });
+
   test("endereço que não existe mostra a página não encontrada", async ({ page }) => {
     await page.goto("/pagina-que-nao-existe");
     await expect(page.getByRole("heading", { level: 1, name: "Página não encontrada" })).toBeVisible();

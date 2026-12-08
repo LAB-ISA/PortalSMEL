@@ -2,9 +2,8 @@ import { PictogramaModalidade } from "@/components/site/PictogramaModalidade";
 import Link from "next/link";
 import { FormatoSelo } from "@/components/ui/Selos";
 import { corOnda, cx } from "@/lib/estilos";
-import { totaisModalidade, unidadeVaga } from "@/lib/dados";
 import type { Modalidade } from "@/lib/tipos";
-import { hrefModalidade } from "@/lib/portal";
+import { hrefModalidade, totaisModalidade, unidadeVaga } from "@/lib/portal";
 
 export function CardModalidade({ modalidade: m }: { modalidade: Modalidade }) {
   const t = totaisModalidade(m);

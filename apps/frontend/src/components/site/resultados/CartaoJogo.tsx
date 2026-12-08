@@ -14,7 +14,7 @@ export function dataDoJogo(iso: string) {
 /** Um jogo: data, horário e local em cima; mandante, placar e visitante embaixo. Quem venceu fica em destaque. */
 export function CartaoJogo({ jogo, rotulo, destaque = false }: { jogo: Jogo; rotulo?: string; destaque?: boolean }) {
   const ganhou = vencedor(jogo);
-  const temPlacar = jogo.golsMandante !== undefined && jogo.golsVisitante !== undefined;
+  const temPlacar = jogo.golsMandante != null && jogo.golsVisitante != null;
   const lados = [
     { equipe: jogo.mandante, gols: jogo.golsMandante, penaltis: jogo.penaltis?.mandante },
     { equipe: jogo.visitante, gols: jogo.golsVisitante, penaltis: jogo.penaltis?.visitante },

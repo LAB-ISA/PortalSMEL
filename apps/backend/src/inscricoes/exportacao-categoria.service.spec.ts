@@ -32,7 +32,7 @@ describe('ExportacaoCategoriaService', () => {
     nome: 'Dupla Open',
     slug: 'volei-dupla-open',
     limiteVagas: 16,
-    tamanhoEquipe: 2,
+    atletasMin: 2, atletasMax: 2,
     modalidade: {
       id: 'mod-1',
       nome: 'Vôlei de Praia',

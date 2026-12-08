@@ -1,13 +1,9 @@
 import Image from "next/image";
 import Link from "next/link";
-import { eventoDaRota, paramsEventos } from "@/components/admin/areaEvento";
+import { eventoDaRota } from "@/components/admin/areaEvento";
 import { rotuloSituacao } from "@/components/site/eventos/CardEvento";
 import { Icone } from "@/components/ui/Icone";
 import { cx } from "@/lib/estilos";
-
-export function generateStaticParams() {
-  return paramsEventos();
-}
 
 /**
  * Área de um evento no painel: uma faixa no alto diz em qual evento a pessoa está, com o caminho de volta

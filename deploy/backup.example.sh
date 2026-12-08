@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Backup do Festival de Verão: banco (mysqldump) + documentos enviados (RGs, comprovantes, termos).
+# Backup do Festival de Verão: banco (mysqldump) + documentos enviados (RGs, comprovantes, termos) + fotos do site.
 # Copie para /usr/local/bin/festival-backup.sh, ajuste as variáveis, `chmod 700` e agende no cron (veja deploy/README.md).
 #
 # Senha do banco: NÃO coloque aqui. Use ~/.my.cnf (chmod 600) com [client] user=... password=...
@@ -11,6 +11,7 @@ umask 077
 DB_NAME="${DB_NAME:-festival_verao}"        # TROQUE se o nome for outro
 DB_HOST="${DB_HOST:-localhost}"
 STORAGE_DIR="${STORAGE_DIR:-/var/www/festival-de-verao/apps/backend/storage/documentos}" # = PRIVATE_STORAGE_PATH
+PUBLIC_DIR="${PUBLIC_DIR:-/var/www/festival-de-verao/apps/backend/storage/publico}"     # = PUBLIC_STORAGE_PATH
 BACKUP_DIR="${BACKUP_DIR:-/var/backups/festival-de-verao}"
 RETENTION_DAYS="${RETENTION_DAYS:-14}"
 OFFSITE_REMOTE="${OFFSITE_REMOTE:-}"        # ex.: meubucket:festival-backups  (remoto configurado com `rclone config`)
@@ -28,7 +29,11 @@ else
   echo "aviso: $STORAGE_DIR não existe; backup de documentos ignorado" >&2
 fi
 
-find "$BACKUP_DIR" -type f \( -name 'db-*.sql.gz' -o -name 'documentos-*.tar.gz' \) -mtime +"$RETENTION_DAYS" -delete
+if [ -d "$PUBLIC_DIR" ]; then
+  tar -czf "$BACKUP_DIR/fotos-$STAMP.tar.gz" -C "$(dirname "$PUBLIC_DIR")" "$(basename "$PUBLIC_DIR")"
+fi
+
+find "$BACKUP_DIR" -type f \( -name 'db-*.sql.gz' -o -name 'documentos-*.tar.gz' -o -name 'fotos-*.tar.gz' \) -mtime +"$RETENTION_DAYS" -delete
 
 if [ -n "$OFFSITE_REMOTE" ]; then
   rclone copy "$BACKUP_DIR" "$OFFSITE_REMOTE" --max-age 2d

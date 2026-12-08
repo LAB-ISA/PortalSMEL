@@ -40,7 +40,7 @@ describe('InscricoesService', () => {
     modalidadeId: 'mod-1',
     nome: 'Dupla Mista',
     slug: 'volei-dupla-mista',
-    tamanhoEquipe: 2,
+    atletasMin: 2, atletasMax: 2,
     limiteVagas: 16,
     idadeMinima: null,
     idadeMaxima: null,
@@ -296,6 +296,40 @@ describe('InscricoesService', () => {
     expect(result.posicaoFilaEspera).toBe(3);
   });
 
+  it('exige de atletasMin a atletasMax integrantes, com a mensagem de faixa ou de número exato', async () => {
+    prismaMock.categoria.findUnique.mockResolvedValue({ id: 'cat-1', modalidadeId: 'mod-1' });
+    const umIntegrante = {
+      categoriaId: 'cat-1',
+      representanteNaEquipe: true,
+      representanteTelefone: '(22) 99999-0000',
+      aceiteTermosLgpd: true as const,
+      integrantes: [
+        {
+          nomeCompleto: 'Carlos Eduardo',
+          cpf: CPF_REP,
+          dataNascimento: '1995-05-14',
+          telefoneContato: '(22) 99999-0000',
+          emailContato: 'carlos@email.com',
+          endereco: ENDERECO_PADRAO,
+        },
+      ],
+    };
+
+    txMock.categoria.findUnique.mockResolvedValueOnce(
+      criarCategoriaBase({ atletasMin: 2, atletasMax: 3 }),
+    );
+    await expect(service.criarInscricao(userRep, umIntegrante)).rejects.toThrow(
+      'A equipe desta categoria precisa ter de 2 a 3 atletas.',
+    );
+
+    txMock.categoria.findUnique.mockResolvedValueOnce(
+      criarCategoriaBase({ atletasMin: 2, atletasMax: 2 }),
+    );
+    await expect(service.criarInscricao(userRep, umIntegrante)).rejects.toThrow(
+      'A equipe desta categoria precisa ter exatamente 2 atletas.',
+    );
+  });
+
   it('bloqueia quando modalidade está inativa, falta nomeEquipe em quarteto ou endereço contém só espaços', async () => {
     prismaMock.categoria.findUnique.mockResolvedValue({
       id: 'cat-1',
@@ -328,7 +362,7 @@ describe('InscricoesService', () => {
     ).rejects.toThrow(BadRequestException);
 
     txMock.categoria.findUnique.mockResolvedValueOnce(
-      criarCategoriaBase({ tamanhoEquipe: 4 }),
+      criarCategoriaBase({ atletasMin: 4, atletasMax: 4 }),
     );
 
     await expect(
@@ -375,7 +409,7 @@ describe('InscricoesService', () => {
     ).rejects.toThrow('Nome da equipe é obrigatório');
 
     txMock.categoria.findUnique.mockResolvedValueOnce(
-      criarCategoriaBase({ tamanhoEquipe: 1 }),
+      criarCategoriaBase({ atletasMin: 1, atletasMax: 1 }),
     );
 
     await expect(
@@ -469,7 +503,7 @@ describe('InscricoesService', () => {
     });
     txMock.categoria.findUnique.mockResolvedValue(
       criarCategoriaBase({
-        tamanhoEquipe: 1,
+        atletasMin: 1, atletasMax: 1,
         idadeMaxima: 18,
         dataHoraInicio: new Date('2027-01-20T10:00:00.000Z'),
         inscricoesInicio: new Date('2026-12-01T00:00:00.000Z'),
@@ -542,7 +576,7 @@ describe('InscricoesService', () => {
       modalidadeId: 'mod-1',
     });
     txMock.categoria.findUnique.mockResolvedValueOnce(
-      criarCategoriaBase({ tamanhoEquipe: 1 }),
+      criarCategoriaBase({ atletasMin: 1, atletasMax: 1 }),
     );
     txMock.integranteInscricao.findFirst.mockResolvedValueOnce({
       cpf: CPF_REP,

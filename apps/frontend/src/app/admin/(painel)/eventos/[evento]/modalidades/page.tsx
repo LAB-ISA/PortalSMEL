@@ -6,8 +6,7 @@ import { CabecalhoAdmin } from "@/components/admin/CabecalhoAdmin";
 import { Icone } from "@/components/ui/Icone";
 import { FormatoSelo } from "@/components/ui/Selos";
 import { botao, corOnda, cx } from "@/lib/estilos";
-import { totaisModalidade, unidadeVaga } from "@/lib/dados";
-import { hrefModalidade } from "@/lib/portal";
+import { hrefModalidade, totaisModalidade, unidadeVaga } from "@/lib/portal";
 import type { SituacaoModalidade } from "@/lib/tipos";
 
 export const metadata: Metadata = { title: "Modalidades" };

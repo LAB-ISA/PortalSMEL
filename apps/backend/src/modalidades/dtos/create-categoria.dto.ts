@@ -1,22 +1,20 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
   IsBoolean,
-  IsIn,
   IsInt,
+  IsIn,
   IsISO8601,
   IsNotEmpty,
   IsOptional,
   IsString,
-  Matches,
   Max,
   MaxLength,
   Min,
   MinLength,
   ValidateIf,
 } from 'class-validator';
-
-const SLUG_REGEX = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
-export const TAMANHOS_EQUIPE_PERMITIDOS = [1, 2, 4, 6] as const;
+import { GENEROS_CATEGORIA } from '@festival-de-verao/shared-types';
+import type { GeneroCategoria } from '@festival-de-verao/shared-types';
 
 export class CreateCategoriaDto {
   @ApiProperty({ example: 'Dupla Mista Open' })
@@ -30,29 +28,30 @@ export class CreateCategoriaDto {
   })
   nome!: string;
 
-  @ApiPropertyOptional({
-    example: 'beach-tennis-dupla-mista-open',
-    description:
-      'Slug único da categoria (gerado automaticamente se omitido)',
-  })
+  @ApiPropertyOptional({ example: 'Barco de seis remadores', nullable: true })
   @IsOptional()
-  @IsString({ message: 'Informe o slug em formato de texto.' })
-  @MaxLength(180, { message: 'Slug deve ter no máximo 180 caracteres.' })
-  @Matches(SLUG_REGEX, {
-    message: 'Slug deve conter apenas letras minúsculas, números e hífens.',
-  })
-  slug?: string;
+  @ValidateIf((_, value) => value !== null)
+  @IsString({ message: 'Informe a descrição em formato de texto.' })
+  @MaxLength(200, { message: 'Descrição deve ter no máximo 200 caracteres.' })
+  descricao?: string | null;
 
-  @ApiProperty({
-    example: 2,
-    enum: TAMANHOS_EQUIPE_PERMITIDOS,
-    description: 'Quantidade de atletas por equipe (1, 2, 4 ou 6)',
+  @ApiProperty({ enum: GENEROS_CATEGORIA, example: 'misto' })
+  @IsIn(GENEROS_CATEGORIA, {
+    message: `genero deve ser um destes: ${GENEROS_CATEGORIA.join(', ')}.`,
   })
-  @IsInt({ message: 'tamanhoEquipe deve ser um número inteiro.' })
-  @IsIn(TAMANHOS_EQUIPE_PERMITIDOS, {
-    message: 'tamanhoEquipe deve ser 1, 2, 4 ou 6.',
-  })
-  tamanhoEquipe!: number;
+  genero!: GeneroCategoria;
+
+  @ApiProperty({ example: 2, minimum: 1, maximum: 30, description: 'Mínimo de atletas por inscrição' })
+  @IsInt({ message: 'atletasMin deve ser um número inteiro.' })
+  @Min(1, { message: 'atletasMin deve ser pelo menos 1.' })
+  @Max(30, { message: 'atletasMin deve ser no máximo 30.' })
+  atletasMin!: number;
+
+  @ApiProperty({ example: 2, minimum: 1, maximum: 30, description: 'Máximo de atletas por inscrição' })
+  @IsInt({ message: 'atletasMax deve ser um número inteiro.' })
+  @Min(1, { message: 'atletasMax deve ser pelo menos 1.' })
+  @Max(30, { message: 'atletasMax deve ser no máximo 30.' })
+  atletasMax!: number;
 
   @ApiProperty({ example: 16, minimum: 1, maximum: 10000 })
   @IsInt({ message: 'limiteVagas deve ser um número inteiro.' })

@@ -101,7 +101,7 @@ export function EditorJogo({
               <input id={id} type="number" min={0} max={99} className="campo text-center" value={j.penaltis!.visitante} onChange={(e) => muda({ ...j, penaltis: { ...j.penaltis!, visitante: Number(e.target.value) } })} />
             )}
           </Campo>
-          <button type="button" className={botao("fantasma", "sm")} onClick={() => muda({ ...j, penaltis: undefined })}>
+          <button type="button" className={botao("fantasma", "sm")} onClick={() => muda({ ...j, penaltis: null })}>
             Tirar pênaltis
           </button>
         </div>
