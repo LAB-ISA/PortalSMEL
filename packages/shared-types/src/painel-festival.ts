@@ -21,6 +21,15 @@ export interface DashboardEventoResumo {
   porStatus: Record<StatusInscricao, number>;
 }
 
+export interface IntegrantePainelItem {
+  id: string;
+  nome: string;
+  situacao: 'CONFIRMADO' | 'AGUARDANDO_AUTORIZACAO';
+  ehResponsavel: boolean;
+  menor: boolean;
+  dependente: boolean;
+}
+
 export interface InscricaoPainelItem {
   id: string;
   protocolo: string;
@@ -30,6 +39,7 @@ export interface InscricaoPainelItem {
   atleta: string;
   email: string;
   equipe: string | null;
+  representanteNaEquipe: boolean;
   modalidadeSlug: string;
   modalidadeNome: string;
   categoriaId: string;
@@ -38,14 +48,23 @@ export interface InscricaoPainelItem {
   motivoCancelamento: string | null;
   /** ISO */
   criadaEm: string;
+  /** ISO */
+  prazoEm: string | null;
+  /** ISO */
+  filaConfirmarAte: string | null;
   documentosOk: number;
   documentosTotal: number;
+  integrantes: IntegrantePainelItem[];
 }
+
+export type EscopoDocumentoAnalise = 'PERFIL' | 'INSCRICAO' | 'MATRICULA';
 
 export interface DocumentoAnaliseAdmin {
   id: string;
   tipo: string;
   atleta: string;
+  escopo: EscopoDocumentoAnalise;
+  vinculos: string[];
   status: StatusDocumentoPessoa;
   motivoRecusa: string | null;
   mimeType: string;
