@@ -137,7 +137,7 @@ export function mapCategoria(c: CategoriaRow): Categoria {
     genero: c.genero.toLowerCase() as GeneroCategoria,
     vagas: c.limiteVagas,
     inscritos: c.inscricoes.filter((i) => OCUPAM_VAGA.has(i.status)).length,
-    listaEspera: c.inscricoes.filter((i) => i.status === 'LISTA_DE_ESPERA').length,
+    listaEspera: c.inscricoes.filter((i) => i.status === 'LISTA_ESPERA').length,
   };
 }
 

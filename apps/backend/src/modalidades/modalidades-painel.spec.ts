@@ -202,7 +202,7 @@ describe('ModalidadesService (painel)', () => {
     mockTx.$queryRaw.mockResolvedValue([]);
     service = new ModalidadesService(
       mockPrisma as unknown as PrismaService,
-      { promoverProximos: jest.fn() } as unknown as FilaEsperaService,
+      { promoverProximos: jest.fn(), avisarPromovidos: jest.fn() } as unknown as FilaEsperaService,
     );
   });
 

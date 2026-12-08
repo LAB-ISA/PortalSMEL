@@ -532,7 +532,7 @@ export class ModalidadesService {
     const referencia = await this.buscarCategoriaGerida(id, admin);
 
     try {
-      return await this.prisma.$transaction(async (tx) => {
+      const resultado = await this.prisma.$transaction(async (tx) => {
         // Mesma ordem fixa Modalidade -> Categoria de InscricoesService para evitar deadlock AB-BA
         await tx.$queryRaw`SELECT id FROM modalidades WHERE id = ${referencia.modalidadeId} FOR UPDATE`;
         await tx.$queryRaw`SELECT id FROM categorias WHERE id = ${id} FOR UPDATE`;
@@ -670,7 +670,7 @@ export class ModalidadesService {
               tx.inscricao.count({
                 where: {
                   categoriaId: id,
-                  status: InscricaoStatus.LISTA_DE_ESPERA,
+                  status: InscricaoStatus.LISTA_ESPERA,
                 },
               }),
             ]);
@@ -721,6 +721,9 @@ export class ModalidadesService {
           inscricoesPromovidas,
         };
       });
+      // Quem saiu da fila recebe o aviso de vaga liberada (depois de gravar).
+      await this.filaEsperaService.avisarPromovidos(resultado.inscricoesPromovidas);
+      return resultado;
     } catch (error) {
       this.tratarErroUnicidade(
         error,
@@ -895,7 +898,7 @@ export class ModalidadesService {
     for (const insc of cat.inscricoes) {
       if (statusOcupamSet.has(insc.status)) {
         vagasOcupadas += 1;
-      } else if (insc.status === InscricaoStatus.LISTA_DE_ESPERA) {
+      } else if (insc.status === InscricaoStatus.LISTA_ESPERA) {
         totalListaEspera += 1;
       }
     }

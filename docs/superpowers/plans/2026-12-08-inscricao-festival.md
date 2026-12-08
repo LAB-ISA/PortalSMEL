@@ -296,3 +296,21 @@ fictício. `lib/dados.ts` perde `participante`, `minhasInscricoes`, `meusDocumen
 
 `pnpm build && pnpm test && pnpm lint` na raiz, e2e completo, `npm audit`, auto-revisão do branch (sem subagente),
 relatório com rulings e pendências.
+
+## Decisões tomadas na execução
+
+- **Tarefa 1:** `admin-inscricoes`, a exportação por categoria e o módulo `documentos` saíram em vez de serem
+  adaptados (o front não chama nenhum deles; as telas do painel ainda usam `dados.ts`). A etapa 5 refaz o painel sobre
+  o modelo novo e pode consultar o código antigo no histórico do git. Custo se errado: reescrever a exportação.
+- **Link de convite guardado em claro** (`conviteToken`), não só o hash: o responsável precisa ver o link sempre, como
+  no Spotify. Entrar exige conta e o responsável pode trocar o link. O token de autorização do menor continua só hash.
+- **Fila:** quando abre vaga, a inscrição sai da fila na hora (a vaga fica reservada para ela) com
+  `filaConfirmarAte` = 48 h; o prazo de 7 dias só começa ao confirmar. Assim a contagem de vagas continua só pelo
+  status. Sem confirmação, a inscrição é cancelada e a vaga vai para o próximo.
+- **Troca de integrante:** em vez de `PATCH`, `POST /inscricoes/:id/integrantes` (acrescenta dependente ou menor) e
+  `DELETE /inscricoes/:id/integrantes/:integranteId`.
+- **Cadastro pelo convite:** a conta é criada pelo `UsersService.criarConta` e a entrada na equipe vem logo depois
+  (transações separadas). Tudo é conferido antes de criar a conta; se a última vaga for ocupada entre as duas, a conta
+  fica criada e a mensagem explica.
+- **`@nestjs/schedule` 6** (a 12 é só ESM e pede Nest 12). `pdfkit` saiu (só o termo em PDF antigo usava).
+- **E-mails de teste:** `MAIL_CAPTURA_ARQUIVO` grava os e-mails num arquivo (o e2e lê o link de autorização dali).

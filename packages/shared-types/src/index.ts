@@ -100,3 +100,4 @@ export interface AuthAdminResposta {
 
 export * from './conteudo';
 export * from './resultados';
+export * from './inscricoes';

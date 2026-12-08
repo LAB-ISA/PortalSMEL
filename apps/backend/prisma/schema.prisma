@@ -13,32 +13,25 @@ enum AdminRole {
 }
 
 enum InscricaoStatus {
+  AGUARDANDO_EQUIPE
+  AGUARDANDO_AUTORIZACAO
   PENDENTE_DOCUMENTOS
-  PENDENTE_ANALISE
-  PENDENTE_CORRECAO
+  EM_ANALISE
   CONFIRMADA
-  LISTA_DE_ESPERA
+  LISTA_ESPERA
+  RECUSADA
   CANCELADA
+}
+
+enum IntegranteSituacao {
+  CONFIRMADO
+  AGUARDANDO_AUTORIZACAO
 }
 
 enum PresencaStatus {
   PENDENTE
   PRESENTE
   FALTOU
-}
-
-enum DocumentoTipo {
-  IDENTIDADE
-  COMPROVANTE_RESIDENCIA
-  TERMO_MENOR
-  DOC_RESPONSAVEL
-  DECLARACAO_CATEGORIA
-}
-
-enum DocumentoStatus {
-  PENDENTE
-  APROVADO
-  RECUSADO
 }
 
 enum Genero {
@@ -72,7 +65,6 @@ model AdminUser {
   updatedAt    DateTime  @updatedAt @map("updated_at")
 
   modalidadesCoordenadas    Modalidade[]
-  documentosAvaliados       DocumentoInscricao[]
   documentosPessoaAvaliados DocumentoPessoa[]
   resultadosAtualizados     Resultado[]
 
@@ -102,6 +94,7 @@ model User {
   updatedAt DateTime @updatedAt @map("updated_at")
 
   inscricoes  Inscricao[]
+  integracoes IntegranteInscricao[]
   dependentes Dependente[]
   documentos  DocumentoPessoa[]
 
@@ -221,77 +214,85 @@ model Inscricao {
   userId                String          @map("user_id")
   categoriaId           String          @map("categoria_id")
   representanteNaEquipe Boolean         @default(true) @map("representante_na_equipe")
-  representanteCpf      String          @map("representante_cpf") @db.Char(11)
-  representanteTelefone String          @map("representante_telefone") @db.VarChar(20)
   nomeEquipe            String?         @map("nome_equipe") @db.VarChar(150)
-  status                InscricaoStatus @default(PENDENTE_DOCUMENTOS)
+  status                InscricaoStatus
+  /// Fim dos 7 dias para a inscrição ficar completa; null quando não há prazo correndo.
+  prazoEm               DateTime?       @map("prazo_em")
+  avisoPrazoEnviadoEm   DateTime?       @map("aviso_prazo_enviado_em")
+  /// Lista de espera: a vaga abriu e o responsável tem até aqui para confirmar.
+  filaConfirmarAte      DateTime?       @map("fila_confirmar_ate")
+  /// Código do link de convite da dupla/equipe (aleatório; o responsável vê e compartilha, pode gerar outro).
+  conviteToken          String?         @unique @map("convite_token") @db.VarChar(64)
+  emergenciaNome        String?         @map("emergencia_nome") @db.VarChar(150)
+  emergenciaTelefone    String?         @map("emergencia_telefone") @db.VarChar(20)
+  aceiteImagem          Boolean         @default(false) @map("aceite_imagem")
   motivoCancelamento    String?         @map("motivo_cancelamento") @db.VarChar(300)
   canceladaEm           DateTime?       @map("cancelada_em")
   presencaDia           PresencaStatus  @default(PENDENTE) @map("presenca_dia")
-  aceiteTermosLgpd      Boolean         @default(true) @map("aceite_termos_lgpd")
   createdAt             DateTime        @default(now()) @map("created_at")
   updatedAt             DateTime        @updatedAt @map("updated_at")
 
   user        User                  @relation(fields: [userId], references: [id], onDelete: Restrict)
   categoria   Categoria             @relation(fields: [categoriaId], references: [id], onDelete: Restrict)
   integrantes IntegranteInscricao[]
-  documentos  DocumentoInscricao[]
+  historico   InscricaoHistorico[]
 
   @@index([userId])
   @@index([categoriaId, status, createdAt])
+  @@index([status, prazoEm])
   @@map("inscricoes")
 }
 
+/// Atleta da inscrição: o responsável (quando compete), um adulto que entrou pelo link, um dependente do responsável
+/// ou um menor sem conta (autorizado pelo responsável legal por link).
 model IntegranteInscricao {
-  id              String   @id @default(uuid())
-  inscricaoId     String   @map("inscricao_id")
-  ordem           Int      @default(1)
-  nomeCompleto    String   @map("nome_completo") @db.VarChar(150)
-  cpf             String   @db.Char(11)
-  dataNascimento  DateTime @map("data_nascimento") @db.Date
-  telefoneContato String   @map("telefone_contato") @db.VarChar(20)
-  emailContato    String   @map("email_contato") @db.VarChar(180)
-  endereco        String   @db.VarChar(191)
-  isMenorIdade    Boolean  @default(false) @map("is_menor_idade")
-  responsavelNome String?  @map("responsavel_nome") @db.VarChar(150)
-  responsavelCpf  String?  @map("responsavel_cpf") @db.Char(11)
-  createdAt       DateTime @default(now()) @map("created_at")
-  updatedAt       DateTime @updatedAt @map("updated_at")
+  id             String             @id @default(uuid())
+  inscricaoId    String             @map("inscricao_id")
+  ordem          Int
+  situacao       IntegranteSituacao
+  ehResponsavel  Boolean            @default(false) @map("eh_responsavel")
+  userId         String?            @map("user_id")
+  dependenteId   String?            @map("dependente_id")
+  nomeCompleto   String             @map("nome_completo") @db.VarChar(150)
+  cpf            String             @db.Char(11)
+  dataNascimento DateTime           @map("data_nascimento") @db.Date
+  camiseta       String?            @db.VarChar(4)
 
-  inscricao  Inscricao            @relation(fields: [inscricaoId], references: [id], onDelete: Cascade)
-  documentos DocumentoInscricao[]
+  responsavelEmail      String?   @map("responsavel_email") @db.VarChar(180)
+  responsavelNome       String?   @map("responsavel_nome") @db.VarChar(150)
+  responsavelCpf        String?   @map("responsavel_cpf") @db.Char(11)
+  responsavelParentesco String?   @map("responsavel_parentesco") @db.VarChar(40)
+  /// Hash do link de autorização do responsável legal (menor sem conta).
+  autorizacaoTokenHash  String?   @unique @map("autorizacao_token_hash") @db.VarChar(64)
+  autorizadoEm          DateTime? @map("autorizado_em")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  inscricao  Inscricao   @relation(fields: [inscricaoId], references: [id], onDelete: Cascade)
+  user       User?       @relation(fields: [userId], references: [id], onDelete: SetNull)
+  dependente Dependente? @relation(fields: [dependenteId], references: [id], onDelete: SetNull)
 
   @@unique([inscricaoId, ordem])
   @@unique([inscricaoId, cpf])
   @@index([cpf])
+  @@index([userId])
+  @@index([dependenteId])
   @@map("integrantes_inscricao")
 }
 
-model DocumentoInscricao {
-  id             String          @id @default(uuid())
-  inscricaoId    String          @map("inscricao_id")
-  integranteId   String?         @map("integrante_id")
-  // Evita colisão falha de NULL em chave UNIQUE no MySQL ("REPRESENTANTE" ou integranteId)
-  alvoChave      String          @map("alvo_chave") @db.VarChar(50)
-  tipo           DocumentoTipo
-  caminhoArquivo String          @map("caminho_arquivo") @db.VarChar(500)
-  mimeType       String          @map("mime_type") @db.VarChar(100)
-  tamanhoBytes   Int             @map("tamanho_bytes")
-  status         DocumentoStatus @default(PENDENTE)
-  motivoRecusa   String?         @map("motivo_recusa") @db.VarChar(300)
-  avaliadoPorId  String?         @map("avaliado_por_id")
-  avaliadoEm     DateTime?       @map("avaliado_em")
-  createdAt      DateTime        @default(now()) @map("created_at")
-  updatedAt      DateTime        @updatedAt @map("updated_at")
+/// Linha do tempo da inscrição (o que aconteceu e quando).
+model InscricaoHistorico {
+  id          String   @id @default(uuid())
+  inscricaoId String   @map("inscricao_id")
+  tipo        String   @db.VarChar(40)
+  descricao   String   @db.VarChar(300)
+  createdAt   DateTime @default(now()) @map("created_at")
 
-  inscricao   Inscricao            @relation(fields: [inscricaoId], references: [id], onDelete: Cascade)
-  integrante  IntegranteInscricao? @relation(fields: [integranteId], references: [id], onDelete: Cascade)
-  avaliadoPor AdminUser?           @relation(fields: [avaliadoPorId], references: [id], onDelete: SetNull)
+  inscricao Inscricao @relation(fields: [inscricaoId], references: [id], onDelete: Cascade)
 
-  @@unique([inscricaoId, alvoChave, tipo])
-  @@index([status])
-  @@index([avaliadoPorId])
-  @@map("documentos_inscricao")
+  @@index([inscricaoId, createdAt])
+  @@map("inscricoes_historico")
 }
 
 model Dependente {
@@ -304,8 +305,9 @@ model Dependente {
   createdAt      DateTime @default(now()) @map("created_at")
   updatedAt      DateTime @updatedAt @map("updated_at")
 
-  responsavel User              @relation(fields: [responsavelId], references: [id], onDelete: Cascade)
+  responsavel User                  @relation(fields: [responsavelId], references: [id], onDelete: Cascade)
   documentos  DocumentoPessoa[]
+  integracoes IntegranteInscricao[]
 
   @@unique([responsavelId, cpf])
   @@index([responsavelId])
@@ -335,8 +337,12 @@ model DocumentoPessoa {
   tipoId         String                @map("tipo_id")
   usuarioId      String?               @map("usuario_id")
   dependenteId   String?               @map("dependente_id")
-  // "U:<usuarioId>" ou "D:<dependenteId>": evita NULL em chave UNIQUE no MySQL
+  // "U:<usuarioId>", "D:<dependenteId>" ou "C:<cpf>" (menor sem conta): evita NULL em chave UNIQUE no MySQL
   donoChave      String                @map("dono_chave") @db.VarChar(50)
+  /// CPF do menor sem conta (dono "C:").
+  cpfAvulso      String?               @map("cpf_avulso") @db.Char(11)
+  /// "PERFIL" para tipo reaproveitável; o id da inscrição para tipo que vale só nela.
+  escopo         String                @default("PERFIL") @db.VarChar(50)
   caminhoArquivo String                @map("caminho_arquivo") @db.VarChar(500)
   mimeType       String                @map("mime_type") @db.VarChar(100)
   tamanhoBytes   Int                   @map("tamanho_bytes")
@@ -353,7 +359,7 @@ model DocumentoPessoa {
   dependente  Dependente?   @relation(fields: [dependenteId], references: [id], onDelete: Cascade)
   avaliadoPor AdminUser?    @relation(fields: [avaliadoPorId], references: [id], onDelete: SetNull)
 
-  @@unique([donoChave, tipoId])
+  @@unique([donoChave, tipoId, escopo])
   @@index([status])
   @@index([usuarioId])
   @@index([dependenteId])

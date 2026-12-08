@@ -2,770 +2,295 @@ import {
   BadRequestException,
   ConflictException,
   ForbiddenException,
+  NotFoundException,
 } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
-import {
-  DocumentoStatus,
-  DocumentoTipo,
-  InscricaoStatus,
-  PresencaStatus,
-} from '@prisma/client';
-import { Test, TestingModule } from '@nestjs/testing';
-import { StorageService } from '../common/storage/storage.service';
-import { PrismaService } from '../prisma/prisma.service';
-import { AuthenticatedUser } from '../users/strategies/user-jwt.strategy';
-import { FilaEsperaService } from './fila-espera.service';
-import { InscricoesService } from './inscricoes.service';
+import { hashToken, InscricoesService } from './inscricoes.service';
+
+const AGORA = new Date();
+const ANO = AGORA.getUTCFullYear();
+const nasc = (anos: number) => new Date(Date.UTC(ANO - anos, 0, 15));
+const DIA = 24 * 60 * 60 * 1000;
+
+const RESPONSAVEL = {
+  id: 'user-resp',
+  nomeCompleto: 'Marina Costa',
+  cpf: '52998224725',
+  dataNascimento: nasc(30),
+};
+
+function categoria(over: Record<string, unknown> = {}) {
+  return {
+    id: 'cat-1',
+    nome: 'Dupla mista',
+    atletasMin: 2,
+    atletasMax: 2,
+    limiteVagas: 10,
+    idadeMinima: null,
+    idadeMaxima: null,
+    dataHoraInicio: null,
+    inscricoesAbertas: true,
+    inscricoesInicio: null,
+    inscricoesFim: null,
+    modalidade: {
+      nome: 'Vôlei de praia',
+      slug: 'volei',
+      ativa: true,
+      dataProva: new Date(Date.UTC(ANO, 11, 20)),
+      dataResumo: '20 de dezembro',
+      local: 'Itaúna',
+      evento: { slug: 'festival', publicado: true, dataInicio: new Date(Date.UTC(ANO, 11, 1)) },
+      documentos: [
+        { tipo: { id: 't-rg', slug: 'identidade', nome: 'Identidade', reaproveitavel: true, ativo: true } },
+        { tipo: { id: 't-termo', slug: 'termo', nome: 'Termo', reaproveitavel: false, ativo: true } },
+      ],
+    },
+    ...over,
+  };
+}
+
+function inscricao(over: Record<string, unknown> = {}) {
+  return {
+    id: 'insc-1',
+    protocolo: 'FV27-ABC123',
+    userId: RESPONSAVEL.id,
+    categoriaId: 'cat-1',
+    status: 'PENDENTE_DOCUMENTOS',
+    filaConfirmarAte: null,
+    prazoEm: new Date(AGORA.getTime() + 3 * DIA),
+    conviteToken: 'tok',
+    categoria: categoria(),
+    user: { id: RESPONSAVEL.id, nomeCompleto: RESPONSAVEL.nomeCompleto, email: 'marina@email.com' },
+    integrantes: [
+      { id: 'i-resp', ordem: 1, ehResponsavel: true, userId: RESPONSAVEL.id, dependenteId: null, cpf: RESPONSAVEL.cpf, nomeCompleto: 'Marina Costa', situacao: 'CONFIRMADO' },
+      { id: 'i-adulto', ordem: 2, ehResponsavel: false, userId: 'user-outro', dependenteId: null, cpf: '39053344705', nomeCompleto: 'Rafael Lima', situacao: 'CONFIRMADO' },
+    ],
+    historico: [],
+    ...over,
+  };
+}
 
 describe('InscricoesService', () => {
   let service: InscricoesService;
+  let prisma: Record<string, any>;
+  let estado: Record<string, jest.Mock>;
+  let fila: Record<string, jest.Mock>;
+  let documentos: Record<string, jest.Mock>;
+  let mail: Record<string, jest.Mock>;
 
-  const CPF_REP = '52998224725';
-  const CPF_ATLETA_2 = '39053344705';
-  const CPF_ATLETA_3 = '11144477735';
-  const CPF_ATLETA_4 = '12345678909';
-  const CPF_RESP = '00000000191';
-  const ENDERECO_PADRAO = 'Rua das Flores, 120 - Centro, Saquarema';
-
-  const userRep: AuthenticatedUser = {
-    id: 'user-1',
-    nomeCompleto: 'Carlos Eduardo',
-    cpf: CPF_REP,
-    email: 'carlos@email.com',
-    dataNascimento: new Date('1995-05-14T00:00:00.000Z'),
-  };
-
-  const criarCategoriaBase = (overrides: Record<string, unknown> = {}) => ({
-    id: 'cat-1',
-    modalidadeId: 'mod-1',
-    nome: 'Dupla Mista',
-    slug: 'volei-dupla-mista',
-    atletasMin: 2, atletasMax: 2,
-    limiteVagas: 16,
-    idadeMinima: null,
-    idadeMaxima: null,
-    exigeDeclaracaoCategoria: true,
-    dataHoraInicio: new Date('2027-01-20T10:00:00.000Z'),
-    inscricoesInicio: new Date('2026-11-01T00:00:00.000Z'),
-    inscricoesFim: new Date('2027-12-31T23:59:59.000Z'),
-    inscricoesAbertas: true,
-    modalidade: {
-      id: 'mod-1',
-      nome: 'Vôlei de Praia',
-      slug: 'volei-de-praia',
-      local: 'Praia de Itaúna',
-      dataResumo: '20/01/2027',
-      horarioResumo: '08:00',
-      ativa: true,
-    },
-    ...overrides,
-  });
-
-  const criarTxMock = () => ({
-    $queryRaw: jest.fn().mockResolvedValue([{ id: 'lock' }]),
-    categoria: {
-      findUnique: jest.fn(),
-    },
-    integranteInscricao: {
-      findFirst: jest.fn().mockResolvedValue(null),
-      update: jest.fn().mockResolvedValue({}),
-    },
-    inscricao: {
-      count: jest.fn().mockResolvedValue(0),
-      findUnique: jest.fn().mockResolvedValue(null),
-      create: jest.fn().mockResolvedValue({ id: 'insc-1' }),
-      update: jest.fn().mockResolvedValue({}),
-    },
-    documentoInscricao: {
-      deleteMany: jest.fn().mockResolvedValue({ count: 0 }),
-    },
-  });
-
-  let txMock: ReturnType<typeof criarTxMock>;
-
-  const prismaMock = {
-    categoria: {
-      findUnique: jest.fn(),
-    },
-    inscricao: {
-      findUnique: jest.fn(),
-      findMany: jest.fn(),
-      count: jest.fn(),
-    },
-    $transaction: jest.fn((cb: (tx: typeof txMock) => Promise<unknown>) =>
-      cb(txMock),
-    ),
-  };
-
-  const storageServiceMock = {
-    excluirArquivos: jest.fn().mockResolvedValue(undefined),
-  };
-
-  const filaEsperaServiceMock = {
-    promoverProximos: jest.fn().mockResolvedValue([]),
-  };
-
-  const configServiceMock = {
-    get: jest.fn((key: string) =>
-      key === 'FESTIVAL_EDITION_YEAR' ? '2027' : undefined,
-    ),
-  };
-
-  beforeEach(async () => {
-    jest.clearAllMocks();
-    txMock = criarTxMock();
-
-    const module: TestingModule = await Test.createTestingModule({
-      providers: [
-        InscricoesService,
-        { provide: PrismaService, useValue: prismaMock },
-        { provide: ConfigService, useValue: configServiceMock },
-        { provide: StorageService, useValue: storageServiceMock },
-        { provide: FilaEsperaService, useValue: filaEsperaServiceMock },
-      ],
-    }).compile();
-
-    service = module.get<InscricoesService>(InscricoesService);
-  });
-
-  const montarDetalheDb = (overrides: Record<string, unknown> = {}) => ({
-    id: 'insc-1',
-    protocolo: 'FV2027-ABC234',
-    userId: 'user-1',
-    categoriaId: 'cat-1',
-    representanteNaEquipe: true,
-    representanteCpf: CPF_REP,
-    representanteTelefone: '(22) 99999-0000',
-    nomeEquipe: null,
-    status: InscricaoStatus.PENDENTE_DOCUMENTOS,
-    motivoCancelamento: null,
-    canceladaEm: null,
-    presencaDia: PresencaStatus.PENDENTE,
-    aceiteTermosLgpd: true,
-    createdAt: new Date('2026-12-01T12:00:00.000Z'),
-    updatedAt: new Date('2026-12-01T12:00:00.000Z'),
-    categoria: criarCategoriaBase(),
-    integrantes: [
-      {
-        id: 'int-1',
-        ordem: 1,
-        nomeCompleto: 'Carlos Eduardo',
-        cpf: CPF_REP,
-        dataNascimento: new Date('1995-05-14T00:00:00.000Z'),
-        telefoneContato: '(22) 99999-0000',
-        emailContato: 'carlos@email.com',
-        endereco: ENDERECO_PADRAO,
-        isMenorIdade: false,
-        responsavelNome: null,
-        responsavelCpf: null,
+  beforeEach(() => {
+    prisma = {
+      $queryRaw: jest.fn(),
+      $transaction: jest.fn((cb: (tx: unknown) => unknown) => cb(prisma)),
+      user: { findUnique: jest.fn().mockResolvedValue(RESPONSAVEL) },
+      categoria: {
+        findUnique: jest.fn().mockResolvedValue({ id: 'cat-1' }),
+        findUniqueOrThrow: jest.fn().mockResolvedValue(categoria()),
       },
-      {
-        id: 'int-2',
-        ordem: 2,
-        nomeCompleto: 'Ana Souza',
-        cpf: CPF_ATLETA_2,
-        dataNascimento: new Date('2000-02-10T00:00:00.000Z'),
-        telefoneContato: '(22) 99999-1111',
-        emailContato: 'ana@email.com',
-        endereco: 'Av. Litorânea, 50 - Itaúna, Saquarema',
-        isMenorIdade: false,
-        responsavelNome: null,
-        responsavelCpf: null,
+      dependente: { findFirst: jest.fn().mockResolvedValue(null) },
+      integranteInscricao: {
+        findFirst: jest.fn().mockResolvedValue(null),
+        create: jest.fn(),
+        delete: jest.fn(),
+        update: jest.fn(),
+        updateMany: jest.fn(),
       },
-    ],
-    documentos: [],
-    ...overrides,
-  });
-
-  it('cria inscrição puxando CPF da sessão, persistindo endereço e exigindo DECLARACAO_CATEGORIA por atleta', async () => {
-    prismaMock.categoria.findUnique.mockResolvedValueOnce({
-      id: 'cat-1',
-      modalidadeId: 'mod-1',
-    });
-    txMock.categoria.findUnique.mockResolvedValueOnce(criarCategoriaBase());
-    txMock.inscricao.count.mockResolvedValueOnce(5);
-    prismaMock.inscricao.findUnique.mockResolvedValueOnce(montarDetalheDb());
-
-    const result = await service.criarInscricao(userRep, {
-      categoriaId: 'cat-1',
-      representanteNaEquipe: true,
-      representanteTelefone: '(22) 99999-0000',
-      aceiteTermosLgpd: true,
-      integrantes: [
-        {
-          nomeCompleto: 'Carlos Eduardo',
-          cpf: CPF_REP,
-          dataNascimento: '1995-05-14',
-          telefoneContato: '(22) 99999-0000',
-          emailContato: 'carlos@email.com',
-          endereco: `  ${ENDERECO_PADRAO}  `,
-        },
-        {
-          nomeCompleto: 'Ana Souza',
-          cpf: CPF_ATLETA_2,
-          dataNascimento: '2000-02-10',
-          telefoneContato: '(22) 99999-1111',
-          emailContato: 'ana@email.com',
-          endereco: 'Av. Litorânea, 50 - Itaúna, Saquarema',
-        },
-      ],
-    });
-
-    expect(txMock.$queryRaw).toHaveBeenCalledTimes(2);
-    const primeiraSql = (
-      txMock.$queryRaw.mock.calls[0][0] as TemplateStringsArray
-    ).join('');
-    const segundaSql = (
-      txMock.$queryRaw.mock.calls[1][0] as TemplateStringsArray
-    ).join('');
-    expect(primeiraSql).toContain('FROM modalidades');
-    expect(segundaSql).toContain('FROM categorias');
-
-    expect(txMock.inscricao.create).toHaveBeenCalledWith(
-      expect.objectContaining({
-        data: expect.objectContaining({
-          status: InscricaoStatus.PENDENTE_DOCUMENTOS,
-          representanteCpf: CPF_REP,
-          integrantes: {
-            create: expect.arrayContaining([
-              expect.objectContaining({
-                endereco: ENDERECO_PADRAO,
-              }),
-            ]),
-          },
-        }),
-      }),
-    );
-    expect(result.status).toBe(InscricaoStatus.PENDENTE_DOCUMENTOS);
-    expect(result.posicaoFilaEspera).toBeNull();
-    expect(result.integrantes[0].endereco).toBe(ENDERECO_PADRAO);
-    expect(result.requisitosDocumentais).toHaveLength(6);
-    expect(
-      result.requisitosDocumentais.filter(
-        (r) => r.tipo === DocumentoTipo.DECLARACAO_CATEGORIA,
-      ),
-    ).toHaveLength(2);
-  });
-
-  it('envia inscrição para LISTA_DE_ESPERA quando categoria está lotada e calcula posição dinâmica', async () => {
-    prismaMock.categoria.findUnique.mockResolvedValueOnce({
-      id: 'cat-1',
-      modalidadeId: 'mod-1',
-    });
-    txMock.categoria.findUnique.mockResolvedValueOnce(
-      criarCategoriaBase({ limiteVagas: 2 }),
-    );
-    txMock.inscricao.count.mockResolvedValueOnce(2);
-    prismaMock.inscricao.findUnique.mockResolvedValueOnce(
-      montarDetalheDb({ status: InscricaoStatus.LISTA_DE_ESPERA }),
-    );
-    prismaMock.inscricao.count.mockResolvedValueOnce(3);
-
-    const result = await service.criarInscricao(userRep, {
-      categoriaId: 'cat-1',
-      representanteNaEquipe: true,
-      representanteTelefone: '(22) 99999-0000',
-      aceiteTermosLgpd: true,
-      integrantes: [
-        {
-          nomeCompleto: 'Carlos Eduardo',
-          cpf: CPF_REP,
-          dataNascimento: '1995-05-14',
-          telefoneContato: '(22) 99999-0000',
-          emailContato: 'carlos@email.com',
-          endereco: ENDERECO_PADRAO,
-        },
-        {
-          nomeCompleto: 'Ana Souza',
-          cpf: CPF_ATLETA_2,
-          dataNascimento: '2000-02-10',
-          telefoneContato: '(22) 99999-1111',
-          emailContato: 'ana@email.com',
-          endereco: 'Rua B, 40 - Bacaxá',
-        },
-      ],
-    });
-
-    expect(txMock.inscricao.create).toHaveBeenCalledWith(
-      expect.objectContaining({
-        data: expect.objectContaining({
-          status: InscricaoStatus.LISTA_DE_ESPERA,
-        }),
-      }),
-    );
-    expect(result.posicaoFilaEspera).toBe(3);
-  });
-
-  it('exige de atletasMin a atletasMax integrantes, com a mensagem de faixa ou de número exato', async () => {
-    prismaMock.categoria.findUnique.mockResolvedValue({ id: 'cat-1', modalidadeId: 'mod-1' });
-    const umIntegrante = {
-      categoriaId: 'cat-1',
-      representanteNaEquipe: true,
-      representanteTelefone: '(22) 99999-0000',
-      aceiteTermosLgpd: true as const,
-      integrantes: [
-        {
-          nomeCompleto: 'Carlos Eduardo',
-          cpf: CPF_REP,
-          dataNascimento: '1995-05-14',
-          telefoneContato: '(22) 99999-0000',
-          emailContato: 'carlos@email.com',
-          endereco: ENDERECO_PADRAO,
-        },
-      ],
+      inscricao: {
+        count: jest.fn().mockResolvedValue(0),
+        create: jest.fn().mockResolvedValue({ id: 'insc-1' }),
+        findFirst: jest.fn().mockResolvedValue({ id: 'insc-1', userId: RESPONSAVEL.id }),
+        findMany: jest.fn().mockResolvedValue([]),
+        findUniqueOrThrow: jest.fn().mockImplementation(() =>
+          Promise.resolve({ id: 'insc-1', protocolo: 'FV27-ABC123', status: prisma.inscricao.create.mock.calls[0]?.[0].data.status ?? 'AGUARDANDO_EQUIPE', categoriaId: 'cat-1', createdAt: AGORA }),
+        ),
+        update: jest.fn(),
+      },
     };
-
-    txMock.categoria.findUnique.mockResolvedValueOnce(
-      criarCategoriaBase({ atletasMin: 2, atletasMax: 3 }),
-    );
-    await expect(service.criarInscricao(userRep, umIntegrante)).rejects.toThrow(
-      'A equipe desta categoria precisa ter de 2 a 3 atletas.',
-    );
-
-    txMock.categoria.findUnique.mockResolvedValueOnce(
-      criarCategoriaBase({ atletasMin: 2, atletasMax: 2 }),
-    );
-    await expect(service.criarInscricao(userRep, umIntegrante)).rejects.toThrow(
-      'A equipe desta categoria precisa ter exatamente 2 atletas.',
-    );
+    estado = {
+      travarCategoria: jest.fn(),
+      travarInscricao: jest.fn(),
+      carregar: jest.fn().mockResolvedValue(inscricao()),
+      registrar: jest.fn(),
+      recalcular: jest.fn().mockResolvedValue({ anterior: 'AGUARDANDO_EQUIPE', novo: 'AGUARDANDO_EQUIPE' }),
+      posicaoNaFila: jest.fn().mockResolvedValue(3),
+      documentosPorDono: jest.fn().mockResolvedValue(new Map()),
+      detalhe: jest.fn().mockResolvedValue({}),
+      resumo: jest.fn(),
+      filtroParticipante: jest.fn((id: string) => ({ OR: [{ userId: id }] })),
+    };
+    fila = { preencherVagas: jest.fn().mockResolvedValue([]), avisarPromovidos: jest.fn() };
+    documentos = { gravar: jest.fn() };
+    mail = { avisar: jest.fn() };
+    service = new InscricoesService(prisma as never, estado as never, fila as never, documentos as never, mail as never);
   });
 
-  it('bloqueia quando modalidade está inativa, falta nomeEquipe em quarteto ou endereço contém só espaços', async () => {
-    prismaMock.categoria.findUnique.mockResolvedValue({
-      id: 'cat-1',
-      modalidadeId: 'mod-1',
-    });
-
-    txMock.categoria.findUnique.mockResolvedValueOnce(
-      criarCategoriaBase({
-        modalidade: { id: 'mod-1', ativa: false },
-      }),
-    );
-
-    await expect(
-      service.criarInscricao(userRep, {
-        categoriaId: 'cat-1',
-        representanteNaEquipe: true,
-        representanteTelefone: '(22) 99999-0000',
-        aceiteTermosLgpd: true,
-        integrantes: [
-          {
-            nomeCompleto: 'Carlos',
-            cpf: CPF_REP,
-            dataNascimento: '1995-05-14',
-            telefoneContato: '(22) 99999-0000',
-            emailContato: 'carlos@email.com',
-            endereco: ENDERECO_PADRAO,
-          },
-        ],
-      }),
-    ).rejects.toThrow(BadRequestException);
-
-    txMock.categoria.findUnique.mockResolvedValueOnce(
-      criarCategoriaBase({ atletasMin: 4, atletasMax: 4 }),
-    );
-
-    await expect(
-      service.criarInscricao(userRep, {
-        categoriaId: 'cat-1',
-        representanteNaEquipe: true,
-        representanteTelefone: '(22) 99999-0000',
-        aceiteTermosLgpd: true,
-        integrantes: [
-          {
-            nomeCompleto: 'Carlos',
-            cpf: CPF_REP,
-            dataNascimento: '1995-05-14',
-            telefoneContato: '(22) 99999-0000',
-            emailContato: 'carlos@email.com',
-            endereco: ENDERECO_PADRAO,
-          },
-          {
-            nomeCompleto: 'Atleta 2',
-            cpf: CPF_ATLETA_2,
-            dataNascimento: '2000-01-01',
-            telefoneContato: '(22) 99999-0001',
-            emailContato: 'a2@email.com',
-            endereco: ENDERECO_PADRAO,
-          },
-          {
-            nomeCompleto: 'Atleta 3',
-            cpf: CPF_ATLETA_3,
-            dataNascimento: '2000-01-02',
-            telefoneContato: '(22) 99999-0002',
-            emailContato: 'a3@email.com',
-            endereco: ENDERECO_PADRAO,
-          },
-          {
-            nomeCompleto: 'Atleta 4',
-            cpf: CPF_ATLETA_4,
-            dataNascimento: '2000-01-03',
-            telefoneContato: '(22) 99999-0003',
-            emailContato: 'a4@email.com',
-            endereco: ENDERECO_PADRAO,
-          },
-        ],
-      }),
-    ).rejects.toThrow('Nome da equipe é obrigatório');
-
-    txMock.categoria.findUnique.mockResolvedValueOnce(
-      criarCategoriaBase({ atletasMin: 1, atletasMax: 1 }),
-    );
-
-    await expect(
-      service.criarInscricao(userRep, {
-        categoriaId: 'cat-1',
-        representanteNaEquipe: true,
-        representanteTelefone: '(22) 99999-0000',
-        aceiteTermosLgpd: true,
-        integrantes: [
-          {
-            nomeCompleto: 'Carlos Eduardo',
-            cpf: CPF_REP,
-            dataNascimento: '1995-05-14',
-            telefoneContato: '(22) 99999-0000',
-            emailContato: 'carlos@email.com',
-            endereco: '     ',
-          },
-        ],
-      }),
-    ).rejects.toThrow('pelo menos 5 caracteres');
-  });
-
-  it('valida coerência de representanteNaEquipe (CPF/dataNascimento) e impede infiltração quando false', async () => {
-    prismaMock.categoria.findUnique.mockResolvedValue({
-      id: 'cat-1',
-      modalidadeId: 'mod-1',
-    });
-
-    await expect(
-      service.criarInscricao(userRep, {
-        categoriaId: 'cat-1',
-        representanteNaEquipe: true,
-        representanteTelefone: '(22) 99999-0000',
-        aceiteTermosLgpd: true,
-        integrantes: [
-          {
-            nomeCompleto: 'Outro Cara',
-            cpf: CPF_ATLETA_2,
-            dataNascimento: '1995-05-14',
-            telefoneContato: '(22) 99999-0000',
-            emailContato: 'carlos@email.com',
-            endereco: ENDERECO_PADRAO,
-          },
-        ],
-      }),
-    ).rejects.toThrow('1º atleta precisa ter o seu CPF');
-
-    await expect(
-      service.criarInscricao(userRep, {
-        categoriaId: 'cat-1',
-        representanteNaEquipe: true,
-        representanteTelefone: '(22) 99999-0000',
-        aceiteTermosLgpd: true,
-        integrantes: [
-          {
-            nomeCompleto: 'Carlos Eduardo',
-            cpf: CPF_REP,
-            dataNascimento: '1996-05-14',
-            telefoneContato: '(22) 99999-0000',
-            emailContato: 'carlos@email.com',
-            endereco: ENDERECO_PADRAO,
-          },
-        ],
-      }),
-    ).rejects.toThrow('1º atleta precisa ser igual à da sua conta');
-
-    await expect(
-      service.criarInscricao(userRep, {
-        categoriaId: 'cat-1',
-        representanteNaEquipe: false,
-        representanteTelefone: '(22) 99999-0000',
-        aceiteTermosLgpd: true,
-        integrantes: [
-          {
-            nomeCompleto: 'Carlos Eduardo',
-            cpf: CPF_REP,
-            dataNascimento: '1995-05-14',
-            telefoneContato: '(22) 99999-0000',
-            emailContato: 'carlos@email.com',
-            endereco: ENDERECO_PADRAO,
-          },
-        ],
-      }),
-    ).rejects.toThrow('Seu CPF aparece na lista de atletas');
-  });
-
-  it('aplica RN-07 (idade por ano, menor na abertura) e bloqueia responsavelCpf igual ao CPF do atleta', async () => {
-    prismaMock.categoria.findUnique.mockResolvedValue({
-      id: 'cat-1',
-      modalidadeId: 'mod-1',
-    });
-    txMock.categoria.findUnique.mockResolvedValue(
-      criarCategoriaBase({
-        atletasMin: 1, atletasMax: 1,
-        idadeMaxima: 18,
-        dataHoraInicio: new Date('2027-01-20T10:00:00.000Z'),
-        inscricoesInicio: new Date('2026-12-01T00:00:00.000Z'),
-      }),
-    );
-
-    // Nascido em 2009-12-15 -> faz 18 em 2027 (entra na Sub-18!), mas em 01/12/2026 tinha 16 anos (menor de idade)
-    // Se informar responsavelCpf igual ao do atleta, deve bloquear!
-    await expect(
-      service.criarInscricao(userRep, {
-        categoriaId: 'cat-1',
-        representanteNaEquipe: false,
-        representanteTelefone: '(22) 99999-0000',
-        aceiteTermosLgpd: true,
-        integrantes: [
-          {
-            nomeCompleto: 'Atleta Sub-18',
-            cpf: CPF_ATLETA_2,
-            dataNascimento: '2009-12-15',
-            telefoneContato: '(22) 99999-1111',
-            emailContato: 'resp@email.com',
-            endereco: ENDERECO_PADRAO,
-            responsavelNome: 'Mãe Responsável',
-            responsavelCpf: CPF_ATLETA_2,
-          },
-        ],
-      }),
-    ).rejects.toThrow('não pode ser igual ao CPF do próprio atleta');
-
-    // Com CPF distinto do responsável, aceita e marca isMenorIdade: true
-    prismaMock.inscricao.findUnique.mockResolvedValueOnce(montarDetalheDb());
-    await service.criarInscricao(userRep, {
+  const dto = (over: Record<string, unknown> = {}) =>
+    ({
       categoriaId: 'cat-1',
-      representanteNaEquipe: false,
-      representanteTelefone: '(22) 99999-0000',
-      aceiteTermosLgpd: true,
-      integrantes: [
-        {
-          nomeCompleto: 'Atleta Sub-18',
-          cpf: CPF_ATLETA_2,
-          dataNascimento: '2009-12-15',
-          telefoneContato: '(22) 99999-1111',
-          emailContato: 'resp@email.com',
-          endereco: ENDERECO_PADRAO,
-          responsavelNome: 'Mãe Responsável',
-          responsavelCpf: CPF_RESP,
-        },
-      ],
+      responsavelCompete: true,
+      aceiteRegulamento: true,
+      aceiteTermo: true,
+      aceiteImagem: false,
+      integrantes: [],
+      ...over,
+    }) as never;
+
+  describe('criar', () => {
+    it('recusa responsável menor de 18', async () => {
+      prisma.user.findUnique.mockResolvedValue({ ...RESPONSAVEL, dataNascimento: nasc(17) });
+      await expect(service.criar(RESPONSAVEL.id, dto())).rejects.toBeInstanceOf(ForbiddenException);
     });
 
-    expect(txMock.inscricao.create).toHaveBeenCalledWith(
-      expect.objectContaining({
-        data: expect.objectContaining({
-          integrantes: {
-            create: [
-              expect.objectContaining({
-                isMenorIdade: true,
-                responsavelCpf: CPF_RESP,
-              }),
-            ],
-          },
-        }),
-      }),
-    );
+    it('dupla: grava o responsável, gera o link de convite e começa os 7 dias', async () => {
+      const r = await service.criar(RESPONSAVEL.id, dto({ camiseta: 'M' }));
+      const dados = prisma.inscricao.create.mock.calls[0][0].data;
+      expect(dados.status).toBe('AGUARDANDO_EQUIPE');
+      expect(dados.prazoEm.getTime() - Date.now()).toBeGreaterThan(7 * DIA - 60_000);
+      expect(dados.conviteToken).toEqual(expect.any(String));
+      expect(dados.integrantes.create).toEqual([
+        expect.objectContaining({ ordem: 1, ehResponsavel: true, userId: RESPONSAVEL.id, cpf: RESPONSAVEL.cpf, camiseta: 'M', situacao: 'CONFIRMADO' }),
+      ]);
+      expect(r.conviteToken).toBe(dados.conviteToken);
+      expect(estado.registrar).toHaveBeenCalledWith(prisma, 'insc-1', 'criada', 'Inscrição enviada');
+      expect(estado.recalcular).toHaveBeenCalled();
+    });
+
+    it('individual não tem link de convite', async () => {
+      prisma.categoria.findUniqueOrThrow.mockResolvedValue(categoria({ atletasMin: 1, atletasMax: 1 }));
+      const r = await service.criar(RESPONSAVEL.id, dto());
+      expect(prisma.inscricao.create.mock.calls[0][0].data.conviteToken).toBeNull();
+      expect(r.conviteToken).toBeUndefined();
+    });
+
+    it('recusa sem atleta, acima do máximo e equipe sem nome', async () => {
+      await expect(service.criar(RESPONSAVEL.id, dto({ responsavelCompete: false }))).rejects.toThrow(/pelo menos um atleta/);
+      prisma.dependente.findFirst.mockResolvedValue({ id: 'dep-1', nomeCompleto: 'Theo', cpf: '11144477735', dataNascimento: nasc(10) });
+      const tres = dto({ integrantes: [{ tipo: 'dependente', dependenteId: 'dep-1' }, { tipo: 'dependente', dependenteId: 'dep-1' }] });
+      await expect(service.criar(RESPONSAVEL.id, tres)).rejects.toThrow(/no máximo 2/);
+      prisma.categoria.findUniqueOrThrow.mockResolvedValue(categoria({ atletasMin: 4, atletasMax: 6 }));
+      await expect(service.criar(RESPONSAVEL.id, dto())).rejects.toThrow(/nome para a equipe/);
+    });
+
+    it('recusa idade fora da categoria com o nome de quem não cabe', async () => {
+      prisma.categoria.findUniqueOrThrow.mockResolvedValue(categoria({ idadeMaxima: 17 }));
+      await expect(service.criar(RESPONSAVEL.id, dto())).rejects.toThrow(/Marina Costa passa da idade máxima/);
+    });
+
+    it('dependente de outra conta: 404', async () => {
+      const d = dto({ responsavelCompete: false, integrantes: [{ tipo: 'dependente', dependenteId: 'dep-de-outro' }] });
+      await expect(service.criar(RESPONSAVEL.id, d)).rejects.toBeInstanceOf(NotFoundException);
+      expect(prisma.dependente.findFirst).toHaveBeenCalledWith({ where: { id: 'dep-de-outro', responsavelId: RESPONSAVEL.id } });
+    });
+
+    it('dependente entra confirmado, com a autorização dada pelo próprio responsável', async () => {
+      prisma.dependente.findFirst.mockResolvedValue({ id: 'dep-1', nomeCompleto: 'Theo Costa', cpf: '11144477735', dataNascimento: nasc(12) });
+      await service.criar(RESPONSAVEL.id, dto({ integrantes: [{ tipo: 'dependente', dependenteId: 'dep-1' }] }));
+      const theo = prisma.inscricao.create.mock.calls[0][0].data.integrantes.create[1];
+      expect(theo).toMatchObject({ dependenteId: 'dep-1', situacao: 'CONFIRMADO', autorizadoEm: expect.any(Date) });
+    });
+
+    it('menor sem conta: guarda só o hash e manda o link de autorização ao responsável legal', async () => {
+      const menor = { tipo: 'menor', nome: 'Júlia Pires', nascimento: `${ANO - 15}-03-02`, cpf: '111.444.777-35', responsavelEmail: 'Paula@Email.com', responsavelNome: 'Paula' };
+      await service.criar(RESPONSAVEL.id, dto({ integrantes: [menor] }));
+      const julia = prisma.inscricao.create.mock.calls[0][0].data.integrantes.create[1];
+      expect(julia).toMatchObject({ situacao: 'AGUARDANDO_AUTORIZACAO', cpf: '11144477735', responsavelEmail: 'paula@email.com' });
+      expect(julia).not.toHaveProperty('tokenAutorizacao');
+      const aviso = mail.avisar.mock.calls[0][0];
+      expect(aviso.para).toBe('paula@email.com');
+      const cru = decodeURIComponent(aviso.caminho.replace('/autorizacao?token=', ''));
+      expect(hashToken(cru)).toBe(julia.autorizacaoTokenHash);
+    });
+
+    it('maior de idade não entra como menor: vai pelo link', async () => {
+      const adulto = { tipo: 'menor', nome: 'Rafa', nascimento: `${ANO - 25}-03-02`, cpf: '11144477735', responsavelEmail: 'x@y.com' };
+      await expect(service.criar(RESPONSAVEL.id, dto({ integrantes: [adulto] }))).rejects.toThrow(/link de convite/);
+    });
+
+    it('recusa quem já está inscrito na categoria (CPF)', async () => {
+      prisma.integranteInscricao.findFirst.mockResolvedValue({ nomeCompleto: 'Marina Costa' });
+      await expect(service.criar(RESPONSAVEL.id, dto())).rejects.toBeInstanceOf(ConflictException);
+    });
+
+    it('recusa com inscrições fechadas e evento não publicado', async () => {
+      prisma.categoria.findUniqueOrThrow.mockResolvedValue(categoria({ inscricoesAbertas: false }));
+      await expect(service.criar(RESPONSAVEL.id, dto())).rejects.toThrow(/não estão abertas/);
+      const c = categoria();
+      c.modalidade.evento.publicado = false;
+      prisma.categoria.findUniqueOrThrow.mockResolvedValue(c);
+      await expect(service.criar(RESPONSAVEL.id, dto())).rejects.toBeInstanceOf(NotFoundException);
+    });
+
+    it('categoria lotada: entra na lista de espera, sem prazo, com a posição', async () => {
+      prisma.inscricao.count.mockResolvedValue(10);
+      const r = await service.criar(RESPONSAVEL.id, dto());
+      const dados = prisma.inscricao.create.mock.calls[0][0].data;
+      expect(dados.status).toBe('LISTA_ESPERA');
+      expect(dados.prazoEm).toBeNull();
+      expect(r).toMatchObject({ status: 'lista_espera', posicaoEspera: 3 });
+    });
   });
 
-  it('bloqueia conflito RN-02 na mesma modalidade com ConflictException', async () => {
-    prismaMock.categoria.findUnique.mockResolvedValueOnce({
-      id: 'cat-1',
-      modalidadeId: 'mod-1',
-    });
-    txMock.categoria.findUnique.mockResolvedValueOnce(
-      criarCategoriaBase({ atletasMin: 1, atletasMax: 1 }),
-    );
-    txMock.integranteInscricao.findFirst.mockResolvedValueOnce({
-      cpf: CPF_REP,
+  describe('dono da inscrição (IDOR)', () => {
+    it('quem não participa recebe 404', async () => {
+      prisma.inscricao.findFirst.mockResolvedValue(null);
+      await expect(service.buscarMinha('intrusa', 'insc-1')).rejects.toBeInstanceOf(NotFoundException);
+      await expect(service.cancelar('intrusa', 'insc-1')).rejects.toBeInstanceOf(NotFoundException);
     });
 
-    await expect(
-      service.criarInscricao(userRep, {
-        categoriaId: 'cat-1',
-        representanteNaEquipe: true,
-        representanteTelefone: '(22) 99999-0000',
-        aceiteTermosLgpd: true,
-        integrantes: [
-          {
-            nomeCompleto: 'Carlos Eduardo',
-            cpf: CPF_REP,
-            dataNascimento: '1995-05-14',
-            telefoneContato: '(22) 99999-0000',
-            emailContato: 'carlos@email.com',
-            endereco: ENDERECO_PADRAO,
-          },
-        ],
-      }),
-    ).rejects.toThrow(ConflictException);
+    it('integrante que não é o responsável não altera (403)', async () => {
+      prisma.inscricao.findFirst.mockResolvedValue({ id: 'insc-1', userId: RESPONSAVEL.id });
+      await expect(service.gerarConvite('user-outro', 'insc-1')).rejects.toBeInstanceOf(ForbiddenException);
+      await expect(service.removerIntegrante('user-outro', 'insc-1', 'i-resp')).rejects.toBeInstanceOf(ForbiddenException);
+    });
+
+    it('adulto com conta envia só os próprios documentos', async () => {
+      const arquivo = { buffer: Buffer.from('x'), originalname: 'rg.pdf', mimetype: 'application/pdf', size: 1 };
+      await expect(
+        service.enviarDocumento(RESPONSAVEL.id, 'insc-1', 'i-adulto', 'identidade', arquivo as never),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+      await service.enviarDocumento('user-outro', 'insc-1', 'i-adulto', 'identidade', arquivo as never);
+      expect(documentos.gravar).toHaveBeenCalledWith(
+        expect.objectContaining({ donoChave: 'U:user-outro', tipoId: 't-rg', escopo: 'PERFIL' }),
+        arquivo,
+      );
+    });
+
+    it('documento que só vale na inscrição grava com o escopo dela', async () => {
+      const arquivo = { buffer: Buffer.from('x') };
+      await service.enviarDocumento(RESPONSAVEL.id, 'insc-1', 'i-resp', 'termo', arquivo as never);
+      expect(documentos.gravar).toHaveBeenCalledWith(expect.objectContaining({ escopo: 'insc-1', donoChave: 'U:user-resp' }), arquivo);
+    });
   });
 
-  it('protege buscarMinhaInscricaoPorId contra IDOR (userId divergente)', async () => {
-    prismaMock.inscricao.findUnique.mockResolvedValueOnce(
-      montarDetalheDb({ userId: 'outro-usuario' }),
-    );
-
-    await expect(
-      service.buscarMinhaInscricaoPorId('user-1', 'insc-1'),
-    ).rejects.toThrow(ForbiddenException);
-  });
-
-  it('substituirIntegrante atualiza endereço, apaga docs apenas pós-commit e preserva PENDENTE_CORRECAO de outro membro', async () => {
-    prismaMock.inscricao.findUnique.mockResolvedValueOnce({
-      userId: 'user-1',
-      categoriaId: 'cat-1',
-      categoria: { modalidadeId: 'mod-1' },
+  describe('ações do responsável', () => {
+    it('não se remove da própria inscrição', async () => {
+      await expect(service.removerIntegrante(RESPONSAVEL.id, 'insc-1', 'i-resp')).rejects.toThrow(/cancele a inscrição/);
     });
 
-    const docsAtuais = [
-      {
-        id: 'doc-rep-recusado',
-        integranteId: 'int-1',
-        alvoChave: 'int-1',
-        tipo: DocumentoTipo.IDENTIDADE,
-        status: DocumentoStatus.RECUSADO,
-        caminhoArquivo: 'rep-id.jpg',
-      },
-      {
-        id: 'doc-rep-comp',
-        integranteId: 'int-1',
-        alvoChave: 'int-1',
-        tipo: DocumentoTipo.COMPROVANTE_RESIDENCIA,
-        status: DocumentoStatus.APROVADO,
-        caminhoArquivo: 'rep-comp.pdf',
-      },
-      {
-        id: 'doc-int2-id',
-        integranteId: 'int-2',
-        alvoChave: 'int-2',
-        tipo: DocumentoTipo.IDENTIDADE,
-        status: DocumentoStatus.APROVADO,
-        caminhoArquivo: 'antigo-int2.jpg',
-      },
-    ];
-
-    txMock.inscricao.findUnique.mockResolvedValueOnce(
-      montarDetalheDb({
-        status: InscricaoStatus.PENDENTE_CORRECAO,
-        documentos: docsAtuais,
-      }),
-    );
-
-    prismaMock.inscricao.findUnique.mockResolvedValueOnce(
-      montarDetalheDb({ status: InscricaoStatus.PENDENTE_CORRECAO }),
-    );
-
-    await service.substituirIntegrante(userRep, 'insc-1', 'int-2', {
-      nomeCompleto: 'Novo Parceiro',
-      cpf: CPF_ATLETA_3,
-      dataNascimento: '1999-07-10',
-      telefoneContato: '(22) 99999-2222',
-      emailContato: 'novo@email.com',
-      endereco: 'Rua Nova, 99 - Bacaxá, Saquarema',
+    it('gerar link novo troca o código', async () => {
+      const { conviteToken } = await service.gerarConvite(RESPONSAVEL.id, 'insc-1');
+      expect(prisma.inscricao.update).toHaveBeenCalledWith({ where: { id: 'insc-1' }, data: { conviteToken } });
+      expect(conviteToken).not.toBe('tok');
     });
 
-    expect(txMock.integranteInscricao.update).toHaveBeenCalledWith(
-      expect.objectContaining({
-        where: { id: 'int-2' },
-        data: expect.objectContaining({
-          endereco: 'Rua Nova, 99 - Bacaxá, Saquarema',
-        }),
-      }),
-    );
-    expect(txMock.documentoInscricao.deleteMany).toHaveBeenCalledWith({
-      where: { id: { in: ['doc-int2-id'] } },
-    });
-    // Como doc-rep-recusado segue RECUSADO, status NÃO pode cair para PENDENTE_DOCUMENTOS!
-    expect(txMock.inscricao.update).not.toHaveBeenCalled();
-    expect(storageServiceMock.excluirArquivos).toHaveBeenCalledWith([
-      'antigo-int2.jpg',
-    ]);
-  });
-
-  it('substituirIntegrante bloqueia alterar CPF ou dataNascimento do Integrante 1 quando representanteNaEquipe=true', async () => {
-    prismaMock.inscricao.findUnique.mockResolvedValue({
-      userId: 'user-1',
-      categoriaId: 'cat-1',
-      categoria: { modalidadeId: 'mod-1' },
-    });
-    txMock.inscricao.findUnique.mockResolvedValue(montarDetalheDb());
-
-    await expect(
-      service.substituirIntegrante(userRep, 'insc-1', 'int-1', {
-        nomeCompleto: 'Carlos Eduardo',
-        cpf: CPF_REP,
-        dataNascimento: '1990-01-01',
-        telefoneContato: '(22) 99999-0000',
-        emailContato: 'carlos@email.com',
-        endereco: ENDERECO_PADRAO,
-      }),
-    ).rejects.toThrow('1º atleta precisa continuar igual à da sua conta');
-  });
-
-  it('cancelarPorRepresentante promove 1º da fila apenas se vagasOcupadasRestantes < limiteVagas', async () => {
-    prismaMock.inscricao.findUnique.mockResolvedValueOnce({
-      userId: 'user-1',
-      categoriaId: 'cat-1',
-      categoria: { modalidadeId: 'mod-1' },
-    });
-    txMock.inscricao.findUnique.mockResolvedValueOnce({
-      id: 'insc-1',
-      protocolo: 'FV2027-ABC234',
-      userId: 'user-1',
-      status: InscricaoStatus.CONFIRMADA,
-      categoria: { id: 'cat-1', limiteVagas: 10 },
-      documentos: [{ caminhoArquivo: 'doc1.pdf' }],
-    });
-    txMock.inscricao.update.mockResolvedValueOnce({
-      id: 'insc-1',
-      protocolo: 'FV2027-ABC234',
-      status: InscricaoStatus.CANCELADA,
-      motivoCancelamento: 'Desistência',
-      canceladaEm: new Date(),
-    });
-    txMock.inscricao.count.mockResolvedValueOnce(9);
-
-    const res = await service.cancelarPorRepresentante('user-1', 'insc-1', {
-      motivo: 'Desistência',
+    it('cancelar libera a vaga para a fila; cancelar quem estava na fila não', async () => {
+      await service.cancelar(RESPONSAVEL.id, 'insc-1', 'Lesão');
+      expect(prisma.inscricao.update).toHaveBeenCalledWith(
+        expect.objectContaining({ data: expect.objectContaining({ status: 'CANCELADA', motivoCancelamento: 'Lesão', conviteToken: null }) }),
+      );
+      expect(fila.preencherVagas).toHaveBeenCalledWith(prisma, 'cat-1', expect.any(Date));
+      fila.preencherVagas.mockClear();
+      estado.carregar.mockResolvedValue(inscricao({ status: 'LISTA_ESPERA' }));
+      await service.cancelar(RESPONSAVEL.id, 'insc-1');
+      expect(fila.preencherVagas).not.toHaveBeenCalled();
     });
 
-    expect(res.status).toBe(InscricaoStatus.CANCELADA);
-    expect(filaEsperaServiceMock.promoverProximos).toHaveBeenCalledWith(
-      txMock,
-      'cat-1',
-      1,
-    );
-    expect(storageServiceMock.excluirArquivos).toHaveBeenCalledWith([
-      'doc1.pdf',
-    ]);
-
-    // Caso em que o admin havia reduzido limiteVagas para 8 com 10 ocupadas -> restaram 9 >= 8 -> NÃO promove
-    jest.clearAllMocks();
-    prismaMock.inscricao.findUnique.mockResolvedValueOnce({
-      userId: 'user-1',
-      categoriaId: 'cat-1',
-      categoria: { modalidadeId: 'mod-1' },
+    it('confirmar vaga da fila: só dentro das 48 h', async () => {
+      estado.carregar.mockResolvedValue(inscricao({ filaConfirmarAte: new Date(Date.now() - 1000) }));
+      await expect(service.confirmarVaga(RESPONSAVEL.id, 'insc-1')).rejects.toThrow(/acabou/);
+      estado.carregar.mockResolvedValue(inscricao({ filaConfirmarAte: new Date(Date.now() + DIA) }));
+      await service.confirmarVaga(RESPONSAVEL.id, 'insc-1');
+      expect(prisma.inscricao.update).toHaveBeenCalledWith({ where: { id: 'insc-1' }, data: { filaConfirmarAte: null, prazoEm: null } });
+      expect(estado.recalcular).toHaveBeenCalled();
     });
-    txMock.inscricao.findUnique.mockResolvedValueOnce({
-      id: 'insc-1',
-      protocolo: 'FV2027-ABC234',
-      userId: 'user-1',
-      status: InscricaoStatus.CONFIRMADA,
-      categoria: { id: 'cat-1', limiteVagas: 8 },
-      documentos: [],
-    });
-    txMock.inscricao.update.mockResolvedValueOnce({
-      id: 'insc-1',
-      protocolo: 'FV2027-ABC234',
-      status: InscricaoStatus.CANCELADA,
-      motivoCancelamento: 'Cancelada pelo próprio representante.',
-      canceladaEm: new Date(),
-    });
-    txMock.inscricao.count.mockResolvedValueOnce(9);
-
-    await service.cancelarPorRepresentante('user-1', 'insc-1');
-    expect(filaEsperaServiceMock.promoverProximos).not.toHaveBeenCalled();
   });
 });

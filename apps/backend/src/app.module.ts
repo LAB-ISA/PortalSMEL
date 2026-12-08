@@ -1,3 +1,4 @@
+import { ScheduleModule } from '@nestjs/schedule';
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { APP_GUARD } from '@nestjs/core';
@@ -7,7 +8,6 @@ import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { StorageModule } from './common/storage/storage.module';
 import { DependentesModule } from './dependentes/dependentes.module';
-import { DocumentosModule } from './documentos/documentos.module';
 import { DocumentosPessoaModule } from './documentos-pessoa/documentos-pessoa.module';
 import { EventosModule } from './eventos/eventos.module';
 import { InscricoesModule } from './inscricoes/inscricoes.module';
@@ -22,6 +22,7 @@ import { UsersModule } from './users/users.module';
 
 @Module({
   imports: [
+    ScheduleModule.forRoot(),
     ConfigModule.forRoot({
       isGlobal: true,
     }),
@@ -42,7 +43,6 @@ import { UsersModule } from './users/users.module';
     UsersModule,
     ModalidadesModule,
     InscricoesModule,
-    DocumentosModule,
     DependentesModule,
     DocumentosPessoaModule,
     EventosModule,

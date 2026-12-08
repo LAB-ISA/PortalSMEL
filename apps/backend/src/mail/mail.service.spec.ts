@@ -141,4 +141,43 @@ describe('MailService', () => {
     expect(warnSpy.mock.calls[0][0]).not.toContain('token-secreto-123');
     warnSpy.mockRestore();
   });
+
+  describe('avisar (avisos da inscrição)', () => {
+    it('falha do SMTP não derruba quem chamou', async () => {
+      service = await createService({ SMTP_HOST: 'smtp.exemplo.com' });
+      mockSendMail.mockRejectedValueOnce(new Error('conexão recusada'));
+      const erro = jest.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
+      await expect(
+        service.avisar({ para: 'a@b.com', nome: 'Ana', assunto: 'Teste', paragrafos: ['Oi'] }),
+      ).resolves.toBeUndefined();
+      expect(erro).toHaveBeenCalledWith(expect.stringContaining('conexão recusada'));
+    });
+
+    it('monta o link do site e escapa o HTML', async () => {
+      service = await createService({ SMTP_HOST: 'smtp.exemplo.com', FRONTEND_URL: 'https://esporte.saquarema.rj.gov.br' });
+      await service.avisar({
+        para: 'a@b.com',
+        nome: '<Ana>',
+        assunto: 'Vaga liberada',
+        paragrafos: ['Abriu <vaga>.'],
+        caminho: '/minha-conta/inscricoes/abc',
+        rotuloLink: 'Confirmar vaga',
+      });
+      const msg = mockSendMail.mock.calls[0][0];
+      expect(msg.subject).toBe('Vaga liberada — Esporte e Lazer Saquarema');
+      expect(msg.text).toContain('Confirmar vaga: https://esporte.saquarema.rj.gov.br/minha-conta/inscricoes/abc');
+      expect(msg.html).toContain('&lt;Ana&gt;');
+      expect(msg.html).toContain('Abriu &lt;vaga&gt;.');
+    });
+
+    it('com MAIL_CAPTURA_ARQUIVO grava a mensagem no arquivo em vez de enviar', async () => {
+      const arquivo = require('path').join(require('os').tmpdir(), `captura-${Date.now()}.jsonl`);
+      service = await createService({ SMTP_HOST: 'smtp.exemplo.com', MAIL_CAPTURA_ARQUIVO: arquivo });
+      await service.avisar({ para: 'a@b.com', nome: 'Ana', assunto: 'Teste', paragrafos: ['Oi'], caminho: '/x' });
+      expect(mockSendMail).not.toHaveBeenCalled();
+      const linha = JSON.parse(require('fs').readFileSync(arquivo, 'utf8').trim());
+      expect(linha.to).toBe('a@b.com');
+      require('fs').unlinkSync(arquivo);
+    });
+  });
 });

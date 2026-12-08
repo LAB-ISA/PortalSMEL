@@ -1,106 +1,43 @@
-import { Test, TestingModule } from '@nestjs/testing';
-import { AuthenticatedUser } from '../users/strategies/user-jwt.strategy';
+import { GUARDS_METADATA } from '@nestjs/common/constants';
+import { UserJwtGuard } from '../users/guards/user-jwt.guard';
+import { ConvitesController } from './convites.controller';
 import { InscricoesController } from './inscricoes.controller';
-import { InscricoesService } from './inscricoes.service';
 
 describe('InscricoesController', () => {
-  let controller: InscricoesController;
-
-  const mockInscricoesService = {
-    criarInscricao: jest.fn(),
-    listarMinhasInscricoes: jest.fn(),
-    buscarMinhaInscricaoPorId: jest.fn(),
-    substituirIntegrante: jest.fn(),
-    cancelarPorRepresentante: jest.fn(),
-  };
-
-  const user: AuthenticatedUser = {
-    id: 'user-1',
-    nomeCompleto: 'Carlos Eduardo',
-    cpf: '52998224725',
-    email: 'carlos@email.com',
-    dataNascimento: new Date('1995-05-14T00:00:00.000Z'),
-  };
-
-  beforeEach(async () => {
-    jest.clearAllMocks();
-
-    const module: TestingModule = await Test.createTestingModule({
-      controllers: [InscricoesController],
-      providers: [
-        { provide: InscricoesService, useValue: mockInscricoesService },
-      ],
-    }).compile();
-
-    controller = module.get<InscricoesController>(InscricoesController);
+  it('todas as rotas exigem o login do cidadão', () => {
+    expect(Reflect.getMetadata(GUARDS_METADATA, InscricoesController)).toEqual([UserJwtGuard]);
   });
 
-  it('deve delegar criação de inscrição para InscricoesService', async () => {
-    const dto = {
-      categoriaId: 'cat-1',
-      representanteNaEquipe: true,
-      representanteTelefone: '(22) 99999-0000',
-      aceiteTermosLgpd: true,
-      integrantes: [],
-    };
-    const esperado = { id: 'insc-1', protocolo: 'FV2027-ABC234' };
-    mockInscricoesService.criarInscricao.mockResolvedValueOnce(esperado);
+  it('repassa o id da pessoa logada para o serviço', async () => {
+    const service = { buscarMinha: jest.fn().mockResolvedValue({}), cancelar: jest.fn().mockResolvedValue({}) };
+    const c = new InscricoesController(service as never);
+    await c.buscarMinha({ id: 'u1' } as never, 'insc-1');
+    await c.cancelar({ id: 'u1' } as never, 'insc-1', { motivo: 'Lesão' });
+    expect(service.buscarMinha).toHaveBeenCalledWith('u1', 'insc-1');
+    expect(service.cancelar).toHaveBeenCalledWith('u1', 'insc-1', 'Lesão');
+  });
+});
 
-    await expect(controller.criar(user, dto)).resolves.toEqual(esperado);
-    expect(mockInscricoesService.criarInscricao).toHaveBeenCalledWith(user, dto);
+describe('ConvitesController', () => {
+  it('só a entrada pelo link de quem tem conta exige login', () => {
+    expect(Reflect.getMetadata(GUARDS_METADATA, ConvitesController)).toBeUndefined();
+    expect(Reflect.getMetadata(GUARDS_METADATA, ConvitesController.prototype.entrar)).toEqual([UserJwtGuard]);
+    expect(Reflect.getMetadata(GUARDS_METADATA, ConvitesController.prototype.cadastro)).toBeUndefined();
   });
 
-  it('deve delegar listagem e busca por id para InscricoesService', async () => {
-    mockInscricoesService.listarMinhasInscricoes.mockResolvedValueOnce([]);
-    mockInscricoesService.buscarMinhaInscricaoPorId.mockResolvedValueOnce({
-      id: 'insc-1',
-    });
-
-    await expect(controller.listarMinhas(user)).resolves.toEqual([]);
-    expect(mockInscricoesService.listarMinhasInscricoes).toHaveBeenCalledWith(
-      'user-1',
-    );
-
-    await expect(controller.buscarMinhaPorId(user, 'insc-1')).resolves.toEqual({
-      id: 'insc-1',
-    });
-    expect(
-      mockInscricoesService.buscarMinhaInscricaoPorId,
-    ).toHaveBeenCalledWith('user-1', 'insc-1');
+  it('autorização: separa os arquivos pelo tipo e recusa campo estranho', async () => {
+    const service = { autorizar: jest.fn().mockResolvedValue({ message: 'ok' }) };
+    const c = new ConvitesController(service as never);
+    const rg = { fieldname: 'arquivo_identidade', buffer: Buffer.from('x') };
+    await c.autorizar('tok', {} as never, [rg as never]);
+    expect(service.autorizar).toHaveBeenCalledWith('tok', {}, { identidade: rg });
+    await expect(c.autorizar('tok', {} as never, [{ fieldname: 'outro', buffer: Buffer.from('x') } as never])).rejects.toThrow(/inesperado/);
   });
 
-  it('deve delegar substituição de integrante e cancelamento para InscricoesService', async () => {
-    const subDto = {
-      nomeCompleto: 'Novo Atleta',
-      cpf: '39053344705',
-      dataNascimento: '2000-01-10',
-      telefoneContato: '(22) 99999-1111',
-      emailContato: 'novo@email.com',
-      endereco: 'Rua A, 10 - Centro, Saquarema',
-    };
-    mockInscricoesService.substituirIntegrante.mockResolvedValueOnce({
-      id: 'insc-1',
-    });
-    mockInscricoesService.cancelarPorRepresentante.mockResolvedValueOnce({
-      id: 'insc-1',
-      status: 'CANCELADA',
-    });
-
-    await expect(
-      controller.substituirIntegrante(user, 'insc-1', 'int-2', subDto),
-    ).resolves.toEqual({ id: 'insc-1' });
-    expect(mockInscricoesService.substituirIntegrante).toHaveBeenCalledWith(
-      user,
-      'insc-1',
-      'int-2',
-      subDto,
-    );
-
-    await expect(
-      controller.cancelar(user, 'insc-1', { motivo: 'Lesão' }),
-    ).resolves.toEqual({ id: 'insc-1', status: 'CANCELADA' });
-    expect(
-      mockInscricoesService.cancelarPorRepresentante,
-    ).toHaveBeenCalledWith('user-1', 'insc-1', { motivo: 'Lesão' });
+  it('cadastro separa a camiseta dos dados da conta', async () => {
+    const service = { cadastrarEEntrar: jest.fn() };
+    const c = new ConvitesController(service as never);
+    await c.cadastro('tok', { nomeCompleto: 'Rafa', camiseta: 'M' } as never);
+    expect(service.cadastrarEEntrar).toHaveBeenCalledWith('tok', { nomeCompleto: 'Rafa' }, 'M');
   });
 });
