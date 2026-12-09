@@ -57,6 +57,9 @@ export function envE2e(databaseUrl) {
     MAIL_CAPTURA_ARQUIVO: ARQUIVO_EMAILS_E2E,
     // Todos os testes chamam a API do mesmo IP (o servidor do Next); com o limite normal (60/min) eles se atrapalham.
     THROTTLE_LIMIT: "2000",
+    // As rotas de conta têm limite próprio por IP (ex.: 10 confirmações em 15 min). Com o proxy confiável, cada conta
+    // criada pelos testes manda o próprio X-Forwarded-For (e2e/contas.ts), como pessoas diferentes atrás do nginx.
+    TRUST_PROXY: "true",
   };
 }
 

@@ -51,17 +51,26 @@ export interface ContaTeste {
   token: string;
 }
 
+/** IP de mentira (faixa privada) para a API contar os limites por pessoa, como faz atrás do nginx (TRUST_PROXY). */
+function ipDeTeste(): string {
+  const n = () => Math.floor(Math.random() * 254) + 1;
+  return `10.${n()}.${n()}.${n()}`;
+}
+
 /** Conta nova e já confirmada (pelo link do e-mail capturado). Única a cada execução: os testes podem rodar juntos. */
 export async function criarContaConfirmada(request: APIRequestContext, nome = "Ana Teste"): Promise<ContaTeste> {
   const sufixo = `${Date.now()}${Math.floor(Math.random() * 1000)}`;
   const conta = { nome: `${nome} ${sufixo.slice(-4)}`, email: `e2e.${sufixo}@teste.exemplo`, cpf: gerarCpf() };
+  // Cadastro e confirmação têm limite por IP; cada conta "vem" de um IP, como pessoas diferentes.
+  const headers = { "X-Forwarded-For": ipDeTeste() };
   const cadastro = await request.post(`${API}/users/cadastro`, {
+    headers,
     data: { nomeCompleto: conta.nome, email: conta.email, cpf: conta.cpf, dataNascimento: "1995-04-10", senha: "segredo123", aceiteTermos: true },
   });
   expect(cadastro.ok(), await cadastro.text()).toBe(true);
   const link = await linkDoEmail(conta.email, /confirmar-email\?token=/);
   const token = new URL(link, SITE).searchParams.get("token");
-  const confirmado = await request.post(`${API}/users/confirmar-email`, { data: { token } });
+  const confirmado = await request.post(`${API}/users/confirmar-email`, { headers, data: { token } });
   expect(confirmado.ok(), await confirmado.text()).toBe(true);
   const { accessToken } = (await confirmado.json()) as { accessToken: string };
   return { ...conta, token: accessToken };
@@ -95,14 +104,10 @@ export async function cancelarTudo(request: APIRequestContext, conta: ContaTeste
   }
 }
 
-/**
- * Inscrição confirmada de verdade: inscreve a conta, envia os documentos pedidos (PDF mínimo) e a organização aprova
- * todos pela API, o que confirma a vaga. Devolve o id e o protocolo.
- */
-export async function inscricaoConfirmada(
+/** Inscreve a conta numa categoria do Festival e envia os documentos pedidos (PDF mínimo), que ficam em análise. */
+export async function inscricaoComDocumentos(
   request: APIRequestContext,
   conta: ContaTeste,
-  tokenAdmin: string,
   modalidade: string,
   categoria: string,
 ): Promise<{ id: string; protocolo: string }> {
@@ -127,6 +132,22 @@ export async function inscricaoConfirmada(
       expect(envio.ok(), await envio.text()).toBe(true);
     }
   }
+  return { id, protocolo };
+}
+
+/**
+ * Inscrição confirmada de verdade: inscreve a conta, envia os documentos pedidos (PDF mínimo) e a organização aprova
+ * todos pela API, o que confirma a vaga. Devolve o id e o protocolo.
+ */
+export async function inscricaoConfirmada(
+  request: APIRequestContext,
+  conta: ContaTeste,
+  tokenAdmin: string,
+  modalidade: string,
+  categoria: string,
+): Promise<{ id: string; protocolo: string }> {
+  const headers = { Authorization: `Bearer ${conta.token}` };
+  const { id, protocolo } = await inscricaoComDocumentos(request, conta, modalidade, categoria);
 
   const admin = { Authorization: `Bearer ${tokenAdmin}` };
   const docs = (await (await request.get(`${API}/admin/documentos-pessoa`, { headers: admin })).json()) as { id: string; atleta: string; status: string }[];

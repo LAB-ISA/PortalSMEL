@@ -101,6 +101,23 @@ O mesmo vale para a recuperação de senha (`reset_password_token_hash` e `reset
     quando for chamado.
 - **Tirar um documento** da modalidade recalcula na hora (quem só faltava aquele pode ficar confirmado), sem aviso.
 
+## Mesa de documentos
+
+Fica em **Painel › Documentos** (todos os eventos, projetos e perfis) e na área de cada evento (só os inscritos dele).
+
+- **Filtro "Modalidade ou projeto":** aparece quando há mais de uma. Na mesa do evento lista as modalidades; na mesa
+  geral, "Evento · Modalidade" e os projetos. Um documento do perfil (como o RG) aparece em todas as modalidades em
+  que a pessoa está inscrita.
+- **Atalhos de teclado** (no computador; a legenda fica acima da lista):
+  - **A** aprova o documento aberto;
+  - **R** abre a recusa com o foco no motivo; **Enter** confirma e **Esc** cancela;
+  - **J** vai para o próximo da lista e **K** para o anterior.
+  Os atalhos não valem enquanto o cursor está num campo de texto (lá só o Esc funciona).
+- Depois de aprovar ou recusar, a mesa abre o documento seguinte da lista.
+- **Motivos prontos:** arquivo ilegível, não é o documento pedido, documento cortado, nome não confere, fora da validade e
+  falta assinatura. A observação é opcional e vai junto no e-mail.
+- **Prévia:** imagens e PDF aparecem na própria tela; se o navegador não conseguir mostrar, use "Abrir arquivo".
+
 ## Avisos aos inscritos e lembrete da prova
 
 - **Aviso em massa:** no painel, dentro do evento, **Avisos**.
@@ -176,7 +193,8 @@ front e sobe o `next start` na 3200. O projeto `setup` entra como Marina e como 
 `apps/frontend/e2e/.auth/` (fora do git). Os arquivos enviados nos testes ficam em `apps/backend/storage-e2e/`
 (também fora do git), assim como os e-mails da API de teste (`apps/backend/storage-e2e/emails.jsonl`, de onde os testes
 leem os links de confirmação e de autorização). Os testes de inscrição criam contas novas a cada execução e cancelam o
-que inscreveram no fim. Fora do CI, se já houver algo nas portas 3334 ou 3200, o Playwright reaproveita: pare a API de
+que inscreveram no fim. Cadastro e confirmação de e-mail têm limite por IP; por isso a API de teste confia no proxy
+(`TRUST_PROXY=true`) e cada conta criada manda um `X-Forwarded-For` próprio (`e2e/contas.ts`). Fora do CI, se já houver algo nas portas 3334 ou 3200, o Playwright reaproveita: pare a API de
 desenvolvimento que estiver na 3334 antes de rodar.
 
 ## Publicar um evento ou projeto novo
