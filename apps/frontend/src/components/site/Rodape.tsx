@@ -75,13 +75,13 @@ export function Rodape() {
 
           <div className="col-span-2 flex flex-col text-sm md:col-span-1 md:gap-1">
             <span className={tituloColuna}>Atendimento</span>
-            {/* Pino na margem do título; nome, endereço e link na mesma margem de texto, logo depois dele. */}
+            {/* Pino na margem do título, na linha do endereço; nome, endereço e link numa margem de texto só, logo depois dele. */}
             <address className="grid grid-cols-[16px_1fr] gap-x-2 not-italic md:gap-y-1">
-              <Icone nome="pino" tamanho={16} className="self-center text-amarelo" />
-              <span className="whitespace-nowrap py-1 font-medium text-white">
+              <span className="col-start-2 whitespace-nowrap py-1 font-medium text-white">
                 Secretaria Municipal de Esporte e Lazer
               </span>
-              <span className="col-start-2 py-1 text-white/75">Rua Coronel Madureira, 77, Centro</span>
+              <Icone nome="pino" tamanho={16} className="self-center text-amarelo" />
+              <span className="py-1 text-white/75">Rua Coronel Madureira, 77, Centro</span>
               <span className="col-start-2 py-1 text-white/75">Saquarema, RJ</span>
             </address>
             <a
