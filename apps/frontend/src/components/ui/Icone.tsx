@@ -180,6 +180,7 @@ const caminhos: Record<NomeIcone, React.ReactNode> = {
   ),
   pausar: <path d="M8.5 5v14M15.5 5v14" />,
   tocar: <path d="M7 4.5v15l12.5-7.5z" />,
+  chevron: <path d="M6 9l6 6 6-6" />,
   escudo: (
     <>
       <path d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z" />

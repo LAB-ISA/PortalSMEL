@@ -90,7 +90,7 @@ test("documento novo numa modalidade com inscritos: avisa antes, salva, manda e-
 
 test("não desativa um tipo de documento que uma modalidade ainda pede", async ({ page }) => {
   await page.goto("/admin/tipos-documento");
-  const item = page.getByRole("listitem").filter({ hasText: "Pedido em:" }).first();
+  const item = page.getByRole("listitem").filter({ hasText: /Pedido em \d/ }).first();
   await item.getByRole("button", { name: "Desativar" }).click();
   await expect(item.getByRole("alert")).toContainText("Tire de lá antes de desativar.");
 });
