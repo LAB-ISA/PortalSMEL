@@ -137,21 +137,6 @@ export function GavetaAnaliseInscricao({
               {inscricao.equipe ? `${inscricao.equipe} · ${inscricao.atleta}` : inscricao.atleta}
             </h2>
             <p className="text-sm font-semibold text-tinta-2">{prova}</p>
-            <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-xs text-tinta-3">
-              <span>Representante: <strong className="text-tinta-2">{inscricao.email}</strong>{inscricao.telefone ? ` · ${inscricao.telefone}` : ""}</span>
-              {inscricao.emergenciaNome && (
-                <span>
-                  Emergência: <strong className="text-tinta-2">{inscricao.emergenciaNome}</strong>
-                  {inscricao.emergenciaTelefone ? ` (${inscricao.emergenciaTelefone})` : ""}
-                </span>
-              )}
-              {inscricao.prazoEm && inscricao.status !== "cancelada" && (
-                <span>Prazo: <strong className="text-tinta-2">{formatarPrazo(inscricao.prazoEm)}</strong></span>
-              )}
-              {inscricao.filaConfirmarAte && inscricao.status !== "cancelada" && (
-                <span className="font-semibold text-azul-escuro">Vaga da fila até {formatarPrazo(inscricao.filaConfirmarAte)}</span>
-              )}
-            </div>
           </div>
           <button
             type="button"
@@ -347,6 +332,36 @@ export function GavetaAnaliseInscricao({
                       <div>
                         <dt className="text-xs text-tinta-3">Cidade</dt>
                         <dd className="font-semibold">{selecionado.cidade}</dd>
+                      </div>
+                    )}
+                    {(inscricao.emergenciaNome || inscricao.emergenciaTelefone) && (
+                      <div className="col-span-2 sm:col-span-2">
+                        <dt className="text-xs text-tinta-3">Contato de emergência</dt>
+                        <dd className="font-semibold">
+                          {inscricao.emergenciaNome ?? "Não informado"}
+                          {inscricao.emergenciaTelefone ? ` · ${inscricao.emergenciaTelefone}` : ""}
+                        </dd>
+                      </div>
+                    )}
+                    {!selecionado.ehResponsavel && (
+                      <div className="col-span-2 sm:col-span-2">
+                        <dt className="text-xs text-tinta-3">Representante da inscrição</dt>
+                        <dd className="break-all font-semibold">
+                          {inscricao.email}
+                          {inscricao.telefone ? ` · ${inscricao.telefone}` : ""}
+                        </dd>
+                      </div>
+                    )}
+                    {inscricao.prazoEm && inscricao.status !== "cancelada" && (
+                      <div>
+                        <dt className="text-xs text-tinta-3">Prazo da inscrição</dt>
+                        <dd className="font-semibold">{formatarPrazo(inscricao.prazoEm)}</dd>
+                      </div>
+                    )}
+                    {inscricao.filaConfirmarAte && inscricao.status !== "cancelada" && (
+                      <div>
+                        <dt className="text-xs text-tinta-3">Vaga da fila — confirmar até</dt>
+                        <dd className="font-semibold text-azul-escuro">{formatarPrazo(inscricao.filaConfirmarAte)}</dd>
                       </div>
                     )}
                   </dl>
