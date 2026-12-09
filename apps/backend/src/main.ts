@@ -5,6 +5,7 @@ import { NestExpressApplication } from '@nestjs/platform-express';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import helmet from 'helmet';
 import { AppModule } from './app.module';
+import { AlertaErroService } from './common/alertas/alerta-erro.service';
 import { HttpExceptionPtFilter } from './common/filters/http-exception-pt.filter';
 import { criarExcecaoValidacaoPt } from './common/pipes/validation-exception.factory';
 
@@ -22,7 +23,8 @@ async function bootstrap() {
 
   app.use(helmet());
   app.setGlobalPrefix('api');
-  app.useGlobalFilters(new HttpExceptionPtFilter());
+  const alertas = app.get(AlertaErroService);
+  app.useGlobalFilters(new HttpExceptionPtFilter((erro) => void alertas.registrar(erro)));
 
   // Rejeita campos não declarados nos DTOs (zero-trust contra mass assignment)
   app.useGlobalPipes(

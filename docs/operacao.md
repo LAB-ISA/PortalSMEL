@@ -178,6 +178,18 @@ administração troca o e-mail dela no banco e ela usa "Esqueci a senha".
 - **Planilha do evento inteiro:** em Relatórios, **Baixar planilha do evento** gera um CSV único (uma linha por
   atleta, sem as inscrições canceladas), com Modalidade e Categoria na frente. O gestor recebe só as modalidades dele.
 
+## Monitoramento e alertas
+
+- **Erro 500 no servidor** manda e-mail para `ALERTA_EMAIL` (vários endereços separados por vírgula): assunto
+  `[Portal Esporte e Lazer] Erro 500 em POST /api/rota`, com horário de Brasília e o começo da pilha. O mesmo erro
+  (mesmo método, rota e mensagem, ignorando números) só avisa de novo depois de 1 hora, contando quantas vezes repetiu;
+  no máximo 10 e-mails por hora. Sem `ALERTA_EMAIL` só vai para o log. O cliente nunca vê a pilha: recebe
+  "Erro interno do servidor." sem detalhes.
+- **`GET /api/health`** faz um `SELECT 1` com limite de 3 s: 200 com `banco: "ok"`, ou 503 com `banco: "indisponivel"`.
+- **Cron de verificação e teste de backup:** `deploy/monitoramento/` (passo a passo em `deploy/README.md`).
+- Testes: `pnpm test:scripts` cobre os dois scripts com um servidor falso e backups de mentira. A restauração real no
+  MySQL só roda no servidor (`RESTAURAR=sim`); rode o script uma vez à mão depois de instalar.
+
 ## Privacidade e LGPD
 
 - **Política:** `/privacidade` (link no rodapé e no cadastro). O texto fica em `components/site/TextoPrivacidade.tsx`.
