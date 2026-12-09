@@ -444,6 +444,41 @@ export class InscricoesService implements OnModuleInit {
     return this.buscarMinha(usuarioId, id);
   }
 
+  async sairDaEquipe(usuarioId: string, id: string): Promise<void> {
+    const agora = new Date();
+    let aviso: Aviso | null = null;
+    await this.prisma.$transaction(async (tx) => {
+      await this.estado.travarInscricao(tx, id);
+      const inscricao = await this.estado.carregar(tx, id);
+      if (inscricao.userId === usuarioId) {
+        throw new BadRequestException('Você é o responsável pela inscrição. Para desistir, cancele a inscrição.');
+      }
+      const integrante = inscricao.integrantes.find((i) => i.userId === usuarioId);
+      if (!integrante) throw new NotFoundException('Inscrição não encontrada.');
+      if (integrante.ehResponsavel) {
+        throw new BadRequestException('Você é o responsável pela inscrição. Para desistir, cancele a inscrição.');
+      }
+      this.exigirAtiva(inscricao);
+      await tx.integranteInscricao.delete({ where: { id: integrante.id } });
+      await this.estado.registrar(tx, id, 'saiu', `${integrante.nomeCompleto} saiu da equipe`);
+      const resultado = await this.estado.recalcular(tx, id, agora);
+      aviso = {
+        para: inscricao.user.email,
+        nome: inscricao.user.nomeCompleto,
+        assunto: `${integrante.nomeCompleto} saiu da sua equipe`,
+        paragrafos: [
+          `${integrante.nomeCompleto} saiu da equipe na inscrição ${inscricao.protocolo}.`,
+          ...(resultado.novo === 'AGUARDANDO_EQUIPE'
+            ? ['A inscrição voltou a aguardar atletas porque a equipe ficou abaixo do mínimo.']
+            : []),
+        ],
+        caminho: `/minha-conta/inscricoes/${id}`,
+        rotuloLink: 'Ver a inscrição',
+      };
+    });
+    if (aviso) await this.mail.avisar(aviso);
+  }
+
   /** Quem estava na fila confirma a vaga que abriu (dentro das 48 h): começa o prazo de 7 dias. */
   async confirmarVaga(usuarioId: string, id: string): Promise<InscricaoDetalhe> {
     const agora = new Date();
