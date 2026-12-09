@@ -8,7 +8,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { AdminRole, Genero, InscricaoStatus } from '@prisma/client';
 import { MailService } from '../mail/mail.service';
 import { PrismaService } from '../prisma/prisma.service';
-import { AdminPainelService } from './admin-painel.service';
+import { AdminPainelService, quaseLotada } from './admin-painel.service';
 import { FilaEsperaService } from './fila-espera.service';
 import { InscricaoEstadoService } from './inscricao-estado.service';
 import { InscricoesService } from './inscricoes.service';
@@ -132,7 +132,7 @@ describe('AdminPainelService', () => {
     ]);
 
     const res = await service.obterPendenciasPorEvento(gestor);
-    expect(res).toEqual([
+    expect(res).toMatchObject([
       {
         eventoSlug: 'festival-de-verao-2027',
         documentosPendentes: 2,
@@ -146,6 +146,68 @@ describe('AdminPainelService', () => {
         inscricoesTotal: 1,
       },
     ]);
+  });
+
+  it('obterPendenciasPorEvento conta convocações e prazos que vencem em 24 h e as categorias quase lotadas', async () => {
+    const agora = new Date('2027-01-10T12:00:00Z');
+    jest.useFakeTimers({ now: agora, doNotFake: ['nextTick', 'setImmediate'] });
+    const horas = (h: number) => new Date(agora.getTime() + h * 3600_000);
+    const insc = (id: string, status: InscricaoStatus, extra: Record<string, unknown> = {}) => ({
+      id,
+      status,
+      prazoEm: null,
+      filaConfirmarAte: null,
+      integrantes: [],
+      ...extra,
+    });
+    mockPrisma.evento.findMany.mockResolvedValueOnce([
+      {
+        slug: 'festival-de-verao-2027',
+        modalidades: [
+          {
+            nome: 'Surf',
+            categorias: [
+              {
+                id: 'cat-quase',
+                nome: 'Open',
+                limiteVagas: 11,
+                inscricoes: [
+                  ...Array.from({ length: 7 }, (_, n) => insc(`c-${n}`, InscricaoStatus.CONFIRMADA)),
+                  insc('p-1', InscricaoStatus.PENDENTE_DOCUMENTOS, { prazoEm: horas(5) }),
+                  insc('p-2', InscricaoStatus.PENDENTE_DOCUMENTOS, { prazoEm: horas(30) }),
+                  insc('f-1', InscricaoStatus.AGUARDANDO_EQUIPE, { filaConfirmarAte: horas(20) }),
+                  insc('e-1', InscricaoStatus.LISTA_ESPERA),
+                ],
+              },
+              {
+                id: 'cat-lotada',
+                nome: 'Longboard',
+                limiteVagas: 1,
+                inscricoes: [insc('l-1', InscricaoStatus.CONFIRMADA)],
+              },
+              {
+                id: 'cat-folgada',
+                nome: 'Bodyboard',
+                limiteVagas: 30,
+                inscricoes: [insc('b-1', InscricaoStatus.EM_ANALISE, { filaConfirmarAte: horas(40) })],
+              },
+            ],
+          },
+        ],
+      },
+    ]);
+    mockPrisma.documentoPessoa.findMany.mockResolvedValueOnce([]);
+
+    try {
+      const [res] = await service.obterPendenciasPorEvento({ id: 'a-1', role: AdminRole.ADMIN } as never);
+      expect(res).toMatchObject({
+        prazosVencendo: 1,
+        filaVencendo: 1,
+        categoriasQuaseLotadas: [{ categoriaId: 'cat-quase', modalidade: 'Surf', categoria: 'Open', vagas: 11, ocupadas: 10 }],
+      });
+    } finally {
+      jest.useRealTimers();
+    }
   });
 
   it('cancelarPorAdmin chama inscricoes.encerrar (limpando tokens), promove fila e envia e-mail ao responsável', async () => {
@@ -418,5 +480,14 @@ describe('AdminPainelService', () => {
     expect(textoCsv).toContain(`"'=CMD|calc"`);
     expect(textoCsv).toContain('Parceiro Dois');
     expect(textoCsv).toContain('55566677788');
+  });
+
+  it('quaseLotada: restam até 2 vagas ou 10% delas, e ainda há vaga', () => {
+    expect(quaseLotada(4, 3)).toBe(true);
+    expect(quaseLotada(4, 1)).toBe(false);
+    expect(quaseLotada(100, 90)).toBe(true);
+    expect(quaseLotada(100, 89)).toBe(false);
+    expect(quaseLotada(10, 10)).toBe(false);
+    expect(quaseLotada(0, 0)).toBe(false);
   });
 });
