@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { ExcluirConta } from "@/components/site/conta/ExcluirConta";
 import { FormularioDados } from "@/components/site/conta/FormularioDados";
 import { exigirUsuario } from "@/lib/api/conta";
 import { formatarDataIso, formatarTelefone } from "@/lib/conta";
@@ -19,6 +20,7 @@ export default async function PaginaMeusDados() {
         cpf={perfil.cpf}
         nascimento={formatarDataIso(perfil.dataNascimento)}
       />
+      <ExcluirConta />
     </div>
   );
 }
