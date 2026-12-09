@@ -94,3 +94,48 @@ export async function cancelarTudo(request: APIRequestContext, conta: ContaTeste
     }
   }
 }
+
+/**
+ * Inscrição confirmada de verdade: inscreve a conta, envia os documentos pedidos (PDF mínimo) e a organização aprova
+ * todos pela API, o que confirma a vaga. Devolve o id e o protocolo.
+ */
+export async function inscricaoConfirmada(
+  request: APIRequestContext,
+  conta: ContaTeste,
+  tokenAdmin: string,
+  modalidade: string,
+  categoria: string,
+): Promise<{ id: string; protocolo: string }> {
+  const headers = { Authorization: `Bearer ${conta.token}` };
+  const categoriaId = await categoriaDoFestival(request, modalidade, categoria);
+  const criada = await request.post(`${API}/inscricoes`, {
+    headers,
+    data: { categoriaId, responsavelCompete: true, camiseta: "M", aceiteRegulamento: true, aceiteTermo: true, aceiteImagem: false, integrantes: [] },
+  });
+  expect(criada.ok(), await criada.text()).toBe(true);
+  const { id, protocolo } = (await criada.json()) as { id: string; protocolo: string };
+
+  const detalhe = (await (await request.get(`${API}/inscricoes/minhas/${id}`, { headers })).json()) as {
+    integrantes: { id: string; documentos: { tipoSlug: string }[] }[];
+  };
+  for (const g of detalhe.integrantes) {
+    for (const d of g.documentos) {
+      const envio = await request.put(`${API}/inscricoes/${id}/integrantes/${g.id}/documentos/${d.tipoSlug}`, {
+        headers,
+        multipart: { arquivo: { name: `${d.tipoSlug}.pdf`, mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4\n%%EOF\n") } },
+      });
+      expect(envio.ok(), await envio.text()).toBe(true);
+    }
+  }
+
+  const admin = { Authorization: `Bearer ${tokenAdmin}` };
+  const docs = (await (await request.get(`${API}/admin/documentos-pessoa`, { headers: admin })).json()) as { id: string; atleta: string; status: string }[];
+  for (const d of docs.filter((x) => x.atleta === conta.nome && x.status === "EM_ANALISE")) {
+    const r = await request.patch(`${API}/admin/documentos-pessoa/${d.id}/avaliar`, { headers: admin, data: { status: "APROVADO" } });
+    expect(r.ok(), await r.text()).toBe(true);
+  }
+  await expect
+    .poll(async () => ((await (await request.get(`${API}/inscricoes/minhas/${id}`, { headers })).json()) as { status: string }).status)
+    .toBe("confirmada");
+  return { id, protocolo };
+}

@@ -1,5 +1,5 @@
 import "server-only";
-import type { Evento, Noticia, Projeto, Resultado, TipoDocumentoAdmin, TipoDocumentoResumo } from "@festival-de-verao/shared-types";
+import type { Evento, GestorAdmin, Noticia, Projeto, Resultado, TipoDocumentoAdmin, TipoDocumentoResumo } from "@festival-de-verao/shared-types";
 import { api } from "./cliente";
 import { buscarRedes } from "./conteudo";
 
@@ -37,6 +37,8 @@ export interface ModalidadeAdmin {
   /** AAAA-MM-DD. */
   dataProva: string | null;
   contatoNome: string | null;
+  /** Gestor de modalidade que cuida dela (null = só a administração geral). */
+  coordenadorId: string | null;
 }
 
 export function listarModalidadesAdmin(token: string, eventoSlug: string): Promise<ModalidadeAdmin[]> {
@@ -60,6 +62,11 @@ export function listarTiposDocumento(): Promise<TipoDocumentoResumo[]> {
 /** Todos os tipos de documento (inclusive desativados) e onde cada um é pedido. */
 export function listarTiposDocumentoAdmin(token: string): Promise<TipoDocumentoAdmin[]> {
   return api<TipoDocumentoAdmin[]>("/admin/tipos-documento", { token });
+}
+
+/** Gestores de modalidade (só a administração geral pode listar). */
+export function listarGestores(token: string): Promise<GestorAdmin[]> {
+  return api<GestorAdmin[]>("/admin/gestores", { token });
 }
 
 /** O Instagram é público; o painel lê o mesmo valor do site. */
