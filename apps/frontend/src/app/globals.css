@@ -675,20 +675,6 @@
   font-weight: 400;
 }
 
-/* Carrossel do topo da home: a barrinha do botão ativo enche no tempo de cada evento (a duração vem do componente). */
-.carrossel-tempo {
-  transform: scaleX(0);
-  animation-name: carrossel-tempo;
-  animation-timing-function: linear;
-  animation-fill-mode: forwards;
-}
-
-@keyframes carrossel-tempo {
-  to {
-    transform: scaleX(1);
-  }
-}
-
 /*
  * Lista que rola sem a barra de rolagem do navegador (menu do painel): a roda do mouse, o toque e o Tab continuam rolando.
  * As bordas de cima e de baixo somem num degradê de 12 px, que cai no espaçamento da lista: só aparece
