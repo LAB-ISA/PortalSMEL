@@ -20,6 +20,14 @@ faltarem (`prisma migrate deploy`). Ele só aplica migrations versionadas, nunca
 (banco fora do ar, por exemplo), avisa e sobe mesmo assim. Para rodar à mão, use os scripts do backend
 (`pnpm --filter festival-verao-back db:deploy`), nunca `npx prisma` na raiz: o `npx` baixa outra versão do Prisma.
 
+## O que fazer hoje (entrada do painel)
+
+No topo de `/admin`, a lista **O que fazer hoje** junta o que espera por alguém, com o link para a tela que resolve.
+Primeiro vem o que vence nas próximas 24 h (convocações da fila e inscrições no fim dos 7 dias), porque a vaga passa
+para outra pessoa se ninguém agir. Depois, os documentos esperando análise e as categorias quase lotadas (restam até 2
+vagas ou 10% delas, o que for maior). O gestor de modalidade vê só o que é das modalidades dele. A linha some sozinha
+quando a situação muda.
+
 ## Gestores de modalidade
 
 Quem cuida de uma modalidade (gestor) vê e analisa só os documentos e as inscrições dela. Só a administração geral
@@ -121,6 +129,24 @@ evento todo (nome, equipe, protocolo ou CPF), porque quem chega nem sempre sabe 
   Em produção, preencha com o endereço público do site.
 - **Sem sinal:** antes da prova, use **Imprimir súmula** no check-in (uma categoria) ou abra `/admin/sumula/<evento>`
   (todas, uma por página). Depois, passe as marcações para o check-in.
+
+## Inscrição no balcão
+
+Para quem chega à Secretaria sem conseguir se inscrever pelo site. No painel, dentro do evento, **Inscrição no balcão**:
+
+1. **Pessoa:** digite o CPF. Se a conta existe, aparece o nome (o e-mail vem mascarado). Se não existe, preencha nome,
+   data de nascimento (18 anos ou mais) e, se a pessoa tiver, e-mail e telefone. A conta nasce com o e-mail já
+   confirmado e uma senha aleatória; com e-mail, a pessoa recebe um aviso para criar a senha em "Esqueci a senha".
+   Sem e-mail, a conta usa um endereço técnico (`<cpf>@sem-email.invalid`) e o sistema não manda nada para ela.
+2. **Inscrição:** escolha a categoria e marque as declarações que a pessoa fez (regulamento e termo são obrigatórios).
+   Valem as mesmas regras do site: idade, vagas e lista de espera, CPF repetido e prazo de 7 dias para os documentos.
+   O histórico registra "Feita no balcão por <quem atendeu>". Em dupla ou equipe, o balcão inscreve só o adulto que
+   está ali; a tela mostra o link para os outros atletas entrarem.
+3. **Documentos:** um campo por documento pedido (foto pelo celular ou arquivo, JPG, PNG, WebP ou PDF). Eles seguem
+   para a análise normal em **Documentos**.
+
+O gestor de modalidade só inscreve nas modalidades dele. Se a pessoa sem e-mail quiser acessar a conta depois, a
+administração troca o e-mail dela no banco e ela usa "Esqueci a senha".
 
 ## Site público: prévia dos links, sitemap e robots
 

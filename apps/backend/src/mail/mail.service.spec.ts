@@ -168,6 +168,15 @@ describe('MailService', () => {
       expect(data.proximaTentativaEm.getTime()).toBeGreaterThanOrEqual(antes + 5 * 60_000);
     });
 
+    it('endereço técnico .invalid (conta do balcão sem e-mail): não envia nem põe na fila', async () => {
+      service = await createService({ SMTP_HOST: 'smtp.exemplo.com' });
+      await service.avisar({ para: '12345678909@sem-email.invalid', nome: 'Ana', assunto: 'Teste', paragrafos: ['Oi'] });
+      expect(mockSendMail).not.toHaveBeenCalled();
+      expect(mockPrisma.emailPendente.create).not.toHaveBeenCalled();
+      await expect(service.enviarMensagem({ to: 'x@sem-email.invalid', subject: 's', text: 't', html: 'h' })).resolves.toBeUndefined();
+      expect(mockSendMail).not.toHaveBeenCalled();
+    });
+
     it('se nem a fila aceitar, só registra no log', async () => {
       service = await createService({ SMTP_HOST: 'smtp.exemplo.com' });
       mockSendMail.mockRejectedValueOnce(new Error('timeout'));
