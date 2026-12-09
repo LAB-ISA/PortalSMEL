@@ -173,6 +173,7 @@ describe('ModalidadesService (painel)', () => {
     categoria: {
       findUnique: jest.fn(),
       findUniqueOrThrow: jest.fn(),
+      create: jest.fn(),
       update: jest.fn(),
       delete: jest.fn(),
     },
@@ -553,6 +554,49 @@ describe('ModalidadesService (painel)', () => {
         genero: 'FEMININO',
       });
       expect(res.genero).toBe('feminino');
+    });
+  });
+
+  describe('criarCategoriasEmLote', () => {
+    const lote = { genero: 'livre' as const, atletasMin: 1, atletasMax: 1, limiteVagas: 24, idadeMaxima: 12 };
+
+    beforeEach(() => {
+      mockPrisma.modalidade.findUnique.mockResolvedValue({ id: 'mod-1', slug: 'surf', coordenadorId: null });
+    });
+
+    it('cria todas numa transação, com os mesmos ajustes e um slug por nome', async () => {
+      mockTx.categoria.create.mockImplementation(({ data }: { data: { nome: string } }) => linhaCategoria({ nome: data.nome }));
+      const res = await service.criarCategoriasEmLote('mod-1', { ...lote, nomes: [' Masculino Sub 12 ', 'Feminino Sub 12', 'Misto  Sub 12'] }, admin);
+      expect(mockPrisma.$transaction).toHaveBeenCalled();
+      expect(res).toHaveLength(3);
+      const dados = mockTx.categoria.create.mock.calls.map((c) => c[0].data);
+      expect(dados.map((d) => d.slug)).toEqual(['surf-masculino-sub-12', 'surf-feminino-sub-12', 'surf-misto-sub-12']);
+      expect(dados.map((d) => d.nome)).toEqual(['Masculino Sub 12', 'Feminino Sub 12', 'Misto Sub 12']);
+      expect(dados[0]).toMatchObject({ modalidadeId: 'mod-1', genero: 'LIVRE', limiteVagas: 24, idadeMaxima: 12, idadeMinima: null });
+    });
+
+    it('nome repetido na lista não cria nenhuma', async () => {
+      await expect(service.criarCategoriasEmLote('mod-1', { ...lote, nomes: ['Open', 'open '] }, admin)).rejects.toThrow(
+        new BadRequestException('O nome "open" aparece mais de uma vez na lista.'),
+      );
+      expect(mockTx.categoria.create).not.toHaveBeenCalled();
+    });
+
+    it('nome que já existe desfaz o lote e diz qual foi', async () => {
+      mockTx.categoria.create
+        .mockResolvedValueOnce(linhaCategoria({ nome: 'Sub 12' }))
+        .mockRejectedValueOnce(new Prisma.PrismaClientKnownRequestError('duplicado', { code: 'P2002', clientVersion: 'x' }));
+      await expect(service.criarCategoriasEmLote('mod-1', { ...lote, nomes: ['Sub 12', 'Open'] }, admin)).rejects.toThrow(
+        new ConflictException('Já existe a categoria "Open" nesta modalidade. Nenhuma categoria foi criada.'),
+      );
+    });
+
+    it('gestor de outra modalidade dá 404 e faixa de idade inválida é recusada', async () => {
+      mockPrisma.modalidade.findUnique.mockResolvedValue({ id: 'mod-1', slug: 'surf', coordenadorId: 'outro' });
+      await expect(service.criarCategoriasEmLote('mod-1', { ...lote, nomes: ['Open'] }, gestor)).rejects.toThrow(NotFoundException);
+      mockPrisma.modalidade.findUnique.mockResolvedValue({ id: 'mod-1', slug: 'surf', coordenadorId: null });
+      await expect(service.criarCategoriasEmLote('mod-1', { ...lote, idadeMinima: 15, nomes: ['Open'] }, admin)).rejects.toBeInstanceOf(BadRequestException);
+      expect(mockPrisma.$transaction).not.toHaveBeenCalled();
     });
   });
 

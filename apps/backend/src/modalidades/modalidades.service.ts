@@ -31,6 +31,7 @@ import {
 } from '../inscricoes/mudanca-documentos.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateCategoriaDto } from './dtos/create-categoria.dto';
+import { CreateCategoriasLoteDto } from './dtos/create-categorias-lote.dto';
 import { CreateModalidadeDto } from './dtos/create-modalidade.dto';
 import { UpdateCategoriaDto } from './dtos/update-categoria.dto';
 import { UpdateModalidadeDto } from './dtos/update-modalidade.dto';
@@ -510,42 +511,10 @@ export class ModalidadesService {
     }
 
     const nome = normalizarTextoObrigatorio(dto.nome, 'Nome da categoria');
-    const slug = gerarSlug(`${modalidade.slug}-${nome}`, 180);
-
-    const idadeMinima = dto.idadeMinima ?? null;
-    const idadeMaxima = dto.idadeMaxima ?? null;
-    this.validarFaixaEtaria(idadeMinima, idadeMaxima);
-    this.validarFaixaAtletas(dto.atletasMin, dto.atletasMax);
-
-    const dataHoraInicio =
-      parseDataOpcional(dto.dataHoraInicio, 'dataHoraInicio') ?? null;
-    const inscricoesInicio =
-      parseDataOpcional(dto.inscricoesInicio, 'inscricoesInicio') ?? null;
-    const inscricoesFim =
-      parseDataOpcional(dto.inscricoesFim, 'inscricoesFim') ?? null;
-    this.validarJanelaInscricoes(inscricoesInicio, inscricoesFim);
+    const data = this.dadosNovaCategoria(modalidade, dto, nome);
 
     try {
-      const criada = await this.prisma.categoria.create({
-        data: {
-          modalidadeId: modalidade.id,
-          nome,
-          slug,
-          descricao: normalizarTextoOpcional(dto.descricao) ?? null,
-          genero: generoDb(dto.genero),
-          atletasMin: dto.atletasMin,
-          atletasMax: dto.atletasMax,
-          limiteVagas: dto.limiteVagas,
-          idadeMinima,
-          idadeMaxima,
-          exigeDeclaracaoCategoria: dto.exigeDeclaracaoCategoria ?? true,
-          dataHoraInicio,
-          inscricoesInicio,
-          inscricoesFim,
-          inscricoesAbertas: dto.inscricoesAbertas ?? true,
-        },
-        select: CATEGORIA_SELECT,
-      });
+      const criada = await this.prisma.categoria.create({ data, select: CATEGORIA_SELECT });
 
       return this.mapearCategoria(criada, new Date());
     } catch (error) {
@@ -555,6 +524,83 @@ export class ModalidadesService {
       );
       throw error;
     }
+  }
+
+  /** Várias categorias com os mesmos ajustes numa transação: ou nascem todas, ou nenhuma. */
+  async criarCategoriasEmLote(
+    modalidadeId: string,
+    dto: CreateCategoriasLoteDto,
+    admin: AuthenticatedAdmin,
+  ): Promise<CategoriaDisponibilidadeDto[]> {
+    const modalidade = await this.prisma.modalidade.findUnique({
+      where: { id: modalidadeId },
+      select: { id: true, slug: true, coordenadorId: true },
+    });
+    if (!modalidade || !this.podeGerir(admin, modalidade.coordenadorId)) {
+      throw new NotFoundException('Modalidade não encontrada.');
+    }
+
+    const nomes = dto.nomes.map((n) => normalizarTextoObrigatorio(n.replace(/\s+/g, ' '), 'Nome da categoria'));
+    const vistos = new Set<string>();
+    for (const nome of nomes) {
+      const chave = nome.toLocaleLowerCase('pt-BR');
+      if (vistos.has(chave)) throw new BadRequestException(`O nome "${chave}" aparece mais de uma vez na lista.`);
+      vistos.add(chave);
+    }
+    // Valida os ajustes (iguais para todas) antes de abrir a transação.
+    const dados = nomes.map((nome) => ({ nome, data: this.dadosNovaCategoria(modalidade, dto, nome) }));
+
+    const criadas = await this.prisma.$transaction(async (tx) => {
+      const lista = [];
+      for (const { nome, data } of dados) {
+        try {
+          lista.push(await tx.categoria.create({ data, select: CATEGORIA_SELECT }));
+        } catch (error) {
+          if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+            throw new ConflictException(`Já existe a categoria "${nome}" nesta modalidade. Nenhuma categoria foi criada.`);
+          }
+          throw error;
+        }
+      }
+      return lista;
+    });
+    const agora = new Date();
+    return criadas.map((c) => this.mapearCategoria(c, agora));
+  }
+
+  /** Dados de uma categoria nova (validados), comuns à criação de uma e à de várias. */
+  private dadosNovaCategoria(
+    modalidade: { id: string; slug: string },
+    dto: Omit<CreateCategoriaDto, 'nome'>,
+    nome: string,
+  ) {
+    const idadeMinima = dto.idadeMinima ?? null;
+    const idadeMaxima = dto.idadeMaxima ?? null;
+    this.validarFaixaEtaria(idadeMinima, idadeMaxima);
+    this.validarFaixaAtletas(dto.atletasMin, dto.atletasMax);
+
+    const dataHoraInicio = parseDataOpcional(dto.dataHoraInicio, 'dataHoraInicio') ?? null;
+    const inscricoesInicio = parseDataOpcional(dto.inscricoesInicio, 'inscricoesInicio') ?? null;
+    const inscricoesFim = parseDataOpcional(dto.inscricoesFim, 'inscricoesFim') ?? null;
+    this.validarJanelaInscricoes(inscricoesInicio, inscricoesFim);
+
+    return {
+      modalidadeId: modalidade.id,
+      nome,
+      slug: gerarSlug(`${modalidade.slug}-${nome}`, 180),
+      descricao: normalizarTextoOpcional(dto.descricao) ?? null,
+      genero: generoDb(dto.genero),
+      atletasMin: dto.atletasMin,
+      atletasMax: dto.atletasMax,
+      limiteVagas: dto.limiteVagas,
+      idadeMinima,
+      idadeMaxima,
+      exigeDeclaracaoCategoria: dto.exigeDeclaracaoCategoria ?? true,
+      dataHoraInicio,
+      inscricoesInicio,
+      inscricoesFim,
+      inscricoesAbertas: dto.inscricoesAbertas ?? true,
+    };
   }
 
   async atualizarCategoria(
