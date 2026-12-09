@@ -41,6 +41,7 @@ export class AuthService {
           role: true,
           passwordHash: true,
           ativo: true,
+          deveTrocarSenha: true,
           ...SELECT_BLOQUEIO_LOGIN,
         },
       }),
@@ -85,6 +86,7 @@ export class AuthService {
           nome: admin.nome,
           email: admin.email,
           role: admin.role,
+          deveTrocarSenha: admin.deveTrocarSenha,
         }),
       };
     }

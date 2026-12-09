@@ -75,6 +75,8 @@ model AdminUser {
   loginBloqueadoAte DateTime? @map("login_bloqueado_ate")
   /// Sessões do painel emitidas antes desta data (troca de senha) deixam de valer.
   senhaAlteradaEm   DateTime? @map("senha_alterada_em")
+  /// Senha definida pela administração (gestor novo ou senha redefinida): troca obrigatória no próximo acesso.
+  deveTrocarSenha   Boolean   @default(false) @map("deve_trocar_senha")
   createdAt    DateTime  @default(now()) @map("created_at")
   updatedAt    DateTime  @updatedAt @map("updated_at")
 
