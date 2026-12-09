@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { CabecalhoAdmin, Indicador, SemDados } from "@/components/admin/CabecalhoAdmin";
+import { CancelarMatricula } from "@/components/admin/CancelarMatricula";
 import { Icone } from "@/components/ui/Icone";
 import { StatusSelo } from "@/components/ui/Selos";
 import { exigirAdmin } from "@/lib/api/admin";
@@ -112,7 +113,7 @@ export default async function PaginaMatriculasProjeto({
       ) : (
         <section className="cartao flex flex-col gap-4 p-5">
           <div tabIndex={0} role="region" aria-label="Matrículas (role para o lado)" className="relative -mx-5 overflow-x-auto px-5">
-            <table className="w-full min-w-[860px] text-sm">
+            <table className="w-full min-w-[1000px] text-sm">
               <thead>
                 <tr className="border-b border-linha text-left text-tinta-3">
                   <th scope="col" className="py-2 font-semibold">Protocolo</th>
@@ -122,6 +123,9 @@ export default async function PaginaMatriculasProjeto({
                   <th scope="col" className="py-2 font-semibold">Situação</th>
                   <th scope="col" className="py-2 font-semibold">Documentos</th>
                   <th scope="col" className="py-2 text-right font-semibold">Data</th>
+                  <th scope="col" className="py-2 pl-3 font-semibold">
+                    <span className="sr-only">Ações</span>
+                  </th>
                 </tr>
               </thead>
               <tbody>
@@ -150,6 +154,9 @@ export default async function PaginaMatriculasProjeto({
                       </td>
                       <td className="py-3 pr-3 text-tinta-2">{documentos(m)}</td>
                       <td className="py-3 text-right tabular-nums text-tinta-3">{formatarDataIso(m.criadaEm)}</td>
+                      <td className="py-3 pl-3 text-right">
+                        {m.status !== "cancelada" && <CancelarMatricula projetoSlug={projeto.slug} id={m.id} protocolo={m.protocolo} />}
+                      </td>
                     </tr>
                   );
                 })}
