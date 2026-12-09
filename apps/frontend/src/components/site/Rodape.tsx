@@ -42,7 +42,7 @@ export function Rodape() {
     <footer className="mt-auto bg-marinho text-white">
       <FioBrasao />
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
-        <div className="grid grid-cols-2 gap-x-5 gap-y-8 py-10 md:grid-cols-3 md:gap-x-8 lg:grid-cols-[1.4fr_1fr_1fr_1.3fr] lg:gap-9 lg:py-12">
+        <div className="grid grid-cols-2 gap-x-5 gap-y-8 py-10 md:grid-cols-[1fr_1fr_auto] md:gap-x-8 lg:grid-cols-[1.3fr_1fr_1fr_1.4fr] lg:gap-9 lg:py-12">
           <div className="col-span-2 flex flex-col gap-3 md:col-span-3 lg:col-span-1">
             <span role="img" aria-label="Prefeitura de Saquarema, Secretaria Municipal de Esporte e Lazer, Secretaria Municipal de Governança e Sustentabilidade e LabISA">
               <LogosAlternados escuro />
@@ -75,26 +75,20 @@ export function Rodape() {
 
           <div className="col-span-2 flex flex-col text-sm md:col-span-1 md:gap-1">
             <span className={tituloColuna}>Atendimento</span>
-            <address className="flex flex-col gap-1.5 py-1 not-italic leading-relaxed">
-              <span className="font-medium text-white">
-                Secretaria Municipal
-                <br />
-                de Esporte e Lazer
+            {/* Pino na margem do título; nome, endereço e link na mesma margem de texto, logo depois dele. */}
+            <address className="grid grid-cols-[16px_1fr] gap-x-2 not-italic md:gap-y-1">
+              <Icone nome="pino" tamanho={16} className="self-center text-amarelo" />
+              <span className="whitespace-nowrap py-1 font-medium text-white">
+                Secretaria Municipal de Esporte e Lazer
               </span>
-              <span className="flex gap-2 text-white/75">
-                <Icone nome="pino" tamanho={16} className="mt-[3px] shrink-0 text-amarelo" />
-                <span>
-                  Rua Coronel Madureira, 77, Centro
-                  <br />
-                  Saquarema, RJ
-                </span>
-              </span>
+              <span className="col-start-2 py-1 text-white/75">Rua Coronel Madureira, 77, Centro</span>
+              <span className="col-start-2 py-1 text-white/75">Saquarema, RJ</span>
             </address>
             <a
               href="https://www.saquarema.rj.gov.br/"
               target="_blank"
               rel="noopener noreferrer"
-              className={`${linkColuna} gap-1.5`}
+              className={`${linkColuna} ml-6 gap-1.5`}
             >
               Site da Prefeitura
               <Icone nome="seta" tamanho={14} className="-rotate-45" />
