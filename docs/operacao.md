@@ -20,6 +20,14 @@ faltarem (`prisma migrate deploy`). Ele só aplica migrations versionadas, nunca
 (banco fora do ar, por exemplo), avisa e sobe mesmo assim. Para rodar à mão, use os scripts do backend
 (`pnpm --filter festival-verao-back db:deploy`), nunca `npx prisma` na raiz: o `npx` baixa outra versão do Prisma.
 
+## O que fazer hoje (entrada do painel)
+
+No topo de `/admin`, a lista **O que fazer hoje** junta o que espera por alguém, com o link para a tela que resolve.
+Primeiro vem o que vence nas próximas 24 h (convocações da fila e inscrições no fim dos 7 dias), porque a vaga passa
+para outra pessoa se ninguém agir. Depois, os documentos esperando análise e as categorias quase lotadas (restam até 2
+vagas ou 10% delas, o que for maior). O gestor de modalidade vê só o que é das modalidades dele. A linha some sozinha
+quando a situação muda.
+
 ## Gestores de modalidade
 
 Quem cuida de uma modalidade (gestor) vê e analisa só os documentos e as inscrições dela. Só a administração geral

@@ -6,6 +6,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import type {
+  CategoriaQuaseLotada,
   DashboardEventoResumo,
   InscricaoPainelItem,
   PromocaoFilaManualResposta,
@@ -63,6 +64,12 @@ function celulaCsv(valor: string | number | null | undefined): string {
   return `"${seguro.replace(/"/g, '""')}"`;
 }
 
+/** Categoria com vaga, mas quase sem: restam no máximo 2 vagas ou 10% delas (o que for maior). */
+export function quaseLotada(vagas: number, ocupadas: number): boolean {
+  const restam = vagas - ocupadas;
+  return restam > 0 && restam <= Math.max(2, Math.ceil(vagas * 0.1));
+}
+
 function acumularFaixaEtaria(faixas: Record<string, number>, idade: number): void {
   if (idade < 18) faixas['Menores (< 18)'] += 1;
   else if (idade <= 29) faixas['18 a 29'] += 1;
@@ -96,13 +103,19 @@ export class AdminPainelService {
         modalidades: {
           where: filtroModalidade,
           select: {
+            nome: true,
             categorias: {
               select: {
+                id: true,
+                nome: true,
+                limiteVagas: true,
                 inscricoes: {
                   where: { status: { in: STATUS_ATIVOS } },
                   select: {
                     id: true,
                     status: true,
+                    prazoEm: true,
+                    filaConfirmarAte: true,
                     integrantes: {
                       select: { userId: true, dependenteId: true, cpf: true },
                     },
@@ -115,23 +128,44 @@ export class AdminPainelService {
       },
     });
 
+    const limite24h = new Date(Date.now() + UM_DIA_MS);
     const dadosPorEvento = eventos.map((evento) => {
       let listaEspera = 0;
       let inscricoesTotal = 0;
+      let filaVencendo = 0;
+      let prazosVencendo = 0;
+      const categoriasQuaseLotadas: CategoriaQuaseLotada[] = [];
       const inscricaoIds = new Set<string>();
       const chavesDonos = new Set<string>();
 
       for (const mod of evento.modalidades) {
         for (const cat of mod.categorias) {
+          let ocupadas = 0;
           for (const insc of cat.inscricoes) {
             inscricoesTotal += 1;
             inscricaoIds.add(insc.id);
             if (insc.status === InscricaoStatus.LISTA_ESPERA) {
               listaEspera += 1;
+            } else {
+              ocupadas += 1;
+            }
+            if (insc.filaConfirmarAte && insc.filaConfirmarAte <= limite24h) {
+              filaVencendo += 1;
+            } else if (insc.prazoEm && insc.prazoEm <= limite24h) {
+              prazosVencendo += 1;
             }
             for (const integ of insc.integrantes) {
               chavesDonos.add(donoChaveDoIntegrante(integ));
             }
+          }
+          if (typeof cat.limiteVagas === 'number' && quaseLotada(cat.limiteVagas, ocupadas)) {
+            categoriasQuaseLotadas.push({
+              categoriaId: cat.id,
+              modalidade: mod.nome,
+              categoria: cat.nome,
+              vagas: cat.limiteVagas,
+              ocupadas,
+            });
           }
         }
       }
@@ -140,6 +174,9 @@ export class AdminPainelService {
         eventoSlug: evento.slug,
         listaEspera,
         inscricoesTotal,
+        filaVencendo,
+        prazosVencendo,
+        categoriasQuaseLotadas,
         inscricaoIds,
         chavesDonos,
       };
@@ -192,6 +229,9 @@ export class AdminPainelService {
         documentosPendentes,
         listaEspera: d.listaEspera,
         inscricoesTotal: d.inscricoesTotal,
+        filaVencendo: d.filaVencendo,
+        prazosVencendo: d.prazosVencendo,
+        categoriasQuaseLotadas: d.categoriasQuaseLotadas,
       };
     });
   }
