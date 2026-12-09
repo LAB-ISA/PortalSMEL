@@ -1,4 +1,5 @@
-import { UnauthorizedException } from '@nestjs/common';
+import { ExecutionContext, ForbiddenException, UnauthorizedException } from '@nestjs/common';
+import { LiberadoSemTrocarSenha } from '../decorators/liberado-sem-trocar-senha.decorator';
 import { AdminJwtGuard } from './admin-jwt.guard';
 
 describe('AdminJwtGuard', () => {
@@ -53,5 +54,35 @@ describe('AdminJwtGuard', () => {
         'Sessão administrativa inválida. Faça login novamente.',
       ),
     );
+  });
+
+  describe('troca de senha obrigatória', () => {
+    class Rotas {
+      listar() {}
+      @LiberadoSemTrocarSenha()
+      perfil() {}
+    }
+    const contexto = (metodo: keyof Rotas) =>
+      ({ getHandler: () => Rotas.prototype[metodo], getClass: () => Rotas }) as unknown as ExecutionContext;
+    const precisaTrocar = { id: 'g1', role: 'GESTOR_MODALIDADE', deveTrocarSenha: true };
+
+    it('quem precisa trocar a senha não usa o painel: 403 com código TROCAR_SENHA', () => {
+      try {
+        guard.handleRequest(null, precisaTrocar, undefined, contexto('listar'));
+        throw new Error('deveria ter recusado');
+      } catch (e) {
+        expect(e).toBeInstanceOf(ForbiddenException);
+        expect((e as ForbiddenException).getResponse()).toMatchObject({ codigo: 'TROCAR_SENHA' });
+      }
+    });
+
+    it('rotas liberadas (perfil e trocar a senha) passam', () => {
+      expect(guard.handleRequest(null, precisaTrocar, undefined, contexto('perfil'))).toBe(precisaTrocar);
+    });
+
+    it('quem já trocou usa tudo', () => {
+      const ok = { ...precisaTrocar, deveTrocarSenha: false };
+      expect(guard.handleRequest(null, ok, undefined, contexto('listar'))).toBe(ok);
+    });
   });
 });

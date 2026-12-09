@@ -13,6 +13,28 @@ confirmado, e o dependente **Theo Costa**. Também cria no surf do Festival a ca
 sem vagas, para ver a fila funcionando (toda inscrição nela entra na lista de espera). O acesso do painel é o admin inicial do `db:seed`
 (`ADMIN_INITIAL_EMAIL` / `ADMIN_INITIAL_PASSWORD` do `apps/backend/.env`).
 
+## Banco atualizado no `pnpm dev`
+
+Antes de subir os servidores, o `pnpm dev` confere o banco (`prisma migrate status`) e aplica as migrations que
+faltarem (`prisma migrate deploy`). Ele só aplica migrations versionadas, nunca apaga dados. Se não der para conferir
+(banco fora do ar, por exemplo), avisa e sobe mesmo assim. Para rodar à mão, use os scripts do backend
+(`pnpm --filter festival-verao-back db:deploy`), nunca `npx prisma` na raiz: o `npx` baixa outra versão do Prisma.
+
+## Gestores de modalidade
+
+Quem cuida de uma modalidade (gestor) vê e analisa só os documentos e as inscrições dela. Só a administração geral
+cadastra gestores:
+
+1. No painel, **Gestores** › Novo gestor: nome, e-mail e uma senha provisória (o botão **Gerar senha** sorteia uma).
+   Repasse o e-mail e a senha ao gestor por um canal seguro.
+2. Na tela da modalidade (Eventos › Modalidades › Editar), em **Quem cuida desta modalidade**, escolha o gestor.
+3. No primeiro acesso o painel leva o gestor para **Trocar a senha** e não abre nada antes disso (a API também
+   recusa, com `403 TROCAR_SENHA`). Enquanto ele não troca, a lista mostra "Aguardando o primeiro acesso".
+
+Esqueceu a senha: em Gestores › **Nova senha provisória**. As sessões abertas caem e a troca volta a ser obrigatória.
+Quem sai da equipe: **Desativar** (ele não entra mais; as modalidades dele continuam com a administração geral, que pode
+escolher outro gestor). Qualquer pessoa do painel troca a própria senha pelo link **Trocar senha** no menu.
+
 ## Confirmar e-mail sem SMTP
 
 Sem `SMTP_HOST`, a API não envia e-mail: o cadastro funciona, mas o link de confirmação não chega, e o login responde

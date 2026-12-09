@@ -20,6 +20,8 @@ export interface AuthenticatedAdmin {
   nome: string;
   email: string;
   role: AdminRole;
+  /** Senha provisória definida pela administração: só o perfil e a troca de senha ficam liberados. */
+  deveTrocarSenha?: boolean;
 }
 
 @Injectable()
@@ -49,6 +51,7 @@ export class AdminJwtStrategy extends PassportStrategy(Strategy, 'admin-jwt') {
         role: true,
         ativo: true,
         senhaAlteradaEm: true,
+        deveTrocarSenha: true,
       },
     });
 
@@ -70,6 +73,7 @@ export class AdminJwtStrategy extends PassportStrategy(Strategy, 'admin-jwt') {
       nome: admin.nome,
       email: admin.email,
       role: admin.role,
+      deveTrocarSenha: admin.deveTrocarSenha,
     };
   }
 }

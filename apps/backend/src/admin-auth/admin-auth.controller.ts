@@ -23,6 +23,8 @@ import { CurrentAdmin } from './decorators/current-admin.decorator';
 import { AdminLoginDto } from './dtos/admin-login.dto';
 import { CreateGestorDto } from './dtos/create-gestor.dto';
 import { UpdateGestorDto } from './dtos/update-gestor.dto';
+import { LiberadoSemTrocarSenha } from './decorators/liberado-sem-trocar-senha.decorator';
+import { TrocarSenhaAdminDto } from './dtos/trocar-senha-admin.dto';
 import { AdminJwtGuard } from './guards/admin-jwt.guard';
 import { AdminRolesGuard } from './guards/admin-roles.guard';
 import { AuthenticatedAdmin } from './strategies/admin-jwt.strategy';
@@ -44,6 +46,7 @@ export class AdminAuthController {
 
   @Get('auth/me')
   @UseGuards(AdminJwtGuard)
+  @LiberadoSemTrocarSenha()
   @ApiBearerAuth('admin-jwt')
   @ApiOperation({
     summary: 'Retorna o perfil do usuário administrativo autenticado',
@@ -52,6 +55,21 @@ export class AdminAuthController {
     @CurrentAdmin() admin: AuthenticatedAdmin,
   ): Promise<AuthenticatedAdmin> {
     return this.adminAuthService.buscarPerfil(admin.id);
+  }
+
+  @Patch('auth/senha')
+  @UseGuards(AdminJwtGuard)
+  @LiberadoSemTrocarSenha()
+  @Throttle({ default: { limit: 10, ttl: 900_000 } })
+  @ApiBearerAuth('admin-jwt')
+  @ApiOperation({
+    summary: 'Troca a própria senha (obrigatório depois de senha provisória); devolve token novo',
+  })
+  trocarSenha(
+    @CurrentAdmin() admin: AuthenticatedAdmin,
+    @Body() dto: TrocarSenhaAdminDto,
+  ): Promise<AuthAdminResponse> {
+    return this.adminAuthService.trocarSenha(admin.id, dto);
   }
 
   @Post('gestores')
