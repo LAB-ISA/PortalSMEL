@@ -30,8 +30,10 @@ export const secoesEvento: { titulo: string; itens: SecaoAdmin[] }[] = [
     titulo: "Inscrições",
     itens: [
       { caminho: "/inscricoes", rotulo: "Inscrições", icone: "pessoas" },
+      { caminho: "/check-in", rotulo: "Check-in", icone: "check" },
       { caminho: "/documentos", rotulo: "Documentos", icone: "documento" },
       { caminho: "/lista-de-espera", rotulo: "Lista de espera", icone: "fila" },
+      { caminho: "/avisos", rotulo: "Avisos", icone: "email" },
     ],
   },
   {

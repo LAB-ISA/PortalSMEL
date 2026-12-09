@@ -1,5 +1,6 @@
 import "server-only";
 import type {
+  AvisoInscritosAdmin,
   DashboardEventoResumo,
   DocumentoAnaliseAdmin,
   InscricaoPainelItem,
@@ -49,4 +50,9 @@ export function buscarRelatorioEvento(
     `/admin/eventos/${encodeURIComponent(eventoSlug)}/relatorios${query ? `?${query}` : ""}`,
     { token },
   );
+}
+
+/** Avisos em massa do evento (o gestor vê só os das modalidades dele). */
+export function listarAvisos(token: string, eventoSlug: string): Promise<AvisoInscritosAdmin[]> {
+  return api<AvisoInscritosAdmin[]>(`/admin/avisos?evento=${encodeURIComponent(eventoSlug)}`, { token });
 }

@@ -28,6 +28,8 @@ export interface IntegrantePainelItem {
   ehResponsavel: boolean;
   menor: boolean;
   dependente: boolean;
+  /** Só os dígitos; null para quem não tem CPF cadastrado. Serve à busca do check-in. */
+  cpf: string | null;
 }
 
 export interface InscricaoPainelItem {
@@ -92,4 +94,22 @@ export interface PromocaoFilaManualResposta {
   protocolo: string;
   status: StatusInscricao;
   message: string;
+}
+
+/** Aviso em massa enviado pela organização (histórico do painel). */
+export interface AvisoInscritosAdmin {
+  id: string;
+  assunto: string;
+  mensagem: string;
+  enviadoPor: string;
+  modalidade: string;
+  /** null = todas as categorias da modalidade. */
+  categoria: string | null;
+  incluiuListaEspera: boolean;
+  destinatarios: number;
+  enviados: number;
+  pendentes: number;
+  falhas: number;
+  /** ISO */
+  criadoEm: string;
 }

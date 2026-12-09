@@ -20,6 +20,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { resolveBootstrapAdminEmail } from './admin-jwt.config';
 import { AdminLoginDto } from './dtos/admin-login.dto';
 import { CreateGestorDto } from './dtos/create-gestor.dto';
+import { TrocarSenhaAdminDto } from './dtos/trocar-senha-admin.dto';
 import { UpdateGestorDto } from './dtos/update-gestor.dto';
 import {
   AdminJwtPayload,
@@ -43,6 +44,8 @@ export interface GestorResumoResponse {
   email: string;
   role: AdminRole;
   ativo: boolean;
+  /** Ainda não trocou a senha provisória (não entrou pela primeira vez). */
+  deveTrocarSenha: boolean;
   createdAt: Date;
   updatedAt: Date;
   modalidadesCoordenadas: Array<{
@@ -58,6 +61,7 @@ const GESTOR_SELECT = {
   email: true,
   role: true,
   ativo: true,
+  deveTrocarSenha: true,
   createdAt: true,
   updatedAt: true,
   modalidadesCoordenadas: {
@@ -89,6 +93,7 @@ export class AdminAuthService {
         role: true,
         passwordHash: true,
         ativo: true,
+        deveTrocarSenha: true,
         ...SELECT_BLOQUEIO_LOGIN,
       },
     });
@@ -109,6 +114,7 @@ export class AdminAuthService {
       nome: admin.nome,
       email: admin.email,
       role: admin.role,
+      deveTrocarSenha: admin.deveTrocarSenha,
     });
   }
 
@@ -145,6 +151,7 @@ export class AdminAuthService {
         nome: admin.nome,
         email: admin.email,
         role: admin.role,
+        deveTrocarSenha: admin.deveTrocarSenha,
       },
     };
   }
@@ -158,6 +165,7 @@ export class AdminAuthService {
         email: true,
         role: true,
         ativo: true,
+        deveTrocarSenha: true,
       },
     });
 
@@ -170,7 +178,43 @@ export class AdminAuthService {
       nome: admin.nome,
       email: admin.email,
       role: admin.role,
+      deveTrocarSenha: admin.deveTrocarSenha,
     };
+  }
+
+  /**
+   * A própria pessoa do painel troca a senha (obrigatório depois de uma senha provisória). Encerra as outras sessões
+   * e devolve um token novo para esta continuar.
+   */
+  async trocarSenha(adminId: string, dto: TrocarSenhaAdminDto): Promise<AuthAdminResponse> {
+    const admin = await this.prisma.adminUser.findUnique({
+      where: { id: adminId },
+      select: { id: true, nome: true, email: true, role: true, ativo: true, passwordHash: true },
+    });
+    if (!admin || !admin.ativo) {
+      throw new UnauthorizedException('Sessão administrativa inválida.');
+    }
+    if (!(await bcrypt.compare(dto.senhaAtual, admin.passwordHash))) {
+      throw new BadRequestException('A senha atual não confere.');
+    }
+    if (dto.novaSenha === dto.senhaAtual) {
+      throw new BadRequestException('A senha nova precisa ser diferente da atual.');
+    }
+    await this.prisma.adminUser.update({
+      where: { id: admin.id },
+      data: {
+        passwordHash: await bcrypt.hash(dto.novaSenha, BCRYPT_ROUNDS),
+        deveTrocarSenha: false,
+        senhaAlteradaEm: new Date(),
+      },
+    });
+    return this.gerarRespostaAutenticacao({
+      id: admin.id,
+      nome: admin.nome,
+      email: admin.email,
+      role: admin.role,
+      deveTrocarSenha: false,
+    });
   }
 
   async criarGestor(dto: CreateGestorDto): Promise<GestorResumoResponse> {
@@ -207,6 +251,8 @@ export class AdminAuthService {
           passwordHash,
           role: AdminRole.GESTOR_MODALIDADE,
           ativo: true,
+          // Senha escolhida pela administração: o gestor troca no primeiro acesso.
+          deveTrocarSenha: true,
         },
         select: GESTOR_SELECT,
       });
@@ -276,6 +322,7 @@ export class AdminAuthService {
       data.passwordHash = await bcrypt.hash(dto.senha, BCRYPT_ROUNDS);
       // Senha trocada pela administração: as sessões abertas do gestor deixam de valer.
       data.senhaAlteradaEm = new Date();
+      data.deveTrocarSenha = true;
     }
 
     return this.prisma.adminUser.update({

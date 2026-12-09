@@ -8,6 +8,7 @@ import { AdminDocumentosModule } from './admin-documentos/admin-documentos.modul
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { AuthModule } from './auth/auth.module';
+import { AvisosModule } from './avisos/avisos.module';
 import { StorageModule } from './common/storage/storage.module';
 import {
   extrairIpRequisicao,
@@ -60,6 +61,7 @@ import { UsersModule } from './users/users.module';
     UsersModule,
     ModalidadesModule,
     InscricoesModule,
+    AvisosModule,
     MatriculasModule,
     DependentesModule,
     DocumentosPessoaModule,

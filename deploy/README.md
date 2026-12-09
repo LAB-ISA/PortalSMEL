@@ -60,6 +60,27 @@ pm2 save && pm2 startup            # sobe sozinho quando o servidor reiniciar
 pm2 install pm2-logrotate          # impede o log de encher o disco
 ```
 
+## E-mail (SMTP institucional)
+
+O site manda e-mail de confirmação de conta, de redefinição de senha, dos avisos das inscrições, dos avisos em massa e
+do lembrete da véspera da prova. Sem um remetente bem configurado, esses e-mails caem no spam.
+
+1. Peça à TI da Prefeitura uma conta SMTP para um remetente do domínio oficial, por exemplo
+   `esporte@saquarema.rj.gov.br`. Preencha `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS` e
+   `SMTP_FROM` no `apps/backend/.env`. Deixe `MAIL_CAPTURA_ARQUIVO` vazio em produção.
+2. No DNS do domínio, confira com a TI:
+   - **SPF**: o registro TXT do domínio autoriza o servidor de envio (ex.: `v=spf1 include:<provedor> ~all`).
+   - **DKIM**: o provedor gera a chave; publique o TXT `<seletor>._domainkey` que ele indicar.
+   - **DMARC**: TXT `_dmarc` com pelo menos `v=DMARC1; p=none; rua=mailto:<caixa da TI>` (depois de umas semanas sem
+     problema, `p=quarantine`).
+3. Teste mandando um e-mail para uma conta Gmail e veja em "Mostrar original" se SPF, DKIM e DMARC aparecem como
+   `PASS`.
+
+Se o SMTP falhar, o aviso não se perde: vai para a tabela `emails_pendentes` e é tentado de novo em 5 min, 15 min,
+1 h, 3 h e 12 h. Depois disso fica marcado em `falhou_em`, com o erro em `ultimo_erro`. Para ver o que está travado:
+`SELECT para, assunto, tentativas, ultimo_erro FROM emails_pendentes WHERE enviado_em IS NULL;`. Confirmação de conta
+e redefinição de senha não entram na fila: a pessoa vê o erro e pede de novo.
+
 ## Backup
 
 ```bash

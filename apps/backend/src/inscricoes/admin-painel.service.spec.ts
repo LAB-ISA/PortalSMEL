@@ -193,6 +193,54 @@ describe('AdminPainelService', () => {
     expect(res.status).toBe('cancelada');
   });
 
+  it('listarInscricoesAdmin devolve o CPF de cada atleta (busca do check-in) e null quando falta', async () => {
+    mockPrisma.inscricao.findMany.mockResolvedValueOnce([
+      {
+        id: 'i-1',
+        protocolo: 'FV-2027-000001',
+        status: InscricaoStatus.CONFIRMADA,
+        presencaDia: 'PENDENTE',
+        nomeEquipe: null,
+        representanteNaEquipe: true,
+        motivoCancelamento: null,
+        prazoEm: null,
+        filaConfirmarAte: null,
+        createdAt: new Date('2026-12-01T12:00:00Z'),
+        user: { nomeCompleto: 'Marina Costa', email: 'marina@email.com' },
+        integrantes: [
+          {
+            id: 'm-1',
+            nomeCompleto: 'Marina Costa',
+            situacao: 'CONFIRMADO',
+            ehResponsavel: true,
+            userId: 'u-1',
+            dependenteId: null,
+            cpf: '11122233344',
+            dataNascimento: new Date('1996-03-14T00:00:00Z'),
+          },
+          {
+            id: 'm-2',
+            nomeCompleto: 'Theo Costa',
+            situacao: 'CONFIRMADO',
+            ehResponsavel: false,
+            userId: null,
+            dependenteId: 'd-1',
+            cpf: null,
+            dataNascimento: new Date('2015-05-10T00:00:00Z'),
+          },
+        ],
+        categoria: {
+          id: 'cat-1',
+          nome: 'Open',
+          modalidade: { slug: 'surf', nome: 'Surf', documentos: [] },
+        },
+      },
+    ]);
+    mockPrisma.documentoPessoa.findMany.mockResolvedValueOnce([]);
+    const [item] = await service.listarInscricoesAdmin(admin, { eventoSlug: 'festival' });
+    expect(item.integrantes.map((m) => m.cpf)).toEqual(['11122233344', null]);
+  });
+
   it('atualizarPresenca só marca presença ou falta em inscrição confirmada', async () => {
     const linha = (status: InscricaoStatus) => ({
       id: 'i1',
