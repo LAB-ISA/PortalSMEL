@@ -89,6 +89,7 @@ export function CampoSenha({
   autoComplete: "current-password" | "new-password";
 }) {
   const [ver, setVer] = useState(false);
+  const [valor, setValor] = useState("");
   const descricao = [erro && `${id}-erro`, ajuda && `${id}-ajuda`].filter(Boolean).join(" ") || undefined;
   return (
     <div className="flex flex-col gap-1.5">
@@ -103,6 +104,8 @@ export function CampoSenha({
           id={id}
           name={id}
           type={ver ? "text" : "password"}
+          value={valor}
+          onChange={(e) => setValor(e.target.value)}
           className="campo w-full pr-14"
           autoComplete={autoComplete}
           aria-invalid={Boolean(erro)}

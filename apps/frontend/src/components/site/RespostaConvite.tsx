@@ -161,6 +161,7 @@ function CriarContaNaEquipe({ convite, grupo, voltaLogin }: { convite: string; g
           <input
             type="checkbox"
             name="termos"
+            defaultChecked={v.termos === "on"}
             className="mt-0.5 h-5 w-5 shrink-0 accent-pink-escuro"
             aria-invalid={Boolean(erros.termos)}
             aria-describedby={erros.termos ? "termos-erro" : undefined}
