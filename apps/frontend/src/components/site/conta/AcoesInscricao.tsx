@@ -3,10 +3,12 @@
 import type { DocumentoExigido } from "@festival-de-verao/shared-types";
 import { useActionState, useState } from "react";
 import { acaoInscricao, enviarDocumentoIntegrante, incluirAtleta } from "@/app/(site)/minha-conta/acoes-inscricao";
+import { BotaoCamera } from "@/components/ui/BotaoCamera";
 import { Icone } from "@/components/ui/Icone";
 import { botao, cx } from "@/lib/estilos";
-import { estadoInicial } from "@/lib/formulario";
+import { estadoInicial, type EstadoFormulario } from "@/lib/formulario";
 import { CAMISETAS } from "@/lib/inscricao";
+import { prepararArquivos } from "@/lib/reduzir-foto";
 import type { NomeIcone } from "@/lib/tipos";
 
 type Variante = Parameters<typeof botao>[0];
@@ -54,7 +56,10 @@ export function BotaoAcao({
 }
 
 export function EnvioDocumento({ id, integranteId, doc, limiteBytes }: { id: string; integranteId: string; doc: DocumentoExigido; limiteBytes: number }) {
-  const [estado, enviar, enviando] = useActionState(enviarDocumentoIntegrante, estadoInicial);
+  const [estado, enviar, enviando] = useActionState(
+    async (anterior: EstadoFormulario, dados: FormData) => enviarDocumentoIntegrante(anterior, await prepararArquivos(dados)),
+    estadoInicial,
+  );
   const campo = `arquivo-${integranteId}-${doc.tipoSlug}`;
   return (
     <form action={enviar} className="flex flex-col gap-2 sm:flex-row sm:items-center">
@@ -65,10 +70,11 @@ export function EnvioDocumento({ id, integranteId, doc, limiteBytes }: { id: str
       <label htmlFor={campo} className="sr-only">
         Arquivo de {doc.tipo}
       </label>
-      <input id={campo} name="arquivo" type="file" required accept="image/jpeg,image/png,image/webp,application/pdf" className="min-w-0 flex-1 text-sm" />
+      <input id={campo} name="arquivo" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" className="min-w-0 flex-1 text-sm" />
       <button type="submit" disabled={enviando} className={botao("principal", "sm")}>
         <Icone nome="upload" tamanho={16} /> {enviando ? "Enviando…" : "Enviar"}
       </button>
+      <BotaoCamera nome="arquivo_camera" descricao={doc.tipo} desativado={enviando} />
       {(estado.erro || estado.mensagem) && (
         <p role="status" className={cx("text-xs font-semibold sm:basis-full", estado.erro ? "text-pink-profundo" : "text-verde-escuro")}>
           {estado.erro ?? estado.mensagem}

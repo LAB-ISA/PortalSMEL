@@ -2,9 +2,12 @@
 
 import { useActionState, useRef, useState } from "react";
 import { enviarDocumento } from "@/app/(site)/minha-conta/acoes";
+import { BotaoCamera } from "@/components/ui/BotaoCamera";
 import { Icone } from "@/components/ui/Icone";
 import { DocumentoSelo } from "@/components/ui/Selos";
 import { formatarMb } from "@/lib/documentos";
+import { podeSerFoto } from "@/lib/foto-documento";
+import { prepararArquivos } from "@/lib/reduzir-foto";
 import { botao, cx, statusDocumento } from "@/lib/estilos";
 import { estadoInicial, type EstadoFormulario } from "@/lib/formulario";
 import type { DocumentoParticipante, StatusDocumento } from "@/lib/tipos";
@@ -28,7 +31,7 @@ function LinhaDocumento({
 }) {
   const form = useRef<HTMLFormElement>(null);
   const [, acao, enviando] = useActionState(async (anterior: EstadoFormulario, dados: FormData) => {
-    const novo = await enviarDocumento(anterior, dados);
+    const novo = await enviarDocumento(anterior, await prepararArquivos(dados));
     aoResponder({ ...novo, mensagem: novo.ok ? `${doc.tipo}: ${novo.mensagem}` : undefined, erro: novo.erro ? `${doc.tipo}: ${novo.erro}` : undefined });
     return novo;
   }, estadoInicial);
@@ -39,7 +42,8 @@ function LinhaDocumento({
   function escolher(arquivo: File | undefined) {
     if (!arquivo) return;
     // Barrado aqui para o arquivo grande nem sair do navegador (o servidor do Next recusaria antes da mensagem).
-    if (arquivo.size > limiteBytes) {
+    // Foto grande passa: ela é reduzida antes de sair do navegador.
+    if (arquivo.size > limiteBytes && !podeSerFoto(arquivo.type)) {
       aoResponder({ erro: `${doc.tipo}: o arquivo passa do limite de ${formatarMb(limiteBytes)}. Envie um arquivo menor.` });
       if (form.current) form.current.reset();
       return;
@@ -98,7 +102,7 @@ function LinhaDocumento({
               </a>
             )}
             {doc.status !== "aprovado" && (
-              <form ref={form} action={acao}>
+              <form ref={form} action={acao} className="flex flex-wrap gap-2">
                 <input type="hidden" name="tipoSlug" value={doc.tipoSlug} />
                 {dependenteId && <input type="hidden" name="dependenteId" value={dependenteId} />}
                 <input type="hidden" name="limiteBytes" value={limiteBytes} />
@@ -121,6 +125,7 @@ function LinhaDocumento({
                   <Icone nome="upload" tamanho={16} />
                   {enviando ? "Enviando…" : doc.status === "recusado" ? "Reenviar arquivo" : doc.status === "pendente" ? "Enviar arquivo" : "Substituir"}
                 </label>
+                <BotaoCamera nome="arquivo_camera" descricao={doc.tipo} desativado={enviando} aoEscolher={escolher} />
               </form>
             )}
           </div>
