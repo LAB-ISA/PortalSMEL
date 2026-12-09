@@ -27,8 +27,8 @@ describe("tarefasDoDia", () => {
     expect(tarefasDoDia(pendencias, eventos)).toEqual([
       { texto: "1 convocação da fila vence nas próximas 24 h", evento: "Festival de Verão 2027", href: "/admin/eventos/festival/lista-de-espera", urgente: true },
       { texto: "2 inscrições vencem nas próximas 24 h", evento: "Corrida da Lagoa 2027", href: "/admin/eventos/corrida/inscricoes", urgente: true },
-      { texto: "3 documentos esperando análise", evento: "Festival de Verão 2027", href: "/admin/eventos/festival/documentos", urgente: false },
-      { texto: "1 documento esperando análise", evento: "Corrida da Lagoa 2027", href: "/admin/eventos/corrida/documentos", urgente: false },
+      { texto: "3 documentos esperando análise", evento: "Festival de Verão 2027", href: "/admin/eventos/festival/inscricoes?filtro=analise", urgente: false },
+      { texto: "1 documento esperando análise", evento: "Corrida da Lagoa 2027", href: "/admin/eventos/corrida/inscricoes?filtro=analise", urgente: false },
       { texto: "Surf · Open quase lotada: restam 2 de 32 vagas", evento: "Festival de Verão 2027", href: "/admin/eventos/festival/categorias", urgente: false },
     ]);
   });

@@ -177,7 +177,7 @@ export class AdminDocumentosService {
       },
     });
     if (!doc) throw new NotFoundException('Documento não encontrado.');
-    await this.garantirPermissaoGestor(admin, doc);
+    await this.garantirPermissaoGestor(admin, doc, false);
     return {
       stream: this.storage.abrirStreamLeitura(doc.caminhoArquivo),
       mimeType: doc.mimeType,
@@ -380,12 +380,13 @@ export class AdminDocumentosService {
   private async garantirPermissaoGestor(
     admin: AuthenticatedAdmin,
     doc: { donoChave: string; escopo: string },
+    apenasAtivos = true,
   ): Promise<void> {
     if (admin.role !== AdminRole.GESTOR_MODALIDADE) return;
 
     const vinculo = await this.prisma.inscricao.findFirst({
       where: {
-        status: { in: STATUS_ATIVOS },
+        ...(apenasAtivos ? { status: { in: STATUS_ATIVOS } } : {}),
         categoria: { modalidade: { coordenadorId: admin.id } },
         // Documento de uma inscrição só vale por ela; o do perfil, por qualquer inscrição do dono.
         ...(doc.escopo !== ESCOPO_PERFIL ? { id: doc.escopo } : {}),

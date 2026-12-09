@@ -59,7 +59,7 @@ export function BarraLateralBase({ usuario, eventos, projetos, somenteDocumentos
         rotulo: s.rotulo,
         icone: s.icone,
         exato: s.caminho === "",
-        contador: s.caminho === "/documentos" ? atual.contadores?.documentos : s.caminho === "/lista-de-espera" ? atual.contadores?.espera : undefined,
+        contador: s.caminho === "/inscricoes" ? atual.contadores?.documentos : s.caminho === "/lista-de-espera" ? atual.contadores?.espera : undefined,
       })),
     }));
   } else if (area?.tipo === "projeto" && atual) {

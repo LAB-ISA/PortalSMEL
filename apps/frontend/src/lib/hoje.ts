@@ -45,7 +45,7 @@ export function tarefasDoDia(pendencias: ResumoPendenciasEvento[], eventos: { sl
       documentos.push({
         texto: `${contar(p.documentosPendentes, "documento", "documentos")} esperando análise`,
         evento,
-        href: `${base}/documentos`,
+        href: `${base}/inscricoes?filtro=analise`,
         urgente: false,
       });
     }

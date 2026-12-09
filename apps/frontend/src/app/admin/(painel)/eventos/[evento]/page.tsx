@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { connection } from "next/server";
 import { eventoDaRota } from "@/components/admin/areaEvento";
 import { PainelFestival } from "@/components/admin/PainelFestival";
 import { VisaoGeralEvento } from "@/components/admin/VisaoGeralEvento";
@@ -13,6 +14,7 @@ import {
 export const metadata: Metadata = { title: "Visão geral" };
 
 export default async function PaginaVisaoGeral({ params }: PageProps<"/admin/eventos/[evento]">) {
+  await connection();
   const [{ evento, base }, { token }] = await Promise.all([eventoDaRota(params), exigirAdmin()]);
   const [resumo, relatorio, inscricoes, documentos] = await Promise.all([
     buscarResumoEvento(token, evento.slug),
