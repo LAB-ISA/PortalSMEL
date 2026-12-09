@@ -84,6 +84,7 @@ model AdminUser {
   avisosEnviados            AvisoInscritos[]
   documentosPessoaAvaliados DocumentoPessoa[]
   resultadosAtualizados     Resultado[]
+  acoes                     AcaoAdmin[]
 
   @@map("admin_users")
 }
@@ -610,4 +611,25 @@ model EmailPendente {
   @@index([enviadoEm, falhouEm, proximaTentativaEm])
   @@index([avisoId])
   @@map("emails_pendentes")
+}
+
+/// Histórico do painel: quem fez o quê e quando (aprovar e recusar documento, cancelar, chamar da fila, mudar vagas e
+/// documentos pedidos). Só cresce; o nome de quem fez fica copiado para o registro sobreviver à conta.
+model AcaoAdmin {
+  id        String     @id @default(uuid())
+  adminId   String?    @map("admin_id")
+  admin     AdminUser? @relation(fields: [adminId], references: [id], onDelete: SetNull)
+  adminNome String     @map("admin_nome") @db.VarChar(150)
+  /// documento_aprovado, documento_recusado, inscricao_cancelada, fila_chamada, vagas_alteradas, documentos_alterados...
+  tipo      String     @db.VarChar(40)
+  /// O que foi mexido: documento, inscricao, categoria, modalidade, turma ou matricula.
+  alvo      String     @db.VarChar(20)
+  alvoId    String     @map("alvo_id") @db.VarChar(36)
+  descricao String     @db.VarChar(500)
+  createdAt DateTime   @default(now()) @map("created_at")
+
+  @@index([createdAt])
+  @@index([alvo, alvoId])
+  @@index([adminId, createdAt])
+  @@map("acoes_admin")
 }

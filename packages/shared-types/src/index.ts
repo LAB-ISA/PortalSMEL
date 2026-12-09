@@ -128,3 +128,4 @@ export * from './inscricoes';
 export * from './matriculas';
 export * from './painel-festival';
 export * from './busca';
+export * from './historico';
