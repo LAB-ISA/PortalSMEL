@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { TextoPrivacidade } from "@/components/site/TextoPrivacidade";
 import { Icone } from "@/components/ui/Icone";
 import { botao, cx } from "@/lib/estilos";
 
@@ -85,29 +86,12 @@ export function ModalTermos({
         <div className="flex flex-1 flex-col gap-3 overflow-y-auto px-5 py-5 text-sm leading-relaxed text-tinta-2 sm:px-6">
           {secao === "privacidade" ? (
             <>
+              <TextoPrivacidade nivelTitulos={3} />
               <p>
-                A Prefeitura de Saquarema, por meio da Secretaria Municipal de Esporte e Lazer, trata seus dados pessoais em conformidade com a Lei
-                Geral de Proteção de Dados (Lei nº 13.709/2018 — LGPD).
-              </p>
-              <h3 className="mt-1 font-bold text-marinho">Quais dados coletamos</h3>
-              <p>
-                Nome completo, CPF, data de nascimento, e-mail, telefone, cidade, gênero (opcional), dados de dependentes vinculados e os documentos
-                enviados para validação nas inscrições e matrículas.
-              </p>
-              <h3 className="mt-1 font-bold text-marinho">Para que usamos</h3>
-              <p>
-                Os dados servem exclusivamente para identificar participantes, conferir faixas etárias e requisitos de cada categoria, gerenciar
-                vagas e listas de espera, enviar comunicações sobre suas inscrições e comprovar autorizações de responsáveis legais.
-              </p>
-              <h3 className="mt-1 font-bold text-marinho">Acesso e segurança</h3>
-              <p>
-                Documentos e dados pessoais ficam protegidos com acesso restrito à equipe autorizada da Secretaria. Não vendemos nem compartilhamos
-                suas informações com terceiros fora das finalidades públicas do evento ou exigência legal.
-              </p>
-              <h3 className="mt-1 font-bold text-marinho">Seus direitos</h3>
-              <p>
-                Você pode atualizar seus dados de contato em Minha conta ou procurar a Secretaria Municipal de Esporte e Lazer para corrigir dados
-                cadastrais (CPF, e-mail e nascimento) ou tirar dúvidas sobre o tratamento das suas informações.
+                <a href="/privacidade" target="_blank" rel="noopener noreferrer" className="font-semibold text-azul-escuro underline">
+                  Abrir a política em uma página
+                  <span className="sr-only"> (abre em nova aba)</span>
+                </a>
               </p>
             </>
           ) : (
