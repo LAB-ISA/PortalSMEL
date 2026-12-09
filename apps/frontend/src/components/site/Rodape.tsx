@@ -73,26 +73,31 @@ export function Rodape() {
             ))}
           </nav>
 
-          <div className="col-span-2 flex flex-col gap-3 text-sm md:col-span-1">
+          <div className="col-span-2 flex flex-col text-sm md:col-span-1 md:gap-1">
             <span className={tituloColuna}>Atendimento</span>
-            <address className="flex gap-2.5 not-italic leading-relaxed text-white/75">
-              <Icone nome="pino" tamanho={18} className="mt-0.5 shrink-0 text-amarelo" />
-              <span>
-                Secretaria Municipal de Esporte e Lazer
+            <address className="flex flex-col gap-1.5 py-1 not-italic leading-relaxed">
+              <span className="font-medium text-white">
+                Secretaria Municipal
                 <br />
-                Rua Coronel Madureira, 77, Centro
-                <br />
-                Saquarema, RJ
+                de Esporte e Lazer
+              </span>
+              <span className="flex gap-2 text-white/75">
+                <Icone nome="pino" tamanho={16} className="mt-[3px] shrink-0 text-amarelo" />
+                <span>
+                  Rua Coronel Madureira, 77, Centro
+                  <br />
+                  Saquarema, RJ
+                </span>
               </span>
             </address>
             <a
               href="https://www.saquarema.rj.gov.br/"
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex h-11 w-fit items-center gap-2 rounded-md bg-white px-4 font-bold text-marinho hover:bg-nevoa"
+              className={`${linkColuna} gap-1.5`}
             >
               Site da Prefeitura
-              <Icone nome="seta" tamanho={18} />
+              <Icone nome="seta" tamanho={14} className="-rotate-45" />
               <span className="sr-only">(abre em nova aba)</span>
             </a>
           </div>
