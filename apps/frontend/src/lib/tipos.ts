@@ -114,6 +114,7 @@ export type NomeIcone =
   | "parar"
   | "pausar"
   | "tocar"
+  | "chevron"
   | "escudo"
   | "sair"
   | "grafico"

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { MarcaSecretaria } from "@/components/admin/MarcaSecretaria";
 import { Icone } from "@/components/ui/Icone";
 import { cx } from "@/lib/estilos";
@@ -101,48 +101,9 @@ export function BarraLateralBase({ usuario, eventos, projetos, somenteDocumentos
     </div>
   );
 
-  const navegacao = (
-    <nav aria-label="Administração" className="rolagem-discreta flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto overscroll-contain px-3 py-5 [@media(max-height:900px)]:gap-3 [@media(max-height:900px)]:py-3">
-      {grupos.map((g) => (
-        <div key={g.titulo} className="flex flex-col gap-1 [@media(max-height:900px)]:gap-0.5">
-          <span className="px-3 text-xs font-semibold uppercase tracking-wider text-white/80">{g.titulo}</span>
-          {g.itens.map((it) => {
-            const sel = itemAtivo(pathname, it.href, it.exato);
-            return (
-              <Link
-                key={it.href}
-                href={it.href}
-                onClick={() => setAberto(false)}
-                aria-current={sel ? "page" : undefined}
-                className={cx(
-                  "flex min-h-11 items-center gap-3 rounded-xl px-3 text-[0.95rem] font-semibold transition-colors [@media(max-height:900px)]:min-h-9",
-                  sel ? "bg-white text-marinho" : "text-white/85 hover:bg-white/10 hover:text-white",
-                )}
-              >
-                <Icone nome={it.icone} tamanho={20} />
-                <span className="flex-1">{it.rotulo}</span>
-                {it.contador ? (
-                  <span className="min-w-6 rounded-full bg-amarelo px-1.5 py-0.5 text-center text-xs font-bold text-tinta">{it.contador}</span>
-                ) : null}
-              </Link>
-            );
-          })}
-        </div>
-      ))}
-    </nav>
-  );
+  const navegacao = <ListaMenu grupos={grupos} pathname={pathname} aoEscolher={() => setAberto(false)} />;
 
-  const rodape = (
-    <div className="flex flex-col gap-1 border-t border-white/10 p-3 [@media(max-height:900px)]:gap-0 [@media(max-height:900px)]:py-2">
-      <Link href="/" className="flex min-h-11 [@media(max-height:900px)]:min-h-9 items-center gap-3 rounded-xl px-3 text-sm font-semibold text-white/80 hover:bg-white/10">
-        <Icone nome="olho" tamanho={18} /> Ver site do participante
-      </Link>
-      <Link href="/admin/trocar-senha" className="flex min-h-11 [@media(max-height:900px)]:min-h-9 items-center gap-3 rounded-xl px-3 text-sm font-semibold text-white/80 hover:bg-white/10">
-        <Icone nome="escudo" tamanho={18} /> Trocar senha
-      </Link>
-      {usuario}
-    </div>
-  );
+  const rodape = <div className="border-t border-white/10 p-3 [@media(max-height:900px)]:py-2">{usuario}</div>;
 
   const marca = (
     <Link href="/admin" aria-label="Painel administrativo da Secretaria de Esporte e Lazer" className="flex items-center bg-white px-4 py-4 [@media(max-height:900px)]:py-3">
@@ -194,5 +155,159 @@ export function BarraLateralBase({ usuario, eventos, projetos, somenteDocumentos
         </div>
       )}
     </>
+  );
+}
+
+const CHAVE_GRUPOS = "painel-grupos-abertos";
+
+/** Grupos que a pessoa abriu ou fechou, guardados no navegador (lidos sem quebrar a hidratação: no servidor, nada guardado). */
+const avisarGrupos = new Set<() => void>();
+
+function assinarGrupos(aviso: () => void) {
+  avisarGrupos.add(aviso);
+  window.addEventListener("storage", aviso);
+  return () => {
+    avisarGrupos.delete(aviso);
+    window.removeEventListener("storage", aviso);
+  };
+}
+
+function lerGrupos(): string {
+  try {
+    return localStorage.getItem(CHAVE_GRUPOS) ?? "{}";
+  } catch {
+    return "{}";
+  }
+}
+
+function guardarGrupos(valor: Record<string, boolean>) {
+  try {
+    localStorage.setItem(CHAVE_GRUPOS, JSON.stringify(valor));
+  } catch {
+    /* navegador sem armazenamento: a escolha não fica guardada */
+  }
+  avisarGrupos.forEach((aviso) => aviso());
+}
+
+/**
+ * Lista do menu: grupos que abrem e fecham (o da página atual começa aberto; a escolha fica guardada no navegador)
+ * e setas em cima e embaixo quando há itens escondidos. A lista rola sem a barra do navegador (`rolagem-discreta`).
+ */
+function ListaMenu({ grupos, pathname, aoEscolher }: { grupos: { titulo: string; itens: Item[] }[]; pathname: string; aoEscolher: () => void }) {
+  const lista = useRef<HTMLElement>(null);
+  const textoGrupos = useSyncExternalStore(assinarGrupos, lerGrupos, () => "{}");
+  const escolhas = useMemo<Record<string, boolean>>(() => {
+    try {
+      return JSON.parse(textoGrupos) as Record<string, boolean>;
+    } catch {
+      return {};
+    }
+  }, [textoGrupos]);
+  const [mais, setMais] = useState({ acima: false, abaixo: false });
+
+  const grupoAtual = grupos.find((g) => g.itens.some((it) => itemAtivo(pathname, it.href, it.exato)))?.titulo;
+  // Com um grupo só (ou nenhum ativo), tudo fica aberto: não há o que esconder.
+  const estaAberto = (titulo: string) => grupos.length < 3 || titulo === grupoAtual || escolhas[titulo] === true || (escolhas[titulo] === undefined && !grupoAtual);
+
+  const alternar = (titulo: string) => guardarGrupos({ ...escolhas, [titulo]: !estaAberto(titulo) });
+
+  const medir = useCallback(() => {
+    const n = lista.current;
+    if (!n) return;
+    setMais({ acima: n.scrollTop > 4, abaixo: n.scrollTop + n.clientHeight < n.scrollHeight - 4 });
+  }, []);
+
+  useEffect(() => {
+    const n = lista.current;
+    if (!n) return;
+    medir();
+    const obs = new ResizeObserver(medir);
+    obs.observe(n);
+    for (const filho of Array.from(n.children)) obs.observe(filho);
+    return () => obs.disconnect();
+  }, [medir, escolhas, grupos]);
+
+  const rolar = (sentido: 1 | -1) => {
+    const n = lista.current;
+    if (!n) return;
+    const calmo = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    n.scrollBy({ top: sentido * n.clientHeight * 0.7, behavior: calmo ? "auto" : "smooth" });
+  };
+
+  const seta = "absolute left-1/2 z-10 flex size-8 -translate-x-1/2 items-center justify-center rounded-full bg-white text-marinho shadow-md hover:bg-nevoa";
+
+  return (
+    <div className="relative flex min-h-0 flex-1 flex-col">
+      <nav
+        ref={lista}
+        onScroll={medir}
+        aria-label="Administração"
+        className="rolagem-discreta flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto overscroll-contain scroll-py-8 px-3 py-4 [@media(max-height:900px)]:gap-2 [@media(max-height:900px)]:py-3"
+      >
+        {grupos.map((g) => {
+          const abertoGrupo = estaAberto(g.titulo);
+          const idLista = `menu-${g.titulo.toLowerCase().replace(/\s+/g, "-")}`;
+          const pendentes = g.itens.reduce((t, it) => t + (it.contador ?? 0), 0);
+          return (
+            <div key={g.titulo} className="flex flex-col gap-0.5">
+              {grupos.length < 3 ? (
+                <span className="px-3 pb-1 text-[11px] font-bold uppercase tracking-[0.08em] text-white/60">{g.titulo}</span>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => alternar(g.titulo)}
+                  aria-expanded={abertoGrupo}
+                  aria-controls={idLista}
+                  className="flex min-h-8 items-center gap-2 rounded-lg px-3 text-[11px] font-bold uppercase tracking-[0.08em] text-white/60 hover:text-white"
+                >
+                  <span className="flex-1 text-left">{g.titulo}</span>
+                  {!abertoGrupo && pendentes > 0 && (
+                    <span className="min-w-5 rounded-full bg-amarelo px-1.5 text-center text-[11px] font-bold normal-case tracking-normal text-tinta">
+                      {pendentes}
+                      <span className="sr-only"> pendentes</span>
+                    </span>
+                  )}
+                  <Icone nome="chevron" tamanho={16} className={cx("transition-transform motion-reduce:transition-none", abertoGrupo && "rotate-180")} />
+                </button>
+              )}
+              <ul id={idLista} hidden={!abertoGrupo} className="flex flex-col gap-0.5">
+                {g.itens.map((it) => {
+                  const sel = itemAtivo(pathname, it.href, it.exato);
+                  return (
+                    <li key={it.href}>
+                      <Link
+                        href={it.href}
+                        onClick={aoEscolher}
+                        aria-current={sel ? "page" : undefined}
+                        className={cx(
+                          "flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-semibold transition-colors lg:min-h-10 [@media(max-height:900px)]:lg:min-h-9",
+                          sel ? "bg-white text-marinho" : "text-white/85 hover:bg-white/10 hover:text-white",
+                        )}
+                      >
+                        <Icone nome={it.icone} tamanho={18} />
+                        <span className="flex-1">{it.rotulo}</span>
+                        {it.contador ? (
+                          <span className="min-w-6 rounded-full bg-amarelo px-1.5 py-0.5 text-center text-xs font-bold text-tinta">{it.contador}</span>
+                        ) : null}
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          );
+        })}
+      </nav>
+      {mais.acima && (
+        <button type="button" onClick={() => rolar(-1)} aria-label="Ver itens acima" className={cx(seta, "top-1")}>
+          <Icone nome="chevron" tamanho={18} traco={2.4} className="rotate-180" />
+        </button>
+      )}
+      {mais.abaixo && (
+        <button type="button" onClick={() => rolar(1)} aria-label="Ver mais itens" className={cx(seta, "bottom-1")}>
+          <Icone nome="chevron" tamanho={18} traco={2.4} />
+        </button>
+      )}
+    </div>
   );
 }
