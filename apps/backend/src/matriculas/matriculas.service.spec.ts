@@ -182,6 +182,43 @@ describe('MatriculasService', () => {
     expect(mail.avisar).toHaveBeenCalledWith(expect.objectContaining({ assunto: 'Abriu uma vaga na turma' }));
   });
 
+  describe('cancelarPelaOrganizacao', () => {
+    it('cancela com o motivo, passa a vaga para a fila e avisa quem matriculou e quem ganhou a vaga', async () => {
+      prisma.matricula.findFirst.mockResolvedValue({ turmaId: 'turma-1' });
+      prisma.turma.findUniqueOrThrow.mockResolvedValue({ vagas: 10 });
+      prisma.matricula.count.mockResolvedValue(9);
+      prisma.matricula.findMany.mockImplementation((args: { where: { status?: unknown } }) =>
+        Promise.resolve(args.where.status === 'LISTA_ESPERA' ? [{ id: 'mat-2' }] : []),
+      );
+      await expect(service.cancelarPelaOrganizacao('surf', 'mat-1', ' Mudou de cidade ')).resolves.toEqual({
+        protocolo: 'MT27-ABCDEF',
+        promovidas: 1,
+      });
+      expect(prisma.matricula.findFirst).toHaveBeenCalledWith({
+        where: { id: 'mat-1', turma: { projeto: { slug: 'surf' } } },
+        select: { turmaId: true },
+      });
+      expect(prisma.matricula.update).toHaveBeenCalledWith({
+        where: { id: 'mat-1' },
+        data: expect.objectContaining({
+          status: 'CANCELADA',
+          motivoCancelamento: 'Cancelada pela organização: Mudou de cidade',
+        }),
+      });
+      const assuntos = mail.avisar.mock.calls.map((c) => c[0].assunto);
+      expect(assuntos).toEqual(['Matrícula cancelada pela organização', 'Abriu uma vaga na turma']);
+    });
+
+    it('matrícula de outro projeto dá 404 e já cancelada dá 400', async () => {
+      prisma.matricula.findFirst.mockResolvedValueOnce(null);
+      await expect(service.cancelarPelaOrganizacao('outro', 'mat-1', 'Motivo qualquer')).rejects.toThrow(NotFoundException);
+      prisma.matricula.findFirst.mockResolvedValueOnce({ turmaId: 'turma-1' });
+      prisma.matricula.findUnique.mockResolvedValueOnce(matricula({ status: 'CANCELADA' }));
+      await expect(service.cancelarPelaOrganizacao('surf', 'mat-1', 'Motivo qualquer')).rejects.toThrow(BadRequestException);
+      expect(prisma.matricula.update).not.toHaveBeenCalled();
+    });
+  });
+
   it('confirmar vaga sem vaga esperando é recusado', async () => {
     prisma.matricula.findFirst.mockResolvedValue({ id: 'mat-1' });
     await expect(service.confirmarVaga('user-1', 'mat-1')).rejects.toThrow(BadRequestException);
