@@ -8,6 +8,8 @@ segredo: copie, troque os valores marcados com `TROQUE` e valide antes de usar.
 | [`nginx.festival.example.conf`](nginx.festival.example.conf) | Proxy HTTPS do site e da API (`/api`) |
 | [`ecosystem.config.example.cjs`](ecosystem.config.example.cjs) | Processos do PM2 (backend e frontend) |
 | [`backup.example.sh`](backup.example.sh) | Backup do banco MySQL, dos documentos enviados e das fotos do site, com cópia externa |
+| [`monitoramento/verificar-api.example.sh`](monitoramento/verificar-api.example.sh) | Cron de 5 em 5 minutos: avisa quando a API (ou o banco) cai e quando volta |
+| [`monitoramento/testar-backup.example.sh`](monitoramento/testar-backup.example.sh) | Cron semanal: confere o backup mais novo e restaura num banco temporário |
 
 ## Primeira instalação
 
@@ -90,3 +92,33 @@ sudo cp deploy/backup.example.sh /usr/local/bin/festival-backup.sh && sudo chmod
 ```
 
 Teste a restauração de vez em quando: backup que nunca foi restaurado não é backup.
+
+## Monitoramento
+
+Dois avisos, os dois por e-mail e sem serviço externo:
+
+1. **Erros da API.** Defina `ALERTA_EMAIL` no `apps/backend/.env` (vários endereços separados por vírgula). Todo erro 500
+   manda um e-mail com a rota, a hora e o início da pilha, no máximo um por hora para o mesmo erro e dez por hora no
+   total. Usa o SMTP já configurado.
+2. **API ou banco fora do ar.** `GET /api/health` devolve 503 quando o MySQL não responde em 3 s. O script de verificação
+   chama essa rota e avisa uma vez ao cair e uma ao voltar (o e-mail sai pelo cron, via `MAILTO`):
+
+```bash
+sudo cp deploy/monitoramento/verificar-api.example.sh /usr/local/bin/festival-verificar-api.sh && sudo chmod 700 /usr/local/bin/festival-verificar-api.sh
+# crontab -e  →  MAILTO=ti@saquarema.rj.gov.br  e  a cada 5 minutos:
+*/5 * * * * /usr/local/bin/festival-verificar-api.sh
+```
+
+Para o aviso chegar mesmo se o servidor inteiro cair, rode esse script de **outra máquina** (apontando `API_URL` para o
+endereço público) ou use um monitor externo gratuito (UptimeRobot) na mesma rota.
+
+### Testar o backup
+
+```bash
+sudo cp deploy/monitoramento/testar-backup.example.sh /usr/local/bin/festival-testar-backup.sh && sudo chmod 700 /usr/local/bin/festival-testar-backup.sh
+# crontab -e  →  toda segunda às 4h30 (o usuário precisa poder criar e apagar bancos; senha em ~/.my.cnf):
+30 4 * * 1 /usr/local/bin/festival-testar-backup.sh
+```
+
+Falha (e avisa) se o dump mais novo tiver mais de 36 h, estiver corrompido ou pequeno demais, se o arquivo de documentos
+não abrir ou se o dump não restaurar. `RESTAURAR=nao` pula só a restauração.

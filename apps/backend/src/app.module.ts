@@ -5,6 +5,7 @@ import { APP_GUARD } from '@nestjs/core';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { AdminAuthModule } from './admin-auth/admin-auth.module';
 import { AdminDocumentosModule } from './admin-documentos/admin-documentos.module';
+import { AlertasModule } from './common/alertas/alertas.module';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { AuthModule } from './auth/auth.module';
@@ -19,6 +20,7 @@ import { DocumentosPessoaModule } from './documentos-pessoa/documentos-pessoa.mo
 import { EventosModule } from './eventos/eventos.module';
 import { InscricoesModule } from './inscricoes/inscricoes.module';
 import { MailModule } from './mail/mail.module';
+import { LgpdModule } from './lgpd/lgpd.module';
 import { MatriculasModule } from './matriculas/matriculas.module';
 import { ModalidadesModule } from './modalidades/modalidades.module';
 import { PrismaModule } from './prisma/prisma.module';
@@ -66,6 +68,8 @@ import { UsersModule } from './users/users.module';
     InscricoesModule,
     AvisosModule,
     MatriculasModule,
+    AlertasModule,
+    LgpdModule,
     DependentesModule,
     DocumentosPessoaModule,
     AdminDocumentosModule,

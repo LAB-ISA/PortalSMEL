@@ -5,6 +5,7 @@ import {
   ForbiddenException,
   HttpException,
   HttpStatus,
+  InternalServerErrorException,
   NotFoundException,
   PayloadTooLargeException,
   UnauthorizedException,
@@ -119,5 +120,66 @@ describe('HttpExceptionPtFilter', () => {
       error: 'Conflito',
       statusCode: 409,
     });
+  });
+});
+
+describe('HttpExceptionPtFilter: erros internos', () => {
+  function executar(exception: unknown, aoErroInterno?: jest.Mock) {
+    const filter = new HttpExceptionPtFilter(aoErroInterno);
+    const json = jest.fn();
+    const status = jest.fn((_codigo: number) => ({ json }));
+    const req = { method: 'POST', route: { path: '/api/inscricoes/:id/cancelar' }, originalUrl: '/api/inscricoes/abc/cancelar?x=1' };
+    const host = { switchToHttp: () => ({ getResponse: () => ({ status }), getRequest: () => req }) } as unknown as ArgumentsHost;
+    jest.spyOn(console, 'error').mockImplementation(() => undefined);
+    filter.catch(exception, host);
+    return { status: status.mock.calls[0][0], body: json.mock.calls[0][0] };
+  }
+
+  afterEach(() => jest.restoreAllMocks());
+
+  it('erro que ninguém previu vira 500 genérico, sem vazar a mensagem, e avisa pela rota do código (sem ids na URL)', () => {
+    const aviso = jest.fn();
+    const { status, body } = executar(new Error('connect ECONNREFUSED 127.0.0.1:3306'), aviso);
+
+    expect(status).toBe(500);
+    expect(body).toEqual({ message: 'Erro interno do servidor.', error: 'Erro interno do servidor', statusCode: 500 });
+    expect(aviso).toHaveBeenCalledWith({
+      metodo: 'POST',
+      rota: '/api/inscricoes/:id/cancelar',
+      status: 500,
+      mensagem: 'connect ECONNREFUSED 127.0.0.1:3306',
+      stack: expect.stringContaining('Error: connect ECONNREFUSED'),
+    });
+  });
+
+  it('exceção HTTP 5xx também avisa; as de 4xx (erro de quem usa) não', () => {
+    const aviso = jest.fn();
+    expect(executar(new InternalServerErrorException('Falha ao gravar'), aviso).status).toBe(500);
+    expect(aviso).toHaveBeenCalledTimes(1);
+
+    aviso.mockClear();
+    executar(new NotFoundException('Inscrição não encontrada.'), aviso);
+    executar(new UnauthorizedException(), aviso);
+    expect(aviso).not.toHaveBeenCalled();
+  });
+
+  it('sem a rota do Express, usa o caminho trocando ids e códigos longos, para não mandar token por e-mail', () => {
+    const aviso = jest.fn();
+    const filter = new HttpExceptionPtFilter(aviso);
+    const status = jest.fn((_codigo: number) => ({ json: jest.fn() }));
+    const req = { method: 'GET', originalUrl: '/api/convites/9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08?x=1' };
+    const host = { switchToHttp: () => ({ getResponse: () => ({ status }), getRequest: () => req }) } as unknown as ArgumentsHost;
+    jest.spyOn(console, 'error').mockImplementation(() => undefined);
+
+    filter.catch(new Error('x'), host);
+
+    expect(aviso).toHaveBeenCalledWith(expect.objectContaining({ rota: '/api/convites/:id' }));
+  });
+
+  it('um erro no próprio aviso não atrapalha a resposta', () => {
+    const aviso = jest.fn(() => {
+      throw new Error('falha no alerta');
+    });
+    expect(executar(new Error('x'), aviso).status).toBe(500);
   });
 });

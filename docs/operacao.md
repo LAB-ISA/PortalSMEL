@@ -193,6 +193,43 @@ a pessoa da organização, do próprio WhatsApp.
 - Os textos ficam em `src/lib/whatsapp.ts` (`mensagemConvocacao`, `mensagemDocumentos`); para mudar o jeito de falar,
   é lá.
 
+## Monitoramento e alertas
+
+- **Erro 500 no servidor** manda e-mail para `ALERTA_EMAIL` (vários endereços separados por vírgula): assunto
+  `[Portal Esporte e Lazer] Erro 500 em POST /api/rota`, com horário de Brasília e o começo da pilha. O mesmo erro
+  (mesmo método, rota e mensagem, ignorando números) só avisa de novo depois de 1 hora, contando quantas vezes repetiu;
+  no máximo 10 e-mails por hora. Sem `ALERTA_EMAIL` só vai para o log. O cliente nunca vê a pilha: recebe
+  "Erro interno do servidor." sem detalhes.
+- **`GET /api/health`** faz um `SELECT 1` com limite de 3 s: 200 com `banco: "ok"`, ou 503 com `banco: "indisponivel"`.
+- **Cron de verificação e teste de backup:** `deploy/monitoramento/` (passo a passo em `deploy/README.md`).
+- Testes: `pnpm test:scripts` cobre os dois scripts com um servidor falso e backups de mentira. A restauração real no
+  MySQL só roda no servidor (`RESTAURAR=sim`); rode o script uma vez à mão depois de instalar.
+
+## Privacidade e LGPD
+
+- **Política:** `/privacidade` (link no rodapé e no cadastro). O texto fica em `components/site/TextoPrivacidade.tsx`.
+  Ele cita o prazo de **90 dias** para apagar documentos (`DIAS_RETENCAO_DOCUMENTOS`): se mudar
+  `DOCUMENTOS_RETENCAO_DIAS` na API, mude essa constante também.
+- **Excluir a conta** (Minha conta › Meus dados › Excluir minha conta, `POST /users/me/excluir` com a senha):
+  - cancela as inscrições e matrículas ativas (a vaga volta para a fila, com os avisos de sempre) e tira a pessoa das
+    equipes de outros responsáveis;
+  - apaga os documentos (linha e arquivo) dela, dos dependentes e dos menores sem conta das inscrições dela, e apaga os dependentes;
+  - **anonimiza** o resto, porque inscrições e matrículas precisam continuar existindo para a prestação de contas: a
+    conta vira "Conta excluída", os atletas e alunos viram "Participante removido" (sem CPF, contato nem nome; da data
+    de nascimento fica só o ano) e o nome some do texto da linha do tempo;
+  - adultos com conta que entraram numa equipe dela pelo link **não** são tocados;
+  - o e-mail e o CPF ficam livres para um cadastro novo; a pessoa recebe um e-mail de confirmação.
+  - Quem não consegue entrar faz o pedido pessoalmente na Secretaria; a organização não tem tela para excluir conta de
+    outra pessoa (se precisar, é preciso um script no banco).
+- **Prazo para apagar documentos:** todo dia às 3h30 (horário de Brasília) o `RetencaoDocumentosService` apaga o que não tem
+  mais uso há mais do que `DOCUMENTOS_RETENCAO_DIAS` dias (padrão 90, nunca menos de 30):
+  - documento de uma inscrição: quando o evento terminou ou a inscrição foi cancelada ou recusada há mais do que o prazo;
+  - documento de uma matrícula: quando a matrícula foi cancelada há mais do que o prazo;
+  - documento do perfil (RG): quando está parado há mais do que o prazo e a pessoa não tem inscrição ativa em evento que
+    ainda não passou do prazo, nem matrícula ativa.
+  Quem precisar de novo envia de novo. O que foi apagado não volta; o backup do banco e dos documentos (`deploy/`) tem o que
+  existia na data dele, então apague também dos backups antigos se a Secretaria exigir.
+
 ## Testes de tela com a API
 
 `pnpm --filter frontend test:e2e` sobe a API na porta 3334 com o banco `festival_verao_e2e` (`scripts/e2e-api.mjs`:

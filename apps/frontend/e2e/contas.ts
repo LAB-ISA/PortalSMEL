@@ -52,7 +52,7 @@ export interface ContaTeste {
 }
 
 /** IP de mentira (faixa privada) para a API contar os limites por pessoa, como faz atrás do nginx (TRUST_PROXY). */
-function ipDeTeste(): string {
+export function ipDeTeste(): string {
   const n = () => Math.floor(Math.random() * 254) + 1;
   return `10.${n()}.${n()}.${n()}`;
 }
@@ -104,14 +104,10 @@ export async function cancelarTudo(request: APIRequestContext, conta: ContaTeste
   }
 }
 
-/**
- * Inscrição confirmada de verdade: inscreve a conta, envia os documentos pedidos (PDF mínimo) e a organização aprova
- * todos pela API, o que confirma a vaga. Devolve o id e o protocolo.
- */
-export async function inscricaoConfirmada(
+/** Inscreve a conta numa categoria do Festival e envia os documentos pedidos (PDF mínimo), que ficam em análise. */
+export async function inscricaoComDocumentos(
   request: APIRequestContext,
   conta: ContaTeste,
-  tokenAdmin: string,
   modalidade: string,
   categoria: string,
 ): Promise<{ id: string; protocolo: string }> {
@@ -136,6 +132,22 @@ export async function inscricaoConfirmada(
       expect(envio.ok(), await envio.text()).toBe(true);
     }
   }
+  return { id, protocolo };
+}
+
+/**
+ * Inscrição confirmada de verdade: inscreve a conta, envia os documentos pedidos (PDF mínimo) e a organização aprova
+ * todos pela API, o que confirma a vaga. Devolve o id e o protocolo.
+ */
+export async function inscricaoConfirmada(
+  request: APIRequestContext,
+  conta: ContaTeste,
+  tokenAdmin: string,
+  modalidade: string,
+  categoria: string,
+): Promise<{ id: string; protocolo: string }> {
+  const headers = { Authorization: `Bearer ${conta.token}` };
+  const { id, protocolo } = await inscricaoComDocumentos(request, conta, modalidade, categoria);
 
   const admin = { Authorization: `Bearer ${tokenAdmin}` };
   const docs = (await (await request.get(`${API}/admin/documentos-pessoa`, { headers: admin })).json()) as { id: string; atleta: string; status: string }[];

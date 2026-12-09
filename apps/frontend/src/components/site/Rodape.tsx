@@ -120,6 +120,9 @@ export function Rodape() {
       <div className="bg-black/20">
         <div className="mx-auto flex max-w-6xl flex-col gap-3 px-4 py-4 text-[13px] text-white/70 sm:flex-row sm:items-center sm:justify-between sm:px-6">
           <span>© <Suspense><AnoAtual /></Suspense> Prefeitura Municipal de Saquarema. Secretaria Municipal de Esporte e Lazer.</span>
+          <Link href="/privacidade" className="inline-flex min-h-11 items-center text-white/85 hover:text-white hover:underline sm:min-h-0">
+            Política de privacidade
+          </Link>
           <a href="#" className="inline-flex items-center gap-1 text-white/85 hover:text-white hover:underline">
             Voltar ao topo
             <Icone nome="seta" tamanho={16} className="-rotate-90" />
