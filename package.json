@@ -16,7 +16,7 @@
     "build": "turbo run build",
     "dev": "node scripts/dev-services.mjs && turbo run dev",
     "dev:apps": "turbo run dev",
-    "test:scripts": "node --test scripts/dev-services.test.mjs scripts/e2e-api.test.mjs",
+    "test:scripts": "node --test scripts/dev-services.test.mjs scripts/e2e-api.test.mjs scripts/monitoramento.test.mjs",
     "lint": "turbo run lint",
     "test": "turbo run test",
     "db:generate": "turbo run db:generate",
