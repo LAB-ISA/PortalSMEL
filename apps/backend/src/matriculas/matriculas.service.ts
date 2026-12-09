@@ -310,6 +310,47 @@ export class MatriculasService implements OnModuleInit {
     );
   }
 
+  /**
+   * A organização cancela uma matrícula do projeto (com motivo obrigatório). Se ela ocupava vaga, a vaga passa para a
+   * fila na hora; quem fez a matrícula e quem foi promovido recebem e-mail.
+   */
+  async cancelarPelaOrganizacao(
+    projetoSlug: string,
+    id: string,
+    motivo: string,
+  ): Promise<{ protocolo: string; promovidas: number }> {
+    const agora = new Date();
+    const motivoLimpo = motivo.trim();
+    const { m, promovidas } = await this.prisma.$transaction(async (tx) => {
+      const ref = await tx.matricula.findFirst({
+        where: { id, turma: { projeto: { slug: projetoSlug } } },
+        select: { turmaId: true },
+      });
+      // Matrícula de outro projeto responde como inexistente: o endereço não deixa mexer fora do projeto da página.
+      if (!ref) throw new NotFoundException('Matrícula não encontrada neste projeto.');
+      await this.travarTurma(tx, ref.turmaId);
+      const atual = await this.carregar(tx, id);
+      if (atual.status === 'CANCELADA') throw new BadRequestException('Esta matrícula já foi cancelada.');
+      const ocupavaVaga = STATUS_MATRICULA_OCUPA_VAGA.includes(atual.status);
+      await this.encerrar(tx, id, `Cancelada pela organização: ${motivoLimpo}`, agora);
+      return { m: atual, promovidas: ocupavaVaga ? await this.preencherVagas(tx, atual.turmaId, agora) : [] };
+    });
+    await this.mail.avisar({
+      para: m.user.email,
+      nome: m.user.nomeCompleto,
+      assunto: 'Matrícula cancelada pela organização',
+      paragrafos: [
+        `A matrícula ${m.protocolo} de ${m.alunoNome} em ${nomeTurma(m.turma)} foi cancelada pela organização.`,
+        `Motivo: ${motivoLimpo}`,
+        'Em caso de dúvida, fale com a coordenação do projeto.',
+      ],
+      caminho: `/minha-conta/matriculas/${m.id}`,
+      rotuloLink: 'Ver a matrícula',
+    });
+    await this.avisarPromovidas(promovidas);
+    return { protocolo: m.protocolo, promovidas: promovidas.length };
+  }
+
   // ---------- fila e encerramento (também usados pela tarefa de prazos) ----------
 
   /** Ocupa as vagas livres da turma com a fila, por ordem de chegada. Chamar com a turma travada. */
@@ -404,7 +445,7 @@ export class MatriculasService implements OnModuleInit {
 
   // ---------- apoio ----------
 
-  private async recalcularAtivas(filtro: Prisma.MatriculaWhereInput) {
+  async recalcularAtivas(filtro: Prisma.MatriculaWhereInput) {
     const ativas = await this.prisma.matricula.findMany({
       where: { ...filtro, status: { in: STATUS_MATRICULA_OCUPA_VAGA } },
       select: { id: true },

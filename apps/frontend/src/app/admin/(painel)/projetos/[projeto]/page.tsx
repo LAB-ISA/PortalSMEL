@@ -29,8 +29,9 @@ export async function generateMetadata({ params }: PageProps<"/admin/projetos/[p
 }
 
 /** Área de um projeto (escolinha): turmas com vagas e matrículas, e os dados que aparecem no site. */
-export default async function PaginaProjeto({ params }: PageProps<"/admin/projetos/[projeto]">) {
+export default async function PaginaProjeto({ params, searchParams }: PageProps<"/admin/projetos/[projeto]">) {
   const p = await carregar(params);
+  const criada = (await searchParams).turma === "criada";
   const r = resumoProjeto(p);
 
   return (
@@ -68,9 +69,19 @@ export default async function PaginaProjeto({ params }: PageProps<"/admin/projet
       </div>
 
       <section aria-labelledby="titulo-turmas" className="flex flex-col gap-4">
-        <h2 id="titulo-turmas" className="text-2xl font-bold text-marinho">
-          Turmas
-        </h2>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 id="titulo-turmas" className="text-2xl font-bold text-marinho">
+            Turmas
+          </h2>
+          <Link href={`/admin/projetos/${p.slug}/turmas/nova`} className={botao("secundario", "sm")}>
+            <Icone nome="mais" tamanho={16} /> Nova turma
+          </Link>
+        </div>
+        {criada && (
+          <p role="status" className="flex items-center gap-3 rounded-2xl border-2 border-turquesa bg-turquesa-claro p-4 text-sm font-semibold text-turquesa-profundo">
+            <Icone nome="check" /> Turma criada.
+          </p>
+        )}
         <ul className="grid gap-4 md:grid-cols-2">
           {p.turmas.map((t) => {
             const pct = t.vagas ? Math.round((Math.min(t.inscritos, t.vagas) / t.vagas) * 100) : 0;
@@ -106,12 +117,20 @@ export default async function PaginaProjeto({ params }: PageProps<"/admin/projet
                     <div className={cx("h-full rounded-full", pct >= 100 ? "bg-laranja" : "bg-azul")} style={{ width: `${pct}%` }} />
                   </div>
                 </div>
-                <Link
-                  href={`/admin/projetos/${p.slug}/matriculas?turma=${encodeURIComponent(t.id)}`}
-                  className="inline-flex min-h-11 items-center gap-1 self-start text-sm font-bold text-azul hover:underline"
-                >
-                  Ver matrículas <Icone nome="seta" tamanho={16} />
-                </Link>
+                <div className="flex flex-wrap gap-x-5">
+                  <Link
+                    href={`/admin/projetos/${p.slug}/matriculas?turma=${encodeURIComponent(t.id)}`}
+                    className="inline-flex min-h-11 items-center gap-1 text-sm font-bold text-azul hover:underline"
+                  >
+                    Ver matrículas <Icone nome="seta" tamanho={16} />
+                  </Link>
+                  <Link
+                    href={`/admin/projetos/${p.slug}/turmas/${t.id}`}
+                    className="inline-flex min-h-11 items-center gap-1 text-sm font-bold text-azul hover:underline"
+                  >
+                    Editar turma <Icone nome="editar" tamanho={15} />
+                  </Link>
+                </div>
               </li>
             );
           })}
