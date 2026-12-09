@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { mascararCpf, validarDadosPessoais } from "./conta";
 
-const validos = { nome: "Marina Costa", telefone: "(22) 99876-5432", cidade: "Saquarema", genero: "" as const };
+const validos = { nome: "Marina Costa", telefone: "(22) 99876-5432", cidade: "Saquarema", bairro: "", genero: "" as const };
 
 describe("mascararCpf", () => {
   test("mostra só os 3 primeiros e os 2 últimos dígitos", () => {

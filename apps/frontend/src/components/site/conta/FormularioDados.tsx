@@ -12,6 +12,7 @@ const campos: { id: Exclude<keyof DadosPessoais, "genero">; rotulo: string; tipo
   { id: "nome", rotulo: "Nome completo", tipo: "text", autoComplete: "name" },
   { id: "telefone", rotulo: "Telefone (com DDD)", tipo: "tel", autoComplete: "tel", inputMode: "tel" },
   { id: "cidade", rotulo: "Cidade", tipo: "text", autoComplete: "address-level2" },
+  { id: "bairro", rotulo: "Bairro (opcional)", tipo: "text", autoComplete: "address-level3" },
 ];
 
 /** Edição dos dados pessoais. Salva em PATCH /users/me; a confirmação só aparece depois da resposta da API. */
@@ -51,7 +52,7 @@ export function FormularioDados({
               type={c.tipo}
               inputMode={c.inputMode}
               autoComplete={c.autoComplete}
-              maxLength={c.id === "telefone" ? 15 : undefined}
+              maxLength={c.id === "telefone" ? 15 : c.id === "bairro" ? 120 : undefined}
               className="campo"
               defaultValue={c.id === "telefone" ? aplicarMascaraTelefone(valores[c.id] ?? "") : (valores[c.id] ?? "")}
               onChange={

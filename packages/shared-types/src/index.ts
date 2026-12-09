@@ -29,6 +29,8 @@ export interface PerfilUsuario {
   dataNascimento: string;
   telefone: string | null;
   cidade: string | null;
+  /** Opcional (relatório de prestação de contas). */
+  bairro: string | null;
   genero: Genero | null;
 }
 
@@ -129,3 +131,4 @@ export * from './matriculas';
 export * from './painel-festival';
 export * from './busca';
 export * from './historico';
+export * from './prestacao-contas';
