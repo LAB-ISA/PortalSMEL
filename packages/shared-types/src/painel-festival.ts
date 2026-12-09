@@ -113,3 +113,13 @@ export interface AvisoInscritosAdmin {
   /** ISO */
   criadoEm: string;
 }
+
+/** Pessoa encontrada ou criada no balcão (inscrição presencial). */
+export interface PessoaBalcao {
+  id: string;
+  nomeCompleto: string;
+  /** AAAA-MM-DD */
+  dataNascimento: string;
+  /** Mascarado (ex.: ma***@gmail.com); null quando a conta não tem e-mail. */
+  email: string | null;
+}
