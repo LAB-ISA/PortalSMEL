@@ -24,6 +24,7 @@ import { AdminJwtGuard } from '../admin-auth/guards/admin-jwt.guard';
 import { AdminRolesGuard } from '../admin-auth/guards/admin-roles.guard';
 import { AuthenticatedAdmin } from '../admin-auth/strategies/admin-jwt.strategy';
 import { ParseUuidPtPipe } from '../common/pipes/parse-uuid-pt.pipe';
+import { HistoricoService } from '../historico/historico.service';
 import { CreateCategoriaDto } from './dtos/create-categoria.dto';
 import { CreateModalidadeDto } from './dtos/create-modalidade.dto';
 import { ListarModalidadesAdminQuery } from './dtos/listar-modalidades-admin.query';
@@ -41,7 +42,10 @@ import {
 @UseGuards(AdminJwtGuard, AdminRolesGuard)
 @Controller('admin')
 export class AdminModalidadesController {
-  constructor(private readonly modalidadesService: ModalidadesService) {}
+  constructor(
+    private readonly modalidadesService: ModalidadesService,
+    private readonly historico: HistoricoService,
+  ) {}
 
   @Get('modalidades')
   @AdminRoles(AdminRole.ADMIN, AdminRole.GESTOR_MODALIDADE)
@@ -76,12 +80,24 @@ export class AdminModalidadesController {
     summary:
       'Atualiza dados de uma modalidade (ADMIN ou o gestor que a coordena; só ADMIN troca o coordenador)',
   })
-  atualizarModalidade(
+  async atualizarModalidade(
     @Param('id', ParseUuidPtPipe) id: string,
     @Body() dto: UpdateModalidadeDto,
     @CurrentAdmin() admin: AuthenticatedAdmin,
   ): Promise<ModalidadeAdminDto> {
-    return this.modalidadesService.atualizarModalidade(id, dto, admin);
+    const antes = dto.documentos ? await this.historico.documentosDaModalidade(id) : null;
+    const m = await this.modalidadesService.atualizarModalidade(id, dto, admin);
+    // O formulário manda a lista toda a cada salvar: só registra quando ela mudou de verdade.
+    if (antes && antes.join('|') !== m.documentos.join('|')) {
+      const nomes = await this.historico.nomesDosTipos(m.documentos);
+      await this.historico.registrar(admin, {
+        tipo: 'documentos_alterados',
+        alvo: 'modalidade',
+        alvoId: m.id,
+        descricao: `Documentos pedidos em ${m.nome}: ${nomes.length ? nomes.join(', ') : 'nenhum'}`,
+      });
+    }
+    return m;
   }
 
   @Post('modalidades/:modalidadeId/categorias')
@@ -105,12 +121,25 @@ export class AdminModalidadesController {
     summary:
       'Atualiza categoria, trava atletasMin/atletasMax com inscritos e confirma promoção de fila ao aumentar limiteVagas (ADMIN ou o gestor que coordena a modalidade)',
   })
-  atualizarCategoria(
+  async atualizarCategoria(
     @Param('id', ParseUuidPtPipe) id: string,
     @Body() dto: UpdateCategoriaDto,
     @CurrentAdmin() admin: AuthenticatedAdmin,
   ): Promise<AtualizarCategoriaResponse> {
-    return this.modalidadesService.atualizarCategoria(id, dto, admin);
+    const antes = dto.limiteVagas !== undefined ? await this.historico.vagasDaCategoria(id) : null;
+    const c = await this.modalidadesService.atualizarCategoria(id, dto, admin);
+    if (antes !== null && antes !== c.limiteVagas) {
+      const promovidas = c.inscricoesPromovidas.length;
+      await this.historico.registrar(admin, {
+        tipo: 'vagas_alteradas',
+        alvo: 'categoria',
+        alvoId: c.id,
+        descricao:
+          `Vagas de ${c.nome}: de ${antes} para ${c.limiteVagas}` +
+          (promovidas ? ` (${promovidas} da fila ganharam a vaga)` : ''),
+      });
+    }
+    return c;
   }
 
   @Delete('categorias/:id')

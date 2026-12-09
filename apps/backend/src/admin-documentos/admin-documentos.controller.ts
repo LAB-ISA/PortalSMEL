@@ -10,6 +10,7 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { HistoricoService } from '../historico/historico.service';
 import type { DocumentoAnaliseAdmin } from '@festival-de-verao/shared-types';
 import { AdminRole } from '@prisma/client';
 import { Response } from 'express';
@@ -36,7 +37,10 @@ function contentDisposition(nome: string): string {
 @AdminRoles(AdminRole.ADMIN, AdminRole.GESTOR_MODALIDADE)
 @Controller('admin/documentos-pessoa')
 export class AdminDocumentosPessoaController {
-  constructor(private readonly service: AdminDocumentosService) {}
+  constructor(
+    private readonly service: AdminDocumentosService,
+    private readonly historico: HistoricoService,
+  ) {}
 
   @Get()
   @ApiOperation({
@@ -75,11 +79,21 @@ export class AdminDocumentosPessoaController {
     summary:
       'Aprova ou recusa um documento, recalculando inscrições e matrículas afetadas e enviando e-mail',
   })
-  avaliar(
+  async avaliar(
     @CurrentAdmin() admin: AuthenticatedAdmin,
     @Param('id', ParseUuidPtPipe) id: string,
     @Body() dto: AvaliarDocumentoPessoaDto,
   ): Promise<DocumentoAnaliseAdmin> {
-    return this.service.avaliar(admin, id, dto);
+    const doc = await this.service.avaliar(admin, id, dto);
+    const aprovado = doc.status === 'APROVADO';
+    await this.historico.registrar(admin, {
+      tipo: aprovado ? 'documento_aprovado' : 'documento_recusado',
+      alvo: 'documento',
+      alvoId: doc.id,
+      descricao: aprovado
+        ? `Aprovou ${doc.tipo} de ${doc.atleta}`
+        : `Recusou ${doc.tipo} de ${doc.atleta}: ${doc.motivoRecusa ?? 'sem motivo'}`,
+    });
+    return doc;
   }
 }
