@@ -47,25 +47,23 @@
   `picsum.photos` e o controller público legado `/api/modalidades`.
 - Dados reais, etapa 6 (`feat/login-unico`): login único em `/entrar` para cidadão e organização (`POST /api/auth/login`
   com tempo constante e unicidade cruzada de e-mail); `/admin/login` redireciona para `/entrar` e o link antigo saiu.
+- Plano de melhorias (`docs/plano-melhorias.md`), fases 0 a 2: inscrição no balcão, check-in com QR e súmula, aviso
+  em massa e lembrete da prova, gestores de modalidade pela tela, "O que fazer hoje", "Qual categoria é a minha?",
+  pendências na Minha conta, comprovante, prévia ao compartilhar, documento pela câmera, IP real no limite de
+  tentativas, mesa de documentos com atalhos e filtro, matrículas e turmas no painel, histórico de ações, categorias em
+  lote, planilha do evento inteiro e busca no site. Da fase 3, o relatório para prestação de contas.
+- CI no GitHub (`.github/workflows/ci.yml`): auditoria, lint, build, testes e os testes de tela (Playwright com MySQL).
 
 ## Próximos passos
 
-Portal (melhorias futuras):
+Do plano de melhorias, fase 3:
 
-- Fase 2: inscrição em eventos e matrícula em turmas nas novas rotas.
-- Fase 3: Minhas inscrições com a situação de cada documento (Meus documentos reaproveitados e dependentes no perfil
-  do responsável já existem).
-- Fase 4: painel admin para eventos, projetos e turmas, notícias e resultados.
+- Privacidade e LGPD: política de privacidade, exclusão da conta e prazo para apagar documentos depois do evento.
+- Monitoramento: alerta quando a API cai ou dá erro e teste periódico do backup.
+- Avisos por WhatsApp por botão (link que abre o WhatsApp com a mensagem pronta), sem API paga.
 
 Geral:
 
-- Integrar o front com a API: trocar `apps/frontend/src/lib/dados.ts` por chamadas à API e mover para
-  `packages/shared-types` os tipos de `apps/frontend/src/lib/tipos.ts` que os dois lados usam.
-- Rotas do painel administrativo no back-end (análise de documentos, relatórios). O login de admin já está ligado.
-- Testes no front-end: Vitest cobre `src/lib`; Playwright + axe cobrem os fluxos principais e a acessibilidade
-  (`pnpm --filter frontend test:e2e`). Falta rodar no CI.
-- Fotos do site: a página `/admin/fotos` já valida e mostra a prévia; falta a API de upload no back e trocar as fotos
-  fictícias (picsum) pelas reais da Secretaria.
-- ESLint no back-end.
-- Trazer a branch `fix/conformidade-regras-globais` do repositório antigo do back (lockout progressivo no login e
-  isolamento de falhas de SMTP), que não estava na `main` na migração.
+- E-mail de verdade em produção: SMTP institucional com SPF e DKIM (item 14 do plano), para os avisos não caírem no
+  spam.
+- ESLint no back-end (hoje só o front tem lint).
