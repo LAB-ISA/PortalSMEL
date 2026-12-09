@@ -1,4 +1,3 @@
-import Image from "next/image";
 import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
@@ -43,8 +42,8 @@ export function Rodape() {
     <footer className="mt-auto bg-marinho text-white">
       <FioBrasao />
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
-        <div className="grid grid-cols-2 gap-x-5 gap-y-8 py-10 md:grid-cols-3 md:gap-x-8 lg:grid-cols-[1.4fr_1fr_1fr_1.3fr_auto] lg:gap-9 lg:py-12">
-          <div className="col-span-2 flex flex-col gap-3 lg:col-span-1">
+        <div className="grid grid-cols-2 gap-x-5 gap-y-8 py-10 md:grid-cols-3 md:gap-x-8 lg:grid-cols-[1.4fr_1fr_1fr_1.3fr] lg:gap-9 lg:py-12">
+          <div className="col-span-2 flex flex-col gap-3 md:col-span-3 lg:col-span-1">
             <span role="img" aria-label="Prefeitura de Saquarema, Secretaria Municipal de Esporte e Lazer, Secretaria Municipal de Governança e Sustentabilidade e LabISA">
               <LogosAlternados escuro />
             </span>
@@ -54,19 +53,6 @@ export function Rodape() {
             <Suspense>
               <RedesRodape />
             </Suspense>
-          </div>
-
-          <div className="col-span-2 flex flex-col items-end gap-2 md:col-span-1 md:col-start-3 md:row-start-1 lg:col-start-auto lg:row-start-auto lg:order-last">
-            <span className="text-xs font-semibold text-white/75">Realização</span>
-            <a
-              href="https://www.saquarema.rj.gov.br/"
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label="Site da Prefeitura de Saquarema (abre em nova aba)"
-              className="rounded-md transition-opacity hover:opacity-80"
-            >
-              <Image src="/marca/prefeitura-saquarema-branca.png" alt="" width={377} height={396} className="h-20 w-auto" />
-            </a>
           </div>
 
           <nav aria-label="Seções do portal" className="flex flex-col text-sm md:gap-1">
