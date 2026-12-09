@@ -7,10 +7,12 @@ import type {
   PresencaDiaApi,
 } from "@festival-de-verao/shared-types";
 import { useState } from "react";
+import { BotaoWhatsapp } from "@/components/admin/BotaoWhatsapp";
 import { Icone } from "@/components/ui/Icone";
 import { DocumentoSelo, StatusSelo } from "@/components/ui/Selos";
 import { botao, cx } from "@/lib/estilos";
 import { formatarPrazo } from "@/lib/inscricao";
+import { mensagemDocumentos } from "@/lib/whatsapp";
 
 const MOTIVOS_RECUSA = [
   "Arquivo ilegível ou desfocado",
@@ -325,7 +327,19 @@ export function GavetaAnaliseInscricao({
                     {selecionado.telefone && (
                       <div>
                         <dt className="text-xs text-tinta-3">Telefone</dt>
-                        <dd className="font-semibold">{selecionado.telefone}</dd>
+                        <dd className="flex flex-wrap items-center gap-2 font-semibold">
+                          {selecionado.telefone}
+                          <BotaoWhatsapp
+                            telefone={selecionado.telefone}
+                            mensagem={mensagemDocumentos({
+                              nome: selecionado.nome,
+                              protocolo: inscricao.protocolo,
+                              pendencias: selecionado.documentos
+                                .filter((d) => d.status === "pendente" || d.status === "recusado")
+                                .map((d) => ({ tipo: d.tipo, motivo: d.status === "recusado" ? d.motivo : undefined })),
+                            })}
+                            />
+                        </dd>
                       </div>
                     )}
                     {selecionado.cidade && (
