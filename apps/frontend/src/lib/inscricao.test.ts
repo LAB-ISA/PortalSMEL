@@ -45,12 +45,33 @@ describe("montarCorpoInscricao", () => {
     expect("corpo" in r && r.corpo.integrantes).toEqual([{ tipo: "dependente", dependenteId: "dep-1" }]);
   });
 
-  it("recusa sem atleta, atletas demais, individual com dois e o mesmo dependente duas vezes", () => {
-    expect(montarCorpoInscricao(aceito({ compete: false }), dupla, HOJE)).toEqual({ erro: "Inclua pelo menos um atleta." });
+  it("recusa individual sem atleta, atletas demais, individual com dois e o mesmo dependente duas vezes", () => {
+    expect(montarCorpoInscricao(aceito({ compete: false }), individual, HOJE)).toEqual({ erro: "Inclua pelo menos um atleta." });
     const dep = { tipo: "dependente" as const, dependenteId: "dep-1", camiseta: "" };
     expect(montarCorpoInscricao(aceito({ compete: true, atletas: [dep, { ...dep, dependenteId: "dep-2" }] }), dupla, HOJE)).toEqual({ erro: "Esta categoria aceita no máximo 2 atletas." });
     expect(montarCorpoInscricao(aceito({ compete: true, atletas: [dep] }), individual, HOJE)).toEqual({ erro: "A inscrição individual é de um atleta só." });
     expect(montarCorpoInscricao(aceito({ compete: false, atletas: [dep, dep] }), dupla, HOJE)).toEqual({ erro: "O mesmo dependente aparece duas vezes." });
+  });
+
+  it("técnico/responsável sem competir pode abrir dupla ou equipe adulta para chamar todos pelo link", () => {
+    const rDupla = montarCorpoInscricao(aceito({ compete: false }), dupla, HOJE);
+    expect(rDupla).toEqual({
+      corpo: {
+        categoriaId: dupla.id,
+        responsavelCompete: false,
+        aceiteRegulamento: true,
+        aceiteTermo: true,
+        aceiteImagem: false,
+        integrantes: [],
+      },
+    });
+    expect(montarCorpoInscricao(aceito({ compete: false }), equipe, HOJE)).toEqual({ erro: "Dê um nome para a equipe." });
+    const rEquipe = montarCorpoInscricao(aceito({ compete: false, nomeEquipe: "Vila Adulto" }), equipe, HOJE);
+    expect("corpo" in rEquipe && rEquipe.corpo).toMatchObject({
+      responsavelCompete: false,
+      nomeEquipe: "Vila Adulto",
+      integrantes: [],
+    });
   });
 
   it("equipe precisa de nome; termos são obrigatórios", () => {
