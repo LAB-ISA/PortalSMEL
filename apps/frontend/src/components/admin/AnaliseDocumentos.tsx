@@ -1,11 +1,12 @@
 "use client";
 
 import type { DocumentoAnaliseAdmin, StatusDocumentoPessoa } from "@festival-de-verao/shared-types";
-import { useState, useTransition } from "react";
+import { useEffect, useEffectEvent, useRef, useState, useTransition } from "react";
 import { avaliarDocumentoAdmin } from "@/app/admin/(painel)/acoes-festival";
 import { Icone } from "@/components/ui/Icone";
 import { DocumentoSelo } from "@/components/ui/Selos";
 import { botao, cx } from "@/lib/estilos";
+import { acaoDoAtalho, aposSair, areasDosDocumentos, filtrarDocumentos, vizinho } from "@/lib/mesa-documentos";
 import type { StatusDocumento } from "@/lib/tipos";
 
 const abas: { id: StatusDocumentoPessoa; rotulo: string }[] = [
@@ -16,6 +17,7 @@ const abas: { id: StatusDocumentoPessoa; rotulo: string }[] = [
 
 const motivos = [
   "Arquivo ilegível ou desfocado",
+  "Não é o documento pedido",
   "Documento cortado ou sem o verso",
   "Nome não confere com o cadastro",
   "Fora da validade",
@@ -42,6 +44,7 @@ function formatarData(iso: string): string {
 export function AnaliseDocumentos({ documentos }: { documentos: DocumentoAnaliseAdmin[] }) {
   const [docs, setDocs] = useState(documentos);
   const [aba, setAba] = useState<StatusDocumentoPessoa>("EM_ANALISE");
+  const [area, setArea] = useState<string | null>(null);
   const [selId, setSelId] = useState<string | null>(
     documentos.find((d) => d.status === "EM_ANALISE")?.id ?? documentos[0]?.id ?? null,
   );
@@ -50,14 +53,24 @@ export function AnaliseDocumentos({ documentos }: { documentos: DocumentoAnalise
   const [detalhe, setDetalhe] = useState("");
   const [aviso, setAviso] = useState<{ tipo: "ok" | "erro"; texto: string } | null>(null);
   const [salvando, iniciar] = useTransition();
+  const campoMotivo = useRef<HTMLSelectElement>(null);
 
-  const daAba = docs.filter((d) => d.status === aba);
+  const areas = areasDosDocumentos(docs);
+  const daAba = filtrarDocumentos(docs, aba, area);
+  const ids = daAba.map((d) => d.id);
   const sel = docs.find((d) => d.id === selId) ?? null;
 
-  function selecionar(id: string) {
+  function selecionar(id: string | null) {
     setSelId(id);
     setRecusando(false);
     setDetalhe("");
+    if (id) document.getElementById(`doc-${id}`)?.scrollIntoView({ block: "nearest" });
+  }
+
+  function trocarFiltro(novaAba: StatusDocumentoPessoa, novaArea: string | null) {
+    setAba(novaAba);
+    setArea(novaArea);
+    selecionar(filtrarDocumentos(docs, novaAba, novaArea)[0]?.id ?? null);
   }
 
   function decidir(status: "APROVADO" | "RECUSADO") {
@@ -70,7 +83,8 @@ export function AnaliseDocumentos({ documentos }: { documentos: DocumentoAnalise
         setAviso({ tipo: "erro", texto: res.erro ?? "Não foi possível salvar a avaliação." });
         return;
       }
-      const restantes = docs.filter((d) => d.status === "EM_ANALISE" && d.id !== sel.id);
+      // Se o documento sai da lista que está na tela, a seleção passa para o seguinte.
+      const seguinte = status !== aba ? aposSair(ids, sel.id) : sel.id;
       setDocs((x) =>
         x.map((d) =>
           d.id === sel.id ? { ...d, status, motivoRecusa: status === "RECUSADO" ? (motivoFinal ?? null) : null } : d,
@@ -80,12 +94,47 @@ export function AnaliseDocumentos({ documentos }: { documentos: DocumentoAnalise
         tipo: "ok",
         texto: status === "APROVADO" ? `Aprovado: ${sel.tipo} de ${sel.atleta}.` : `Recusado: ${sel.tipo} de ${sel.atleta}.`,
       });
-      setRecusando(false);
-      setDetalhe("");
-      if (aba === "EM_ANALISE" && restantes[0]) setSelId(restantes[0].id);
-      else setSelId(null);
+      selecionar(seguinte);
     });
   }
+
+  // Ao abrir a recusa (botão ou tecla R), o foco vai para o motivo.
+  useEffect(() => {
+    if (recusando) campoMotivo.current?.focus();
+  }, [recusando]);
+
+  const aoTeclar = useEffectEvent((e: KeyboardEvent) => {
+    if (e.repeat) return;
+    const alvo = e.target instanceof HTMLElement ? e.target : null;
+    const acao = acaoDoAtalho({
+      key: e.key,
+      ctrlKey: e.ctrlKey,
+      metaKey: e.metaKey,
+      altKey: e.altKey,
+      alvo: alvo?.tagName,
+      editavel: alvo?.isContentEditable,
+    });
+    if (!acao) return;
+    if (acao === "cancelar") {
+      if (recusando) setRecusando(false);
+      return;
+    }
+    if (acao === "proximo" || acao === "anterior") {
+      e.preventDefault();
+      selecionar(vizinho(ids, selId, acao === "proximo" ? 1 : -1));
+      return;
+    }
+    if (!sel || salvando || recusando) return;
+    e.preventDefault();
+    if (acao === "aprovar") decidir("APROVADO");
+    else setRecusando(true);
+  });
+
+  useEffect(() => {
+    const ouvir = (e: KeyboardEvent) => aoTeclar(e);
+    window.addEventListener("keydown", ouvir);
+    return () => window.removeEventListener("keydown", ouvir);
+  }, []);
 
   const urlArquivo = sel ? `/admin/arquivos/documentos/${encodeURIComponent(sel.id)}` : null;
   const ehImagem = sel?.mimeType.startsWith("image/") ?? false;
@@ -93,33 +142,56 @@ export function AnaliseDocumentos({ documentos }: { documentos: DocumentoAnalise
 
   return (
     <div className="flex flex-col gap-4">
-      <div role="tablist" aria-label="Situação dos documentos" className="flex gap-2 overflow-x-auto">
-        {abas.map((a) => {
-          const n = docs.filter((d) => d.status === a.id).length;
-          return (
-            <button
-              key={a.id}
-              role="tab"
-              type="button"
-              aria-selected={aba === a.id}
-              onClick={() => {
-                setAba(a.id);
-                setSelId(docs.find((d) => d.status === a.id)?.id ?? null);
-                setRecusando(false);
-              }}
-              className={cx(
-                "flex min-h-11 items-center gap-2 rounded-full px-4 text-sm font-bold whitespace-nowrap transition-colors",
-                aba === a.id ? "bg-marinho text-white" : "bg-white text-tinta-2 ring-1 ring-linha hover:bg-nevoa",
-              )}
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div role="tablist" aria-label="Situação dos documentos" className="flex gap-2 overflow-x-auto">
+          {abas.map((a) => {
+            const n = filtrarDocumentos(docs, a.id, area).length;
+            return (
+              <button
+                key={a.id}
+                role="tab"
+                type="button"
+                aria-selected={aba === a.id}
+                onClick={() => trocarFiltro(a.id, area)}
+                className={cx(
+                  "flex min-h-11 items-center gap-2 rounded-full px-4 text-sm font-bold whitespace-nowrap transition-colors",
+                  aba === a.id ? "bg-marinho text-white" : "bg-white text-tinta-2 ring-1 ring-linha hover:bg-nevoa",
+                )}
+              >
+                {a.rotulo}
+                <span className={cx("rounded-full px-2 py-0.5 text-xs tabular-nums", aba === a.id ? "bg-white/20" : "bg-nevoa text-tinta-3")}>
+                  {n}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+        {areas.length > 1 && (
+          <div className="flex flex-col gap-1">
+            <label htmlFor="filtro-area" className="text-xs font-bold text-tinta-2">
+              Modalidade ou projeto
+            </label>
+            <select
+              id="filtro-area"
+              value={area ?? ""}
+              onChange={(e) => trocarFiltro(aba, e.target.value || null)}
+              className="campo min-w-56 text-sm"
             >
-              {a.rotulo}
-              <span className={cx("rounded-full px-2 py-0.5 text-xs tabular-nums", aba === a.id ? "bg-white/20" : "bg-nevoa text-tinta-3")}>
-                {n}
-              </span>
-            </button>
-          );
-        })}
+              <option value="">Todos</option>
+              {areas.map((a) => (
+                <option key={a} value={a}>
+                  {a}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
       </div>
+
+      <p className="hidden text-xs text-tinta-3 lg:block">
+        Atalhos: <Tecla>A</Tecla> aprovar · <Tecla>R</Tecla> recusar · <Tecla>J</Tecla> próximo · <Tecla>K</Tecla>{" "}
+        anterior · <Tecla>Esc</Tecla> cancelar a recusa
+      </p>
 
       {aviso && (
         <p
@@ -143,9 +215,10 @@ export function AnaliseDocumentos({ documentos }: { documentos: DocumentoAnalise
             {daAba.map((d) => {
               const ativo = sel?.id === d.id;
               return (
-                <li key={d.id}>
+                <li key={d.id} id={`doc-${d.id}`}>
                   <button
                     type="button"
+                    aria-current={ativo ? "true" : undefined}
                     onClick={() => selecionar(d.id)}
                     className={cx(
                       "flex w-full flex-col gap-1 rounded-2xl border-2 p-4 text-left transition-colors",
@@ -223,20 +296,38 @@ export function AnaliseDocumentos({ documentos }: { documentos: DocumentoAnalise
 
               {!recusando ? (
                 <div className="flex flex-wrap gap-3 border-t border-linha pt-4">
-                  <button type="button" disabled={salvando} onClick={() => decidir("APROVADO")} className={botao("sucesso")}>
+                  <button
+                    type="button"
+                    aria-keyshortcuts="A"
+                    disabled={salvando}
+                    onClick={() => decidir("APROVADO")}
+                    className={botao("sucesso")}
+                  >
                     <Icone nome="check" tamanho={18} /> {salvando ? "Salvando…" : "Aprovar documento"}
                   </button>
-                  <button type="button" disabled={salvando} onClick={() => setRecusando(true)} className={botao("perigo")}>
+                  <button
+                    type="button"
+                    aria-keyshortcuts="R"
+                    disabled={salvando}
+                    onClick={() => setRecusando(true)}
+                    className={botao("perigo")}
+                  >
                     Recusar com motivo
                   </button>
                 </div>
               ) : (
-                <div className="flex flex-col gap-3 rounded-2xl border border-pink-escuro bg-pink-claro/40 p-4">
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    decidir("RECUSADO");
+                  }}
+                  className="flex flex-col gap-3 rounded-2xl border border-pink-escuro bg-pink-claro/40 p-4"
+                >
                   <div className="flex flex-col gap-1">
                     <label htmlFor="motivo-recusa" className="text-xs font-bold text-pink-profundo">
                       Motivo principal
                     </label>
-                    <select id="motivo-recusa" value={motivo} onChange={(e) => setMotivo(e.target.value)} className="campo text-sm">
+                    <select ref={campoMotivo} id="motivo-recusa" value={motivo} onChange={(e) => setMotivo(e.target.value)} className="campo text-sm">
                       {motivos.map((m) => (
                         <option key={m}>{m}</option>
                       ))}
@@ -255,14 +346,14 @@ export function AnaliseDocumentos({ documentos }: { documentos: DocumentoAnalise
                     />
                   </div>
                   <div className="flex flex-wrap gap-2">
-                    <button type="button" disabled={salvando} onClick={() => decidir("RECUSADO")} className={botao("perigo", "sm")}>
+                    <button type="submit" disabled={salvando} className={botao("perigo", "sm")}>
                       {salvando ? "Recusando…" : "Confirmar recusa"}
                     </button>
                     <button type="button" onClick={() => setRecusando(false)} className={botao("fantasma", "sm")}>
                       Cancelar
                     </button>
                   </div>
-                </div>
+                </form>
               )}
             </section>
           ) : (
@@ -274,6 +365,11 @@ export function AnaliseDocumentos({ documentos }: { documentos: DocumentoAnalise
       )}
     </div>
   );
+}
+
+/** Tecla de atalho na legenda da mesa. */
+function Tecla({ children }: { children: string }) {
+  return <kbd className="rounded border border-linha bg-white px-1.5 py-0.5 font-mono text-[11px] text-tinta-2">{children}</kbd>;
 }
 
 /** Aviso no lugar da prévia quando o navegador não consegue mostrar o arquivo na tela. */
