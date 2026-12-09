@@ -122,6 +122,24 @@ evento todo (nome, equipe, protocolo ou CPF), porque quem chega nem sempre sabe 
 - **Sem sinal:** antes da prova, use **Imprimir súmula** no check-in (uma categoria) ou abra `/admin/sumula/<evento>`
   (todas, uma por página). Depois, passe as marcações para o check-in.
 
+## Inscrição no balcão
+
+Para quem chega à Secretaria sem conseguir se inscrever pelo site. No painel, dentro do evento, **Inscrição no balcão**:
+
+1. **Pessoa:** digite o CPF. Se a conta existe, aparece o nome (o e-mail vem mascarado). Se não existe, preencha nome,
+   data de nascimento (18 anos ou mais) e, se a pessoa tiver, e-mail e telefone. A conta nasce com o e-mail já
+   confirmado e uma senha aleatória; com e-mail, a pessoa recebe um aviso para criar a senha em "Esqueci a senha".
+   Sem e-mail, a conta usa um endereço técnico (`<cpf>@sem-email.invalid`) e o sistema não manda nada para ela.
+2. **Inscrição:** escolha a categoria e marque as declarações que a pessoa fez (regulamento e termo são obrigatórios).
+   Valem as mesmas regras do site: idade, vagas e lista de espera, CPF repetido e prazo de 7 dias para os documentos.
+   O histórico registra "Feita no balcão por <quem atendeu>". Em dupla ou equipe, o balcão inscreve só o adulto que
+   está ali; a tela mostra o link para os outros atletas entrarem.
+3. **Documentos:** um campo por documento pedido (foto pelo celular ou arquivo, JPG, PNG, WebP ou PDF). Eles seguem
+   para a análise normal em **Documentos**.
+
+O gestor de modalidade só inscreve nas modalidades dele. Se a pessoa sem e-mail quiser acessar a conta depois, a
+administração troca o e-mail dela no banco e ela usa "Esqueci a senha".
+
 ## Testes de tela com a API
 
 `pnpm --filter frontend test:e2e` sobe a API na porta 3334 com o banco `festival_verao_e2e` (`scripts/e2e-api.mjs`:
