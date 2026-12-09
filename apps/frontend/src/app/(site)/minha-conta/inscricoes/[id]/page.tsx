@@ -279,6 +279,18 @@ export default async function PaginaInscricaoDetalhe({ params }: PageProps<"/min
               <p className="ajuda text-center">Ao cancelar, a vaga vai para o primeiro da lista de espera.</p>
             </>
           )}
+          {!i.souResponsavel && ativa && (
+            <>
+              <BotaoAcao
+                acao="sair"
+                id={i.id}
+                rotulo={i.formato === "dupla" ? "Sair da dupla" : "Sair da equipe"}
+                variante="perigo"
+                confirmar={`Sair da ${i.formato === "dupla" ? "dupla" : "equipe"}? Você não poderá desfazer esta ação.`}
+              />
+              <p className="ajuda text-center">Você sai só desta inscrição; o responsável recebe um aviso por e-mail.</p>
+            </>
+          )}
         </aside>
       </div>
     </>

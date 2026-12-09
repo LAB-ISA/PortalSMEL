@@ -12,7 +12,13 @@ import { urlSessaoExpirada } from "@/lib/rota-protegida";
 const texto = (dados: FormData, campo: string) => String(dados.get(campo) ?? "").trim();
 const seg = encodeURIComponent;
 
-type Operacao = { caminho: (id: string, integranteId: string) => `/${string}`; metodo: "POST" | "DELETE"; mensagem: string; vagas?: boolean };
+type Operacao = {
+  caminho: (id: string, integranteId: string) => `/${string}`;
+  metodo: "POST" | "DELETE";
+  mensagem: string;
+  vagas?: boolean;
+  redirecionar?: string;
+};
 
 /** O que a página da inscrição pode pedir. A API confere se a pessoa pode (dona da inscrição, situação certa). */
 const OPERACOES: Record<string, Operacao> = {
@@ -20,6 +26,7 @@ const OPERACOES: Record<string, Operacao> = {
   remover: { caminho: (id, g) => `/inscricoes/${seg(id)}/integrantes/${seg(g)}`, metodo: "DELETE", mensagem: "Atleta removido da inscrição." },
   reenviar: { caminho: (id, g) => `/inscricoes/${seg(id)}/integrantes/${seg(g)}/reenviar`, metodo: "POST", mensagem: "Reenviamos o e-mail de autorização." },
   cancelar: { caminho: (id) => `/inscricoes/${seg(id)}/cancelar`, metodo: "POST", mensagem: "Inscrição cancelada.", vagas: true },
+  sair: { caminho: (id) => `/inscricoes/${seg(id)}/sair`, metodo: "POST", mensagem: "Você saiu da inscrição.", redirecionar: "/minha-conta/inscricoes" },
   "confirmar-vaga": { caminho: (id) => `/inscricoes/${seg(id)}/confirmar-vaga`, metodo: "POST", mensagem: "Vaga confirmada!", vagas: true },
 };
 
@@ -46,6 +53,7 @@ export async function acaoInscricao(_estado: EstadoFormulario, dados: FormData):
   } catch (e) {
     return { erro: mensagemDeErro(e, id) };
   }
+  if (op.redirecionar) redirect(op.redirecionar);
   if (op.vagas) updateTag("eventos");
   refresh();
   return { ok: true, mensagem: op.mensagem };
