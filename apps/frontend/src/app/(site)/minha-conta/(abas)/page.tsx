@@ -54,20 +54,22 @@ export default async function PaginaVisaoGeral() {
     .sort((a, b) => a.modalidade.dataISO.localeCompare(b.modalidade.dataISO))[0];
 
   const naoInformado = "Não informado";
-  const dados = [
+  // Em três colunas: o e-mail ocupa duas, então as linhas fecham em 3 + 3 + 3 (e em 2 + 2 + 2 + 2 no tablet).
+  const dados: { rotulo: string; valor: string; largo?: boolean }[] = [
     { rotulo: "Nome completo", valor: perfil.nomeCompleto },
-    { rotulo: "E-mail", valor: perfil.email },
+    { rotulo: "E-mail", valor: perfil.email, largo: true },
     { rotulo: "Telefone", valor: perfil.telefone ? formatarTelefone(perfil.telefone) : naoInformado },
     { rotulo: "Cidade", valor: perfil.cidade ?? naoInformado },
+    { rotulo: "Bairro", valor: perfil.bairro ?? naoInformado },
     { rotulo: "Data de nascimento", valor: formatarDataIso(perfil.dataNascimento) },
     { rotulo: "CPF", valor: mascararCpf(perfil.cpf) },
     { rotulo: "Gênero", valor: perfil.genero ? rotuloGenero[perfil.genero] : naoInformado },
   ];
 
   return (
-    <div className="flex flex-col gap-8">
+    <div className="flex flex-col gap-6">
       {/* No celular o cartão do perfil, logo acima, já mostra o nome: a saudação fica só para leitor de tela. */}
-      <h1 className="sr-only text-4xl font-bold text-marinho lg:not-sr-only">Olá, {perfil.nomeCompleto.split(" ")[0]}</h1>
+      <h1 className="sr-only text-4xl font-bold leading-none text-marinho lg:not-sr-only">Olá, {perfil.nomeCompleto.split(" ")[0]}</h1>
 
       {pendencias.length > 0 && (
         <section aria-labelledby="titulo-pendencias" className="flex flex-col gap-3 rounded-xl border border-laranja bg-laranja-claro p-5">
@@ -100,92 +102,89 @@ export default async function PaginaVisaoGeral() {
         </section>
       )}
 
-      <div className="grid gap-6 lg:grid-cols-[1.3fr_1fr]">
-        <section aria-labelledby="titulo-dados" className="flex flex-col gap-5 rounded-xl border border-linha bg-white p-5 sm:p-6">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <h2 id="titulo-dados" className="text-3xl font-bold text-marinho">
-              Seus dados
-            </h2>
-            <Link href="/minha-conta/dados" className="inline-flex min-h-11 items-center gap-1.5 text-sm font-bold text-azul hover:underline">
-              <Icone nome="editar" tamanho={16} /> Editar
-            </Link>
-          </div>
-          <dl className="grid gap-x-6 gap-y-4 sm:grid-cols-2">
-            {dados.map((d) => (
-              <div key={d.rotulo} className="flex flex-col gap-0.5 border-b border-linha pb-3">
-                <dt className="text-xs font-semibold text-tinta-3">{d.rotulo}</dt>
-                <dd className="break-words font-semibold text-tinta">{d.valor}</dd>
-              </div>
-            ))}
-          </dl>
-          <p className="flex items-start gap-2 text-xs text-tinta-3">
-            <Icone nome="escudo" tamanho={16} className="mt-px shrink-0" />
-            CPF e data de nascimento só podem ser corrigidos pela Secretaria, porque valem para as categorias por idade.
-          </p>
-        </section>
+      <section aria-labelledby="titulo-numeros">
+        <h2 id="titulo-numeros" className="sr-only">
+          Suas inscrições em números
+        </h2>
+        <ul className="grid grid-cols-3 gap-3 sm:gap-4">
+          {numeros.map((n) => (
+            <li key={n.rotulo} className="flex flex-col gap-1.5 rounded-xl border border-linha bg-white p-4 sm:p-5">
+              <span className="font-placar text-4xl font-bold leading-none text-marinho">{n.valor}</span>
+              <span className="text-xs font-semibold text-tinta-3 sm:text-sm">{n.rotulo}</span>
+            </li>
+          ))}
+        </ul>
+      </section>
 
-        <div className="flex flex-col gap-6">
-          <section aria-labelledby="titulo-numeros" className="flex flex-col gap-3">
-            <h2 id="titulo-numeros" className="sr-only">
-              Suas inscrições em números
+      <div className={cx("grid gap-6", proxima && "lg:grid-cols-2")}>
+        {proxima && (
+          <section aria-labelledby="titulo-proxima" className="flex flex-col gap-3 rounded-xl border border-linha bg-white p-5">
+            <h2 id="titulo-proxima" className="text-2xl font-bold text-marinho">
+              Sua próxima prova
             </h2>
-            <ul className="grid grid-cols-3 gap-3">
-              {numeros.map((n) => (
-                <li key={n.rotulo} className="flex flex-col gap-1 rounded-xl border border-linha bg-white p-4">
-                  <span className="font-placar text-4xl font-bold leading-none text-marinho">{n.valor}</span>
-                  <span className="text-xs font-semibold text-tinta-3">{n.rotulo}</span>
-                </li>
-              ))}
-            </ul>
-          </section>
-
-          {proxima && (
-            <section aria-labelledby="titulo-proxima" className="flex flex-col gap-3 rounded-xl border border-linha bg-white p-5">
-              <h2 id="titulo-proxima" className="text-2xl font-bold text-marinho">
-                Sua próxima prova
-              </h2>
-              <div className="flex items-start gap-3">
-                <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-azul-claro text-azul-escuro">
-                  <PictogramaModalidade modalidade={proxima.modalidade} tamanho={26} />
+            <div className="flex items-start gap-3">
+              <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-azul-claro text-azul-escuro">
+                <PictogramaModalidade modalidade={proxima.modalidade} tamanho={26} />
+              </span>
+              <div className="flex min-w-0 flex-1 flex-col gap-1">
+                <p className="font-bold text-tinta">
+                  {proxima.i.modalidade}, {proxima.i.categoria}
+                </p>
+                <p className="text-sm text-tinta-3">
+                  {proxima.modalidade.data}, {proxima.modalidade.local}
+                </p>
+                <span className="mt-1 self-start">
+                  <StatusSelo status={proxima.i.status} />
                 </span>
-                <div className="flex min-w-0 flex-1 flex-col gap-1">
-                  <p className="font-bold text-tinta">
-                    {proxima.i.modalidade}, {proxima.i.categoria}
-                  </p>
-                  <p className="text-sm text-tinta-3">
-                    {proxima.modalidade.data}, {proxima.modalidade.local}
-                  </p>
-                  <span className="mt-1 self-start">
-                    <StatusSelo status={proxima.i.status} />
-                  </span>
-                </div>
               </div>
-              <Link href={`/minha-conta/inscricoes/${proxima.i.id}`} className="self-start text-sm font-bold text-azul hover:underline">
-                Ver inscrição
-              </Link>
-            </section>
-          )}
+            </div>
+            <Link href={`/minha-conta/inscricoes/${proxima.i.id}`} className="mt-auto self-start text-sm font-bold text-azul hover:underline">
+              Ver inscrição
+            </Link>
+          </section>
+        )}
 
-          <Link href="/minha-conta/documentos" className="flex flex-col gap-3 rounded-xl border border-linha bg-white p-5 transition-colors hover:border-azul">
-            <span className="flex items-center justify-between">
-              <span className="text-2xl font-bold text-marinho">Documentos</span>
-              <Icone nome="seta" tamanho={18} className="text-azul" />
-            </span>
-            <span className="flex gap-1" aria-hidden>
-              {meusDocumentos.length === 0 && <span className="h-2 flex-1 rounded-full bg-nevoa" />}
-              {meusDocumentos.map((d) => (
-                <span key={d.id} className={cx("h-2 flex-1 rounded-full", d.status === "APROVADO" ? "bg-verde" : d.status === "EM_ANALISE" ? "bg-azul" : "bg-pink-escuro")} />
-              ))}
-            </span>
-            <span className="text-sm text-tinta-2">
-              {meusDocumentos.length === 0
-                ? "Nenhum documento enviado ainda"
-                : `${docsOk} de ${meusDocumentos.length} aprovados${recusados.length > 0 ? `, ${recusados.length} precisam de novo envio` : ""}`}
-            </span>
-          </Link>
-        </div>
+        <Link href="/minha-conta/documentos" className="flex flex-col gap-3 rounded-xl border border-linha bg-white p-5 transition-colors hover:border-azul">
+          <span className="flex items-center justify-between">
+            <span className="text-2xl font-bold text-marinho">Documentos</span>
+            <Icone nome="seta" tamanho={18} className="text-azul" />
+          </span>
+          <span className="flex gap-1" aria-hidden>
+            {meusDocumentos.length === 0 && <span className="h-2 flex-1 rounded-full bg-nevoa" />}
+            {meusDocumentos.map((d) => (
+              <span key={d.id} className={cx("h-2 flex-1 rounded-full", d.status === "APROVADO" ? "bg-verde" : d.status === "EM_ANALISE" ? "bg-azul" : "bg-pink-escuro")} />
+            ))}
+          </span>
+          <span className="text-sm text-tinta-2">
+            {meusDocumentos.length === 0
+              ? "Nenhum documento enviado ainda"
+              : `${docsOk} de ${meusDocumentos.length} aprovados${recusados.length > 0 ? `, ${recusados.length} precisam de novo envio` : ""}`}
+          </span>
+        </Link>
       </div>
 
+      <section aria-labelledby="titulo-dados" className="flex flex-col gap-5 rounded-xl border border-linha bg-white p-5 sm:p-6">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 id="titulo-dados" className="text-3xl font-bold text-marinho">
+            Seus dados
+          </h2>
+          <Link href="/minha-conta/dados" className="inline-flex min-h-11 items-center gap-1.5 text-sm font-bold text-azul hover:underline">
+            <Icone nome="editar" tamanho={16} /> Editar
+          </Link>
+        </div>
+        <dl className="grid gap-x-6 gap-y-4 sm:grid-cols-2 lg:grid-cols-3">
+          {dados.map((d) => (
+            <div key={d.rotulo} className={cx("flex flex-col gap-0.5 border-b border-linha pb-3", d.largo && "lg:col-span-2")}>
+              <dt className="text-xs font-semibold text-tinta-3">{d.rotulo}</dt>
+              <dd className="break-words font-semibold text-tinta">{d.valor}</dd>
+            </div>
+          ))}
+        </dl>
+        <p className="flex items-start gap-2 text-xs text-tinta-3">
+          <Icone nome="escudo" tamanho={16} className="mt-px shrink-0" />
+          CPF e data de nascimento só podem ser corrigidos pela Secretaria, porque valem para as categorias por idade.
+        </p>
+      </section>
     </div>
   );
 }
