@@ -25,14 +25,21 @@ describe('TurmasAdminService', () => {
       projeto: { findUnique: jest.fn().mockResolvedValue({ id: 'proj-1' }) },
       tipoDocumento: {
         findMany: jest.fn().mockResolvedValue([
-          { id: 't-atestado', slug: 'atestado' },
-          { id: 't-rg', slug: 'identidade' },
+          { id: 't-atestado', slug: 'atestado', nome: 'Atestado' },
+          { id: 't-rg', slug: 'identidade', nome: 'Identidade' },
         ]),
       },
       turma: {
         aggregate: jest.fn().mockResolvedValue({ _max: { ordem: 3 } }),
-        create: jest.fn().mockResolvedValue({ id: 'turma-nova' }),
-        findFirst: jest.fn().mockResolvedValue({ id: 'turma-1', idadeMinima: 8, idadeMaxima: 12 }),
+        create: jest.fn().mockResolvedValue({ id: 'turma-nova', nome: 'Sub-12 manhã' }),
+        findFirst: jest.fn().mockResolvedValue({
+          id: 'turma-1',
+          nome: 'Sub-12',
+          vagas: 20,
+          idadeMinima: 8,
+          idadeMaxima: 12,
+          documentos: [{ tipo: { slug: 'identidade' } }],
+        }),
         update: jest.fn(),
       },
       turmaDocumento: { deleteMany: jest.fn(), createMany: jest.fn() },
@@ -49,7 +56,7 @@ describe('TurmasAdminService', () => {
   });
 
   it('cria a turma no fim da lista, com os documentos na ordem pedida e textos sem espaço nas pontas', async () => {
-    await expect(service.criar('surf', DTO)).resolves.toEqual({ id: 'turma-nova' });
+    await expect(service.criar('surf', DTO)).resolves.toEqual({ id: 'turma-nova', nome: 'Sub-12 manhã' });
     const data = prisma.turma.create.mock.calls[0][0].data;
     expect(data).toMatchObject({ projetoId: 'proj-1', nome: 'Sub-12 manhã', ordem: 4, vagas: 20 });
     expect(data.documentos.create).toEqual([
@@ -78,7 +85,13 @@ describe('TurmasAdminService', () => {
     matriculas.preencherVagas.mockResolvedValueOnce([{ matriculaId: 'mat-9' }]);
     await expect(
       service.editar('surf', 'turma-1', { vagas: 25, documentos: ['atestado'] }),
-    ).resolves.toEqual({ id: 'turma-1', promovidas: 1 });
+    ).resolves.toEqual({
+      id: 'turma-1',
+      nome: 'Sub-12',
+      promovidas: 1,
+      vagas: { antes: 20, depois: 25 },
+      documentos: ['Atestado'],
+    });
     expect(matriculas.travarTurma).toHaveBeenCalledWith(prisma, 'turma-1');
     expect(prisma.turma.update).toHaveBeenCalledWith({ where: { id: 'turma-1' }, data: { vagas: 25 } });
     expect(prisma.turmaDocumento.createMany).toHaveBeenCalledWith({
@@ -91,5 +104,35 @@ describe('TurmasAdminService', () => {
   it('turma de outro projeto dá 404', async () => {
     prisma.turma.findFirst.mockResolvedValueOnce(null);
     await expect(service.editar('outro', 'turma-1', { nome: 'X' })).rejects.toThrow(NotFoundException);
+  });
+});
+
+describe('TurmasAdminService: o que mudou', () => {
+  it('sem mudança de vagas nem de documentos, não diz que mudou', async () => {
+    const prisma: Record<string, any> = {
+      turma: {
+        findFirst: jest.fn().mockResolvedValue({
+          id: 't', nome: 'A', vagas: 10, idadeMinima: null, idadeMaxima: null,
+          documentos: [{ tipo: { slug: 'rg' } }],
+        }),
+        update: jest.fn(),
+      },
+      tipoDocumento: { findMany: jest.fn().mockResolvedValue([{ id: 'x', slug: 'rg', nome: 'RG' }]) },
+      turmaDocumento: { deleteMany: jest.fn(), createMany: jest.fn() },
+      matricula: { count: jest.fn().mockResolvedValue(3) },
+      $transaction: jest.fn((cb: (tx: unknown) => unknown) => cb(prisma)),
+    };
+    const matriculas = {
+      travarTurma: jest.fn(),
+      preencherVagas: jest.fn().mockResolvedValue([]),
+      avisarPromovidas: jest.fn(),
+      recalcularAtivas: jest.fn(),
+    };
+    const s = new TurmasAdminService(prisma as never, matriculas as never);
+    await expect(s.editar('p', 't', { vagas: 10, documentos: ['rg'], local: 'Praia' })).resolves.toEqual({
+      id: 't',
+      nome: 'A',
+      promovidas: 0,
+    });
   });
 });

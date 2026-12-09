@@ -5,6 +5,17 @@ import { EditarTurmaDto, SalvarTurmaDto } from './dtos/turma-admin.dto';
 import { STATUS_MATRICULA_OCUPA_VAGA } from './matricula-regras';
 import { MatriculaPromovida, MatriculasService } from './matriculas.service';
 
+/** O que mudou numa edição de turma, para o histórico do painel. */
+export interface TurmaEditada {
+  id: string;
+  nome: string;
+  promovidas: number;
+  /** Só quando o número de vagas mudou. */
+  vagas?: { antes: number; depois: number };
+  /** Nomes dos documentos pedidos, só quando a lista mudou. */
+  documentos?: string[];
+}
+
 /** Texto limpo e obrigatório; o DTO já barrou o vazio, aqui só tira os espaços das pontas. */
 const limpo = (s: string) => s.trim();
 
@@ -21,7 +32,7 @@ export class TurmasAdminService {
     private readonly matriculas: MatriculasService,
   ) {}
 
-  async criar(projetoSlug: string, dto: SalvarTurmaDto): Promise<{ id: string }> {
+  async criar(projetoSlug: string, dto: SalvarTurmaDto): Promise<{ id: string; nome: string }> {
     const projeto = await this.prisma.projeto.findUnique({ where: { slug: projetoSlug }, select: { id: true } });
     if (!projeto) throw new NotFoundException('Projeto não encontrado.');
     this.conferirIdades(dto.idadeMinima, dto.idadeMaxima);
@@ -43,7 +54,7 @@ export class TurmasAdminService {
           ordem: (ultima._max.ordem ?? 0) + 1,
           documentos: { create: tipos.map((t, ordem) => ({ tipoId: t.id, ordem })) },
         },
-        select: { id: true },
+        select: { id: true, nome: true },
       });
       return turma;
     } catch (e) {
@@ -51,10 +62,17 @@ export class TurmasAdminService {
     }
   }
 
-  async editar(projetoSlug: string, turmaId: string, dto: EditarTurmaDto): Promise<{ id: string; promovidas: number }> {
+  async editar(projetoSlug: string, turmaId: string, dto: EditarTurmaDto): Promise<TurmaEditada> {
     const atual = await this.prisma.turma.findFirst({
       where: { id: turmaId, projeto: { slug: projetoSlug } },
-      select: { id: true, idadeMinima: true, idadeMaxima: true },
+      select: {
+        id: true,
+        nome: true,
+        vagas: true,
+        idadeMinima: true,
+        idadeMaxima: true,
+        documentos: { orderBy: { ordem: 'asc' }, select: { tipo: { select: { slug: true } } } },
+      },
     });
     if (!atual) throw new NotFoundException('Turma não encontrada neste projeto.');
     this.conferirIdades(
@@ -105,7 +123,14 @@ export class TurmasAdminService {
     // Documentos mudaram: cada matrícula ativa volta a ser conferida contra a lista nova.
     if (tipos) await this.matriculas.recalcularAtivas({ turmaId });
     await this.matriculas.avisarPromovidas(promovidas);
-    return { id: turmaId, promovidas: promovidas.length };
+    const docsAntes = (atual.documentos ?? []).map((d) => d.tipo.slug).join('|');
+    return {
+      id: turmaId,
+      nome: dto.nome !== undefined ? limpo(dto.nome) : atual.nome,
+      promovidas: promovidas.length,
+      ...(dto.vagas !== undefined && dto.vagas !== atual.vagas ? { vagas: { antes: atual.vagas, depois: dto.vagas } } : {}),
+      ...(tipos && tipos.map((t) => t.slug).join('|') !== docsAntes ? { documentos: tipos.map((t) => t.nome) } : {}),
+    };
   }
 
   private conferirIdades(min: number | null | undefined, max: number | null | undefined) {
@@ -121,7 +146,7 @@ export class TurmasAdminService {
     if (!unicos.length) return [];
     const tipos = await this.prisma.tipoDocumento.findMany({
       where: { slug: { in: unicos }, ativo: true },
-      select: { id: true, slug: true },
+      select: { id: true, slug: true, nome: true },
     });
     const porSlug = new Map(tipos.map((t) => [t.slug, t]));
     const faltando = unicos.filter((s) => !porSlug.has(s));
