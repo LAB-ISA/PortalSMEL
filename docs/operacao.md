@@ -168,6 +168,16 @@ administração troca o e-mail dela no banco e ela usa "Esqueci a senha".
 - **Foto pela câmera:** no celular, o envio de documento tem **Tirar foto**, que abre a câmera. Foto acima de 1,5 MB
   ou de 2000 px é reduzida no próprio celular (JPEG, até 2000 px) antes de sair; PDF vai como está.
 
+## Categorias em lote e planilha do evento
+
+- **Várias categorias de uma vez:** em Categorias e vagas › modalidade, escreva um nome por linha no campo Nome (até
+  30). Todas nascem com o gênero, as idades, os atletas e as vagas do formulário. Se algum nome já existir na
+  modalidade (ou se repetir na lista), nenhuma é criada e a mensagem diz qual nome deu problema.
+- **Duplicar:** o botão no cartão da categoria preenche o formulário com os ajustes dela e o nome "<nome> (cópia)".
+  Troque o nome e clique em Criar.
+- **Planilha do evento inteiro:** em Relatórios, **Baixar planilha do evento** gera um CSV único (uma linha por
+  atleta, sem as inscrições canceladas), com Modalidade e Categoria na frente. O gestor recebe só as modalidades dele.
+
 ## Testes de tela com a API
 
 `pnpm --filter frontend test:e2e` sobe a API na porta 3334 com o banco `festival_verao_e2e` (`scripts/e2e-api.mjs`:
