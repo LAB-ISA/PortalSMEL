@@ -85,7 +85,8 @@ type DocAdminLinha = Prisma.DocumentoPessoaGetPayload<{
 interface ContextoEnriquecimento {
   nomesMenoresPorCpf: Map<string, string>;
   vinculosPorChave: Map<string, Set<string>>;
-  vinculoPorEscopo: Map<string, { tipo: 'INSCRICAO' | 'MATRICULA'; rotulo: string }>;
+  areasPorChave: Map<string, Set<string>>;
+  vinculoPorEscopo: Map<string, { tipo: 'INSCRICAO' | 'MATRICULA'; rotulo: string; area: string }>;
 }
 
 /**
@@ -477,7 +478,7 @@ export class AdminDocumentosService {
               categoria: {
                 select: {
                   nome: true,
-                  modalidade: { select: { nome: true } },
+                  modalidade: { select: { nome: true, evento: { select: { nome: true } } } },
                 },
               },
             },
@@ -512,35 +513,40 @@ export class AdminDocumentosService {
 
     const nomesMenoresPorCpf = new Map<string, string>();
     const vinculosPorChave = new Map<string, Set<string>>();
-    const vinculoPorEscopo = new Map<
-      string,
-      { tipo: 'INSCRICAO' | 'MATRICULA'; rotulo: string }
-    >();
+    const areasPorChave = new Map<string, Set<string>>();
+    const vinculoPorEscopo: ContextoEnriquecimento['vinculoPorEscopo'] = new Map();
+    const juntar = (mapa: Map<string, Set<string>>, chave: string, valor: string) => {
+      const set = mapa.get(chave) ?? new Set<string>();
+      set.add(valor);
+      mapa.set(chave, set);
+    };
 
     for (const insc of inscricoesRel) {
-      const rotulo = `${insc.protocolo} · ${insc.categoria.modalidade.nome} · ${insc.categoria.nome}`;
-      vinculoPorEscopo.set(insc.id, { tipo: 'INSCRICAO', rotulo });
+      const { modalidade } = insc.categoria;
+      const rotulo = `${insc.protocolo} · ${modalidade.nome} · ${insc.categoria.nome}`;
+      // Na mesa de um evento o nome do evento é redundante.
+      const area = eventoSlug ? modalidade.nome : `${modalidade.evento.nome} · ${modalidade.nome}`;
+      vinculoPorEscopo.set(insc.id, { tipo: 'INSCRICAO', rotulo, area });
       for (const integ of insc.integrantes) {
         if (!integ.userId && !integ.dependenteId) {
           nomesMenoresPorCpf.set(integ.cpf, integ.nomeCompleto);
         }
         const chave = donoChaveDoIntegrante(integ);
-        const set = vinculosPorChave.get(chave) ?? new Set<string>();
-        set.add(rotulo);
-        vinculosPorChave.set(chave, set);
+        juntar(vinculosPorChave, chave, rotulo);
+        juntar(areasPorChave, chave, area);
       }
     }
 
     for (const mat of matriculasRel) {
       const rotulo = `${mat.protocolo} · ${mat.turma.projeto.nome} · ${mat.turma.nome}`;
-      vinculoPorEscopo.set(mat.id, { tipo: 'MATRICULA', rotulo });
+      const area = mat.turma.projeto.nome;
+      vinculoPorEscopo.set(mat.id, { tipo: 'MATRICULA', rotulo, area });
       const chave = donoChaveDaMatricula(mat);
-      const set = vinculosPorChave.get(chave) ?? new Set<string>();
-      set.add(rotulo);
-      vinculosPorChave.set(chave, set);
+      juntar(vinculosPorChave, chave, rotulo);
+      juntar(areasPorChave, chave, area);
     }
 
-    return { nomesMenoresPorCpf, vinculosPorChave, vinculoPorEscopo };
+    return { nomesMenoresPorCpf, vinculosPorChave, areasPorChave, vinculoPorEscopo };
   }
 
   private serializar(
@@ -563,13 +569,16 @@ export class AdminDocumentosService {
 
     let escopo: EscopoDocumentoAnalise = 'PERFIL';
     let vinculos: string[];
+    let areas: string[];
     if (d.escopo === ESCOPO_PERFIL) {
       escopo = 'PERFIL';
       vinculos = [...(ctx.vinculosPorChave.get(d.donoChave) ?? [])];
+      areas = [...(ctx.areasPorChave.get(d.donoChave) ?? [])];
     } else {
       const ref = ctx.vinculoPorEscopo.get(d.escopo);
       escopo = ref?.tipo ?? 'INSCRICAO';
       vinculos = ref ? [ref.rotulo] : [];
+      areas = ref ? [ref.area] : [];
     }
 
     return {
@@ -578,6 +587,7 @@ export class AdminDocumentosService {
       atleta,
       escopo,
       vinculos,
+      areas,
       status: d.status,
       motivoRecusa: d.motivoRecusa,
       mimeType: d.mimeType,

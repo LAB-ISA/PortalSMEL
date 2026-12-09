@@ -99,7 +99,7 @@ describe('AdminDocumentosService', () => {
           ],
           categoria: {
             nome: 'Sub-17',
-            modalidade: { nome: 'Surf' },
+            modalidade: { nome: 'Surf', evento: { nome: 'Festival de Verão 2027' } },
           },
         },
       ]);
@@ -130,6 +130,47 @@ describe('AdminDocumentosService', () => {
     expect(res[0].atleta).toBe('Lucas Menor (menor autorizado)');
     expect(res[0].escopo).toBe('PERFIL');
     expect(res[0].vinculos).toEqual(['FV27-ABC123 · Surf · Sub-17']);
+    // Na mesa de um evento, a área é só a modalidade (o evento já está na tela).
+    expect(res[0].areas).toEqual(['Surf']);
+  });
+
+  it('na mesa geral, a área junta evento e modalidade, ou o projeto da matrícula, sem repetir', async () => {
+    prisma.documentoPessoa.findMany.mockResolvedValueOnce([
+      {
+        id: 'doc-rg',
+        donoChave: 'U:user-1',
+        cpfAvulso: null,
+        escopo: 'PERFIL',
+        tipoId: 'tipo-rg',
+        status: DocumentoPessoaStatus.EM_ANALISE,
+        motivoRecusa: null,
+        mimeType: 'image/jpeg',
+        nomeArquivo: 'rg.jpg',
+        updatedAt: new Date('2026-12-08T10:00:00Z'),
+        tipo: { nome: 'Documento com foto' },
+        usuario: { nomeCompleto: 'Marina' },
+        dependente: null,
+      },
+    ]);
+    const surf = { nome: 'Surf', evento: { nome: 'Festival de Verão 2027' } };
+    const marina = { userId: 'user-1', dependenteId: null, cpf: '1', nomeCompleto: 'Marina' };
+    prisma.inscricao.findMany.mockResolvedValueOnce([
+      { id: 'insc-1', protocolo: 'FV27-AAA111', integrantes: [marina], categoria: { nome: 'Open', modalidade: surf } },
+      { id: 'insc-2', protocolo: 'FV27-BBB222', integrantes: [marina], categoria: { nome: 'Dupla', modalidade: surf } },
+    ]);
+    prisma.matricula.findMany.mockResolvedValueOnce([
+      {
+        id: 'mat-1',
+        protocolo: 'PJ-CCC333',
+        userId: 'user-1',
+        dependenteId: null,
+        turma: { nome: 'Manhã', projeto: { nome: 'Escolinha de Vôlei' } },
+      },
+    ]);
+
+    const res = await service.listar(admin);
+
+    expect(res[0].areas).toEqual(['Festival de Verão 2027 · Surf', 'Escolinha de Vôlei']);
   });
 
   it('bloqueia GESTOR_MODALIDADE fora das suas modalidades (403) ao tentar avaliar', async () => {
@@ -359,7 +400,7 @@ describe('AdminDocumentosService', () => {
           id: 'insc-esp-1',
           protocolo: 'FV27-TERM01',
           integrantes: [],
-          categoria: { nome: 'Open', modalidade: { nome: 'Corrida' } },
+          categoria: { nome: 'Open', modalidade: { nome: 'Corrida', evento: { nome: 'Corrida de Saquarema' } } },
         },
       ]); // carregarContexto
     prisma.matricula.findMany
@@ -375,5 +416,6 @@ describe('AdminDocumentosService', () => {
     );
     expect(res.escopo).toBe('INSCRICAO');
     expect(res.vinculos).toEqual(['FV27-TERM01 · Corrida · Open']);
+    expect(res.areas).toEqual(['Corrida de Saquarema · Corrida']);
   });
 });

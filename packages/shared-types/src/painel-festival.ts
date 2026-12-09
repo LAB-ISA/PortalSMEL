@@ -81,6 +81,11 @@ export interface DocumentoAnaliseAdmin {
   atleta: string;
   escopo: EscopoDocumentoAnalise;
   vinculos: string[];
+  /**
+   * Onde o documento é usado, para filtrar a mesa: a modalidade (na mesa de um evento) ou
+   * "Evento · Modalidade" e o nome do projeto (na mesa geral). Sem repetição.
+   */
+  areas: string[];
   status: StatusDocumentoPessoa;
   motivoRecusa: string | null;
   mimeType: string;
