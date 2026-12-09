@@ -85,14 +85,33 @@ test.describe("minha conta", () => {
     await expect(page).toHaveURL("/minha-conta");
   });
 
-  test("visão geral mostra a Marina com CPF 529.***.***-25", async ({ page }) => {
+  test("visão geral resume os dados da Marina; o CPF mascarado fica em Meus dados", async ({ page }) => {
     await page.goto("/minha-conta");
-    const dados = page.getByRole("region", { name: "Seus dados" });
-    await expect(dados.getByText("Marina Costa")).toBeVisible();
-    await expect(dados.getByText("marina.costa@email.com")).toBeVisible();
-    await expect(dados.getByText("529.***.***-25")).toBeVisible();
+    const dados = page.getByRole("navigation", { name: "Atalhos da visão geral" }).getByRole("link", { name: /Meus dados/ });
+    await expect(dados).toContainText("Marina Costa");
+    await expect(dados).toContainText("marina.costa@email.com");
+    await expect(page.getByText("529.982.247-25")).toHaveCount(0);
+    await dados.click();
+    await expect(page).toHaveURL("/minha-conta/dados");
+    await expect(page.getByText("529.***.***-25")).toBeVisible();
     await expect(page.getByText("529.982.247-25")).toHaveCount(0);
     await expect(page.getByText("52998224725")).toHaveCount(0);
+  });
+
+  test("sino reúne as notificações e leva à central", async ({ page }) => {
+    await page.goto("/minha-conta");
+    const sino = page.getByRole("button", { name: /^Notificações/ });
+    await sino.click();
+    await expect(sino).toHaveAttribute("aria-expanded", "true");
+    const painel = page.getByRole("dialog", { name: "Notificações" });
+    await expect(painel).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(painel).toBeHidden();
+    await expect(sino).toBeFocused();
+    await sino.click();
+    await painel.getByRole("link", { name: "Ver todas as notificações" }).click();
+    await expect(page).toHaveURL("/minha-conta/notificacoes");
+    await expect(page.getByRole("heading", { level: 1, name: "Notificações" })).toBeVisible();
   });
 
   test("abas levam às seções e marcam a atual", async ({ page }) => {

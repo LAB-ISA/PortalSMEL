@@ -132,3 +132,4 @@ export * from './painel-festival';
 export * from './busca';
 export * from './historico';
 export * from './prestacao-contas';
+export * from './notificacoes';

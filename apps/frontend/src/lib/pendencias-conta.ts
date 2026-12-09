@@ -1,12 +1,17 @@
 import type { InscricaoDetalhe, InscricaoResumo } from "@festival-de-verao/shared-types";
 import { formatarPrazo, proximoPasso } from "./inscricao";
 
-/** Uma pendência no topo da Minha conta: o que falta, até quando e o botão que resolve. */
+/** Um próximo passo no topo da Minha conta: o que fazer, em qual inscrição, até quando e o botão que resolve. */
 export interface PendenciaConta {
-  texto: string;
+  /** Curto: "Enviar 3 documentos", "Confirmar a vaga que abriu". */
+  titulo: string;
+  /** Modalidade e categoria (ou de onde vem a pendência). */
+  onde: string;
+  /** "até 16/12 às 15:26". */
+  ate?: string;
   /** "vence hoje", "vence amanhã", "faltam N dias" ou "prazo vencido". */
   prazo?: string;
-  acao: "Enviar agora" | "Confirmar vaga" | "Ver inscrição";
+  acao: "Enviar documentos" | "Enviar de novo" | "Confirmar vaga" | "Ver inscrição";
   href: string;
   /** Vence hoje ou amanhã. */
   urgente: boolean;
@@ -28,9 +33,9 @@ export function quantoFalta(iso: string, agora: Date): string {
 const URGENTES = new Set(["prazo vencido", "vence hoje", "vence amanhã"]);
 
 /**
- * Pendências das inscrições, da mais apertada para a mais folgada. Para quem está em "pendente_documentos", diz qual
- * documento falta (precisa do detalhe, que traz os documentos); convocação da fila pede a confirmação; os outros
- * passos urgentes (equipe, autorização) levam à inscrição.
+ * Pendências das inscrições, da mais apertada para a mais folgada, uma por inscrição. Para quem está em
+ * "pendente_documentos", junta os documentos que faltam numa linha só (precisa do detalhe, que traz os documentos);
+ * convocação da fila pede a confirmação; os outros passos urgentes (equipe, autorização) levam à inscrição.
  */
 export function pendenciasDaConta(inscricoes: InscricaoResumo[], detalhes: InscricaoDetalhe[], agora = new Date()): PendenciaConta[] {
   const porId = new Map(detalhes.map((d) => [d.id, d]));
@@ -38,44 +43,38 @@ export function pendenciasDaConta(inscricoes: InscricaoResumo[], detalhes: Inscr
   for (const i of inscricoes) {
     const onde = `${i.modalidade}, ${i.categoria}`;
     const href = `/minha-conta/inscricoes/${i.id}`;
-    const comPrazo = (iso: string | undefined) => (iso ? { prazo: quantoFalta(iso, agora), vence: iso, urgente: URGENTES.has(quantoFalta(iso, agora)) } : { urgente: false });
+    const comPrazo = (iso: string | undefined) =>
+      iso ? { ate: `até ${formatarPrazo(iso)}`, prazo: quantoFalta(iso, agora), vence: iso, urgente: URGENTES.has(quantoFalta(iso, agora)) } : { urgente: false };
 
     if (i.filaConfirmarAte) {
       if (!i.souResponsavel) continue;
-      lista.push({
-        texto: `Abriu uma vaga no ${onde} (${i.protocolo}): confirme até ${formatarPrazo(i.filaConfirmarAte)}`,
-        acao: "Confirmar vaga",
-        href,
-        ...comPrazo(i.filaConfirmarAte),
-      });
+      lista.push({ titulo: "Confirmar a vaga que abriu", onde, acao: "Confirmar vaga", href, ...comPrazo(i.filaConfirmarAte) });
       continue;
     }
 
     const detalhe = porId.get(i.id);
     if (i.status === "pendente_documentos" && detalhe) {
-      const ate = i.prazoEm ? ` até ${formatarPrazo(i.prazoEm)}` : "";
-      for (const g of detalhe.integrantes.filter((x) => x.podeEnviar)) {
-        const de = g.responsavel ? "" : ` de ${g.nome.split(" ")[0]}`;
-        for (const d of g.documentos) {
-          if (d.status !== "pendente" && d.status !== "recusado") continue;
-          lista.push({
-            texto:
-              d.status === "recusado"
-                ? `O documento ${d.tipo}${de} foi recusado na inscrição ${i.protocolo} (${onde}): envie de novo${ate}`
-                : `Falta enviar o documento ${d.tipo}${de} da inscrição ${i.protocolo} (${onde})${ate}`,
-            acao: "Enviar agora",
-            href: `${href}#titulo-equipe`,
-            ...comPrazo(i.prazoEm),
-          });
-        }
-      }
+      const faltam = detalhe.integrantes
+        .filter((g) => g.podeEnviar)
+        .flatMap((g) =>
+          g.documentos
+            .filter((d) => d.status === "pendente" || d.status === "recusado")
+            .map((d) => ({ nome: `${d.tipo}${g.responsavel ? "" : ` de ${g.nome.split(" ")[0]}`}`, recusado: d.status === "recusado" })),
+        );
+      if (faltam.length === 0) continue;
+      const recusados = faltam.filter((d) => d.recusado).length;
+      const titulo =
+        faltam.length === 1
+          ? recusados
+            ? `Enviar de novo: ${faltam[0].nome}`
+            : `Enviar ${faltam[0].nome}`
+          : `Enviar ${faltam.length} documentos${recusados ? ` (${recusados} ${recusados === 1 ? "recusado" : "recusados"})` : ""}`;
+      lista.push({ titulo, onde, acao: "Enviar documentos", href: `${href}#titulo-equipe`, ...comPrazo(i.prazoEm) });
       continue;
     }
 
     const passo = proximoPasso(i);
-    if (passo.urgente) {
-      lista.push({ texto: `${onde} (${i.protocolo}): ${passo.titulo.charAt(0).toLowerCase()}${passo.titulo.slice(1)}`, acao: "Ver inscrição", href, ...comPrazo(i.prazoEm) });
-    }
+    if (passo.urgente) lista.push({ titulo: passo.titulo, onde, acao: "Ver inscrição", href, ...comPrazo(i.prazoEm) });
   }
   return lista
     .map((p, ordem) => ({ p, ordem }))
