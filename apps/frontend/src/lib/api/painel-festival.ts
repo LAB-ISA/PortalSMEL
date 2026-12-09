@@ -5,6 +5,7 @@ import type {
   DocumentoAnaliseAdmin,
   InscricaoDetalhe,
   InscricaoPainelItem,
+  PrestacaoContasEvento,
   RelatorioEventoAdmin,
   ResumoPendenciasEvento,
 } from "@festival-de-verao/shared-types";
@@ -60,4 +61,9 @@ export function listarAvisos(token: string, eventoSlug: string): Promise<AvisoIn
 
 export function buscarInscricaoBalcao(token: string, id: string): Promise<InscricaoDetalhe> {
   return api<InscricaoDetalhe>(`/admin/balcao/inscricoes/${encodeURIComponent(id)}`, { token });
+}
+
+/** Relatório de prestação de contas do evento (participantes, presença e comparação entre edições). */
+export function buscarPrestacaoContas(token: string, eventoSlug: string): Promise<PrestacaoContasEvento> {
+  return api<PrestacaoContasEvento>(`/admin/eventos/${encodeURIComponent(eventoSlug)}/prestacao-contas`, { token });
 }

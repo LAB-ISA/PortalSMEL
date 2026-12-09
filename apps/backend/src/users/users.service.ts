@@ -59,6 +59,7 @@ const SELECT_PERFIL = {
   dataNascimento: true,
   telefone: true,
   cidade: true,
+  bairro: true,
   genero: true,
 } as const;
 
@@ -348,6 +349,10 @@ export class UsersService {
       data.cidade = cidade;
     }
 
+    if (dto.bairro !== undefined) {
+      data.bairro = dto.bairro?.trim().replace(/\s+/g, ' ') || null;
+    }
+
     if (dto.genero !== undefined) {
       data.genero = dto.genero;
     }
@@ -507,6 +512,7 @@ export class UsersService {
       dataNascimento: user.dataNascimento.toISOString().slice(0, 10),
       telefone: user.telefone,
       cidade: user.cidade,
+      bairro: user.bairro,
       genero: user.genero,
     };
   }

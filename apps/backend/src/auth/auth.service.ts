@@ -55,6 +55,7 @@ export class AuthService {
           dataNascimento: true,
           telefone: true,
           cidade: true,
+          bairro: true,
           genero: true,
           passwordHash: true,
           ativo: true,

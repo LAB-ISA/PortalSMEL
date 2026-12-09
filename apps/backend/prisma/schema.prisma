@@ -97,6 +97,8 @@ model User {
   dataNascimento         DateTime  @map("data_nascimento") @db.Date
   telefone               String?   @db.VarChar(20)
   cidade                 String?   @db.VarChar(120)
+  /// Opcional; usado no relatório de prestação de contas (de onde vêm os participantes).
+  bairro                 String?   @db.VarChar(120)
   genero                 Genero?
   resetPasswordTokenHash String?   @unique @map("reset_password_token_hash") @db.VarChar(64)
   resetPasswordExpiresAt DateTime? @map("reset_password_expires_at")
