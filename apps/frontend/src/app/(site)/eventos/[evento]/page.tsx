@@ -1,4 +1,7 @@
 import type { Metadata } from "next";
+import { origemDoSite } from "@/lib/api/origem";
+import { metadadosCompartilhar } from "@/lib/compartilhar";
+import { FOTO_PADRAO } from "@/lib/fotos";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { PaginaEvento } from "@/components/site/eventos/PaginaEvento";
@@ -10,7 +13,11 @@ export async function generateMetadata({ params }: PageProps<"/eventos/[evento]"
   await connection();
   const { evento } = await params;
   const e = await buscarEventoPorSlug(evento);
-  return { title: e ? `${e.nome} ${e.edicao}` : "Evento" };
+  if (!e) return { title: "Evento" };
+  return metadadosCompartilhar(
+    { titulo: `${e.nome} ${e.edicao}`, descricao: e.resumo, imagem: e.imagem ?? FOTO_PADRAO.eventos, caminho: `/eventos/${e.slug}` },
+    await origemDoSite(),
+  );
 }
 
 export default async function PaginaDoEvento({ params }: PageProps<"/eventos/[evento]">) {
