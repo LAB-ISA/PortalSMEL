@@ -1,5 +1,10 @@
 import type { NextConfig } from "next";
 
+const devAllowedOrigins =
+  process.env.NODE_ENV === "development"
+    ? process.env.DEV_ALLOWED_ORIGINS?.split(",").map((s) => s.trim()).filter(Boolean)
+    : undefined;
+
 const nextConfig: NextConfig = {
   /* config options here */
   cacheComponents: true,
@@ -39,7 +44,10 @@ const nextConfig: NextConfig = {
   // Envio de documentos passa por Server Action: limite de upload da API (MAX_UPLOAD_SIZE_BYTES, 10 MB) + 1 MB de folga
   // para o multipart. Quem passa disso é barrado antes, no navegador, com a mensagem de limite.
   experimental: {
-    serverActions: { bodySizeLimit: "11mb" },
+    serverActions: {
+      bodySizeLimit: "11mb",
+      ...(devAllowedOrigins?.length ? { allowedOrigins: devAllowedOrigins } : {}),
+    },
   },
   turbopack: {
     rules: {
