@@ -56,6 +56,33 @@ describe("ações do painel", () => {
     });
   });
 
+  it("salvarCategoria com vários nomes (um por linha) cria todas pelo lote", async () => {
+    api.mockResolvedValueOnce([]);
+    const r = await salvarCategoria(
+      {},
+      form({ modalidadeId: ID, nomes: "Masculino Sub 12\r\nFeminino Sub 12\n", genero: "livre", vagas: "24", idadeMinima: "", idadeMaxima: "12", atletasMin: "1", atletasMax: "1" }),
+    );
+    expect(api).toHaveBeenCalledWith(`/admin/modalidades/${ID}/categorias/lote`, {
+      metodo: "POST",
+      token: "tk",
+      corpo: { nomes: ["Masculino Sub 12", "Feminino Sub 12"], genero: "livre", limiteVagas: 24, idadeMinima: null, idadeMaxima: 12, atletasMin: 1, atletasMax: 1 },
+    });
+    expect(r).toMatchObject({ ok: true, mensagem: "2 categorias criadas: Masculino Sub 12, Feminino Sub 12." });
+  });
+
+  it("salvarCategoria com um nome só no campo de lista usa a criação simples; lista inválida nem chama a API", async () => {
+    api.mockResolvedValueOnce({});
+    await salvarCategoria({}, form({ modalidadeId: ID, nomes: " Open ", genero: "livre", vagas: "16", atletasMin: "1", atletasMax: "1" }));
+    expect(api.mock.calls[0][0]).toBe(`/admin/modalidades/${ID}/categorias`);
+    expect(api.mock.calls[0][1].corpo).toMatchObject({ nome: "Open" });
+
+    api.mockReset();
+    const r = await salvarCategoria({}, form({ modalidadeId: ID, nomes: "Open\nopen", genero: "livre", vagas: "16", atletasMin: "1", atletasMax: "1" }));
+    expect(r.erro).toBe('O nome "open" aparece mais de uma vez.');
+    expect(r.valores?.nomes).toBe("Open\nopen");
+    expect(api).not.toHaveBeenCalled();
+  });
+
   it("salvarCategoria recusa número quebrado sem chamar a API", async () => {
     const r = await salvarCategoria({}, form({ id: ID, vagas: "2.5" }));
     expect(r.erro).toMatch(/inteiros/);

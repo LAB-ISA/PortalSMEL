@@ -144,7 +144,7 @@ export default async function PaginaRelatorios({
         </>
       )}
 
-      <Exportacoes categorias={categoriasExportacao} />
+      <Exportacoes evento={evento.slug} categorias={categoriasExportacao} />
     </>
   );
 }

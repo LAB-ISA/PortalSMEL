@@ -5,6 +5,7 @@ import { refresh, updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { api, ErroApi } from "@/lib/api/cliente";
 import { lerToken } from "@/lib/api/sessao";
+import { nomesDaLista } from "@/lib/categorias-lote";
 import type { EstadoFormulario } from "@/lib/formulario";
 import { lerInstagram } from "@/lib/redes";
 import { CAMINHO_TROCAR_SENHA, urlSessaoExpirada } from "@/lib/rota-protegida";
@@ -141,10 +142,18 @@ const NUMEROS_CATEGORIA = { vagas: "limiteVagas", idadeMinima: "idadeMinima", id
 export async function salvarCategoria(_estado: EstadoFormulario, form: FormData): Promise<EstadoFormulario> {
   const id = texto(form, "id");
   const valores = Object.fromEntries(
-    ["nome", "genero", ...Object.keys(NUMEROS_CATEGORIA)].filter((c) => form.has(c)).map((c) => [c, texto(form, c)]),
+    ["nome", "nomes", "genero", ...Object.keys(NUMEROS_CATEGORIA)].filter((c) => form.has(c)).map((c) => [c, texto(form, c)]),
   );
-  const corpo: Record<string, string | number | boolean | null> = {};
+  const corpo: Record<string, string | string[] | number | boolean | null> = {};
   if (form.has("nome")) corpo.nome = valores.nome;
+  // Criação pela lista (um nome por linha): um nome usa a criação simples; vários, o lote (tudo ou nada).
+  let lote: string[] | null = null;
+  if (!id && form.has("nomes")) {
+    const lista = nomesDaLista(String(form.get("nomes") ?? ""));
+    if ("erro" in lista) return { erro: lista.erro, valores };
+    if (lista.nomes.length === 1) corpo.nome = valores.nome = lista.nomes[0];
+    else lote = lista.nomes;
+  }
   if (form.has("genero")) corpo.genero = valores.genero;
   for (const [campo, nomeApi] of Object.entries(NUMEROS_CATEGORIA)) {
     if (!form.has(campo)) continue;
@@ -161,11 +170,16 @@ export async function salvarCategoria(_estado: EstadoFormulario, form: FormData)
     } else {
       const modalidadeId = idValido(form, "modalidadeId");
       if (!modalidadeId) return { erro: "Modalidade inválida.", valores };
-      await api(`/admin/modalidades/${modalidadeId}/categorias`, { metodo: "POST", token: await token(), corpo });
+      if (lote) {
+        await api(`/admin/modalidades/${modalidadeId}/categorias/lote`, { metodo: "POST", token: await token(), corpo: { nomes: lote, ...corpo } });
+      } else {
+        await api(`/admin/modalidades/${modalidadeId}/categorias`, { metodo: "POST", token: await token(), corpo });
+      }
     }
   } catch (e) {
     return { erro: mensagemDeErro(e), valores };
   }
+  if (lote) return concluir(["eventos"], `${lote.length} categorias criadas: ${lote.join(", ")}.`);
   return concluir(["eventos"], id ? "Categoria salva." : `Categoria ${valores.nome} criada.`, id ? valores : undefined);
 }
 
