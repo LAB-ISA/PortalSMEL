@@ -3,6 +3,7 @@ import type {
   AvisoInscritosAdmin,
   DashboardEventoResumo,
   DocumentoAnaliseAdmin,
+  InscricaoDetalhe,
   InscricaoPainelItem,
   RelatorioEventoAdmin,
   ResumoPendenciasEvento,
@@ -55,4 +56,8 @@ export function buscarRelatorioEvento(
 /** Avisos em massa do evento (o gestor vê só os das modalidades dele). */
 export function listarAvisos(token: string, eventoSlug: string): Promise<AvisoInscritosAdmin[]> {
   return api<AvisoInscritosAdmin[]>(`/admin/avisos?evento=${encodeURIComponent(eventoSlug)}`, { token });
+}
+
+export function buscarInscricaoBalcao(token: string, id: string): Promise<InscricaoDetalhe> {
+  return api<InscricaoDetalhe>(`/admin/balcao/inscricoes/${encodeURIComponent(id)}`, { token });
 }

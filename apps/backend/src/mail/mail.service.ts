@@ -33,6 +33,9 @@ export interface Aviso {
   rotuloLink?: string;
 }
 
+/** Domínio dos endereços técnicos das contas criadas no balcão sem e-mail (nada é enviado para eles). */
+export const DOMINIO_SEM_EMAIL = 'sem-email.invalid';
+
 export interface MensagemEmail {
   to: string;
   subject: string;
@@ -161,6 +164,7 @@ export class MailService {
    * (sem SMTP e sem arquivo de captura), para a fila contar a tentativa.
    */
   async enviarMensagem(mensagem: MensagemEmail): Promise<void> {
+    if (/\.invalid$/i.test(mensagem.to.trim())) return;
     const temCaptura = Boolean((this.configService.get<string>('MAIL_CAPTURA_ARQUIVO') || '').trim());
     const temSmtp = Boolean((this.configService.get<string>('SMTP_HOST') || '').trim());
     if (!temCaptura && !temSmtp) throw new Error('SMTP_HOST não configurado');
@@ -177,6 +181,8 @@ export class MailService {
     mensagem: MensagemEmail,
     avisoSemSmtp: string,
   ): Promise<void> {
+    // Conta criada no balcão sem e-mail: endereço técnico que não existe (RFC 2606). Não há para quem mandar.
+    if (/\.invalid$/i.test(mensagem.to.trim())) return;
     // Testes de tela: grava a mensagem num arquivo (uma por linha) em vez de enviar.
     const captura = (
       this.configService.get<string>('MAIL_CAPTURA_ARQUIVO') || ''
