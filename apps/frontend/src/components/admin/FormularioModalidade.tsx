@@ -178,7 +178,7 @@ export function FormularioModalidade({
               </span>
               <span>
                 <span className="text-tinta-3">Idade mínima </span>
-                <strong>{inicial.idadeMinima} anos</strong>
+                <strong>{inicial.idadeMinima > 0 ? `${inicial.idadeMinima} anos` : "Livre"}</strong>
               </span>
             </p>
           ) : null}

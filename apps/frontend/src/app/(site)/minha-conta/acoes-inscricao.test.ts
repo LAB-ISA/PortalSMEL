@@ -48,6 +48,12 @@ describe("acaoInscricao", () => {
     expect(updateTag.mock.calls.length > 0).toBe(mexeNasVagas);
   });
 
+  it("sair chama o endpoint próprio e redireciona para a lista", async () => {
+    await expect(acaoInscricao({}, form({ acao: "sair", id: "i1" }))).rejects.toThrow("redirect:/minha-conta/inscricoes");
+    expect(api).toHaveBeenCalledWith("/inscricoes/i1/sair", { metodo: "POST", token: "tok" });
+    expect(refresh).not.toHaveBeenCalled();
+  });
+
   it("operação fora da lista não chama a API", async () => {
     await expect(acaoInscricao({}, form({ acao: "apagar-tudo", id: "i1" }))).resolves.toEqual({ erro: "Ação inválida." });
     expect(api).not.toHaveBeenCalled();

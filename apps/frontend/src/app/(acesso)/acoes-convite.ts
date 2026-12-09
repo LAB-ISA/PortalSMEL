@@ -50,8 +50,9 @@ export async function cadastrarNaEquipe(_estado: EstadoFormulario, dados: FormDa
   };
   const camiseta = texto(dados, "camiseta");
   const erros: Record<string, string> = { ...validarCadastro(campos) };
-  if (dados.get("termos") !== "on") erros.termos = "Aceite os termos para continuar.";
-  const valores = { nome: campos.nome, email: campos.email, cpf: campos.cpf, nascimento: campos.nascimento, camiseta };
+  const termos = dados.get("termos") === "on" ? "on" : "";
+  if (!termos) erros.termos = "Aceite os termos para continuar.";
+  const valores = { nome: campos.nome, email: campos.email, cpf: campos.cpf, nascimento: campos.nascimento, camiseta, termos };
   if (Object.keys(erros).length > 0) return { erros, email: campos.email, valores };
 
   try {

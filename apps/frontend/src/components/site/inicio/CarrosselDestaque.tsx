@@ -24,7 +24,7 @@ const TEMPO_MS = 30_000;
  * Topo da home: um evento por vez, trocando a cada 30 segundos com um esmaecer suave.
  * Para sozinho com o mouse em cima, com o foco do teclado dentro, com a aba escondida e pelo botão de pausa;
  * com "reduzir movimento" no sistema não troca sozinho e a troca é imediata. Com um evento só, fica parado e sem controles.
- * O tempo corre numa animação CSS (a barrinha do botão ativo): quando ela termina, passa para o próximo.
+ * Sem setas e sem barra de tempo: só gira, com os nomes (barrinhas no celular) para escolher e o botão de pausa.
  */
 export function CarrosselDestaque({ laminas, temProvas }: { laminas: LaminaDestaque[]; temProvas: boolean }) {
   const [atual, setAtual] = useState(0);
@@ -53,6 +53,13 @@ export function CarrosselDestaque({ laminas, temProvas }: { laminas: LaminaDesta
       document.removeEventListener("visibilitychange", visibilidade);
     };
   }, []);
+
+  // Cada evento fica TEMPO_MS na tela; pausar (ou voltar o mouse) recomeça a contagem do evento atual.
+  useEffect(() => {
+    if (!automatico || parado) return;
+    const id = window.setTimeout(() => setAtual((a) => (a + 1) % laminas.length), TEMPO_MS);
+    return () => window.clearTimeout(id);
+  }, [automatico, parado, atual, laminas.length]);
 
   function ir(i: number, pelaPessoa: boolean) {
     const destino = (i + laminas.length) % laminas.length;
@@ -191,9 +198,6 @@ export function CarrosselDestaque({ laminas, temProvas }: { laminas: LaminaDesta
 
         {varias && (
           <div className="mt-8 flex items-center justify-center gap-2 sm:mt-10">
-            <BotaoRedondo rotulo="Evento anterior" className="hidden md:flex" onClick={() => ir(atual - 1, true)}>
-              <Icone nome="seta" tamanho={18} traco={2.2} className="rotate-180" />
-            </BotaoRedondo>
             <div role="group" aria-label="Escolher evento" className="flex flex-wrap items-center justify-center sm:gap-2">
               {laminas.map((l, i) => {
                 const ativa = i === atual;
@@ -215,22 +219,10 @@ export function CarrosselDestaque({ laminas, temProvas }: { laminas: LaminaDesta
                     <span
                       aria-hidden
                       className={cx(
-                        "block h-1.5 overflow-hidden rounded-full transition-[width] duration-300 sm:absolute sm:inset-x-4 sm:bottom-1.5 sm:h-0.5",
-                        ativa ? "w-12 bg-white/35 sm:w-auto sm:bg-marinho/15" : "w-6 bg-white/55 sm:hidden",
+                        "block h-1.5 rounded-full transition-[width] duration-300 sm:hidden",
+                        ativa ? "w-12 bg-white" : "w-6 bg-white/55",
                       )}
-                    >
-                      {ativa &&
-                        (automatico ? (
-                          <span
-                            key={atual}
-                            className="carrossel-tempo block h-full origin-left rounded-full bg-white sm:bg-marinho"
-                            style={{ animationDuration: `${TEMPO_MS}ms`, animationPlayState: parado ? "paused" : "running" }}
-                            onAnimationEnd={() => ir(atual + 1, false)}
-                          />
-                        ) : (
-                          <span className="block h-full w-full rounded-full bg-white sm:hidden" />
-                        ))}
-                    </span>
+                    />
                   </button>
                 );
               })}
@@ -243,9 +235,6 @@ export function CarrosselDestaque({ laminas, temProvas }: { laminas: LaminaDesta
                 <Icone nome={pausadoPeloUsuario ? "tocar" : "pausar"} tamanho={18} traco={2.2} />
               </BotaoRedondo>
             )}
-            <BotaoRedondo rotulo="Próximo evento" className="hidden md:flex" onClick={() => ir(atual + 1, true)}>
-              <Icone nome="seta" tamanho={18} traco={2.2} />
-            </BotaoRedondo>
           </div>
         )}
         <p aria-live="polite" className="sr-only">

@@ -24,7 +24,7 @@ export function BotaoAcao({
   confirmar,
   className,
 }: {
-  acao: "novo-link" | "remover" | "reenviar" | "cancelar" | "confirmar-vaga";
+  acao: "novo-link" | "remover" | "reenviar" | "cancelar" | "sair" | "confirmar-vaga";
   id: string;
   integranteId?: string;
   rotulo: string;
