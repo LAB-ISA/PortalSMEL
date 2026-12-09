@@ -22,13 +22,37 @@ function inscricao(p: Partial<InscricaoPainelItem> & { protocolo: string }): Ins
     prazoEm: null,
     filaConfirmarAte: null,
     documentosOk: 3,
+    documentosEmAnalise: 0,
     documentosTotal: 3,
+    telefone: null,
+    cidade: null,
+    emergenciaNome: null,
+    emergenciaTelefone: null,
     integrantes: [],
     ...p,
   } as InscricaoPainelItem;
 }
 
-const atleta = (nome: string, cpf: string | null = null) => ({ id: nome, nome, situacao: "CONFIRMADO" as const, ehResponsavel: false, menor: false, dependente: false, cpf });
+const atleta = (nome: string, cpf: string | null = null) => ({
+  id: nome,
+  nome,
+  situacao: "CONFIRMADO" as const,
+  ehResponsavel: false,
+  menor: false,
+  dependente: false,
+  cpf,
+  dataNascimento: "2000-01-01",
+  camiseta: "M",
+  email: null,
+  telefone: null,
+  cidade: null,
+  responsavelNome: null,
+  responsavelCpf: null,
+  responsavelParentesco: null,
+  responsavelEmail: null,
+  autorizadoEm: null,
+  documentos: [],
+});
 
 const lista = [
   inscricao({ protocolo: "FV-2027-000001", integrantes: [atleta("João Araújo", "11122233344")] }),

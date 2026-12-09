@@ -1,30 +1,11 @@
-import type { Metadata } from "next";
-import { AnaliseDocumentos } from "@/components/admin/AnaliseDocumentos";
-import { CabecalhoAdmin, SemDados } from "@/components/admin/CabecalhoAdmin";
-import { eventoDaRota } from "@/components/admin/areaEvento";
-import { exigirAdmin } from "@/lib/api/admin";
-import { listarDocumentosParaAnalise } from "@/lib/api/painel-festival";
+import { redirect } from "next/navigation";
+import { baseEvento } from "@/lib/admin";
 
-export const metadata: Metadata = { title: "Documentos" };
-
-export default async function PaginaAdminDocumentos({ params }: PageProps<"/admin/eventos/[evento]/documentos">) {
-  const [{ evento }, { token }] = await Promise.all([eventoDaRota(params), exigirAdmin()]);
-  const documentos = await listarDocumentosParaAnalise(token, evento.slug);
-
-  return (
-    <>
-      <CabecalhoAdmin
-        titulo="Documentos"
-        descricao="Documentos enviados pelos inscritos deste evento (perfil, dependentes, menores autorizados e específicos). Aprovar ou recusar recalcula as inscrições na hora."
-      />
-      {documentos.length ? (
-        <AnaliseDocumentos documentos={documentos} />
-      ) : (
-        <SemDados
-          titulo="Nenhum documento para analisar"
-          texto="Os documentos enviados pelos participantes e inscritos aparecem aqui para conferência."
-        />
-      )}
-    </>
-  );
+/**
+ * A conferência de documentos de um evento foi centralizada por inscrição e participante em /inscricoes.
+ * Mantemos este redirecionamento para não quebrar favoritos ou links antigos.
+ */
+export default async function PaginaAdminDocumentosEvento({ params }: PageProps<"/admin/eventos/[evento]/documentos">) {
+  const { evento } = await params;
+  redirect(`${baseEvento(evento)}/inscricoes?filtro=analise`);
 }

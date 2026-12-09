@@ -45,5 +45,5 @@ test("o que fazer hoje mostra os documentos esperando análise com o link para a
   expect(r.violations.filter((v) => v.impact === "serious" || v.impact === "critical")).toEqual([]);
 
   await linha.click();
-  await expect(page).toHaveURL(/\/admin\/eventos\/festival-de-verao-2027\/documentos$/);
+  await expect(page).toHaveURL(/\/admin\/eventos\/festival-de-verao-2027\/inscricoes\?filtro=analise$/);
 });
