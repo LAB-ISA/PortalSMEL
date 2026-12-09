@@ -132,6 +132,24 @@ describe('AdminDocumentosService', () => {
     expect(res[0].vinculos).toEqual(['FV27-ABC123 · Surf · Sub-17']);
   });
 
+  it('filtra pela modalidade do evento escolhido; modalidade sem evento é ignorada', async () => {
+    prisma.inscricao.findMany.mockResolvedValueOnce([]);
+    await expect(
+      service.listar(gestor, { eventoSlug: 'festival-de-verao-2027', modalidadeSlug: 'surf' }),
+    ).resolves.toEqual([]);
+    expect(prisma.inscricao.findMany.mock.calls[0][0].where.categoria.modalidade).toEqual({
+      coordenadorId: gestor.id,
+      evento: { slug: 'festival-de-verao-2027' },
+      slug: 'surf',
+    });
+
+    prisma.inscricao.findMany.mockClear();
+    prisma.documentoPessoa.findMany.mockResolvedValueOnce([]);
+    await service.listar({ ...gestor, role: 'ADMIN' } as never, { modalidadeSlug: 'surf' });
+    expect(prisma.inscricao.findMany).not.toHaveBeenCalled();
+    expect(prisma.documentoPessoa.findMany.mock.calls.at(-1)[0].where).toEqual({});
+  });
+
   it('bloqueia GESTOR_MODALIDADE fora das suas modalidades (403) ao tentar avaliar', async () => {
     prisma.documentoPessoa.findUnique.mockResolvedValueOnce({
       id: 'doc-1',

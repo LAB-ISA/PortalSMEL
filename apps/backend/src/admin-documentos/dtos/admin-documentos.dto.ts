@@ -12,4 +12,14 @@ export class AdminListarDocumentosQueryDto {
   @IsString({ message: 'Informe o slug do evento em formato de texto.' })
   @MaxLength(120, { message: 'Slug do evento inválido.' })
   eventoSlug?: string;
+
+  @ApiPropertyOptional({
+    example: 'surf',
+    description:
+      'Com eventoSlug, filtra só a modalidade deste slug. Documentos de matrícula em turma ficam de fora.',
+  })
+  @IsOptional()
+  @IsString({ message: 'Informe o slug da modalidade em formato de texto.' })
+  @MaxLength(120, { message: 'Slug da modalidade inválido.' })
+  modalidadeSlug?: string;
 }

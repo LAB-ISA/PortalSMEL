@@ -29,12 +29,19 @@ export function listarInscricoesPainel(
   return api<InscricaoPainelItem[]>(`/admin/inscricoes?${qs.toString()}`, { token });
 }
 
+/** `modalidadeSlug` só vale junto com `eventoSlug` (o mesmo slug de modalidade existe em vários eventos). */
 export function listarDocumentosParaAnalise(
   token: string,
   eventoSlug?: string,
+  modalidadeSlug?: string,
 ): Promise<DocumentoAnaliseAdmin[]> {
-  const query = eventoSlug ? `?eventoSlug=${encodeURIComponent(eventoSlug)}` : "";
-  return api<DocumentoAnaliseAdmin[]>(`/admin/documentos-pessoa${query}`, { token });
+  const qs = new URLSearchParams();
+  if (eventoSlug) {
+    qs.set("eventoSlug", eventoSlug);
+    if (modalidadeSlug) qs.set("modalidadeSlug", modalidadeSlug);
+  }
+  const query = qs.toString();
+  return api<DocumentoAnaliseAdmin[]>(`/admin/documentos-pessoa${query ? `?${query}` : ""}`, { token });
 }
 
 export function buscarRelatorioEvento(
