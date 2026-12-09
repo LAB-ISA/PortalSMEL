@@ -181,7 +181,7 @@ export default async function PaginaModalidade({ params }: PageProps<"/eventos/[
               { icone: "calendario" as const, rotulo: "Data", valor: m.data },
               { icone: "relogio" as const, rotulo: "Horário", valor: m.horario },
               { icone: "pino" as const, rotulo: "Local", valor: m.local },
-              { icone: "cracha" as const, rotulo: "Idade mínima", valor: `${m.idadeMinima} anos` },
+              { icone: "cracha" as const, rotulo: "Idade mínima", valor: m.idadeMinima > 0 ? `${m.idadeMinima} anos` : "Idade livre" },
             ].map((d) => (
               <div key={d.rotulo} className="flex flex-col gap-1 rounded-md bg-nevoa p-4">
                 <dt className="flex items-center gap-1.5 text-xs font-semibold text-tinta-3">
