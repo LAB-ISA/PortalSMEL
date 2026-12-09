@@ -71,6 +71,22 @@ O mesmo vale para a recuperação de senha (`reset_password_token_hash` e `reset
     quando for chamado.
 - **Tirar um documento** da modalidade recalcula na hora (quem só faltava aquele pode ficar confirmado), sem aviso.
 
+## Avisos aos inscritos e lembrete da prova
+
+- **Aviso em massa:** no painel, dentro do evento, **Avisos**.
+  - Escolha a modalidade, a categoria (ou todas) e se a lista de espera entra.
+  - **Revisar o envio** mostra para quantas pessoas vai (o responsável e os atletas com conta, um e-mail por pessoa).
+    **Confirmar e enviar** manda.
+  - Os e-mails saem pela fila em segundo plano. O histórico embaixo mostra quem mandou, quando e quantos já saíram,
+    estão na fila ou não foram entregues.
+  - O gestor só avisa as modalidades dele.
+- **Lembrete da véspera:** de hora em hora, das 9h às 20h (horário de Brasília), as inscrições confirmadas cuja prova
+  é amanhã recebem horário, local com link do mapa e o que levar. Cada inscrição recebe uma vez só
+  (`inscricoes.lembrete_enviado_em`). Só funciona para modalidades com a **data da prova** preenchida.
+- **Adicionar ao calendário:** a página da modalidade e o detalhe da inscrição têm os botões Google Agenda e `.ics`
+  (`/agenda/<evento>/<modalidade>`).
+- **Fila de e-mails:** se o SMTP falhar, o aviso é tentado de novo (veja `deploy/README.md`, seção E-mail).
+
 ## Testes de tela com a API
 
 `pnpm --filter frontend test:e2e` sobe a API na porta 3334 com o banco `festival_verao_e2e` (`scripts/e2e-api.mjs`:
