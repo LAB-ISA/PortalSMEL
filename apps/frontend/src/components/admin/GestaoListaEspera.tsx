@@ -2,9 +2,11 @@
 
 import { useState, useTransition } from "react";
 import { cancelarInscricaoAdmin, promoverListaEsperaAdmin } from "@/app/admin/(painel)/acoes-festival";
+import { BotaoWhatsapp } from "@/components/admin/BotaoWhatsapp";
 import { Icone } from "@/components/ui/Icone";
 import { botao, cx } from "@/lib/estilos";
 import { formatarPrazo } from "@/lib/inscricao";
+import { mensagemConvocacao } from "@/lib/whatsapp";
 
 export interface ItemListaEsperaPainel {
   id: string;
@@ -22,6 +24,7 @@ export interface ItemConvocadoFilaPainel {
   protocolo: string;
   atleta: string;
   email: string;
+  telefone?: string | null;
   equipe?: string;
   prova: string;
   filaConfirmarAte: string;
@@ -97,9 +100,16 @@ export function GestaoListaEspera({
                     {c.protocolo} · {c.prova} · {c.email}
                   </p>
                 </div>
-                <span className="rounded-full bg-amarelo-claro px-3 py-1 text-xs font-bold text-tinta">
-                  Confirmar até {formatarPrazo(c.filaConfirmarAte)}
-                </span>
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="rounded-full bg-amarelo-claro px-3 py-1 text-xs font-bold text-tinta">
+                    Confirmar até {formatarPrazo(c.filaConfirmarAte)}
+                  </span>
+                  <BotaoWhatsapp
+                    telefone={c.telefone}
+                    rotulo="Avisar no WhatsApp"
+                    mensagem={mensagemConvocacao({ nome: c.atleta, prova: c.prova, ate: formatarPrazo(c.filaConfirmarAte) })}
+                  />
+                </div>
               </li>
             ))}
           </ul>

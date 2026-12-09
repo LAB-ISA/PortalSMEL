@@ -178,6 +178,21 @@ administração troca o e-mail dela no banco e ela usa "Esqueci a senha".
 - **Planilha do evento inteiro:** em Relatórios, **Baixar planilha do evento** gera um CSV único (uma linha por
   atleta, sem as inscrições canceladas), com Modalidade e Categoria na frente. O gestor recebe só as modalidades dele.
 
+## WhatsApp por botão
+
+Não há integração com a API do WhatsApp (sem token, sem fila, sem custo). A organização vê um botão **"Chamar no
+WhatsApp"** / **"Avisar no WhatsApp"** que abre `https://wa.me/<número>?text=<mensagem>` com a mensagem pronta; quem envia é
+a pessoa da organização, do próprio WhatsApp.
+
+- **Lista de espera › Convocadas aguardando confirmação:** "Avisar no WhatsApp" com a vaga, a prova e o prazo para confirmar.
+- **Inscrições › gaveta da inscrição, ao lado do telefone da pessoa:** "Chamar no WhatsApp" com os documentos que faltam ou
+  foram recusados (e o motivo) e o protocolo.
+- O botão só aparece se o telefone puder ser WhatsApp: celular com DDD (9 dígitos, ou 8 no formato antigo); fixo, número
+  curto ou DDD inválido não gera link (`src/lib/whatsapp.ts`). O endereço é sempre `wa.me`; só o número (dígitos) e o texto
+  (codificado) variam.
+- Os textos ficam em `src/lib/whatsapp.ts` (`mensagemConvocacao`, `mensagemDocumentos`); para mudar o jeito de falar,
+  é lá.
+
 ## Testes de tela com a API
 
 `pnpm --filter frontend test:e2e` sobe a API na porta 3334 com o banco `festival_verao_e2e` (`scripts/e2e-api.mjs`:
