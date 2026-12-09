@@ -1,4 +1,7 @@
 import type { Metadata } from "next";
+import { origemDoSite } from "@/lib/api/origem";
+import { metadadosCompartilhar } from "@/lib/compartilhar";
+import { FOTO_PADRAO } from "@/lib/fotos";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
@@ -10,7 +13,12 @@ import { formatarData } from "@/lib/portal";
 export async function generateMetadata({ params }: PageProps<"/noticias/[noticia]">): Promise<Metadata> {
   await connection();
   const { noticia } = await params;
-  return { title: (await buscarNoticiaPorSlug(noticia))?.titulo ?? "Notícia" };
+  const n = await buscarNoticiaPorSlug(noticia);
+  if (!n) return { title: "Notícia" };
+  return metadadosCompartilhar(
+    { titulo: n.titulo, descricao: n.resumo, imagem: n.imagem ?? FOTO_PADRAO.noticias, caminho: `/noticias/${n.slug}`, tipo: "article" },
+    await origemDoSite(),
+  );
 }
 
 export default async function PaginaNoticia({ params }: PageProps<"/noticias/[noticia]">) {

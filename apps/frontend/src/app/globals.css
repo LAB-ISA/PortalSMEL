@@ -688,3 +688,18 @@
     transform: scaleX(1);
   }
 }
+
+/*
+ * Lista que rola sem a barra de rolagem do navegador (menu do painel): a roda do mouse, o toque e o Tab continuam rolando.
+ * As bordas de cima e de baixo somem num degradê de 12 px, que cai no espaçamento da lista: só aparece
+ * quando há item passando por baixo, avisando que tem mais para rolar.
+ */
+.rolagem-discreta {
+  scrollbar-width: none;
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 12px, #000 calc(100% - 12px), transparent);
+  mask-image: linear-gradient(to bottom, transparent, #000 12px, #000 calc(100% - 12px), transparent);
+}
+
+.rolagem-discreta::-webkit-scrollbar {
+  display: none;
+}

@@ -10,10 +10,25 @@ import { LinhasQuadra } from "@/components/ui/LinhasQuadra";
 import { IndicadorVagas } from "@/components/ui/Selos";
 import { botao, botaoFestival, circuloSobreRoxo, corOnda, cx, textoFaixa } from "@/lib/estilos";
 import { connection } from "next/server";
+import { buscarDependentes, usuarioAtual } from "@/lib/api/conta";
 import { buscarEventoPorSlug, buscarModalidade } from "@/lib/api/conteudo";
+import { lerToken } from "@/lib/api/sessao";
+import { metadadosCompartilhar } from "@/lib/compartilhar";
+import { FOTO_PADRAO } from "@/lib/fotos";
+import { categoriasParaPessoas, type PessoaDaConta } from "@/lib/minha-categoria";
 import { origemDoSite } from "@/lib/api/origem";
 import { provaParaAgenda } from "@/lib/agenda-prova";
 import { SLUG_FESTIVAL, totaisModalidade, unidadeVaga, vagasRestantes, rotuloFormato, textoIdade } from "@/lib/portal";
+import type { Categoria } from "@/lib/tipos";
+
+/** A pessoa logada e os dependentes dela, para destacar as categorias de cada um; null sem login. */
+async function pessoasDaConta(): Promise<PessoaDaConta[] | null> {
+  const perfil = await usuarioAtual().catch(() => null);
+  const token = await lerToken("usuario");
+  if (!perfil || !token) return null;
+  const dependentes = await buscarDependentes(token).catch(() => []);
+  return [perfil, ...dependentes].map((p) => ({ nome: p.nomeCompleto, dataNascimento: p.dataNascimento, genero: p.genero }));
+}
 
 async function carregar(params: PageProps<"/eventos/[evento]/[modalidade]">["params"]) {
   await connection();
@@ -24,7 +39,17 @@ async function carregar(params: PageProps<"/eventos/[evento]/[modalidade]">["par
 
 export async function generateMetadata({ params }: PageProps<"/eventos/[evento]/[modalidade]">): Promise<Metadata> {
   const achado = await carregar(params);
-  return { title: achado ? `${achado.m.nome} · ${achado.evento.nome}` : "Modalidade" };
+  if (!achado) return { title: "Modalidade" };
+  const { evento, m } = achado;
+  return metadadosCompartilhar(
+    {
+      titulo: `${m.nome} · ${evento.nome}`,
+      descricao: m.descricao || evento.resumo,
+      imagem: evento.imagem ?? FOTO_PADRAO.eventos,
+      caminho: `/eventos/${evento.slug}/${m.slug}`,
+    },
+    await origemDoSite(),
+  );
 }
 
 export default async function PaginaModalidade({ params }: PageProps<"/eventos/[evento]/[modalidade]">) {
@@ -40,6 +65,49 @@ export default async function PaginaModalidade({ params }: PageProps<"/eventos/[
   const inscreve = doFestival && m.situacao === "aberta";
   const btn = (v: "principal" | "secundario") => (doFestival ? botaoFestival(v) : botao(v));
   const atletas = m.atletasMin === m.atletasMax ? `${m.atletasMin}` : `${m.atletasMin} a ${m.atletasMax}`;
+  const pessoas = await pessoasDaConta();
+  const destaque = pessoas ? categoriasParaPessoas(m.categorias, pessoas, Number((m.dataISO || evento.dataInicio).slice(0, 4))) : null;
+  const porId = new Map(m.categorias.map((c) => [c.id, c]));
+
+  const cartao = (c: Categoria, servePara?: string[]) => {
+    const lotada = vagasRestantes(c) === 0;
+    return (
+      <article key={c.id} className={cx("flex flex-col gap-4 rounded-md border bg-white p-5", servePara ? "border-2 border-azul" : "border-linha")}>
+        <div className="flex items-start justify-between gap-3">
+          <div className="flex flex-col gap-1">
+            <h3 className="titulo text-3xl leading-none text-marinho">{c.nome}</h3>
+            <p className="text-sm text-tinta-2">{c.descricao}</p>
+          </div>
+          <span className={cx("shrink-0 rounded-full px-2.5 py-1 text-xs font-bold", cor.claro, cor.texto)}>{textoIdade(c.faixaEtaria)}</span>
+        </div>
+        {servePara && (
+          <p className="inline-flex items-center gap-1.5 self-start rounded-full bg-azul-claro px-3 py-1 text-xs font-bold text-azul-escuro">
+            <Icone nome="check" tamanho={14} traco={2.4} /> Serve para: {servePara.join(", ")}
+          </p>
+        )}
+        {emBreve ? (
+          <p className="text-sm font-bold text-marinho">
+            {c.vagas} {unidadeVaga(m, c.vagas)} · inscrições ainda não abriram
+          </p>
+        ) : (
+          <IndicadorVagas categoria={c} modalidade={m} />
+        )}
+        {!inscreve ? (
+          <button type="button" disabled className={btn("secundario")}>
+            {emBreve ? "Em breve" : doFestival ? "Inscrições encerradas" : "Inscrições pelo site indisponíveis"}
+          </button>
+        ) : lotada ? (
+          <Link href={`/inscricao/${m.slug}/${c.id}`} className={btn("secundario")}>
+            <Icone nome="fila" tamanho={18} /> Entrar na lista de espera
+          </Link>
+        ) : (
+          <Link href={`/inscricao/${m.slug}/${c.id}`} className={btn("principal")}>
+            {m.formato === "individual" ? "Inscrever-me" : m.formato === "dupla" ? "Inscrever minha dupla" : "Inscrever minha equipe"}
+          </Link>
+        )}
+      </article>
+    );
+  };
 
   return (
     <div className={doFestival ? "tema-festival" : undefined}>
@@ -136,42 +204,33 @@ export default async function PaginaModalidade({ params }: PageProps<"/eventos/[
                 </span>
               )}
             </div>
-            <div className="grid gap-4 md:grid-cols-2">
-              {m.categorias.map((c) => {
-                const lotada = vagasRestantes(c) === 0;
-                return (
-                  <article key={c.id} className="flex flex-col gap-4 rounded-md border border-linha bg-white p-5">
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="flex flex-col gap-1">
-                        <h3 className="titulo text-3xl leading-none text-marinho">{c.nome}</h3>
-                        <p className="text-sm text-tinta-2">{c.descricao}</p>
-                      </div>
-                      <span className={cx("shrink-0 rounded-full px-2.5 py-1 text-xs font-bold", cor.claro, cor.texto)}>{textoIdade(c.faixaEtaria)}</span>
-                    </div>
-                    {emBreve ? (
-                      <p className="text-sm font-bold text-marinho">
-                        {c.vagas} {unidadeVaga(m, c.vagas)} · inscrições ainda não abriram
-                      </p>
-                    ) : (
-                      <IndicadorVagas categoria={c} modalidade={m} />
-                    )}
-                    {!inscreve ? (
-                      <button type="button" disabled className={btn("secundario")}>
-                        {emBreve ? "Em breve" : doFestival ? "Inscrições encerradas" : "Inscrições pelo site indisponíveis"}
-                      </button>
-                    ) : lotada ? (
-                      <Link href={`/inscricao/${m.slug}/${c.id}`} className={btn("secundario")}>
-                        <Icone nome="fila" tamanho={18} /> Entrar na lista de espera
-                      </Link>
-                    ) : (
-                      <Link href={`/inscricao/${m.slug}/${c.id}`} className={btn("principal")}>
-                        {m.formato === "individual" ? "Inscrever-me" : m.formato === "dupla" ? "Inscrever minha dupla" : "Inscrever minha equipe"}
-                      </Link>
-                    )}
-                  </article>
-                );
-              })}
-            </div>
+            {destaque && destaque.minhas.length > 0 ? (
+              <>
+                <p className="text-sm text-tinta-2">Em destaque, as categorias que servem para você e seus dependentes, pela idade e pelo gênero do cadastro.</p>
+                <div className="grid gap-4 md:grid-cols-2">{destaque.minhas.map((d) => cartao(porId.get(d.id)!, d.nomes))}</div>
+                {destaque.outras.length > 0 && (
+                  <details className="group flex flex-col gap-4">
+                    <summary className={cx(btn("secundario"), "cursor-pointer list-none self-start [&::-webkit-details-marker]:hidden")}>
+                      <span className="group-open:hidden">Ver as outras categorias ({destaque.outras.length})</span>
+                      <span className="hidden group-open:inline">Esconder as outras categorias</span>
+                    </summary>
+                    <div className="mt-4 grid gap-4 md:grid-cols-2">{destaque.outras.map((id) => cartao(porId.get(id)!))}</div>
+                  </details>
+                )}
+              </>
+            ) : (
+              <>
+                {!pessoas && m.categorias.length > 2 && (
+                  <p className="text-sm text-tinta-2">
+                    <Link href={`/entrar?volta=${encodeURIComponent(`/eventos/${evento.slug}/${m.slug}`)}`} className="font-bold text-azul hover:underline">
+                      Entre
+                    </Link>{" "}
+                    para ver em destaque as categorias da sua idade.
+                  </p>
+                )}
+                <div className="grid gap-4 md:grid-cols-2">{m.categorias.map((c) => cartao(c))}</div>
+              </>
+            )}
           </section>
 
           <section className="flex flex-col gap-3">

@@ -9,8 +9,13 @@ import { DocumentoSelo } from "@/components/ui/Selos";
 import { aplicarMascaraCpf } from "@/lib/conta";
 import { formatarMb } from "@/lib/documentos";
 import { botao, cx } from "@/lib/estilos";
-import { estadoInicial } from "@/lib/formulario";
+import { estadoInicial, type EstadoFormulario } from "@/lib/formulario";
 import { CAMISETAS, LIMITE_ARQUIVOS_AUTORIZACAO, PARENTESCOS } from "@/lib/inscricao";
+import { LIMITE_SEM_REDUZIR, podeSerFoto } from "@/lib/foto-documento";
+import { prepararArquivos } from "@/lib/reduzir-foto";
+
+/** Tamanho que o arquivo terá no envio: a foto grande chega reduzida. */
+const tamanhoNoEnvio = (f: File | undefined) => (!f ? 0 : podeSerFoto(f.type) ? Math.min(f.size, LIMITE_SEM_REDUZIR) : f.size);
 
 const declaracoes = [
   { nome: "aceiteParticipacao", texto: "Autorizo a participação na prova e nas atividades do evento." },
@@ -20,7 +25,11 @@ const declaracoes = [
 ];
 
 export function AutorizacaoResponsavel({ link, resumo: r }: { link: string; resumo: AutorizacaoResumo }) {
-  const [estado, acao, enviando] = useActionState(autorizarMenor, estadoInicial);
+  // As fotos são reduzidas antes de sair do navegador (lib/reduzir-foto).
+  const [estado, acao, enviando] = useActionState(
+    async (anterior: EstadoFormulario, dados: FormData) => autorizarMenor(anterior, await prepararArquivos(dados)),
+    estadoInicial,
+  );
   const [marcadas, setMarcadas] = useState<boolean[]>(declaracoes.map(() => false));
   const [tamanhos, setTamanhos] = useState<Record<string, number>>({});
   const tudo = marcadas.every(Boolean);
@@ -142,7 +151,7 @@ export function AutorizacaoResponsavel({ link, resumo: r }: { link: string; resu
                         type="file"
                         accept="image/jpeg,image/png,image/webp,application/pdf"
                         className="text-sm"
-                        onChange={(e) => setTamanhos((t) => ({ ...t, [d.tipoSlug]: e.target.files?.[0]?.size ?? 0 }))}
+                        onChange={(e) => setTamanhos((t) => ({ ...t, [d.tipoSlug]: tamanhoNoEnvio(e.target.files?.[0]) }))}
                       />
                     </>
                   )}

@@ -4,11 +4,25 @@ import type { StatusInscricao } from './inscricoes';
 
 export type PresencaDiaApi = 'PENDENTE' | 'PRESENTE' | 'FALTOU';
 
+export interface CategoriaQuaseLotada {
+  categoriaId: string;
+  modalidade: string;
+  categoria: string;
+  vagas: number;
+  ocupadas: number;
+}
+
 export interface ResumoPendenciasEvento {
   eventoSlug: string;
   documentosPendentes: number;
   listaEspera: number;
   inscricoesTotal: number;
+  /** Convocações da fila cujo prazo de confirmação vence nas próximas 24 h. */
+  filaVencendo: number;
+  /** Inscrições cujo prazo de 7 dias vence nas próximas 24 h. */
+  prazosVencendo: number;
+  /** Categorias com vaga, mas quase sem (ver `quaseLotada` no back). */
+  categoriasQuaseLotadas: CategoriaQuaseLotada[];
 }
 
 export interface DashboardEventoResumo {
@@ -112,4 +126,14 @@ export interface AvisoInscritosAdmin {
   falhas: number;
   /** ISO */
   criadoEm: string;
+}
+
+/** Pessoa encontrada ou criada no balcão (inscrição presencial). */
+export interface PessoaBalcao {
+  id: string;
+  nomeCompleto: string;
+  /** AAAA-MM-DD */
+  dataNascimento: string;
+  /** Mascarado (ex.: ma***@gmail.com); null quando a conta não tem e-mail. */
+  email: string | null;
 }
