@@ -4,12 +4,15 @@ import { notFound } from "next/navigation";
 import { PictogramaModalidade } from "@/components/site/PictogramaModalidade";
 import { TopoFestival } from "@/components/site/eventos/TopoFestival";
 import { AberturaInicio } from "@/components/site/inicio/AberturaInicio";
+import { AdicionarAgenda } from "@/components/ui/AdicionarAgenda";
 import { Icone } from "@/components/ui/Icone";
 import { LinhasQuadra } from "@/components/ui/LinhasQuadra";
 import { IndicadorVagas } from "@/components/ui/Selos";
 import { botao, botaoFestival, circuloSobreRoxo, corOnda, cx, textoFaixa } from "@/lib/estilos";
 import { connection } from "next/server";
 import { buscarEventoPorSlug, buscarModalidade } from "@/lib/api/conteudo";
+import { origemDoSite } from "@/lib/api/origem";
+import { provaParaAgenda } from "@/lib/agenda-prova";
 import { SLUG_FESTIVAL, totaisModalidade, unidadeVaga, vagasRestantes, rotuloFormato, textoIdade } from "@/lib/portal";
 
 async function carregar(params: PageProps<"/eventos/[evento]/[modalidade]">["params"]) {
@@ -120,6 +123,7 @@ export default async function PaginaModalidade({ params }: PageProps<"/eventos/[
               </div>
             ))}
           </dl>
+          {m.dataISO && <AdicionarAgenda prova={provaParaAgenda(evento, m, await origemDoSite())} eventoSlug={evento.slug} modalidadeSlug={m.slug} className="-mt-4" />}
 
           <section aria-labelledby="titulo-categorias" className="flex flex-col gap-4">
             <div className="flex flex-wrap items-end justify-between gap-2">

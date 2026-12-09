@@ -5,11 +5,14 @@ import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { LinkConvite } from "@/components/site/inscricao/LinkConvite";
 import { BotaoAcao, EnvioDocumento, IncluirAtleta } from "@/components/site/conta/AcoesInscricao";
+import { AdicionarAgenda } from "@/components/ui/AdicionarAgenda";
 import { Icone } from "@/components/ui/Icone";
 import { DocumentoSelo, StatusSelo } from "@/components/ui/Selos";
 import { TopoPagina } from "@/components/ui/Topo";
 import { buscarDependentes, exigirUsuario } from "@/lib/api/conta";
-import { buscarModalidade } from "@/lib/api/conteudo";
+import { buscarEventoPorSlug, buscarModalidade } from "@/lib/api/conteudo";
+import { origemDoSite } from "@/lib/api/origem";
+import { provaParaAgenda } from "@/lib/agenda-prova";
 import { buscarMinhaInscricao } from "@/lib/api/inscricoes";
 import { formatarDataIso } from "@/lib/conta";
 import { botao, cx } from "@/lib/estilos";
@@ -119,9 +122,11 @@ export default async function PaginaInscricaoDetalhe({ params }: PageProps<"/min
   const i = await buscarMinhaInscricao(token, id);
   if (!i) notFound();
   const podeIncluir = i.souResponsavel && !ENCERRADA.has(i.status) && i.integrantes.length < i.atletasMax;
-  const [m, dependentes] = await Promise.all([
+  const [m, evento, dependentes, origem] = await Promise.all([
     buscarModalidade(i.eventoSlug, i.modalidadeSlug),
+    buscarEventoPorSlug(i.eventoSlug),
     podeIncluir ? buscarDependentes(token) : Promise.resolve([]),
+    origemDoSite(),
   ]);
   const info = explicacao(i);
   const ativa = !ENCERRADA.has(i.status);
@@ -158,6 +163,10 @@ export default async function PaginaInscricaoDetalhe({ params }: PageProps<"/min
                 <BotaoAcao acao="confirmar-vaga" id={i.id} rotulo="Confirmar a vaga" icone="check" variante="principal" className="self-start" />
               )}
             </div>
+          )}
+
+          {ativa && i.status !== "lista_espera" && m?.dataISO && evento && (
+            <AdicionarAgenda prova={provaParaAgenda(evento, m, origem)} eventoSlug={i.eventoSlug} modalidadeSlug={i.modalidadeSlug} />
           )}
 
           {i.conviteToken && (
