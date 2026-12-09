@@ -125,6 +125,12 @@ export class InscricoesController {
     return this.service.cancelar(user.id, id, dto.motivo);
   }
 
+  @Post(':id/sair')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  sair(@CurrentUser() user: AuthenticatedUser, @Param('id', ParseUuidPtPipe) id: string): Promise<void> {
+    return this.service.sairDaEquipe(user.id, id);
+  }
+
   @Post(':id/confirmar-vaga')
   @HttpCode(HttpStatus.OK)
   confirmarVaga(

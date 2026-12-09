@@ -9,12 +9,14 @@ describe('InscricoesController', () => {
   });
 
   it('repassa o id da pessoa logada para o serviço', async () => {
-    const service = { buscarMinha: jest.fn().mockResolvedValue({}), cancelar: jest.fn().mockResolvedValue({}) };
+    const service = { buscarMinha: jest.fn().mockResolvedValue({}), cancelar: jest.fn().mockResolvedValue({}), sairDaEquipe: jest.fn().mockResolvedValue(undefined) };
     const c = new InscricoesController(service as never);
     await c.buscarMinha({ id: 'u1' } as never, 'insc-1');
     await c.cancelar({ id: 'u1' } as never, 'insc-1', { motivo: 'Lesão' });
+    await c.sair({ id: 'u1' } as never, 'insc-1');
     expect(service.buscarMinha).toHaveBeenCalledWith('u1', 'insc-1');
     expect(service.cancelar).toHaveBeenCalledWith('u1', 'insc-1', 'Lesão');
+    expect(service.sairDaEquipe).toHaveBeenCalledWith('u1', 'insc-1');
   });
 });
 

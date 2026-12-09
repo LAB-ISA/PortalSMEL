@@ -2,7 +2,7 @@
 
 import type { ConviteResumo } from "@festival-de-verao/shared-types";
 import Link from "next/link";
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import { cadastrarNaEquipe, entrarNaEquipe } from "@/app/(acesso)/acoes-convite";
 import { AvisoErro, CampoAcesso, CampoSenha } from "@/components/site/acesso/CampoAcesso";
 import { Icone } from "@/components/ui/Icone";
@@ -118,18 +118,60 @@ function EntrarComConta({ convite, conta, grupo }: { convite: string; conta: { n
 
 function CriarContaNaEquipe({ convite, grupo, voltaLogin }: { convite: string; grupo: string; voltaLogin: string }) {
   const [estado, acao, enviando] = useActionState(cadastrarNaEquipe, estadoInicial);
+  const [modalFechado, setModalFechado] = useState(false);
   const erros = estado.erros ?? {};
   const v = estado.valores ?? {};
 
   if (estado.ok) {
     return (
-      <div className="flex flex-col items-center gap-3 rounded-2xl bg-turquesa-claro p-5 text-center" role="status">
-        <Icone nome="joinha" tamanho={32} />
-        <p className="font-bold">{estado.mensagem}</p>
-        <p className="text-sm text-tinta-2">
-          Abra o link que mandamos para <strong>{estado.email}</strong>. Depois de confirmar, entre no site para enviar seus documentos.
-        </p>
-      </div>
+      <>
+        <div className="flex flex-col items-center gap-3 rounded-2xl border-2 border-turquesa bg-turquesa-claro p-5 text-center" role="status">
+          <Icone nome="email" tamanho={32} className="text-marinho" />
+          <h2 className="titulo text-2xl text-marinho">Confirme seu e-mail para continuar</h2>
+          <p className="text-sm text-tinta-2">
+            Sua conta foi criada e você já entrou na {grupo}. Mandamos um link de confirmação para <strong>{estado.email}</strong>.
+          </p>
+          <p className="text-sm text-tinta-2">
+            Abra esse e-mail antes de tentar entrar no site. Sem confirmar, você não consegue fazer login nem enviar seus documentos para concluir a inscrição.
+          </p>
+          <Link href="/entrar" className={cx(botao("principal", "sm"), "mt-1")}>
+            Ir para o login
+          </Link>
+        </div>
+
+        {!modalFechado && (
+          <div
+            className="fixed inset-0 z-50 flex items-center justify-center bg-tinta/60 p-4"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="titulo-confirmar-email"
+          >
+            <div className="flex w-full max-w-md flex-col gap-4 rounded-3xl bg-white p-6 text-center shadow-2xl">
+              <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-amarelo-claro text-marinho">
+                <Icone nome="email" tamanho={28} />
+              </span>
+              <h2 id="titulo-confirmar-email" className="titulo text-2xl leading-tight text-marinho">
+                Falta confirmar seu e-mail
+              </h2>
+              <p className="text-sm text-tinta-2">
+                Sua conta foi criada e você já entrou na {grupo}. Enviamos um link de confirmação para <strong>{estado.email}</strong>.
+              </p>
+              <p className="rounded-2xl bg-areia p-3 text-sm text-tinta">
+                Você precisa clicar nesse link antes de fazer login. Depois de confirmar, entre no site para enviar seus documentos e concluir a inscrição.
+              </p>
+              <p className="text-xs text-tinta-3">Não chegou? Dê uma olhada na caixa de spam.</p>
+              <div className="flex flex-col gap-2 sm:flex-row sm:justify-center">
+                <button type="button" autoFocus onClick={() => setModalFechado(true)} className={botao("principal", "md")}>
+                  Entendi
+                </button>
+                <Link href="/entrar" className={botao("secundario", "md")}>
+                  Ir para o login
+                </Link>
+              </div>
+            </div>
+          </div>
+        )}
+      </>
     );
   }
 
@@ -151,8 +193,8 @@ function CriarContaNaEquipe({ convite, grupo, voltaLogin }: { convite: string; g
       <CampoAcesso id="nome" rotulo="Nome completo" autoComplete="name" placeholder="Como está no documento" defaultValue={v.nome} erro={erros.nome} />
       <CampoAcesso id="email" rotulo="E-mail" type="email" autoComplete="email" inputMode="email" defaultValue={estado.email} erro={erros.email} />
       <div className="grid gap-4 sm:grid-cols-2">
-        <CampoAcesso id="cpf" rotulo="CPF" inputMode="numeric" placeholder="000.000.000-00" autoComplete="off" defaultValue={v.cpf} erro={erros.cpf} />
-        <CampoAcesso id="nascimento" rotulo="Data de nascimento" inputMode="numeric" placeholder="dd/mm/aaaa" autoComplete="bday" defaultValue={v.nascimento} erro={erros.nascimento} />
+        <CampoAcesso id="cpf" rotulo="CPF" mascara="cpf" inputMode="numeric" placeholder="000.000.000-00" autoComplete="off" defaultValue={v.cpf} erro={erros.cpf} />
+        <CampoAcesso id="nascimento" rotulo="Data de nascimento" mascara="data" inputMode="numeric" placeholder="dd/mm/aaaa" autoComplete="bday" defaultValue={v.nascimento} erro={erros.nascimento} />
       </div>
       <CampoSenha id="senha" rotulo="Senha" autoComplete="new-password" ajuda="Pelo menos 8 caracteres, com letras e números." erro={erros.senha} />
       <SeletorCamiseta padrao={v.camiseta} />
@@ -161,6 +203,7 @@ function CriarContaNaEquipe({ convite, grupo, voltaLogin }: { convite: string; g
           <input
             type="checkbox"
             name="termos"
+            defaultChecked={v.termos === "on"}
             className="mt-0.5 h-5 w-5 shrink-0 accent-pink-escuro"
             aria-invalid={Boolean(erros.termos)}
             aria-describedby={erros.termos ? "termos-erro" : undefined}

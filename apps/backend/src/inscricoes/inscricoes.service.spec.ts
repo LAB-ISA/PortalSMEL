@@ -360,6 +360,45 @@ describe('InscricoesService', () => {
       await expect(service.removerIntegrante(RESPONSAVEL.id, 'insc-1', 'i-resp')).rejects.toThrow(/cancele a inscrição/);
     });
 
+    it('integrante convidado sai, recalcula a inscrição e avisa o responsável', async () => {
+      await service.sairDaEquipe('user-outro', 'insc-1');
+
+      expect(prisma.integranteInscricao.delete).toHaveBeenCalledWith({ where: { id: 'i-adulto' } });
+      expect(estado.registrar).toHaveBeenCalledWith(prisma, 'insc-1', 'saiu', 'Rafael Lima saiu da equipe');
+      expect(estado.recalcular).toHaveBeenCalledWith(prisma, 'insc-1', expect.any(Date));
+      expect(mail.avisar).toHaveBeenCalledWith(
+        expect.objectContaining({
+          para: 'marina@email.com',
+          assunto: 'Rafael Lima saiu da sua equipe',
+          caminho: '/minha-conta/inscricoes/insc-1',
+          paragrafos: expect.arrayContaining([
+            'Rafael Lima saiu da equipe na inscrição FV27-ABC123.',
+            'A inscrição voltou a aguardar atletas porque a equipe ficou abaixo do mínimo.',
+          ]),
+        }),
+      );
+    });
+
+    it('responsável não pode sair pela rota de integrante', async () => {
+      await expect(service.sairDaEquipe(RESPONSAVEL.id, 'insc-1')).rejects.toThrow(/cancele a inscrição/);
+      expect(prisma.integranteInscricao.delete).not.toHaveBeenCalled();
+      expect(mail.avisar).not.toHaveBeenCalled();
+    });
+
+    it('não permite sair de inscrição encerrada', async () => {
+      estado.carregar.mockResolvedValue(inscricao({ status: 'CANCELADA' }));
+
+      await expect(service.sairDaEquipe('user-outro', 'insc-1')).rejects.toThrow(/já foi encerrada/);
+      expect(prisma.integranteInscricao.delete).not.toHaveBeenCalled();
+      expect(mail.avisar).not.toHaveBeenCalled();
+    });
+
+    it('usuário que não é integrante recebe 404', async () => {
+      await expect(service.sairDaEquipe('intruso', 'insc-1')).rejects.toBeInstanceOf(NotFoundException);
+      expect(prisma.integranteInscricao.delete).not.toHaveBeenCalled();
+      expect(mail.avisar).not.toHaveBeenCalled();
+    });
+
     it('gerar link novo troca o código', async () => {
       const { conviteToken } = await service.gerarConvite(RESPONSAVEL.id, 'insc-1');
       expect(prisma.inscricao.update).toHaveBeenCalledWith({ where: { id: 'insc-1' }, data: { conviteToken } });
