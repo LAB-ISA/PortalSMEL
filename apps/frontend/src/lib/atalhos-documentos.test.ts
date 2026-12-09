@@ -1,7 +1,16 @@
 import { describe, expect, test } from "vitest";
-import { acaoDoAtalho, vizinho, type ContextoAtalho } from "./atalhos-documentos";
+import { acaoDoAtalho, LEGENDA_ATALHOS, MOTIVOS_RECUSA, vizinho, type ContextoAtalho } from "./atalhos-documentos";
 
 const base: ContextoAtalho = { recusando: false, temSelecionado: true, podeAvaliar: true, salvando: false, totalMotivos: 5 };
+
+describe("motivos de recusa", () => {
+  test("incluem os do plano de melhorias e a legenda dos números acompanha a lista", () => {
+    expect(MOTIVOS_RECUSA).toContain("Não é o documento pedido");
+    expect(MOTIVOS_RECUSA).toContain("Fora da validade");
+    const numeros = LEGENDA_ATALHOS.find((a) => a.acao === "escolher o motivo da recusa");
+    expect(numeros?.teclas).toEqual(["1", "…", String(MOTIVOS_RECUSA.length)]);
+  });
+});
 
 describe("acaoDoAtalho", () => {
   test("A aprova, R abre a recusa, J/K e setas andam, O abre o arquivo (maiúscula ou minúscula)", () => {

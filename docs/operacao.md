@@ -186,7 +186,8 @@ front e sobe o `next start` na 3200. O projeto `setup` entra como Marina e como 
 `apps/frontend/e2e/.auth/` (fora do git). Os arquivos enviados nos testes ficam em `apps/backend/storage-e2e/`
 (também fora do git), assim como os e-mails da API de teste (`apps/backend/storage-e2e/emails.jsonl`, de onde os testes
 leem os links de confirmação e de autorização). Os testes de inscrição criam contas novas a cada execução e cancelam o
-que inscreveram no fim. Fora do CI, se já houver algo nas portas 3334 ou 3200, o Playwright reaproveita: pare a API de
+que inscreveram no fim. Cadastro e confirmação de e-mail têm limite por IP; por isso a API de teste confia no proxy
+(`TRUST_PROXY=true`) e cada conta criada manda um `X-Forwarded-For` próprio (`e2e/contas.ts`). Fora do CI, se já houver algo nas portas 3334 ou 3200, o Playwright reaproveita: pare a API de
 desenvolvimento que estiver na 3334 antes de rodar.
 
 ## Publicar um evento ou projeto novo

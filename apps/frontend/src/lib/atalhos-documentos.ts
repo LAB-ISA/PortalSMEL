@@ -33,11 +33,21 @@ export interface ContextoAtalho {
   totalMotivos: number;
 }
 
+/** Motivos prontos da recusa, na ordem das teclas 1, 2, 3… */
+export const MOTIVOS_RECUSA = [
+  "Arquivo ilegível ou desfocado",
+  "Não é o documento pedido",
+  "Documento cortado ou sem o verso",
+  "Nome não confere com o cadastro",
+  "Fora da validade",
+  "Falta assinatura",
+];
+
 /** Lista para a legenda na tela; a ordem é a de uso mais comum. */
 export const LEGENDA_ATALHOS: { teclas: string[]; acao: string }[] = [
   { teclas: ["A"], acao: "aprovar" },
   { teclas: ["R"], acao: "recusar" },
-  { teclas: ["1", "…", "5"], acao: "escolher o motivo da recusa" },
+  { teclas: ["1", "…", String(MOTIVOS_RECUSA.length)], acao: "escolher o motivo da recusa" },
   { teclas: ["Enter"], acao: "confirmar a recusa" },
   { teclas: ["Esc"], acao: "desistir da recusa" },
   { teclas: ["J", "↓"], acao: "próximo" },

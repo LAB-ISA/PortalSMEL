@@ -26,4 +26,6 @@ test("e-mails dos testes de tela vão para um arquivo, que o Playwright lê", ()
 
 test("API de teste com limite de requisições alto: todos os testes saem do mesmo IP", () => {
   assert.equal(envE2e("mysql://x").THROTTLE_LIMIT, "2000");
+  // Cada conta criada nos testes manda o próprio X-Forwarded-For, como pessoas diferentes atrás do nginx.
+  assert.equal(envE2e("mysql://x").TRUST_PROXY, "true");
 });

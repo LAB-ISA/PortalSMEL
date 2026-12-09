@@ -38,7 +38,8 @@ test.describe("portal", () => {
     const cartoes = page.locator('a[href^="/projetos/"]');
     const total = await cartoes.count();
     expect(total).toBeGreaterThan(0);
-    await page.getByLabel("Buscar").fill("zzzz");
+    // exact: o cabeçalho tem o link "Buscar no site".
+    await page.getByLabel("Buscar", { exact: true }).fill("zzzz");
     await expect(page.getByText("Nenhum projeto com esses filtros.")).toBeVisible();
     await page.getByRole("button", { name: "Limpar filtros" }).click();
     await expect(cartoes).toHaveCount(total);
