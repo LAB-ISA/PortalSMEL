@@ -37,6 +37,7 @@ export async function salvarDados(_estado: EstadoFormulario, dados: FormData): P
     nome: texto(dados, "nome"),
     telefone: texto(dados, "telefone"),
     cidade: texto(dados, "cidade"),
+    bairro: texto(dados, "bairro"),
     genero: texto(dados, "genero") as Genero | "",
   };
   const erros = validarDadosPessoais(campos);
@@ -50,6 +51,7 @@ export async function salvarDados(_estado: EstadoFormulario, dados: FormData): P
         nomeCompleto: campos.nome,
         telefone: campos.telefone,
         cidade: campos.cidade,
+        bairro: campos.bairro || null,
         ...(campos.genero ? { genero: campos.genero } : {}),
       },
     });

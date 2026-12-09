@@ -4,6 +4,7 @@ import { AdminRole } from '@prisma/client';
 import { ADMIN_ROLES_KEY } from '../admin-auth/decorators/admin-roles.decorator';
 import { AuthenticatedAdmin } from '../admin-auth/strategies/admin-jwt.strategy';
 import { AdminModalidadesController } from './admin-modalidades.controller';
+import { HistoricoService } from '../historico/historico.service';
 import { ModalidadesService } from './modalidades.service';
 
 describe('AdminModalidadesController', () => {
@@ -17,6 +18,13 @@ describe('AdminModalidadesController', () => {
     criarCategoria: jest.fn(),
     atualizarCategoria: jest.fn(),
     removerCategoria: jest.fn(),
+  };
+
+  const historico = {
+    registrar: jest.fn(),
+    documentosDaModalidade: jest.fn(),
+    vagasDaCategoria: jest.fn().mockResolvedValue(null),
+    nomesDosTipos: jest.fn(),
   };
 
   const adminGeral: AuthenticatedAdmin = {
@@ -33,6 +41,7 @@ describe('AdminModalidadesController', () => {
       controllers: [AdminModalidadesController],
       providers: [
         { provide: ModalidadesService, useValue: mockModalidadesService },
+        { provide: HistoricoService, useValue: historico },
       ],
     }).compile();
 
@@ -167,5 +176,43 @@ describe('AdminModalidadesController', () => {
       'c1',
       adminGeral,
     );
+  });
+
+  it('registra no histórico só quando vagas ou documentos mudam de verdade', async () => {
+    historico.vagasDaCategoria.mockResolvedValueOnce(16);
+    mockModalidadesService.atualizarCategoria.mockResolvedValueOnce({
+      id: 'c1',
+      nome: 'Dupla Mista',
+      limiteVagas: 20,
+      inscricoesPromovidas: [{ id: 'i-9' }],
+    });
+    await controller.atualizarCategoria('c1', { limiteVagas: 20 }, adminGeral);
+    expect(historico.registrar).toHaveBeenCalledWith(adminGeral, {
+      tipo: 'vagas_alteradas',
+      alvo: 'categoria',
+      alvoId: 'c1',
+      descricao: 'Vagas de Dupla Mista: de 16 para 20 (1 da fila ganharam a vaga)',
+    });
+
+    historico.registrar.mockClear();
+    historico.documentosDaModalidade.mockResolvedValueOnce(['rg']);
+    mockModalidadesService.atualizarModalidade.mockResolvedValueOnce({ id: 'm2', nome: 'Surf', documentos: ['rg'] });
+    await controller.atualizarModalidade('m2', { documentos: ['rg'] }, adminGeral);
+    expect(historico.registrar).not.toHaveBeenCalled();
+
+    historico.documentosDaModalidade.mockResolvedValueOnce(['rg']);
+    historico.nomesDosTipos.mockResolvedValueOnce(['RG', 'Atestado']);
+    mockModalidadesService.atualizarModalidade.mockResolvedValueOnce({
+      id: 'm2',
+      nome: 'Surf',
+      documentos: ['rg', 'atestado'],
+    });
+    await controller.atualizarModalidade('m2', { documentos: ['rg', 'atestado'] }, adminGeral);
+    expect(historico.registrar).toHaveBeenCalledWith(adminGeral, {
+      tipo: 'documentos_alterados',
+      alvo: 'modalidade',
+      alvoId: 'm2',
+      descricao: 'Documentos pedidos em Surf: RG, Atestado',
+    });
   });
 });

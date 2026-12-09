@@ -89,7 +89,7 @@ export class UsersController {
   @UseGuards(UserJwtGuard)
   @ApiBearerAuth('user-jwt')
   @ApiOperation({
-    summary: 'Atualiza nome, telefone, cidade e gênero de quem está logado',
+    summary: 'Atualiza nome, telefone, cidade, bairro e gênero de quem está logado',
   })
   atualizarPerfil(
     @CurrentUser() user: AuthenticatedUser,

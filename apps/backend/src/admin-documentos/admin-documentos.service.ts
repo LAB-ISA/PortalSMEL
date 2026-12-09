@@ -108,13 +108,16 @@ export class AdminDocumentosService {
     query: AdminListarDocumentosQueryDto = {},
   ): Promise<DocumentoAnaliseAdmin[]> {
     const eventoSlug = query.eventoSlug?.trim() || undefined;
+    // A modalidade só vale junto com o evento: o mesmo slug (ex.: "surf") existe em vários eventos.
+    const modalidadeSlug = eventoSlug ? query.modalidadeSlug?.trim() || undefined : undefined;
     const ehGestor = admin.role === AdminRole.GESTOR_MODALIDADE;
 
     let where: Prisma.DocumentoPessoaWhereInput = {};
+    const modalidadeFiltro: Prisma.ModalidadeWhereInput = {};
+    if (ehGestor) modalidadeFiltro.coordenadorId = admin.id;
+    if (eventoSlug) modalidadeFiltro.evento = { slug: eventoSlug };
+    if (modalidadeSlug) modalidadeFiltro.slug = modalidadeSlug;
     if (ehGestor || eventoSlug) {
-      const modalidadeFiltro: Prisma.ModalidadeWhereInput = {};
-      if (ehGestor) modalidadeFiltro.coordenadorId = admin.id;
-      if (eventoSlug) modalidadeFiltro.evento = { slug: eventoSlug };
 
       const inscricoesEscopo = await this.prisma.inscricao.findMany({
         where: {
@@ -157,7 +160,10 @@ export class AdminDocumentosService {
 
     if (docs.length === 0) return [];
 
-    const contexto = await this.carregarContexto(docs, eventoSlug);
+    const contexto = await this.carregarContexto(
+      docs,
+      eventoSlug ? modalidadeFiltro : undefined,
+    );
     return docs.map((d) => this.serializar(d, contexto));
   }
 
@@ -402,9 +408,10 @@ export class AdminDocumentosService {
     }
   }
 
+  /** `filtroModalidade`: com evento (e talvez modalidade) escolhido, só mostra os vínculos daquele recorte. */
   private async carregarContexto(
     docs: DocAdminLinha[],
-    eventoSlug?: string,
+    filtroModalidade?: Prisma.ModalidadeWhereInput,
   ): Promise<ContextoEnriquecimento> {
     const cpfsMenores = [
       ...new Set(
@@ -452,8 +459,8 @@ export class AdminDocumentosService {
         ? this.prisma.inscricao.findMany({
             where: {
               status: { in: STATUS_ATIVOS },
-              ...(eventoSlug
-                ? { categoria: { modalidade: { evento: { slug: eventoSlug } } } }
+              ...(filtroModalidade
+                ? { categoria: { modalidade: filtroModalidade } }
                 : {}),
               OR: [
                 ...(filtrosIntegrante.length > 0
@@ -484,7 +491,7 @@ export class AdminDocumentosService {
             },
           })
         : Promise.resolve([]),
-      !eventoSlug && (filtrosMatricula.length > 0 || escoposEspecificos.length > 0)
+      !filtroModalidade && (filtrosMatricula.length > 0 || escoposEspecificos.length > 0)
         ? this.prisma.matricula.findMany({
             where: {
               status: { in: STATUS_MATRICULA_ATIVOS },

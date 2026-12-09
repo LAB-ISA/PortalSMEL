@@ -75,6 +75,7 @@ export function BarraLateralBase({ usuario, eventos, projetos, somenteDocumentos
             ? []
             : ([
                 { href: "/admin/gestores", rotulo: "Gestores", icone: "pessoas" },
+                { href: "/admin/historico", rotulo: "Histórico", icone: "relogio" },
                 { href: "/admin/tipos-documento", rotulo: "Tipos de documento", icone: "certidao" },
                 { href: "/admin/noticias", rotulo: "Notícias", icone: "documento" },
                 { href: "/admin/fotos", rotulo: "Fotos do site", icone: "upload" },

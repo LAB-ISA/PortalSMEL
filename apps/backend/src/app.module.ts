@@ -22,6 +22,9 @@ import { MailModule } from './mail/mail.module';
 import { MatriculasModule } from './matriculas/matriculas.module';
 import { ModalidadesModule } from './modalidades/modalidades.module';
 import { PrismaModule } from './prisma/prisma.module';
+import { BuscaModule } from './busca/busca.module';
+import { HistoricoModule } from './historico/historico.module';
+import { PrestacaoContasModule } from './prestacao-contas/prestacao-contas.module';
 import { ProjetosModule } from './projetos/projetos.module';
 import { NoticiasModule } from './noticias/noticias.module';
 import { ResultadosModule } from './resultados/resultados.module';
@@ -71,6 +74,9 @@ import { UsersModule } from './users/users.module';
     NoticiasModule,
     ResultadosModule,
     SiteModule,
+    BuscaModule,
+    HistoricoModule,
+    PrestacaoContasModule,
   ],
   controllers: [AppController],
   providers: [
