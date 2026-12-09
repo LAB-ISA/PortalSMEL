@@ -63,8 +63,13 @@ export default async function PaginaBusca({ searchParams }: PageProps<"/busca">)
 
   return (
     <>
-      <TopoPagina titulo="Buscar no site" subtitulo="Eventos, modalidades, projetos e notícias em um lugar só." trilha={[{ href: "/", rotulo: "Início" }]} />
-      <div className="mx-auto flex max-w-3xl flex-col gap-8 px-4 pb-16 pt-6 sm:px-6">
+      <TopoPagina
+        titulo="Buscar no site"
+        subtitulo="Eventos, modalidades, projetos e notícias em um lugar só."
+        trilha={[{ href: "/", rotulo: "Início" }]}
+        onda
+      />
+      <div className="mx-auto flex max-w-3xl flex-col gap-8 px-4 pb-16 pt-4 sm:px-6">
         <form role="search" method="get" action="/busca" className="flex flex-col gap-2">
           <label htmlFor="busca-site" className="text-sm font-semibold text-marinho">
             O que você procura?
