@@ -211,6 +211,18 @@ describe('InscricoesService', () => {
       await expect(service.criar(RESPONSAVEL.id, dto())).rejects.toBeInstanceOf(ConflictException);
     });
 
+    it('a conferência de CPF olha só a categoria escolhida: outra categoria da mesma modalidade continua liberada', async () => {
+      await service.criar(RESPONSAVEL.id, dto());
+      expect(prisma.integranteInscricao.findFirst).toHaveBeenCalledWith({
+        where: { cpf: { in: [RESPONSAVEL.cpf] }, inscricao: { categoriaId: 'cat-1', status: { in: expect.any(Array) } } },
+        select: { nomeCompleto: true },
+      });
+      const ativos = prisma.integranteInscricao.findFirst.mock.calls[0][0].where.inscricao.status.in;
+      expect(ativos).toEqual(expect.arrayContaining(['LISTA_ESPERA', 'CONFIRMADA']));
+      expect(ativos).not.toContain('CANCELADA');
+      expect(prisma.inscricao.create).toHaveBeenCalled();
+    });
+
     it('recusa com inscrições fechadas e evento não publicado', async () => {
       prisma.categoria.findUniqueOrThrow.mockResolvedValue(categoria({ inscricoesAbertas: false }));
       await expect(service.criar(RESPONSAVEL.id, dto())).rejects.toThrow(/não estão abertas/);
@@ -273,6 +285,48 @@ describe('InscricoesService', () => {
   });
 
   describe('ações do responsável', () => {
+    describe('incluir atleta depois de criada', () => {
+      const theo = { id: 'dep-1', nomeCompleto: 'Theo Costa', cpf: '11144477735', dataNascimento: nasc(12) };
+      beforeEach(() => {
+        prisma.inscricao.findUnique.mockResolvedValue({ categoriaId: 'cat-1' });
+        estado.carregar.mockResolvedValue(inscricao({ categoria: categoria({ atletasMax: 3 }) }));
+        prisma.dependente.findFirst.mockResolvedValue(theo);
+      });
+
+      it('trava a categoria antes da inscrição (mesma ordem de criar e do convite) e confere o CPF na categoria toda', async () => {
+        const travas: string[] = [];
+        estado.travarCategoria.mockImplementation(async (_tx: unknown, id: string) => travas.push(`categoria ${id}`));
+        estado.travarInscricao.mockImplementation(async (_tx: unknown, id: string) => travas.push(`inscricao ${id}`));
+        prisma.integranteInscricao.findFirst.mockImplementation(async () => {
+          travas.push('confere CPF');
+          return null;
+        });
+        await service.adicionarIntegrante(RESPONSAVEL.id, 'insc-1', { tipo: 'dependente', dependenteId: 'dep-1' } as never);
+        expect(travas).toEqual(['categoria cat-1', 'inscricao insc-1', 'confere CPF']);
+        expect(prisma.integranteInscricao.findFirst.mock.calls[0][0].where).toMatchObject({
+          cpf: { in: [theo.cpf] },
+          inscricao: { categoriaId: 'cat-1', id: { not: 'insc-1' } },
+        });
+        expect(prisma.integranteInscricao.create).toHaveBeenCalled();
+      });
+
+      it('recusa incluir quem já está em outra inscrição da mesma categoria', async () => {
+        prisma.integranteInscricao.findFirst.mockResolvedValue({ nomeCompleto: 'Theo Costa' });
+        await expect(
+          service.adicionarIntegrante(RESPONSAVEL.id, 'insc-1', { tipo: 'dependente', dependenteId: 'dep-1' } as never),
+        ).rejects.toThrow(new ConflictException('Theo Costa já está inscrito(a) nesta categoria.'));
+        expect(prisma.integranteInscricao.create).not.toHaveBeenCalled();
+      });
+
+      it('inscrição que não existe dá 404 sem travar nada', async () => {
+        prisma.inscricao.findUnique.mockResolvedValue(null);
+        await expect(
+          service.adicionarIntegrante(RESPONSAVEL.id, 'insc-x', { tipo: 'dependente', dependenteId: 'dep-1' } as never),
+        ).rejects.toBeInstanceOf(NotFoundException);
+        expect(estado.travarCategoria).not.toHaveBeenCalled();
+      });
+    });
+
     it('não se remove da própria inscrição', async () => {
       await expect(service.removerIntegrante(RESPONSAVEL.id, 'insc-1', 'i-resp')).rejects.toThrow(/cancele a inscrição/);
     });
