@@ -267,6 +267,8 @@ describe('AdminAuthService', () => {
       expect(
         await bcrypt.compare('NovaSenhaGestor123', updateData.passwordHash),
       ).toBe(true);
+      // Senha nova encerra as sessões abertas do gestor.
+      expect(updateData.senhaAlteradaEm).toBeInstanceOf(Date);
     });
   });
 });

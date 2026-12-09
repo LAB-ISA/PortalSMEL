@@ -26,7 +26,7 @@ export function FormularioEsqueciSenha() {
           </button>
         </form>
       )}
-      <Link href="/entrar" className="text-center text-sm font-bold text-tinta hover:underline">
+      <Link href="/entrar" className="-my-3 py-3 text-center text-sm font-bold text-tinta hover:underline">
         Voltar para o login
       </Link>
         </div>

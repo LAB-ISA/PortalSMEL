@@ -38,18 +38,18 @@ export function Rodape() {
             <RedesRodape />
           </Suspense>
         </div>
-        <nav aria-label="Seções do portal" className="flex flex-col gap-2 text-sm">
+        <nav aria-label="Seções do portal" className="flex flex-col text-sm md:gap-2">
           <span className="mb-1 font-placar text-xl font-semibold text-white">Portal</span>
           {secoes.map((l) => (
-            <Link key={l.href} href={l.href} className="text-white/75 hover:text-white hover:underline">
+            <Link key={l.href} href={l.href} className="inline-flex min-h-11 items-center self-start text-white/75 hover:text-white hover:underline md:min-h-0">
               {l.rotulo}
             </Link>
           ))}
         </nav>
-        <nav aria-label="Sua conta" className="flex flex-col gap-2 text-sm">
+        <nav aria-label="Sua conta" className="flex flex-col text-sm md:gap-2">
           <span className="mb-1 font-placar text-xl font-semibold text-white">Sua conta</span>
           {conta.map((l) => (
-            <Link key={l.href} href={l.href} className="text-white/75 hover:text-white hover:underline">
+            <Link key={l.href} href={l.href} className="inline-flex min-h-11 items-center self-start text-white/75 hover:text-white hover:underline md:min-h-0">
               {l.rotulo}
             </Link>
           ))}

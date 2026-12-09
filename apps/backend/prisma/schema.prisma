@@ -73,6 +73,8 @@ model AdminUser {
   /// Senhas erradas seguidas; no limite, a conta fica bloqueada até login_bloqueado_ate.
   tentativasLogin   Int       @default(0) @map("tentativas_login")
   loginBloqueadoAte DateTime? @map("login_bloqueado_ate")
+  /// Sessões do painel emitidas antes desta data (troca de senha) deixam de valer.
+  senhaAlteradaEm   DateTime? @map("senha_alterada_em")
   createdAt    DateTime  @default(now()) @map("created_at")
   updatedAt    DateTime  @updatedAt @map("updated_at")
 

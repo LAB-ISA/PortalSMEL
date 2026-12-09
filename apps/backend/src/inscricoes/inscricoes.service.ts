@@ -361,6 +361,11 @@ export class InscricoesService implements OnModuleInit {
     const agora = new Date();
     const avisos: Aviso[] = [];
     await this.prisma.$transaction(async (tx) => {
+      // Trava a categoria (a conferência de CPF repetido vale para a categoria toda), na mesma ordem de criar e do
+      // convite: categoria e depois inscrição. A categoria de uma inscrição nunca muda, então dá para ler antes.
+      const ref = await tx.inscricao.findUnique({ where: { id }, select: { categoriaId: true } });
+      if (!ref) throw new NotFoundException('Inscrição não encontrada.');
+      await this.estado.travarCategoria(tx, ref.categoriaId);
       await this.estado.travarInscricao(tx, id);
       const inscricao = await this.doResponsavel(usuarioId, id, tx);
       this.exigirAtiva(inscricao);

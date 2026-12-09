@@ -34,25 +34,25 @@ describe("conteúdo público", () => {
   it("buscarEventoPorSlug codifica o slug no caminho", async () => {
     api.mockResolvedValueOnce({ slug: "a/b" });
     await buscarEventoPorSlug("a/b");
-    expect(api).toHaveBeenCalledWith("/eventos/a%2Fb");
+    expect(api).toHaveBeenCalledWith("/eventos/a%2Fb", { emCache: true });
   });
 
   it("buscarModalidade monta o caminho do evento e da modalidade", async () => {
     api.mockResolvedValueOnce({});
     await buscarModalidade("festival-de-verao-2027", "futevolei");
-    expect(api).toHaveBeenCalledWith("/eventos/festival-de-verao-2027/modalidades/futevolei");
+    expect(api).toHaveBeenCalledWith("/eventos/festival-de-verao-2027/modalidades/futevolei", { emCache: true });
   });
 
   it("buscarNoticias chama /noticias", async () => {
     api.mockResolvedValueOnce([]);
     await expect(buscarNoticias()).resolves.toEqual([]);
-    expect(api).toHaveBeenCalledWith("/noticias");
+    expect(api).toHaveBeenCalledWith("/noticias", { emCache: true });
   });
 
   it("buscarResultados passa o evento na query", async () => {
     api.mockResolvedValueOnce([]);
     await buscarResultados("copa de futsal");
-    expect(api).toHaveBeenCalledWith("/resultados?evento=copa%20de%20futsal");
+    expect(api).toHaveBeenCalledWith("/resultados?evento=copa%20de%20futsal", { emCache: true });
   });
 
   it("buscarFotosCapa vira um mapa por chave", async () => {
