@@ -25,6 +25,9 @@ export function destinoSemSessao(
 export type AreaSessao = "usuario" | "admin";
 
 /** Cabeçalho interno em que o proxy passa a página pedida para as páginas logadas (Server Components não a conhecem). */
+/** Tela onde a pessoa do painel troca a senha (obrigatória com senha provisória). */
+export const CAMINHO_TROCAR_SENHA = "/admin/trocar-senha";
+
 export const CABECALHO_CAMINHO = "x-caminho-atual";
 
 /** Rota que apaga o cookie vencido (Server Component não pode apagar cookie) e manda para o login único. */

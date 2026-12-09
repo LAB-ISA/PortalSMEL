@@ -7,7 +7,7 @@ import { api, ErroApi } from "@/lib/api/cliente";
 import { lerToken } from "@/lib/api/sessao";
 import type { EstadoFormulario } from "@/lib/formulario";
 import { lerInstagram } from "@/lib/redes";
-import { urlSessaoExpirada } from "@/lib/rota-protegida";
+import { CAMINHO_TROCAR_SENHA, urlSessaoExpirada } from "@/lib/rota-protegida";
 
 /**
  * Envios do painel para a API. Cada ação confere a sessão, manda os dados, devolve `{ erro }` com a mensagem da API
@@ -28,6 +28,7 @@ async function token(): Promise<string> {
 function mensagemDeErro(e: unknown): string {
   if (e instanceof ErroApi) {
     if (e.status === 401) redirect(urlSessaoExpirada("admin", null));
+    if (e.status === 403 && e.codigo === "TROCAR_SENHA") redirect(CAMINHO_TROCAR_SENHA);
     return e.message;
   }
   throw e;
@@ -361,4 +362,74 @@ export async function salvarTipoDocumento(_estado: EstadoFormulario, form: FormD
   }
   const mensagem = "ativo" in corpo ? (corpo.ativo ? "Documento ativado." : "Documento desativado.") : "Documento salvo.";
   return concluir(["eventos"], mensagem);
+}
+
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const MINIMO_SENHA_GESTOR = 8;
+
+/**
+ * Cadastra um gestor de modalidade com uma senha provisória (só a administração geral; a API confere). No primeiro
+ * acesso o gestor é obrigado a trocar a senha. A senha volta na mensagem para a administração repassar; não fica salva
+ * no formulário.
+ */
+export async function criarGestor(_estado: EstadoFormulario, form: FormData): Promise<EstadoFormulario> {
+  const valores = { nome: texto(form, "nome"), email: texto(form, "email").toLowerCase() };
+  const senha = texto(form, "senha");
+  const erros: Record<string, string> = {};
+  if (valores.nome.length < 3) erros.nome = "Informe o nome (pelo menos 3 letras).";
+  if (!EMAIL.test(valores.email)) erros.email = "Informe um e-mail válido.";
+  if (senha.length < MINIMO_SENHA_GESTOR) erros.senha = `A senha provisória precisa de pelo menos ${MINIMO_SENHA_GESTOR} caracteres.`;
+  if (Object.keys(erros).length) return { erros, valores };
+  try {
+    await api("/admin/gestores", { metodo: "POST", token: await token(), corpo: { ...valores, senha } });
+  } catch (e) {
+    return { erro: mensagemDeErro(e), valores };
+  }
+  return concluir([], `${valores.nome} cadastrado. Repasse o e-mail ${valores.email} e a senha provisória ${senha}: no primeiro acesso o painel pede uma senha nova.`);
+}
+
+/** Edita o nome, define uma senha provisória nova ou ativa/desativa o gestor. Só vai para a API o que veio no formulário. */
+export async function salvarGestor(_estado: EstadoFormulario, form: FormData): Promise<EstadoFormulario> {
+  const id = idValido(form);
+  if (!id) return { erro: "Gestor inválido." };
+  const corpo: Record<string, string | boolean> = {};
+  if (form.has("nome")) {
+    const nome = texto(form, "nome");
+    if (nome.length < 3) return { erro: "Informe o nome (pelo menos 3 letras)." };
+    corpo.nome = nome;
+  }
+  if (form.has("senha")) {
+    const senha = texto(form, "senha");
+    if (senha.length < MINIMO_SENHA_GESTOR) return { erro: `A senha provisória precisa de pelo menos ${MINIMO_SENHA_GESTOR} caracteres.` };
+    corpo.senha = senha;
+  }
+  if (form.has("ativo")) corpo.ativo = texto(form, "ativo") === "sim";
+  try {
+    await api(`/admin/gestores/${id}`, { metodo: "PATCH", token: await token(), corpo });
+  } catch (e) {
+    return { erro: mensagemDeErro(e) };
+  }
+  const mensagem =
+    "senha" in corpo
+      ? `Senha provisória nova: ${corpo.senha}. Repasse ao gestor; no próximo acesso o painel pede uma senha nova.`
+      : "ativo" in corpo
+        ? corpo.ativo
+          ? "Gestor reativado."
+          : "Gestor desativado. Ele não entra mais no painel."
+        : "Gestor salvo.";
+  return concluir([], mensagem);
+}
+
+/** Escolhe quem cuida da modalidade (`coordenadorId` vazio = ninguém). Só a administração geral; a API confere. */
+export async function definirGestorModalidade(_estado: EstadoFormulario, form: FormData): Promise<EstadoFormulario> {
+  const id = idValido(form);
+  if (!id) return { erro: "Modalidade inválida." };
+  const escolhido = texto(form, "coordenadorId");
+  if (escolhido && !UUID.test(escolhido)) return { erro: "Gestor inválido." };
+  try {
+    await api(`/admin/modalidades/${id}`, { metodo: "PATCH", token: await token(), corpo: { coordenadorId: escolhido || null } });
+  } catch (e) {
+    return { erro: mensagemDeErro(e) };
+  }
+  return concluir(["eventos"], escolhido ? "Gestor da modalidade salvo." : "A modalidade ficou sem gestor.");
 }
