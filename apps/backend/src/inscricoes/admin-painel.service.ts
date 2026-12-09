@@ -70,6 +70,70 @@ export function quaseLotada(vagas: number, ocupadas: number): boolean {
   return restam > 0 && restam <= Math.max(2, Math.ceil(vagas * 0.1));
 }
 
+/** Inscrições que entram nas planilhas (todas menos as canceladas), com o que as colunas pedem. */
+const SELECT_INSCRICOES_CSV = {
+  where: { status: { not: InscricaoStatus.CANCELADA } },
+  orderBy: [{ createdAt: 'asc' as const }, { id: 'asc' as const }],
+  select: {
+    protocolo: true,
+    status: true,
+    presencaDia: true,
+    nomeEquipe: true,
+    createdAt: true,
+    user: { select: { nomeCompleto: true, email: true, telefone: true, cidade: true } },
+    integrantes: {
+      orderBy: { ordem: 'asc' as const },
+      select: { nomeCompleto: true, cpf: true, dataNascimento: true, camiseta: true, situacao: true },
+    },
+  },
+} satisfies Prisma.Categoria$inscricoesArgs;
+
+type InscricaoCsv = Prisma.InscricaoGetPayload<{ select: typeof SELECT_INSCRICOES_CSV.select }>;
+
+const CABECALHO_CSV = [
+  'Protocolo',
+  'SituacaoInscricao',
+  'Presenca',
+  'Equipe',
+  'Atleta',
+  'CPF',
+  'Nascimento',
+  'Camiseta',
+  'SituacaoAtleta',
+  'Responsavel',
+  'EmailResponsavel',
+  'Telefone',
+  'Cidade',
+  'DataInscricao',
+];
+
+/** Uma linha por atleta da inscrição (ou uma só, com o responsável, quando ainda não há integrantes). */
+function linhasCsvDaInscricao(i: InscricaoCsv): string[][] {
+  const dataInsc = i.createdAt.toISOString().slice(0, 10);
+  const responsavel = [i.user.nomeCompleto, i.user.email, i.user.telefone ?? '', i.user.cidade ?? '', dataInsc];
+  const inicio = [i.protocolo, i.status, i.presencaDia, i.nomeEquipe ?? ''];
+  if (i.integrantes.length === 0) {
+    return [[...inicio, i.user.nomeCompleto, '', '', '', 'RESPONSAVEL', ...responsavel]];
+  }
+  return i.integrantes.map((a) => [
+    ...inicio,
+    a.nomeCompleto,
+    a.cpf,
+    a.dataNascimento.toISOString().slice(0, 10),
+    a.camiseta ?? '',
+    a.situacao,
+    ...responsavel,
+  ]);
+}
+
+function arquivoCsv(linhas: string[], nomeArquivo: string) {
+  return {
+    buffer: Buffer.from(`\uFEFF${linhas.join('\r\n')}`, 'utf8'),
+    contentType: 'text/csv; charset=utf-8',
+    nomeArquivo,
+  };
+}
+
 function acumularFaixaEtaria(faixas: Record<string, number>, idade: number): void {
   if (idade < 18) faixas['Menores (< 18)'] += 1;
   else if (idade <= 29) faixas['18 a 29'] += 1;
@@ -859,115 +923,52 @@ export class AdminPainelService {
         slug: true,
         nome: true,
         modalidade: { select: { nome: true, coordenadorId: true } },
-        inscricoes: {
-          where: { status: { not: InscricaoStatus.CANCELADA } },
-          orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
-          select: {
-            protocolo: true,
-            status: true,
-            presencaDia: true,
-            nomeEquipe: true,
-            createdAt: true,
-            user: {
-              select: {
-                nomeCompleto: true,
-                email: true,
-                telefone: true,
-                cidade: true,
-              },
-            },
-            integrantes: {
-              orderBy: { ordem: 'asc' },
-              select: {
-                nomeCompleto: true,
-                cpf: true,
-                dataNascimento: true,
-                camiseta: true,
-                situacao: true,
-              },
-            },
-          },
-        },
+        inscricoes: SELECT_INSCRICOES_CSV,
       },
     });
 
     if (!categoria) throw new NotFoundException('Categoria não encontrada.');
     this.garantirCoordenador(admin, categoria.modalidade.coordenadorId);
 
-    const cabecalho = [
-      'Protocolo',
-      'SituacaoInscricao',
-      'Presenca',
-      'Equipe',
-      'Atleta',
-      'CPF',
-      'Nascimento',
-      'Camiseta',
-      'SituacaoAtleta',
-      'Responsavel',
-      'EmailResponsavel',
-      'Telefone',
-      'Cidade',
-      'DataInscricao',
-    ];
-
-    const linhas = [cabecalho.map(celulaCsv).join(';')];
+    const linhas = [CABECALHO_CSV.map(celulaCsv).join(';')];
     for (const i of categoria.inscricoes) {
-      const dataInsc = i.createdAt.toISOString().slice(0, 10);
-      if (i.integrantes.length === 0) {
-        linhas.push(
-          [
-            i.protocolo,
-            i.status,
-            i.presencaDia,
-            i.nomeEquipe ?? '',
-            i.user.nomeCompleto,
-            '',
-            '',
-            '',
-            'RESPONSAVEL',
-            i.user.nomeCompleto,
-            i.user.email,
-            i.user.telefone ?? '',
-            i.user.cidade ?? '',
-            dataInsc,
-          ]
-            .map(celulaCsv)
-            .join(';'),
-        );
-        continue;
-      }
-
-      for (const atleta of i.integrantes) {
-        linhas.push(
-          [
-            i.protocolo,
-            i.status,
-            i.presencaDia,
-            i.nomeEquipe ?? '',
-            atleta.nomeCompleto,
-            atleta.cpf,
-            atleta.dataNascimento.toISOString().slice(0, 10),
-            atleta.camiseta ?? '',
-            atleta.situacao,
-            i.user.nomeCompleto,
-            i.user.email,
-            i.user.telefone ?? '',
-            i.user.cidade ?? '',
-            dataInsc,
-          ]
-            .map(celulaCsv)
-            .join(';'),
-        );
-      }
+      for (const linha of linhasCsvDaInscricao(i)) linhas.push(linha.map(celulaCsv).join(';'));
     }
 
     const nomeArquivo = `inscritos-${categoria.slug.replace(/[^a-z0-9-]/gi, '_')}.csv`;
-    return {
-      buffer: Buffer.from(`\uFEFF${linhas.join('\r\n')}`, 'utf8'),
-      contentType: 'text/csv; charset=utf-8',
-      nomeArquivo,
-    };
+    return arquivoCsv(linhas, nomeArquivo);
+  }
+
+  /** Planilha única do evento: todas as categorias (as do gestor, se for gestor), com Modalidade e Categoria na frente. */
+  async exportarEventoCsv(admin: AuthenticatedAdmin, eventoSlug: string) {
+    const evento = await this.prisma.evento.findUnique({
+      where: { slug: eventoSlug },
+      select: {
+        slug: true,
+        modalidades: {
+          where: admin.role === AdminRole.GESTOR_MODALIDADE ? { coordenadorId: admin.id } : {},
+          orderBy: { nome: 'asc' },
+          select: {
+            nome: true,
+            categorias: {
+              orderBy: { nome: 'asc' },
+              select: { nome: true, inscricoes: SELECT_INSCRICOES_CSV },
+            },
+          },
+        },
+      },
+    });
+    if (!evento) throw new NotFoundException('Evento não encontrado.');
+
+    const linhas = [['Modalidade', 'Categoria', ...CABECALHO_CSV].map(celulaCsv).join(';')];
+    for (const m of evento.modalidades) {
+      for (const c of m.categorias) {
+        for (const i of c.inscricoes) {
+          for (const linha of linhasCsvDaInscricao(i)) linhas.push([m.nome, c.nome, ...linha].map(celulaCsv).join(';'));
+        }
+      }
+    }
+    return arquivoCsv(linhas, `inscritos-${evento.slug.replace(/[^a-z0-9-]/gi, '_')}.csv`);
   }
 
   private garantirCoordenador(

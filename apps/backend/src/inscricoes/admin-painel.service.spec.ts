@@ -482,6 +482,42 @@ describe('AdminPainelService', () => {
     expect(textoCsv).toContain('55566677788');
   });
 
+  it('exportarEventoCsv junta todas as categorias do evento, com modalidade e categoria, e filtra o gestor', async () => {
+    const inscricao = (protocolo: string, nome: string) => ({
+      protocolo,
+      status: InscricaoStatus.CONFIRMADA,
+      presencaDia: 'PRESENTE',
+      nomeEquipe: null,
+      createdAt: new Date('2026-12-01T12:00:00Z'),
+      user: { nomeCompleto: nome, email: 'x@email.com', telefone: null, cidade: 'Saquarema' },
+      integrantes: [
+        { nomeCompleto: nome, cpf: '11122233344', dataNascimento: new Date('1996-03-14T00:00:00Z'), camiseta: 'M', situacao: 'CONFIRMADO' },
+      ],
+    });
+    mockPrisma.evento.findUnique.mockResolvedValueOnce({
+      slug: 'festival-de-verao-2027',
+      modalidades: [
+        { nome: 'Surf', categorias: [{ nome: 'Open', inscricoes: [inscricao('FV-1', 'Ana Lima')] }, { nome: 'Sub 12', inscricoes: [] }] },
+        { nome: 'Vôlei', categorias: [{ nome: 'Dupla', inscricoes: [inscricao('FV-2', 'Bia Souza')] }] },
+      ],
+    });
+    const gestor = { id: 'g-1', role: AdminRole.GESTOR_MODALIDADE } as never;
+    const csv = await service.exportarEventoCsv(gestor, 'festival-de-verao-2027');
+    const linhas = csv.buffer.toString('utf8').replace(/^\uFEFF/, '').split('\r\n');
+    expect(linhas[0].startsWith('"Modalidade";"Categoria";"Protocolo"')).toBe(true);
+    expect(linhas.slice(1).map((l) => l.split(';').slice(0, 3).join(';'))).toEqual([
+      '"Surf";"Open";"FV-1"',
+      '"Vôlei";"Dupla";"FV-2"',
+    ]);
+    expect(csv.nomeArquivo).toBe('inscritos-festival-de-verao-2027.csv');
+    const consulta = mockPrisma.evento.findUnique.mock.calls.at(-1)[0];
+    expect(consulta.where).toEqual({ slug: 'festival-de-verao-2027' });
+    expect(consulta.select.modalidades.where).toEqual({ coordenadorId: 'g-1' });
+
+    mockPrisma.evento.findUnique.mockResolvedValueOnce(null);
+    await expect(service.exportarEventoCsv(gestor, 'nao-existe')).rejects.toBeInstanceOf(NotFoundException);
+  });
+
   it('quaseLotada: restam até 2 vagas ou 10% delas, e ainda há vaga', () => {
     expect(quaseLotada(4, 3)).toBe(true);
     expect(quaseLotada(4, 1)).toBe(false);

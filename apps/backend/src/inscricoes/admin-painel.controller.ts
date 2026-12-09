@@ -126,6 +126,21 @@ export class AdminPainelController {
     return this.service.obterRelatorioEvento(admin, slug, query);
   }
 
+  @Get('eventos/:slug/exportar')
+  @ApiOperation({ summary: 'Planilha (CSV) com todas as inscrições do evento, uma linha por atleta' })
+  async exportarEvento(
+    @CurrentAdmin() admin: AuthenticatedAdmin,
+    @Param('slug') slug: string,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<StreamableFile> {
+    const arquivo = await this.service.exportarEventoCsv(admin, slug);
+    res.setHeader('Content-Type', arquivo.contentType);
+    res.setHeader('Content-Disposition', `attachment; filename="${arquivo.nomeArquivo}"`);
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Cache-Control', 'private, no-store');
+    return new StreamableFile(arquivo.buffer);
+  }
+
   @Get('categorias/:categoriaId/exportar')
   @ApiOperation({
     summary: 'Exporta lista real de inscritos e fila de espera da categoria em CSV',

@@ -25,6 +25,7 @@ import { AdminRolesGuard } from '../admin-auth/guards/admin-roles.guard';
 import { AuthenticatedAdmin } from '../admin-auth/strategies/admin-jwt.strategy';
 import { ParseUuidPtPipe } from '../common/pipes/parse-uuid-pt.pipe';
 import { CreateCategoriaDto } from './dtos/create-categoria.dto';
+import { CreateCategoriasLoteDto } from './dtos/create-categorias-lote.dto';
 import { CreateModalidadeDto } from './dtos/create-modalidade.dto';
 import { ListarModalidadesAdminQuery } from './dtos/listar-modalidades-admin.query';
 import { UpdateCategoriaDto } from './dtos/update-categoria.dto';
@@ -97,6 +98,18 @@ export class AdminModalidadesController {
     @CurrentAdmin() admin: AuthenticatedAdmin,
   ): Promise<CategoriaDisponibilidadeDto> {
     return this.modalidadesService.criarCategoria(modalidadeId, dto, admin);
+  }
+
+  @Post('modalidades/:modalidadeId/categorias/lote')
+  @HttpCode(HttpStatus.CREATED)
+  @AdminRoles(AdminRole.ADMIN, AdminRole.GESTOR_MODALIDADE)
+  @ApiOperation({ summary: 'Cria várias categorias com os mesmos ajustes, numa transação (tudo ou nada)' })
+  criarCategoriasEmLote(
+    @Param('modalidadeId', ParseUuidPtPipe) modalidadeId: string,
+    @Body() dto: CreateCategoriasLoteDto,
+    @CurrentAdmin() admin: AuthenticatedAdmin,
+  ): Promise<CategoriaDisponibilidadeDto[]> {
+    return this.modalidadesService.criarCategoriasEmLote(modalidadeId, dto, admin);
   }
 
   @Patch('categorias/:id')
