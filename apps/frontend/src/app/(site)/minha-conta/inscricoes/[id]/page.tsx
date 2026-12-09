@@ -154,6 +154,11 @@ export default async function PaginaInscricaoDetalhe({ params }: PageProps<"/min
                 <Icone nome={i.status === "confirmada" ? "check" : "alerta"} className="mt-0.5 shrink-0" />
                 {info.texto}
               </p>
+              {i.status === "confirmada" && (
+                <Link href={`/minha-conta/inscricoes/${i.id}/comprovante`} className={cx(botao("principal"), "self-start")}>
+                  <Icone nome="imprimir" tamanho={18} /> Ver o comprovante
+                </Link>
+              )}
               {i.filaConfirmarAte && i.souResponsavel && (
                 <BotaoAcao acao="confirmar-vaga" id={i.id} rotulo="Confirmar a vaga" icone="check" variante="principal" className="self-start" />
               )}

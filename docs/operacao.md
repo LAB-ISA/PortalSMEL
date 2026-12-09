@@ -93,6 +93,19 @@ O mesmo vale para a recuperação de senha (`reset_password_token_hash` e `reset
     quando for chamado.
 - **Tirar um documento** da modalidade recalcula na hora (quem só faltava aquele pode ficar confirmado), sem aviso.
 
+## Check-in no dia da prova
+
+No painel, dentro do evento, **Check-in** mostra só as inscrições confirmadas, uma categoria por vez. A busca procura no
+evento todo (nome, equipe, protocolo ou CPF), porque quem chega nem sempre sabe a categoria. Um toque marca **Chegou** ou
+**Faltou**, e **Desfazer** volta para "aguardando". O gestor de modalidade vê só as modalidades dele.
+
+- **QR do comprovante:** o atleta confirmado tem em Minha conta › Inscrições › **Ver o comprovante** uma página para
+  imprimir ou salvar em PDF, com um QR. A câmera do celular de quem faz o check-in abre o link do QR já na inscrição
+  (o painel pede login). O QR usa `SITE_URL` do `apps/frontend/.env.local`; vazio, usa o endereço do próprio acesso.
+  Em produção, preencha com o endereço público do site.
+- **Sem sinal:** antes da prova, use **Imprimir súmula** no check-in (uma categoria) ou abra `/admin/sumula/<evento>`
+  (todas, uma por página). Depois, passe as marcações para o check-in.
+
 ## Testes de tela com a API
 
 `pnpm --filter frontend test:e2e` sobe a API na porta 3334 com o banco `festival_verao_e2e` (`scripts/e2e-api.mjs`:
