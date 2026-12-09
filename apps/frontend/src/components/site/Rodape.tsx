@@ -81,8 +81,7 @@ export function Rodape() {
                 Secretaria Municipal de Esporte e Lazer
               </span>
               <Icone nome="pino" tamanho={16} className="self-center text-amarelo" />
-              <span className="py-1 text-white/75">Rua Coronel Madureira, 77, Centro</span>
-              <span className="col-start-2 py-1 text-white/75">Saquarema, RJ</span>
+              <span className="py-1 text-white/75">Rua Coronel Madureira, 77, Centro - Saquarema, RJ</span>
             </address>
             <a
               href="https://www.saquarema.rj.gov.br/"
