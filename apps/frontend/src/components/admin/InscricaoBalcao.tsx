@@ -3,12 +3,14 @@
 import type { DocumentoExigido } from "@festival-de-verao/shared-types";
 import { useActionState, useState } from "react";
 import { buscarPessoaBalcao, criarPessoaBalcao, enviarDocumentoBalcao, inscreverBalcao } from "@/app/admin/(painel)/acoes-balcao";
+import { BotaoCamera } from "@/components/ui/BotaoCamera";
 import { Icone } from "@/components/ui/Icone";
 import type { GrupoCategorias } from "@/lib/balcao";
 import { aplicarMascaraCpf, mascararCpf } from "@/lib/conta";
 import { botao, cx } from "@/lib/estilos";
 import { estadoInicial, type EstadoFormulario } from "@/lib/formulario";
 import { CAMISETAS } from "@/lib/inscricao";
+import { prepararArquivos } from "@/lib/reduzir-foto";
 
 type Pessoa = Record<string, string>;
 
@@ -245,7 +247,10 @@ export function InscricaoBalcao({ evento, grupos }: { evento: string; grupos: Gr
 
 /** Passo 3: envio de um documento pedido, com arquivo ou com a câmera (o navegador oferece as duas opções). */
 export function EnvioDocumentoBalcao({ id, integranteId, doc }: { id: string; integranteId: string; doc: DocumentoExigido }) {
-  const [estado, enviar, enviando] = useActionState(enviarDocumentoBalcao, estadoInicial);
+  const [estado, enviar, enviando] = useActionState(
+    async (anterior: EstadoFormulario, dados: FormData) => enviarDocumentoBalcao(anterior, await prepararArquivos(dados)),
+    estadoInicial,
+  );
   const campo = `balcao-arquivo-${integranteId}-${doc.tipoSlug}`;
   return (
     <form action={enviar} className="flex flex-col gap-2 sm:flex-row sm:items-center">
@@ -255,10 +260,11 @@ export function EnvioDocumentoBalcao({ id, integranteId, doc }: { id: string; in
       <label htmlFor={campo} className="sr-only">
         Arquivo de {doc.tipo}
       </label>
-      <input id={campo} name="arquivo" type="file" required accept="image/jpeg,image/png,image/webp,application/pdf" className="min-w-0 flex-1 text-sm" />
+      <input id={campo} name="arquivo" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" className="min-w-0 flex-1 text-sm" />
       <button type="submit" disabled={enviando} className={botao("principal", "sm")}>
         <Icone nome="upload" tamanho={16} /> {enviando ? "Enviando…" : "Enviar"}
       </button>
+      <BotaoCamera nome="arquivo_camera" descricao={doc.tipo} desativado={enviando} />
       {estado.erro && (
         <p role="alert" className="text-xs font-semibold text-pink-profundo sm:basis-full">
           {estado.erro}

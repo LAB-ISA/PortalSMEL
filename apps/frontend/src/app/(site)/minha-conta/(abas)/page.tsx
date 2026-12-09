@@ -3,12 +3,12 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Icone } from "@/components/ui/Icone";
 import { StatusSelo } from "@/components/ui/Selos";
-import { cx } from "@/lib/estilos";
+import { botao, cx } from "@/lib/estilos";
 import { buscarDocumentos, exigirUsuario } from "@/lib/api/conta";
 import { buscarEventos } from "@/lib/api/conteudo";
-import { listarMinhasInscricoes } from "@/lib/api/inscricoes";
+import { buscarMinhaInscricao, listarMinhasInscricoes } from "@/lib/api/inscricoes";
 import { formatarDataIso, formatarTelefone, mascararCpf, rotuloGenero } from "@/lib/conta";
-import { proximoPasso } from "@/lib/inscricao";
+import { pendenciasDaConta, type PendenciaConta } from "@/lib/pendencias-conta";
 
 export const metadata: Metadata = { title: "Minha conta" };
 
@@ -22,16 +22,18 @@ export default async function PaginaVisaoGeral() {
   );
   const recusados = meusDocumentos.filter((d) => d.status === "RECUSADO");
 
-  const pendencias = [
+  // A lista não traz os documentos: o detalhe só das que esperam documento, para dizer qual falta.
+  const detalhes = (
+    await Promise.all(minhasInscricoes.filter((i) => i.status === "pendente_documentos").map((i) => buscarMinhaInscricao(token, i.id).catch(() => null)))
+  ).filter((d) => d !== null);
+  const pendencias: PendenciaConta[] = [
+    ...pendenciasDaConta(minhasInscricoes, detalhes),
     ...recusados.map((d) => ({
-      texto: `${d.tipo}${d.pessoa.tipo === "dependente" ? ` de ${d.pessoa.nome}` : ""} recusado. Envie um novo arquivo.`,
+      texto: `${d.tipo}${d.pessoa.tipo === "dependente" ? ` de ${d.pessoa.nome}` : ""} foi recusado no seu perfil. Envie um novo arquivo.`,
+      acao: "Enviar agora" as const,
       href: "/minha-conta/documentos",
-      icone: "alerta" as const,
+      urgente: false,
     })),
-    ...minhasInscricoes.flatMap((i) => {
-      const passo = proximoPasso(i);
-      return passo.urgente ? [{ texto: `${i.modalidade}, ${i.categoria}: ${passo.titulo.toLowerCase()}.`, href: `/minha-conta/inscricoes/${i.id}`, icone: "pessoas" as const }] : [];
-    }),
   ];
 
   const confirmadas = minhasInscricoes.filter((i) => i.status === "confirmada").length;
@@ -72,13 +74,25 @@ export default async function PaginaVisaoGeral() {
           <h2 id="titulo-pendencias" className="flex items-center gap-2 text-2xl font-bold text-laranja-profundo">
             <Icone nome="sino" /> {pendencias.length} {pendencias.length === 1 ? "pendência precisa" : "pendências precisam"} de você
           </h2>
-          <ul className="grid gap-2 md:grid-cols-2">
+          <ul className="flex flex-col gap-2">
             {pendencias.map((p) => (
-              <li key={p.texto}>
-                <Link href={p.href} className="flex min-h-12 items-center gap-3 rounded-lg bg-white px-4 py-2 text-sm font-semibold text-tinta ring-1 ring-laranja/30 hover:ring-laranja">
-                  <Icone nome={p.icone} tamanho={20} className="shrink-0 text-laranja-escuro" />
-                  <span className="flex-1">{p.texto}</span>
-                  <Icone nome="seta" tamanho={18} className="shrink-0" />
+              <li key={`${p.href}|${p.texto}`} className="flex flex-col gap-3 rounded-lg bg-white px-4 py-3 ring-1 ring-laranja/30 sm:flex-row sm:items-center">
+                <Icone nome={p.acao === "Confirmar vaga" ? "check" : p.acao === "Enviar agora" ? "upload" : "pessoas"} tamanho={20} className="hidden shrink-0 text-laranja-escuro sm:block" />
+                <span className="flex flex-1 flex-col gap-1">
+                  <span className="text-sm font-semibold text-tinta">{p.texto}</span>
+                  {p.prazo && (
+                    <span
+                      className={cx(
+                        "inline-flex items-center gap-1 self-start rounded-full px-2.5 py-0.5 text-xs font-bold",
+                        p.urgente ? "bg-pink-claro text-pink-profundo" : "bg-amarelo-claro text-amarelo-profundo",
+                      )}
+                    >
+                      <Icone nome="relogio" tamanho={13} traco={2.2} /> {p.prazo}
+                    </span>
+                  )}
+                </span>
+                <Link href={p.href} className={cx(botao(p.urgente ? "principal" : "secundario", "sm"), "shrink-0 self-start sm:self-center")}>
+                  {p.acao}
                 </Link>
               </li>
             ))}

@@ -148,6 +148,26 @@ Para quem chega à Secretaria sem conseguir se inscrever pelo site. No painel, d
 O gestor de modalidade só inscreve nas modalidades dele. Se a pessoa sem e-mail quiser acessar a conta depois, a
 administração troca o e-mail dela no banco e ela usa "Esqueci a senha".
 
+## Site público: prévia dos links, sitemap e robots
+
+- **Prévia no WhatsApp e nas redes:** evento, modalidade e notícia mandam título, resumo e foto (Open Graph). A foto é
+  a capa do evento ou da notícia (a modalidade usa a do evento); sem capa, a foto padrão da página. Os endereços saem
+  de `SITE_URL` (`apps/frontend/.env.local`): em produção, preencha com o endereço público, senão a prévia aponta para
+  o endereço interno. O WhatsApp guarda a prévia por um tempo: depois de trocar a capa, a prévia nova pode demorar.
+- **`/sitemap.xml`** lista as páginas públicas, eventos, modalidades, projetos e notícias publicados. **`/robots.txt`**
+  bloqueia o painel, a área logada, a inscrição e os links pessoais (convite, autorização, documentos).
+
+## Para quem se inscreve
+
+- **"Qual categoria é a minha?":** logada, a pessoa vê na modalidade as categorias que servem para ela e para os
+  dependentes (idade do ano da prova e gênero do cadastro) e as outras atrás de "Ver as outras categorias". Quando a
+  categoria foi cadastrada como livre ou mista, o gênero sai do nome ("Masculino Sub 12"). É só uma ajuda: quem
+  confere a idade na inscrição é a API.
+- **Pendências na Minha conta:** o topo da visão geral diz qual documento falta, em qual inscrição, até quando
+  ("faltam 3 dias", "vence hoje") e tem o botão **Enviar agora**; vaga aberta na fila aparece com **Confirmar vaga**.
+- **Foto pela câmera:** no celular, o envio de documento tem **Tirar foto**, que abre a câmera. Foto acima de 1,5 MB
+  ou de 2000 px é reduzida no próprio celular (JPEG, até 2000 px) antes de sair; PDF vai como está.
+
 ## Testes de tela com a API
 
 `pnpm --filter frontend test:e2e` sobe a API na porta 3334 com o banco `festival_verao_e2e` (`scripts/e2e-api.mjs`:

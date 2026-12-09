@@ -81,6 +81,7 @@ export interface PessoaEspera {
 
 export type NomeIcone =
   | "calendario"
+  | "camera"
   | "pino"
   | "relogio"
   | "pessoas"
