@@ -13,7 +13,8 @@ function diaMes(iso: string) {
 /**
  * Destaque da home: o carrossel dos eventos (ver CarrosselDestaque e eventosDoCarrossel) ocupa a tela inteira,
  * com o cabeçalho transparente por cima. Logo abaixo, a faixa das próximas provas do primeiro evento.
- * `foto` troca a foto do primeiro evento (a da home); os outros usam a foto de capa de cada um.
+ * Cada evento usa a própria foto de capa (a de Dados do evento, no painel). `foto` (a da home) só entra no primeiro
+ * evento que não tem capa.
  */
 export function DestaqueEvento({ eventos, foto }: { eventos: Evento[]; foto?: string }) {
   const evento = eventos[0];
@@ -26,9 +27,9 @@ export function DestaqueEvento({ eventos, foto }: { eventos: Evento[]; foto?: st
     periodo: e.periodo,
     local: e.local,
     situacao: e.situacao,
-    imagem: (i === 0 && foto) || e.imagem || undefined,
+    imagem: e.imagem || (i === 0 && foto) || undefined,
     // A foto da home (igreja de Itaúna) tem enquadramento próprio para a igreja ficar inteira.
-    enquadramento: i === 0 && foto ? "object-[27%_center] md:object-[50%_22%]" : undefined,
+    enquadramento: !e.imagem && i === 0 && foto ? "object-[27%_center] md:object-[50%_22%]" : undefined,
     logo: e.identidade?.logo,
   }));
 
