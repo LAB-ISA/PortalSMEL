@@ -1,5 +1,6 @@
 import type { StatusInscricao } from "@festival-de-verao/shared-types";
 import type { Metadata } from "next";
+import { connection } from "next/server";
 import { CabecalhoAdmin, SemDados } from "@/components/admin/CabecalhoAdmin";
 import { TabelaInscricoes } from "@/components/admin/TabelaInscricoes";
 import { eventoDaRota } from "@/components/admin/areaEvento";
@@ -25,6 +26,7 @@ export default async function PaginaAdminInscricoes({
   params,
   searchParams,
 }: PageProps<"/admin/eventos/[evento]/inscricoes">) {
+  await connection();
   const [{ evento }, { token }, query] = await Promise.all([eventoDaRota(params), exigirAdmin(), searchParams]);
   const inscricoes = await listarInscricoesPainel(token, evento.slug, { incluirCanceladas: true });
 

@@ -76,6 +76,22 @@ export function TabelaInscricoes({
   const [abertaId, setAbertaId] = useState<string | null>(() =>
     inscricaoInicialId && inscricoes.some((i) => i.id === inscricaoInicialId) ? inscricaoInicialId : null,
   );
+  const [queryAnterior, setQueryAnterior] = useState({
+    filtroInicial,
+    statusInicial,
+    inscricaoInicialId,
+  });
+  if (
+    queryAnterior.filtroInicial !== filtroInicial ||
+    queryAnterior.statusInicial !== statusInicial ||
+    queryAnterior.inscricaoInicialId !== inscricaoInicialId
+  ) {
+    setQueryAnterior({ filtroInicial, statusInicial, inscricaoInicialId });
+    setAba(statusInicial !== "todos" ? "todas" : filtroInicial);
+    setStatus(statusInicial);
+    setPagina(0);
+    setAbertaId(inscricaoInicialId && inscricoes.some((i) => i.id === inscricaoInicialId) ? inscricaoInicialId : null);
+  }
   const [aviso, setAviso] = useState<{ tipo: "ok" | "erro"; texto: string } | null>(null);
   const [salvando, iniciar] = useTransition();
 
