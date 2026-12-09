@@ -2,12 +2,14 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { CabecalhoAdmin } from "@/components/admin/CabecalhoAdmin";
 import { CartaoArea } from "@/components/admin/CartaoArea";
+import { TarefasDoDia } from "@/components/admin/TarefasDoDia";
 import { rotuloSituacao } from "@/components/site/eventos/CardEvento";
 import { Icone } from "@/components/ui/Icone";
 import { baseEvento, baseProjeto, resumoEvento, resumoProjeto } from "@/lib/admin";
 import { exigirAdmin } from "@/lib/api/admin";
 import { listarEventosAdmin, listarProjetosAdmin } from "@/lib/api/painel";
 import { buscarPendenciasEventos } from "@/lib/api/painel-festival";
+import { tarefasDoDia } from "@/lib/hoje";
 import { ordenarEventos } from "@/lib/portal";
 
 export const metadata: Metadata = { title: "Eventos e projetos" };
@@ -32,12 +34,15 @@ export default async function PaginaInicioAdmin() {
     buscarPendenciasEventos(token).catch(() => []),
   ]);
   const pendenciasPorEvento = new Map(pendencias.map((p) => [p.eventoSlug, p]));
+  const tarefas = tarefasDoDia(pendencias, eventos.map((e) => ({ slug: e.slug, nome: `${e.nome} ${e.edicao}` })));
   return (
     <>
       <CabecalhoAdmin
         titulo="Eventos e projetos"
         descricao="Escolha um evento ou projeto para ver as inscrições e mudar as informações dele."
       />
+
+      <TarefasDoDia tarefas={tarefas} />
 
       <section aria-labelledby="titulo-eventos" className="flex flex-col gap-4">
         <h2 id="titulo-eventos" className="text-2xl font-bold text-marinho">
