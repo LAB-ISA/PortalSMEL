@@ -114,6 +114,8 @@ model User {
   emailConfirmacaoExpiraEm  DateTime? @map("email_confirmacao_expira_em")
   emailConfirmacaoEnviadoEm DateTime? @map("email_confirmacao_enviado_em")
   aceiteTermosEm            DateTime? @map("aceite_termos_em")
+  /// Central de notificações do site: o que aconteceu até aqui já foi visto ("Marcar todas como lidas").
+  notificacoesLidasAte      DateTime? @map("notificacoes_lidas_ate")
 
   ativo     Boolean  @default(true)
   createdAt DateTime @default(now()) @map("created_at")

@@ -121,7 +121,8 @@ export function CabecalhoBase({ pathname, conta }: { pathname: string; conta: Re
             aria-label="Buscar no site"
             aria-current={pathname === "/busca" ? "page" : undefined}
             className={cx(
-              "flex h-11 w-11 items-center justify-center rounded-md transition-colors duration-200",
+              // Em tela de 360 px, com o sino e a conta, a lupa não cabe: a busca fica no menu.
+              "flex h-11 w-11 items-center justify-center rounded-md transition-colors duration-200 max-[399px]:hidden",
               sobreFoto ? "text-white hover:bg-white/15" : "text-tinta-2 hover:bg-azul-claro hover:text-marinho",
             )}
           >
@@ -180,6 +181,20 @@ export function CabecalhoBase({ pathname, conta }: { pathname: string; conta: Re
                   </li>
                 );
               })}
+              <li className="mt-1 border-t border-linha pt-1">
+                <Link
+                  href="/busca"
+                  onClick={() => setAberto(false)}
+                  aria-current={pathname === "/busca" ? "page" : undefined}
+                  className={cx(
+                    "flex min-h-[52px] items-center gap-3 rounded-xl px-3 text-base font-semibold transition-colors duration-200 hover:bg-azul-claro",
+                    pathname === "/busca" ? "bg-azul-claro text-azul-escuro" : "text-tinta-2",
+                  )}
+                >
+                  <Icone nome="busca" tamanho={18} traco={2.2} className="text-tinta-3" />
+                  Buscar no site
+                </Link>
+              </li>
             </ul>
           </nav>
         </>

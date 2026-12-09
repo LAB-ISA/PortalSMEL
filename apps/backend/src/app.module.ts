@@ -21,6 +21,7 @@ import { EventosModule } from './eventos/eventos.module';
 import { InscricoesModule } from './inscricoes/inscricoes.module';
 import { MailModule } from './mail/mail.module';
 import { LgpdModule } from './lgpd/lgpd.module';
+import { NotificacoesModule } from './notificacoes/notificacoes.module';
 import { MatriculasModule } from './matriculas/matriculas.module';
 import { ModalidadesModule } from './modalidades/modalidades.module';
 import { PrismaModule } from './prisma/prisma.module';
@@ -70,6 +71,7 @@ import { UsersModule } from './users/users.module';
     MatriculasModule,
     AlertasModule,
     LgpdModule,
+    NotificacoesModule,
     DependentesModule,
     DocumentosPessoaModule,
     AdminDocumentosModule,

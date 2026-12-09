@@ -102,22 +102,22 @@ test.describe("com a conta", () => {
     await expect(page.getByRole("heading", { level: 3, name: "Masculino Open" })).toBeVisible();
     await semProblemasDeAcessibilidade(page);
 
-    // Item 7: inscrição sem documentos vira pendência com prazo e botão "Enviar agora".
+    // Item 7: inscrição sem documentos vira um próximo passo (uma linha por inscrição) com prazo e "Enviar documentos".
     const categoriaId = await categoriaDoFestival(request, "surf", "surf-feminino-open");
     const criada = await request.post(`${API}/inscricoes`, {
       headers,
       data: { categoriaId, responsavelCompete: true, aceiteRegulamento: true, aceiteTermo: true, aceiteImagem: false, integrantes: [] },
     });
     expect(criada.ok(), await criada.text()).toBe(true);
-    const { id, protocolo } = (await criada.json()) as { id: string; protocolo: string };
+    const { id } = (await criada.json()) as { id: string };
 
     await page.goto("/minha-conta");
-    const pendencias = page.getByRole("region", { name: /pendênci/ });
-    const linha = pendencias.getByRole("listitem").filter({ hasText: `da inscrição ${protocolo}` }).first();
-    await expect(linha).toContainText("Falta enviar o documento");
+    const passos = page.getByRole("region", { name: "Próximos passos" });
+    const linha = passos.getByRole("listitem").filter({ hasText: "Surf, Feminino Open" }).first();
+    await expect(linha).toContainText(/^Enviar /);
     await expect(linha).toContainText(/faltam \d+ dias/);
     await semProblemasDeAcessibilidade(page);
-    await linha.getByRole("link", { name: "Enviar agora" }).click();
+    await linha.getByRole("link", { name: "Enviar documentos" }).click();
     await expect(page).toHaveURL(new RegExp(`/minha-conta/inscricoes/${id}#titulo-equipe$`));
 
     // Item 11: foto pesada (PNG 2400 px) chega à API reduzida, em JPEG.

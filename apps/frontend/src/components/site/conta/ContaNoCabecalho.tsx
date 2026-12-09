@@ -1,8 +1,13 @@
 import Link from "next/link";
+import type { NotificacoesDaConta } from "@festival-de-verao/shared-types";
 import { MenuConta } from "@/components/site/conta/MenuConta";
+import { SinoNotificacoes } from "@/components/site/conta/SinoNotificacoes";
 import { Icone } from "@/components/ui/Icone";
 import { adminAtual } from "@/lib/api/admin";
 import { usuarioAtual } from "@/lib/api/conta";
+import { buscarNotificacoes } from "@/lib/api/notificacoes";
+import { lerToken } from "@/lib/api/sessao";
+import { paraTela } from "@/lib/notificacoes";
 
 /** Link "Entrar" do cabeçalho (também é o que aparece enquanto a sessão carrega). */
 export function LinkEntrar() {
@@ -18,7 +23,21 @@ export function LinkEntrar() {
   );
 }
 
-/** Menu da conta para cidadão ou organização logados; "Entrar" para quem não está (ou se a API não responder). */
+/** Notificações de quem está logado; se a API falhar, o sino aparece vazio em vez de derrubar a página. */
+async function notificacoesDoCabecalho(): Promise<NotificacoesDaConta> {
+  try {
+    const token = await lerToken("usuario");
+    if (token) return await buscarNotificacoes(token);
+  } catch {
+    // Sem notificações desta vez.
+  }
+  return { itens: [], naoLidas: 0 };
+}
+
+/**
+ * Menu da conta para cidadão ou organização logados (o cidadão também ganha o sino das notificações); "Entrar" para
+ * quem não está (ou se a API não responder).
+ */
 export async function ContaNoCabecalho() {
   let usuario: Awaited<ReturnType<typeof usuarioAtual>> = null;
   let admin: Awaited<ReturnType<typeof adminAtual>> = null;
@@ -28,7 +47,15 @@ export async function ContaNoCabecalho() {
   } catch {
     // API fora do ar: o cabeçalho não pode derrubar a página inteira.
   }
-  if (usuario) return <MenuConta nome={usuario.nomeCompleto} email={usuario.email} tipo="usuario" />;
+  if (usuario) {
+    const { itens, naoLidas } = await notificacoesDoCabecalho();
+    return (
+      <>
+        <SinoNotificacoes itens={paraTela(itens)} naoLidas={naoLidas} />
+        <MenuConta nome={usuario.nomeCompleto} email={usuario.email} tipo="usuario" />
+      </>
+    );
+  }
   if (admin) return <MenuConta nome={admin.nome} email={admin.email} tipo="admin" />;
   return <LinkEntrar />;
 }

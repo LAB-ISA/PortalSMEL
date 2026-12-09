@@ -50,21 +50,34 @@ describe("quantoFalta", () => {
 });
 
 describe("pendenciasDaConta", () => {
-  it("diz qual documento falta, até quando e leva ao envio", () => {
+  it("junta os documentos que faltam da inscrição numa linha só, com o prazo", () => {
     const r = resumo({ prazoEm: "2027-01-15T12:00:00Z" });
-    const lista = pendenciasDaConta([r], [detalhe(r, [{ tipo: "Atestado médico", status: "pendente" }, { tipo: "RG", status: "em_analise" }])], agora);
+    const lista = pendenciasDaConta(
+      [r],
+      [
+        detalhe(r, [
+          { tipo: "Atestado médico", status: "pendente" },
+          { tipo: "RG", status: "pendente" },
+          { tipo: "Termo", status: "recusado" },
+          { tipo: "CPF", status: "em_analise" },
+        ]),
+      ],
+      agora,
+    );
     expect(lista).toEqual([
       {
-        texto: "Falta enviar o documento Atestado médico da inscrição FV27-0001 (Surf, Feminino Open) até 15/01 às 09:00",
+        titulo: "Enviar 3 documentos (1 recusado)",
+        onde: "Surf, Feminino Open",
+        ate: "até 15/01 às 09:00",
         prazo: "faltam 5 dias",
-        acao: "Enviar agora",
+        acao: "Enviar documentos",
         href: "/minha-conta/inscricoes/i1#titulo-equipe",
         urgente: false,
       },
     ]);
   });
 
-  it("documento recusado de dependente, convocação da fila e passo da equipe, com o prazo mais curto primeiro", () => {
+  it("documento único recusado de dependente, convocação da fila e passo da equipe, com o prazo mais curto primeiro", () => {
     const docs = resumo({ id: "i1", prazoEm: "2027-01-13T12:00:00Z" });
     const fila = resumo({ id: "i2", protocolo: "FV27-0002", status: "aguardando_equipe", filaConfirmarAte: "2027-01-11T12:00:00Z" });
     const equipe = resumo({ id: "i3", protocolo: "FV27-0003", status: "aguardando_equipe", modalidade: "Vôlei", categoria: "Dupla" });
@@ -73,10 +86,10 @@ describe("pendenciasDaConta", () => {
       [detalhe(docs, [{ tipo: "RG", status: "recusado" }], { nome: "Theo Costa", responsavel: false })],
       agora,
     );
-    expect(lista.map((p) => [p.texto, p.prazo, p.acao, p.urgente])).toEqual([
-      ["Abriu uma vaga no Surf, Feminino Open (FV27-0002): confirme até 11/01 às 09:00", "vence amanhã", "Confirmar vaga", true],
-      ["O documento RG de Theo foi recusado na inscrição FV27-0001 (Surf, Feminino Open): envie de novo até 13/01 às 09:00", "faltam 3 dias", "Enviar agora", false],
-      ["Vôlei, Dupla (FV27-0003): chame o resto da equipe pelo link", undefined, "Ver inscrição", false],
+    expect(lista.map((p) => [p.titulo, p.onde, p.prazo, p.acao, p.urgente])).toEqual([
+      ["Confirmar a vaga que abriu", "Surf, Feminino Open", "vence amanhã", "Confirmar vaga", true],
+      ["Enviar de novo: RG de Theo", "Surf, Feminino Open", "faltam 3 dias", "Enviar documentos", false],
+      ["Chame o resto da equipe pelo link", "Vôlei, Dupla", undefined, "Ver inscrição", false],
     ]);
   });
 
