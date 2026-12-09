@@ -8,11 +8,12 @@ import { AdminMatriculasController } from './admin-matriculas.controller';
 import { MatriculasController } from './matriculas.controller';
 import { MatriculasService } from './matriculas.service';
 import { PrazosMatriculaService } from './prazos-matricula.service';
+import { TurmasAdminService } from './turmas-admin.service';
 
 @Module({
   imports: [UsersModule, AdminAuthModule, DocumentosPessoaModule, InscricoesModule, MailModule],
   controllers: [MatriculasController, AdminMatriculasController],
-  providers: [MatriculasService, PrazosMatriculaService],
+  providers: [MatriculasService, PrazosMatriculaService, TurmasAdminService],
   exports: [MatriculasService],
 })
 export class MatriculasModule {}

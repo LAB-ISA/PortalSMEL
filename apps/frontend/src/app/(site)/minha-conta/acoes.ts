@@ -32,11 +32,34 @@ export async function sair(): Promise<void> {
   redirect("/");
 }
 
+/**
+ * Excluir a própria conta (LGPD): a API pede a senha, cancela o que está ativo, apaga os documentos e anonimiza a conta.
+ * Dá certo → a sessão é encerrada aqui e a pessoa vai para a página de despedida.
+ */
+export async function excluirConta(_estado: EstadoFormulario, dados: FormData): Promise<EstadoFormulario> {
+  const senha = String(dados.get("senha") ?? "");
+  const erros: Record<string, string> = {};
+  if (!senha) erros.senha = "Informe sua senha para confirmar.";
+  if (dados.get("confirmo") !== "sim") erros.confirmo = "Marque a caixa para confirmar que entendeu.";
+  if (Object.keys(erros).length > 0) return { erros };
+
+  try {
+    await api<{ message: string }>("/users/me/excluir", { metodo: "POST", token: await token(), corpo: { senha } });
+  } catch (e) {
+    // 401 com "senha" na mensagem é a senha errada; qualquer outro 401 é sessão vencida (mensagemDeErro manda para o login).
+    if (e instanceof ErroApi && e.status === 401 && /senha/i.test(e.message)) return { erros: { senha: "Senha incorreta." } };
+    return { erro: mensagemDeErro(e) };
+  }
+  await limparSessao("usuario");
+  redirect("/conta-excluida");
+}
+
 export async function salvarDados(_estado: EstadoFormulario, dados: FormData): Promise<EstadoFormulario> {
   const campos = {
     nome: texto(dados, "nome"),
     telefone: texto(dados, "telefone"),
     cidade: texto(dados, "cidade"),
+    bairro: texto(dados, "bairro"),
     genero: texto(dados, "genero") as Genero | "",
   };
   const erros = validarDadosPessoais(campos);
@@ -50,6 +73,7 @@ export async function salvarDados(_estado: EstadoFormulario, dados: FormData): P
         nomeCompleto: campos.nome,
         telefone: campos.telefone,
         cidade: campos.cidade,
+        bairro: campos.bairro || null,
         ...(campos.genero ? { genero: campos.genero } : {}),
       },
     });

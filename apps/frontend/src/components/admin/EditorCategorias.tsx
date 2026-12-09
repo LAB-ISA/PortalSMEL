@@ -1,11 +1,12 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 import { Icone } from "@/components/ui/Icone";
 import { botao, cx } from "@/lib/estilos";
 import { estadoInicial } from "@/lib/formulario";
 import type { Categoria, Modalidade } from "@/lib/tipos";
 import { removerCategoria, salvarCategoria } from "@/app/admin/(painel)/acoes-conteudo";
+import { MAXIMO_LOTE, nomeDaCopia } from "@/lib/categorias-lote";
 import { rotuloFormato, textoIdade } from "@/lib/portal";
 
 const generos: Record<Categoria["genero"], string> = {
@@ -21,6 +22,8 @@ function unidade(m: Modalidade) {
 
 /** Categorias de uma modalidade: vagas de cada uma (salvas por cartão), remoção e criação. */
 export function EditorCategorias({ modalidade: m }: { modalidade: Modalidade }) {
+  // "Duplicar" preenche o formulário de nova categoria; o contador remonta o formulário a cada clique.
+  const [copia, setCopia] = useState<{ categoria: Categoria; vez: number } | null>(null);
   const totalVagas = m.categorias.reduce((s, c) => s + c.vagas, 0);
   const totalInscritos = m.categorias.reduce((s, c) => s + c.inscritos, 0);
 
@@ -58,18 +61,18 @@ export function EditorCategorias({ modalidade: m }: { modalidade: Modalidade }) 
           {m.categorias.map((c) => (
             // A chave muda quando o servidor devolve outras vagas, e o cartão recomeça do valor salvo.
             <li key={`${c.id}-${c.vagas}`}>
-              <CartaoCategoria categoria={c} modalidade={m} />
+              <CartaoCategoria categoria={c} modalidade={m} aoDuplicar={() => setCopia((a) => ({ categoria: c, vez: (a?.vez ?? 0) + 1 }))} />
             </li>
           ))}
         </ul>
       )}
 
-      <NovaCategoria modalidade={m} />
+      <NovaCategoria key={copia?.vez ?? 0} modalidade={m} modelo={copia?.categoria} />
     </div>
   );
 }
 
-function CartaoCategoria({ categoria: c, modalidade: m }: { categoria: Categoria; modalidade: Modalidade }) {
+function CartaoCategoria({ categoria: c, modalidade: m, aoDuplicar }: { categoria: Categoria; modalidade: Modalidade; aoDuplicar: () => void }) {
   const [vagas, setVagas] = useState(c.vagas);
   const [salvo, salvar, salvando] = useActionState(salvarCategoria, estadoInicial);
   const [removido, remover, removendo] = useActionState(removerCategoria, estadoInicial);
@@ -168,6 +171,9 @@ function CartaoCategoria({ categoria: c, modalidade: m }: { categoria: Categoria
         className="mt-auto flex border-t border-linha pt-4"
       >
         <input type="hidden" name="id" value={c.id} />
+        <button type="button" onClick={aoDuplicar} className={botao("fantasma", "sm")} aria-label={`Duplicar ${c.nome}`}>
+          <Icone nome="camadas" tamanho={16} /> Duplicar
+        </button>
         <button
           type="submit"
           disabled={c.inscritos > 0 || removendo}
@@ -181,9 +187,22 @@ function CartaoCategoria({ categoria: c, modalidade: m }: { categoria: Categoria
   );
 }
 
-function NovaCategoria({ modalidade: m }: { modalidade: Modalidade }) {
+function NovaCategoria({ modalidade: m, modelo }: { modalidade: Modalidade; modelo?: Categoria }) {
   const [estado, criar, criando] = useActionState(salvarCategoria, estadoInicial);
+  const nomes = useRef<HTMLTextAreaElement>(null);
+  // Veio de "Duplicar": leva a pessoa até o formulário, com o nome selecionado para trocar.
+  useEffect(() => {
+    if (!modelo || !nomes.current) return;
+    nomes.current.scrollIntoView({ behavior: "smooth", block: "center" });
+    nomes.current.focus();
+    nomes.current.select();
+  }, [modelo]);
   const v = estado.valores;
+  const padrao = (campo: keyof Categoria, reserva?: number | string) => {
+    if (v?.[campo] !== undefined) return v[campo];
+    const valor = modelo?.[campo];
+    return valor === null || valor === undefined ? reserva : String(valor);
+  };
   const campo = (id: string, rotulo: string, props: React.InputHTMLAttributes<HTMLInputElement>) => (
     <div className="flex flex-col gap-1.5">
       <label htmlFor={`nc-${id}`} className="rotulo">
@@ -197,15 +216,33 @@ function NovaCategoria({ modalidade: m }: { modalidade: Modalidade }) {
     <form action={criar} className="flex flex-col gap-4 rounded-2xl border-2 border-dashed border-borda bg-white p-5">
       <input type="hidden" name="modalidadeId" value={m.id} />
       <h2 className="flex items-center gap-2 text-lg font-bold">
-        <Icone nome="mais" /> Nova categoria em {m.nome}
+        <Icone nome="mais" /> {modelo ? `Nova categoria a partir de ${modelo.nome}` : `Nova categoria em ${m.nome}`}
       </h2>
+      <div className="flex flex-col gap-1.5">
+        <label htmlFor="nc-nomes" className="rotulo">
+          Nome
+        </label>
+        <textarea
+          ref={nomes}
+          id="nc-nomes"
+          name="nomes"
+          rows={3}
+          required
+          className="campo py-3"
+          placeholder={"Ex.: Master 40+\nPara criar várias, escreva uma por linha"}
+          defaultValue={v?.nomes ?? (modelo ? nomeDaCopia(modelo.nome) : undefined)}
+          aria-describedby="nc-nomes-ajuda"
+        />
+        <p id="nc-nomes-ajuda" className="ajuda">
+          Uma categoria por linha (até {MAXIMO_LOTE}). Todas nascem com os ajustes abaixo; se um nome já existir, nenhuma é criada.
+        </p>
+      </div>
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {campo("nome", "Nome", { required: true, maxLength: 120, placeholder: "Ex.: Master 40+", defaultValue: v?.nome })}
         <div className="flex flex-col gap-1.5">
           <label htmlFor="nc-genero" className="rotulo">
             Gênero
           </label>
-          <select id="nc-genero" name="genero" className="campo" defaultValue={v?.genero ?? "livre"}>
+          <select id="nc-genero" name="genero" className="campo" defaultValue={padrao("genero", "livre")}>
             {Object.entries(generos).map(([valor, r]) => (
               <option key={valor} value={valor}>
                 {r}
@@ -213,13 +250,13 @@ function NovaCategoria({ modalidade: m }: { modalidade: Modalidade }) {
             ))}
           </select>
         </div>
-        {campo("idadeMinima", "Idade mínima", { type: "number", min: 0, max: 120, placeholder: "Sem mínimo", defaultValue: v?.idadeMinima })}
-        {campo("idadeMaxima", "Idade máxima", { type: "number", min: 0, max: 120, placeholder: "Sem máximo", defaultValue: v?.idadeMaxima })}
-        {campo("atletasMin", "Mínimo de atletas por inscrição", { type: "number", min: 1, required: true, defaultValue: v?.atletasMin ?? m.atletasMin })}
-        {campo("atletasMax", "Máximo de atletas por inscrição", { type: "number", min: 1, required: true, defaultValue: v?.atletasMax ?? m.atletasMax })}
-        {campo("vagas", `Vagas (${unidade(m)})`, { type: "number", min: 1, required: true, defaultValue: v?.vagas ?? 16 })}
-        <button type="submit" disabled={criando} className={cx(botao("secundario"), "self-end")}>
-          {criando ? "Criando…" : "Criar categoria"}
+        {campo("idadeMinima", "Idade mínima", { type: "number", min: 0, max: 120, placeholder: "Sem mínimo", defaultValue: padrao("idadeMinima") })}
+        {campo("idadeMaxima", "Idade máxima", { type: "number", min: 0, max: 120, placeholder: "Sem máximo", defaultValue: padrao("idadeMaxima") })}
+        {campo("vagas", `Vagas (${unidade(m)})`, { type: "number", min: 1, required: true, defaultValue: padrao("vagas", 16) })}
+        {campo("atletasMin", "Mínimo de atletas por inscrição", { type: "number", min: 1, required: true, defaultValue: padrao("atletasMin", m.atletasMin) })}
+        {campo("atletasMax", "Máximo de atletas por inscrição", { type: "number", min: 1, required: true, defaultValue: padrao("atletasMax", m.atletasMax) })}
+        <button type="submit" disabled={criando} className={cx(botao("secundario"), "self-end xl:col-span-2")}>
+          {criando ? "Criando…" : "Criar"}
         </button>
       </div>
       <p className="ajuda">1 atleta: individual. 2: dupla. 3 ou mais: equipe.</p>

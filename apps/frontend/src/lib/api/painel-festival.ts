@@ -5,6 +5,7 @@ import type {
   DocumentoAnaliseAdmin,
   InscricaoDetalhe,
   InscricaoPainelItem,
+  PrestacaoContasEvento,
   RelatorioEventoAdmin,
   ResumoPendenciasEvento,
 } from "@festival-de-verao/shared-types";
@@ -29,12 +30,19 @@ export function listarInscricoesPainel(
   return api<InscricaoPainelItem[]>(`/admin/inscricoes?${qs.toString()}`, { token });
 }
 
+/** `modalidadeSlug` só vale junto com `eventoSlug` (o mesmo slug de modalidade existe em vários eventos). */
 export function listarDocumentosParaAnalise(
   token: string,
   eventoSlug?: string,
+  modalidadeSlug?: string,
 ): Promise<DocumentoAnaliseAdmin[]> {
-  const query = eventoSlug ? `?eventoSlug=${encodeURIComponent(eventoSlug)}` : "";
-  return api<DocumentoAnaliseAdmin[]>(`/admin/documentos-pessoa${query}`, { token });
+  const qs = new URLSearchParams();
+  if (eventoSlug) {
+    qs.set("eventoSlug", eventoSlug);
+    if (modalidadeSlug) qs.set("modalidadeSlug", modalidadeSlug);
+  }
+  const query = qs.toString();
+  return api<DocumentoAnaliseAdmin[]>(`/admin/documentos-pessoa${query ? `?${query}` : ""}`, { token });
 }
 
 export function buscarRelatorioEvento(
@@ -60,4 +68,9 @@ export function listarAvisos(token: string, eventoSlug: string): Promise<AvisoIn
 
 export function buscarInscricaoBalcao(token: string, id: string): Promise<InscricaoDetalhe> {
   return api<InscricaoDetalhe>(`/admin/balcao/inscricoes/${encodeURIComponent(id)}`, { token });
+}
+
+/** Relatório de prestação de contas do evento (participantes, presença e comparação entre edições). */
+export function buscarPrestacaoContas(token: string, eventoSlug: string): Promise<PrestacaoContasEvento> {
+  return api<PrestacaoContasEvento>(`/admin/eventos/${encodeURIComponent(eventoSlug)}/prestacao-contas`, { token });
 }

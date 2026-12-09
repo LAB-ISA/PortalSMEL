@@ -1,10 +1,11 @@
 "use client";
 
 import type { DocumentoAnaliseAdmin, StatusDocumentoPessoa } from "@festival-de-verao/shared-types";
-import { useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { avaliarDocumentoAdmin } from "@/app/admin/(painel)/acoes-festival";
 import { Icone } from "@/components/ui/Icone";
 import { DocumentoSelo } from "@/components/ui/Selos";
+import { acaoDoAtalho, LEGENDA_ATALHOS, MOTIVOS_RECUSA, vizinho } from "@/lib/atalhos-documentos";
 import { botao, cx } from "@/lib/estilos";
 import type { StatusDocumento } from "@/lib/tipos";
 
@@ -14,13 +15,7 @@ const abas: { id: StatusDocumentoPessoa; rotulo: string }[] = [
   { id: "RECUSADO", rotulo: "Recusados" },
 ];
 
-const motivos = [
-  "Arquivo ilegível ou desfocado",
-  "Documento cortado ou sem o verso",
-  "Nome não confere com o cadastro",
-  "Fora da validade",
-  "Falta assinatura",
-];
+const motivos = MOTIVOS_RECUSA;
 
 const ROTULO_ESCOPO = {
   PERFIL: "Perfil (reaproveitável)",
@@ -54,10 +49,18 @@ export function AnaliseDocumentos({ documentos }: { documentos: DocumentoAnalise
   const daAba = docs.filter((d) => d.status === aba);
   const sel = docs.find((d) => d.id === selId) ?? null;
 
+  const campoMotivo = useRef<HTMLSelectElement>(null);
+
   function selecionar(id: string) {
     setSelId(id);
     setRecusando(false);
     setDetalhe("");
+  }
+
+  function abrirRecusa() {
+    setRecusando(true);
+    // O select só existe depois de renderizar: foca no próximo quadro para o teclado continuar no formulário.
+    requestAnimationFrame(() => campoMotivo.current?.focus());
   }
 
   function decidir(status: "APROVADO" | "RECUSADO") {
@@ -91,6 +94,56 @@ export function AnaliseDocumentos({ documentos }: { documentos: DocumentoAnalise
   const ehImagem = sel?.mimeType.startsWith("image/") ?? false;
   const ehPdf = sel?.mimeType === "application/pdf";
 
+  // Atalhos de teclado: o ouvinte é registrado uma vez e chama sempre a versão mais nova do tratador (via ref),
+  // para não ler estado antigo nem registrar e remover o ouvinte a cada tecla.
+  const tratarTecla = useRef<(e: KeyboardEvent) => void>(() => {});
+  useEffect(() => {
+    tratarTecla.current = (e: KeyboardEvent) => {
+      const alvo = e.target instanceof HTMLElement ? e.target : null;
+      const acao = acaoDoAtalho(
+        { key: e.key, ctrlKey: e.ctrlKey, metaKey: e.metaKey, altKey: e.altKey, alvo: alvo?.tagName, editavel: alvo?.isContentEditable },
+        { recusando, temSelecionado: Boolean(sel), podeAvaliar: sel?.status === "EM_ANALISE", salvando, totalMotivos: motivos.length },
+      );
+      if (!acao) return;
+      e.preventDefault();
+      const ids = daAba.map((d) => d.id);
+      switch (acao.tipo) {
+        case "aprovar":
+          decidir("APROVADO");
+          break;
+        case "recusar":
+          abrirRecusa();
+          break;
+        case "confirmarRecusa":
+          decidir("RECUSADO");
+          break;
+        case "cancelarRecusa":
+          setRecusando(false);
+          break;
+        case "motivo":
+          setMotivo(motivos[acao.indice]);
+          break;
+        case "abrirArquivo":
+          if (urlArquivo) window.open(urlArquivo, "_blank", "noopener,noreferrer");
+          break;
+        case "proximo":
+        case "anterior": {
+          const id = vizinho(ids, selId, acao.tipo === "proximo" ? 1 : -1);
+          if (id) {
+            selecionar(id);
+            document.getElementById(`doc-${id}`)?.scrollIntoView({ block: "nearest" });
+          }
+          break;
+        }
+      }
+    };
+  });
+  useEffect(() => {
+    const ouvir = (e: KeyboardEvent) => tratarTecla.current(e);
+    window.addEventListener("keydown", ouvir);
+    return () => window.removeEventListener("keydown", ouvir);
+  }, []);
+
   return (
     <div className="flex flex-col gap-4">
       <div role="tablist" aria-label="Situação dos documentos" className="flex gap-2 overflow-x-auto">
@@ -121,6 +174,26 @@ export function AnaliseDocumentos({ documentos }: { documentos: DocumentoAnalise
         })}
       </div>
 
+      <details className="text-sm text-tinta-2">
+        <summary className="cursor-pointer font-semibold text-marinho">Atalhos de teclado</summary>
+        <ul className="mt-2 flex flex-wrap gap-x-5 gap-y-1.5">
+          {LEGENDA_ATALHOS.map((a) => (
+            <li key={a.acao} className="flex items-center gap-1.5">
+              {a.teclas.map((t) =>
+                t === "…" ? (
+                  <span key={t}>a</span>
+                ) : (
+                  <kbd key={t} className="rounded border border-linha bg-white px-1.5 py-0.5 font-mono text-xs text-marinho shadow-sm">
+                    {t}
+                  </kbd>
+                ),
+              )}
+              <span>{a.acao}</span>
+            </li>
+          ))}
+        </ul>
+      </details>
+
       {aviso && (
         <p
           role={aviso.tipo === "erro" ? "alert" : "status"}
@@ -145,7 +218,9 @@ export function AnaliseDocumentos({ documentos }: { documentos: DocumentoAnalise
               return (
                 <li key={d.id}>
                   <button
+                    id={`doc-${d.id}`}
                     type="button"
+                    aria-current={ativo ? "true" : undefined}
                     onClick={() => selecionar(d.id)}
                     className={cx(
                       "flex w-full flex-col gap-1 rounded-2xl border-2 p-4 text-left transition-colors",
@@ -226,7 +301,7 @@ export function AnaliseDocumentos({ documentos }: { documentos: DocumentoAnalise
                   <button type="button" disabled={salvando} onClick={() => decidir("APROVADO")} className={botao("sucesso")}>
                     <Icone nome="check" tamanho={18} /> {salvando ? "Salvando…" : "Aprovar documento"}
                   </button>
-                  <button type="button" disabled={salvando} onClick={() => setRecusando(true)} className={botao("perigo")}>
+                  <button type="button" disabled={salvando} onClick={abrirRecusa} className={botao("perigo")}>
                     Recusar com motivo
                   </button>
                 </div>
@@ -236,9 +311,11 @@ export function AnaliseDocumentos({ documentos }: { documentos: DocumentoAnalise
                     <label htmlFor="motivo-recusa" className="text-xs font-bold text-pink-profundo">
                       Motivo principal
                     </label>
-                    <select id="motivo-recusa" value={motivo} onChange={(e) => setMotivo(e.target.value)} className="campo text-sm">
-                      {motivos.map((m) => (
-                        <option key={m}>{m}</option>
+                    <select ref={campoMotivo} id="motivo-recusa" value={motivo} onChange={(e) => setMotivo(e.target.value)} className="campo text-sm">
+                      {motivos.map((m, i) => (
+                        <option key={m} value={m}>
+                          {i + 1}. {m}
+                        </option>
                       ))}
                     </select>
                   </div>

@@ -22,6 +22,7 @@ export default async function PaginaListaEspera({ params }: PageProps<"/admin/ev
       protocolo: i.protocolo,
       atleta: i.atleta,
       email: i.email,
+      telefone: i.telefone,
       equipe: i.equipe ?? undefined,
       prova: `${i.modalidadeNome} · ${i.categoriaNome}`,
       filaConfirmarAte: i.filaConfirmarAte!,

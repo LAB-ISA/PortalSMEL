@@ -14,6 +14,8 @@ export interface DadosPessoais {
   nome: string;
   telefone: string;
   cidade: string;
+  /** Opcional. */
+  bairro: string;
   genero: Genero | "";
 }
 

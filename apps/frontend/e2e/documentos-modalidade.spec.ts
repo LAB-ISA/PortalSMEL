@@ -60,6 +60,8 @@ test("documento novo numa modalidade com inscritos: avisa antes, salva, manda e-
   await page.goto("/admin/tipos-documento");
   await expect(page.getByRole("heading", { level: 1, name: "Tipos de documento" })).toBeVisible();
   await semProblemasDeAcessibilidade(page);
+  // O formulário fica recolhido: abre pelo resumo "Novo tipo de documento".
+  await page.locator("summary", { hasText: "Novo tipo de documento" }).click();
   const novo = page.getByRole("form", { name: "Novo tipo de documento" });
   await novo.getByLabel("Nome", { exact: true }).fill(nomeDoc);
   await novo.getByLabel(/Vale para todas as inscrições/).check();
@@ -90,7 +92,7 @@ test("documento novo numa modalidade com inscritos: avisa antes, salva, manda e-
 
 test("não desativa um tipo de documento que uma modalidade ainda pede", async ({ page }) => {
   await page.goto("/admin/tipos-documento");
-  const item = page.getByRole("listitem").filter({ hasText: "Pedido em:" }).first();
+  const item = page.getByRole("listitem").filter({ hasText: /Pedido em \d/ }).first();
   await item.getByRole("button", { name: "Desativar" }).click();
   await expect(item.getByRole("alert")).toContainText("Tire de lá antes de desativar.");
 });

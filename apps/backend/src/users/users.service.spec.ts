@@ -535,6 +535,14 @@ describe('UsersService', () => {
       expect(res.dataNascimento).toBe('1995-05-14');
     });
 
+    it('atualizarPerfil: bairro é opcional (espaços extras saem, vazio apaga)', async () => {
+      mockPrisma.user.update.mockResolvedValue({ ...LINHA, bairro: 'Porto da Roça' });
+      await service.atualizarPerfil('user-1', { bairro: '  Porto  da Roça ' });
+      expect(mockPrisma.user.update.mock.calls[0][0].data).toEqual({ bairro: 'Porto da Roça' });
+      await service.atualizarPerfil('user-1', { bairro: '   ' });
+      expect(mockPrisma.user.update.mock.calls[1][0].data).toEqual({ bairro: null });
+    });
+
     it('atualizarPerfil guarda o telefone só com dígitos', async () => {
       mockPrisma.user.update.mockResolvedValueOnce(LINHA);
 

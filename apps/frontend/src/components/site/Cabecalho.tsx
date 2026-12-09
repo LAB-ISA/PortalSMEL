@@ -116,6 +116,17 @@ export function CabecalhoBase({ pathname, conta }: { pathname: string; conta: Re
         </nav>
 
         <div className="ml-auto flex items-center gap-2 lg:ml-0 lg:justify-self-end">
+          <Link
+            href="/busca"
+            aria-label="Buscar no site"
+            aria-current={pathname === "/busca" ? "page" : undefined}
+            className={cx(
+              "flex h-11 w-11 items-center justify-center rounded-md transition-colors duration-200",
+              sobreFoto ? "text-white hover:bg-white/15" : "text-tinta-2 hover:bg-azul-claro hover:text-marinho",
+            )}
+          >
+            <Icone nome="busca" tamanho={21} traco={2.2} />
+          </Link>
           {conta}
           <button
             type="button"

@@ -168,6 +168,68 @@ administração troca o e-mail dela no banco e ela usa "Esqueci a senha".
 - **Foto pela câmera:** no celular, o envio de documento tem **Tirar foto**, que abre a câmera. Foto acima de 1,5 MB
   ou de 2000 px é reduzida no próprio celular (JPEG, até 2000 px) antes de sair; PDF vai como está.
 
+## Categorias em lote e planilha do evento
+
+- **Várias categorias de uma vez:** em Categorias e vagas › modalidade, escreva um nome por linha no campo Nome (até
+  30). Todas nascem com o gênero, as idades, os atletas e as vagas do formulário. Se algum nome já existir na
+  modalidade (ou se repetir na lista), nenhuma é criada e a mensagem diz qual nome deu problema.
+- **Duplicar:** o botão no cartão da categoria preenche o formulário com os ajustes dela e o nome "<nome> (cópia)".
+  Troque o nome e clique em Criar.
+- **Planilha do evento inteiro:** em Relatórios, **Baixar planilha do evento** gera um CSV único (uma linha por
+  atleta, sem as inscrições canceladas), com Modalidade e Categoria na frente. O gestor recebe só as modalidades dele.
+
+## WhatsApp por botão
+
+Não há integração com a API do WhatsApp (sem token, sem fila, sem custo). A organização vê um botão **"Chamar no
+WhatsApp"** / **"Avisar no WhatsApp"** que abre `https://wa.me/<número>?text=<mensagem>` com a mensagem pronta; quem envia é
+a pessoa da organização, do próprio WhatsApp.
+
+- **Lista de espera › Convocadas aguardando confirmação:** "Avisar no WhatsApp" com a vaga, a prova e o prazo para confirmar.
+- **Inscrições › gaveta da inscrição, ao lado do telefone da pessoa:** "Chamar no WhatsApp" com os documentos que faltam ou
+  foram recusados (e o motivo) e o protocolo.
+- O botão só aparece se o telefone puder ser WhatsApp: celular com DDD (9 dígitos, ou 8 no formato antigo); fixo, número
+  curto ou DDD inválido não gera link (`src/lib/whatsapp.ts`). O endereço é sempre `wa.me`; só o número (dígitos) e o texto
+  (codificado) variam.
+- Os textos ficam em `src/lib/whatsapp.ts` (`mensagemConvocacao`, `mensagemDocumentos`); para mudar o jeito de falar,
+  é lá.
+
+## Monitoramento e alertas
+
+- **Erro 500 no servidor** manda e-mail para `ALERTA_EMAIL` (vários endereços separados por vírgula): assunto
+  `[Portal Esporte e Lazer] Erro 500 em POST /api/rota`, com horário de Brasília e o começo da pilha. O mesmo erro
+  (mesmo método, rota e mensagem, ignorando números) só avisa de novo depois de 1 hora, contando quantas vezes repetiu;
+  no máximo 10 e-mails por hora. Sem `ALERTA_EMAIL` só vai para o log. O cliente nunca vê a pilha: recebe
+  "Erro interno do servidor." sem detalhes.
+- **`GET /api/health`** faz um `SELECT 1` com limite de 3 s: 200 com `banco: "ok"`, ou 503 com `banco: "indisponivel"`.
+- **Cron de verificação e teste de backup:** `deploy/monitoramento/` (passo a passo em `deploy/README.md`).
+- Testes: `pnpm test:scripts` cobre os dois scripts com um servidor falso e backups de mentira. A restauração real no
+  MySQL só roda no servidor (`RESTAURAR=sim`); rode o script uma vez à mão depois de instalar.
+
+## Privacidade e LGPD
+
+- **Política:** `/privacidade` (link no rodapé e no cadastro). O texto fica em `components/site/TextoPrivacidade.tsx`.
+  Ele cita o prazo de **90 dias** para apagar documentos (`DIAS_RETENCAO_DOCUMENTOS`): se mudar
+  `DOCUMENTOS_RETENCAO_DIAS` na API, mude essa constante também.
+- **Excluir a conta** (Minha conta › Meus dados › Excluir minha conta, `POST /users/me/excluir` com a senha):
+  - cancela as inscrições e matrículas ativas (a vaga volta para a fila, com os avisos de sempre) e tira a pessoa das
+    equipes de outros responsáveis;
+  - apaga os documentos (linha e arquivo) dela, dos dependentes e dos menores sem conta das inscrições dela, e apaga os dependentes;
+  - **anonimiza** o resto, porque inscrições e matrículas precisam continuar existindo para a prestação de contas: a
+    conta vira "Conta excluída", os atletas e alunos viram "Participante removido" (sem CPF, contato nem nome; da data
+    de nascimento fica só o ano) e o nome some do texto da linha do tempo;
+  - adultos com conta que entraram numa equipe dela pelo link **não** são tocados;
+  - o e-mail e o CPF ficam livres para um cadastro novo; a pessoa recebe um e-mail de confirmação.
+  - Quem não consegue entrar faz o pedido pessoalmente na Secretaria; a organização não tem tela para excluir conta de
+    outra pessoa (se precisar, é preciso um script no banco).
+- **Prazo para apagar documentos:** todo dia às 3h30 (horário de Brasília) o `RetencaoDocumentosService` apaga o que não tem
+  mais uso há mais do que `DOCUMENTOS_RETENCAO_DIAS` dias (padrão 90, nunca menos de 30):
+  - documento de uma inscrição: quando o evento terminou ou a inscrição foi cancelada ou recusada há mais do que o prazo;
+  - documento de uma matrícula: quando a matrícula foi cancelada há mais do que o prazo;
+  - documento do perfil (RG): quando está parado há mais do que o prazo e a pessoa não tem inscrição ativa em evento que
+    ainda não passou do prazo, nem matrícula ativa.
+  Quem precisar de novo envia de novo. O que foi apagado não volta; o backup do banco e dos documentos (`deploy/`) tem o que
+  existia na data dele, então apague também dos backups antigos se a Secretaria exigir.
+
 ## Testes de tela com a API
 
 `pnpm --filter frontend test:e2e` sobe a API na porta 3334 com o banco `festival_verao_e2e` (`scripts/e2e-api.mjs`:
@@ -176,7 +238,8 @@ front e sobe o `next start` na 3200. O projeto `setup` entra como Marina e como 
 `apps/frontend/e2e/.auth/` (fora do git). Os arquivos enviados nos testes ficam em `apps/backend/storage-e2e/`
 (também fora do git), assim como os e-mails da API de teste (`apps/backend/storage-e2e/emails.jsonl`, de onde os testes
 leem os links de confirmação e de autorização). Os testes de inscrição criam contas novas a cada execução e cancelam o
-que inscreveram no fim. Fora do CI, se já houver algo nas portas 3334 ou 3200, o Playwright reaproveita: pare a API de
+que inscreveram no fim. Cadastro e confirmação de e-mail têm limite por IP; por isso a API de teste confia no proxy
+(`TRUST_PROXY=true`) e cada conta criada manda um `X-Forwarded-For` próprio (`e2e/contas.ts`). Fora do CI, se já houver algo nas portas 3334 ou 3200, o Playwright reaproveita: pare a API de
 desenvolvimento que estiver na 3334 antes de rodar.
 
 ## Publicar um evento ou projeto novo

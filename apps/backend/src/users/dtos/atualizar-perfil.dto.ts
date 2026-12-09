@@ -24,6 +24,12 @@ export class AtualizarPerfilDto {
   @MaxLength(120, { message: 'Cidade deve ter no máximo 120 caracteres.' })
   cidade?: string;
 
+  @ApiPropertyOptional({ example: 'Bacaxá', nullable: true, description: 'Opcional; vazio apaga' })
+  @IsOptional()
+  @IsString({ message: 'Informe o bairro em formato de texto.' })
+  @MaxLength(120, { message: 'Bairro deve ter no máximo 120 caracteres.' })
+  bairro?: string | null;
+
   @ApiPropertyOptional({ enum: Genero })
   @IsOptional()
   @IsEnum(Genero, { message: 'Gênero inválido.' })

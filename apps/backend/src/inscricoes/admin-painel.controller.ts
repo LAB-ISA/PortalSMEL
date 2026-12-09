@@ -28,6 +28,7 @@ import { AdminJwtGuard } from '../admin-auth/guards/admin-jwt.guard';
 import { AdminRolesGuard } from '../admin-auth/guards/admin-roles.guard';
 import { AuthenticatedAdmin } from '../admin-auth/strategies/admin-jwt.strategy';
 import { ParseUuidPtPipe } from '../common/pipes/parse-uuid-pt.pipe';
+import { HistoricoService } from '../historico/historico.service';
 import { AdminPainelService } from './admin-painel.service';
 import {
   AdminAtualizarPresencaDto,
@@ -43,7 +44,10 @@ import {
 @AdminRoles(AdminRole.ADMIN, AdminRole.GESTOR_MODALIDADE)
 @Controller('admin')
 export class AdminPainelController {
-  constructor(private readonly service: AdminPainelService) {}
+  constructor(
+    private readonly service: AdminPainelService,
+    private readonly historico: HistoricoService,
+  ) {}
 
   @Get('dashboard/pendencias-eventos')
   @ApiOperation({
@@ -82,12 +86,22 @@ export class AdminPainelController {
   @ApiOperation({
     summary: 'Cancela inscrição com motivo obrigatório e promove próximo da fila',
   })
-  cancelarInscricao(
+  async cancelarInscricao(
     @CurrentAdmin() admin: AuthenticatedAdmin,
     @Param('id', ParseUuidPtPipe) id: string,
     @Body() dto: AdminCancelarInscricaoDto,
   ) {
-    return this.service.cancelarPorAdmin(admin, id, dto);
+    const r = await this.service.cancelarPorAdmin(admin, id, dto);
+    const promovidas = r.inscricoesPromovidas.length;
+    await this.historico.registrar(admin, {
+      tipo: 'inscricao_cancelada',
+      alvo: 'inscricao',
+      alvoId: r.id,
+      descricao:
+        `Cancelou a inscrição ${r.protocolo}. ${r.motivoCancelamento}` +
+        (promovidas ? ` (${promovidas} da fila ganharam a vaga)` : ''),
+    });
+    return r;
   }
 
   @Patch('inscricoes/:id/presenca')
@@ -107,11 +121,18 @@ export class AdminPainelController {
   @ApiOperation({
     summary: 'Convoca manualmente inscrição da lista de espera quando houver vaga livre',
   })
-  promoverDaFila(
+  async promoverDaFila(
     @CurrentAdmin() admin: AuthenticatedAdmin,
     @Param('id', ParseUuidPtPipe) id: string,
   ): Promise<PromocaoFilaManualResposta> {
-    return this.service.promoverDaFilaManual(admin, id);
+    const r = await this.service.promoverDaFilaManual(admin, id);
+    await this.historico.registrar(admin, {
+      tipo: 'fila_chamada',
+      alvo: 'inscricao',
+      alvoId: r.id,
+      descricao: `Chamou da lista de espera a inscrição ${r.protocolo}`,
+    });
+    return r;
   }
 
   @Get('eventos/:slug/relatorios')
@@ -124,6 +145,21 @@ export class AdminPainelController {
     @Query() query: AdminRelatorioEventoQueryDto = {},
   ): Promise<RelatorioEventoAdmin> {
     return this.service.obterRelatorioEvento(admin, slug, query);
+  }
+
+  @Get('eventos/:slug/exportar')
+  @ApiOperation({ summary: 'Planilha (CSV) com todas as inscrições do evento, uma linha por atleta' })
+  async exportarEvento(
+    @CurrentAdmin() admin: AuthenticatedAdmin,
+    @Param('slug') slug: string,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<StreamableFile> {
+    const arquivo = await this.service.exportarEventoCsv(admin, slug);
+    res.setHeader('Content-Type', arquivo.contentType);
+    res.setHeader('Content-Disposition', `attachment; filename="${arquivo.nomeArquivo}"`);
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Cache-Control', 'private, no-store');
+    return new StreamableFile(arquivo.buffer);
   }
 
   @Get('categorias/:categoriaId/exportar')

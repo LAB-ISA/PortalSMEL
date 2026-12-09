@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { ExcluirConta } from "@/components/site/conta/ExcluirConta";
 import { FormularioDados } from "@/components/site/conta/FormularioDados";
 import { exigirUsuario } from "@/lib/api/conta";
 import { formatarDataIso, formatarTelefone } from "@/lib/conta";
@@ -14,11 +15,12 @@ export default async function PaginaMeusDados() {
         <p className="text-tinta-2">Mantenha seu contato em dia: é por ele que a organização avisa sobre suas inscrições.</p>
       </div>
       <FormularioDados
-        inicial={{ nome: perfil.nomeCompleto, telefone: perfil.telefone ? formatarTelefone(perfil.telefone) : "", cidade: perfil.cidade ?? "", genero: perfil.genero ?? "" }}
+        inicial={{ nome: perfil.nomeCompleto, telefone: perfil.telefone ? formatarTelefone(perfil.telefone) : "", cidade: perfil.cidade ?? "", bairro: perfil.bairro ?? "", genero: perfil.genero ?? "" }}
         email={perfil.email}
         cpf={perfil.cpf}
         nascimento={formatarDataIso(perfil.dataNascimento)}
       />
+      <ExcluirConta />
     </div>
   );
 }
