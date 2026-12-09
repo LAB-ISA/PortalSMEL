@@ -102,7 +102,7 @@ export function BarraLateralBase({ usuario, eventos, projetos, somenteDocumentos
   );
 
   const navegacao = (
-    <nav aria-label="Administração" className="flex flex-1 flex-col gap-5 overflow-y-auto px-3 py-5 [@media(max-height:900px)]:gap-3 [@media(max-height:900px)]:py-3">
+    <nav aria-label="Administração" className="rolagem-discreta flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto overscroll-contain px-3 py-5 [@media(max-height:900px)]:gap-3 [@media(max-height:900px)]:py-3">
       {grupos.map((g) => (
         <div key={g.titulo} className="flex flex-col gap-1 [@media(max-height:900px)]:gap-0.5">
           <span className="px-3 text-xs font-semibold uppercase tracking-wider text-white/80">{g.titulo}</span>
