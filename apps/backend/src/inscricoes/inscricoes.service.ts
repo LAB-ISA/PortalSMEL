@@ -152,7 +152,7 @@ export class InscricoesService implements OnModuleInit {
       }
 
       const total = integrantes.length;
-      if (total === 0) {
+      if (formato === 'individual' && total === 0) {
         throw new BadRequestException('Inclua pelo menos um atleta. Se você vai competir, marque "Vou competir".');
       }
       if (total > categoria.atletasMax) {
@@ -163,6 +163,23 @@ export class InscricoesService implements OnModuleInit {
       }
       if (formato === 'equipe' && !dto.nomeEquipe?.trim()) {
         throw new BadRequestException('Dê um nome para a equipe.');
+      }
+      if (total === 0) {
+        // Técnico/responsável criando dupla ou equipe adulta para chamar todos pelo link: impede travar várias vagas vazias.
+        const vaziaAberta = await tx.inscricao.findFirst({
+          where: {
+            userId: usuarioId,
+            categoriaId: categoria.id,
+            status: { in: STATUS_ATIVOS },
+            integrantes: { none: {} },
+          },
+          select: { id: true },
+        });
+        if (vaziaAberta) {
+          throw new ConflictException(
+            'Você já tem uma inscrição aguardando atletas nesta categoria. Use o link dela para chamar a equipe antes de abrir outra.',
+          );
+        }
       }
       this.conferirCpfsRepetidos(integrantes);
       await this.conferirCpfsNaCategoria(tx, categoria.id, integrantes.map((i) => i.cpf));
@@ -601,6 +618,7 @@ export class InscricoesService implements OnModuleInit {
     cpfs: string[],
     excetoInscricaoId?: string,
   ) {
+    if (cpfs.length === 0) return;
     const repetido = await tx.integranteInscricao.findFirst({
       where: {
         cpf: { in: cpfs },

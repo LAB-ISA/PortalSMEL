@@ -217,10 +217,13 @@ export function FormularioInscricao({ modalidade: m, categoria: c, conta, depend
                   nome="compete"
                 >
                   <strong>Vou competir.</strong>
-                  {formato !== "individual" && " Você entra como responsável e chama o resto pelo link."}
+                  {formato !== "individual" && " Você entra como responsável e recebe o link para chamar o resto ao enviar."}
                 </Opcao>
                 <Opcao marcado={!r.compete} onChange={() => mudar({ compete: false })} nome="compete">
-                  <strong>Só vou inscrever.</strong> Por exemplo, um filho ou uma filha; você cuida da inscrição sem competir.
+                  <strong>Só vou inscrever.</strong>{" "}
+                  {formato !== "individual"
+                    ? "Por exemplo, técnico inscrevendo uma equipe ou responsável por um filho; você recebe o link para chamar os atletas ao enviar."
+                    : "Por exemplo, um filho ou uma filha; você cuida da inscrição sem competir."}
                 </Opcao>
               </div>
               <div className="grid gap-4 md:grid-cols-2">
@@ -252,6 +255,7 @@ export function FormularioInscricao({ modalidade: m, categoria: c, conta, depend
                     Ao enviar, você recebe um <strong>link da {formato === "dupla" ? "dupla" : "equipe"}</strong>. Quem abrir cria a conta ali
                     mesmo e já entra. {c.atletasMin === c.atletasMax ? `São ${c.atletasMax} atletas` : `São de ${c.atletasMin} a ${c.atletasMax} atletas`}; aqui
                     você só põe quem não tem conta própria: seus dependentes e menores de idade.
+                    {!r.compete && " Se todos os atletas forem maiores de 18 anos, pode seguir em frente e enviar o link para eles."}
                   </p>
                 </div>
               )}
@@ -416,7 +420,9 @@ export function FormularioInscricao({ modalidade: m, categoria: c, conta, depend
                 {r.atletas.length > 0 && (
                   <Resumo rotulo="Atletas incluídos" valor={r.atletas.map((a) => (a.tipo === "dependente" ? nomeDependente(a.dependenteId) : a.nome)).join(", ")} />
                 )}
-                {formato !== "individual" && <Resumo rotulo="Os outros" valor="Entram pelo link, depois de enviar" />}
+                {formato !== "individual" && (
+                  <Resumo rotulo={r.compete || r.atletas.length > 0 ? "Os outros" : "Atletas"} valor="Entram pelo link, depois de enviar" />
+                )}
                 <Resumo rotulo="Ao enviar" valor={lotada ? "Lista de espera" : "Vaga reservada por 7 dias"} />
               </dl>
             </div>

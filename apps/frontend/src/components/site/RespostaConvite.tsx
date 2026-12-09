@@ -57,13 +57,17 @@ export function RespostaConvite({ convite, resumo: r, conta }: Props) {
             {r.vagasRestantes === 0 ? "Completa" : `${r.vagasRestantes} ${r.vagasRestantes === 1 ? "lugar livre" : "lugares livres"}`}
           </span>
         </div>
-        <ul className="flex flex-wrap gap-2 text-sm">
-          {r.membros.map((nome, k) => (
-            <li key={k} className="rounded-full bg-turquesa-claro px-3 py-1 font-semibold">
-              {nome}
-            </li>
-          ))}
-        </ul>
+        {r.membros.length > 0 ? (
+          <ul className="flex flex-wrap gap-2 text-sm">
+            {r.membros.map((nome, k) => (
+              <li key={k} className="rounded-full bg-turquesa-claro px-3 py-1 font-semibold">
+                {nome}
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="text-sm text-tinta-3">Nenhum atleta entrou ainda. Você será o primeiro.</p>
+        )}
       </div>
 
       {r.vagasRestantes === 0 ? (

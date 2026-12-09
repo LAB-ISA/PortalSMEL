@@ -162,13 +162,42 @@ describe('InscricoesService', () => {
       expect(r.conviteToken).toBeUndefined();
     });
 
-    it('recusa sem atleta, acima do máximo e equipe sem nome', async () => {
+    it('recusa individual sem atleta, acima do máximo e equipe sem nome', async () => {
+      prisma.categoria.findUniqueOrThrow.mockResolvedValueOnce(categoria({ atletasMin: 1, atletasMax: 1 }));
       await expect(service.criar(RESPONSAVEL.id, dto({ responsavelCompete: false }))).rejects.toThrow(/pelo menos um atleta/);
       prisma.dependente.findFirst.mockResolvedValue({ id: 'dep-1', nomeCompleto: 'Theo', cpf: '11144477735', dataNascimento: nasc(10) });
       const tres = dto({ integrantes: [{ tipo: 'dependente', dependenteId: 'dep-1' }, { tipo: 'dependente', dependenteId: 'dep-1' }] });
       await expect(service.criar(RESPONSAVEL.id, tres)).rejects.toThrow(/no máximo 2/);
       prisma.categoria.findUniqueOrThrow.mockResolvedValue(categoria({ atletasMin: 4, atletasMax: 6 }));
       await expect(service.criar(RESPONSAVEL.id, dto())).rejects.toThrow(/nome para a equipe/);
+    });
+
+    it('técnico/responsável sem competir pode abrir dupla ou equipe adulta para chamar todos pelo link', async () => {
+      prisma.categoria.findUniqueOrThrow.mockResolvedValueOnce(categoria({ atletasMin: 4, atletasMax: 6 }));
+      prisma.inscricao.findFirst.mockResolvedValueOnce(null);
+
+      const r = await service.criar(
+        RESPONSAVEL.id,
+        dto({ responsavelCompete: false, nomeEquipe: 'Vila Adulto', integrantes: [] }),
+      );
+
+      const dados = prisma.inscricao.create.mock.calls[0][0].data;
+      expect(dados.representanteNaEquipe).toBe(false);
+      expect(dados.nomeEquipe).toBe('Vila Adulto');
+      expect(dados.status).toBe('AGUARDANDO_EQUIPE');
+      expect(dados.conviteToken).toEqual(expect.any(String));
+      expect(dados.integrantes.create).toEqual([]);
+      expect(r.conviteToken).toBe(dados.conviteToken);
+      expect(prisma.integranteInscricao.findFirst).not.toHaveBeenCalled();
+    });
+
+    it('bloqueia segunda inscrição vazia ativa do mesmo responsável na mesma categoria (409)', async () => {
+      prisma.inscricao.findFirst.mockResolvedValueOnce({ id: 'insc-vazia' });
+
+      await expect(
+        service.criar(RESPONSAVEL.id, dto({ responsavelCompete: false, integrantes: [] })),
+      ).rejects.toBeInstanceOf(ConflictException);
+      expect(prisma.inscricao.create).not.toHaveBeenCalled();
     });
 
     it('recusa idade fora da categoria com o nome de quem não cabe', async () => {
