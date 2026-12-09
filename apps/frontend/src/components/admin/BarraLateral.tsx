@@ -74,6 +74,7 @@ export function BarraLateralBase({ usuario, eventos, projetos, somenteDocumentos
           ...(somenteDocumentos
             ? []
             : ([
+                { href: "/admin/gestores", rotulo: "Gestores", icone: "pessoas" },
                 { href: "/admin/tipos-documento", rotulo: "Tipos de documento", icone: "certidao" },
                 { href: "/admin/noticias", rotulo: "Notícias", icone: "documento" },
                 { href: "/admin/fotos", rotulo: "Fotos do site", icone: "upload" },
@@ -135,6 +136,9 @@ export function BarraLateralBase({ usuario, eventos, projetos, somenteDocumentos
     <div className="flex flex-col gap-1 border-t border-white/10 p-3 [@media(max-height:900px)]:gap-0 [@media(max-height:900px)]:py-2">
       <Link href="/" className="flex min-h-11 [@media(max-height:900px)]:min-h-9 items-center gap-3 rounded-xl px-3 text-sm font-semibold text-white/80 hover:bg-white/10">
         <Icone nome="olho" tamanho={18} /> Ver site do participante
+      </Link>
+      <Link href="/admin/trocar-senha" className="flex min-h-11 [@media(max-height:900px)]:min-h-9 items-center gap-3 rounded-xl px-3 text-sm font-semibold text-white/80 hover:bg-white/10">
+        <Icone nome="escudo" tamanho={18} /> Trocar senha
       </Link>
       {usuario}
     </div>

@@ -28,6 +28,8 @@ export interface IntegrantePainelItem {
   ehResponsavel: boolean;
   menor: boolean;
   dependente: boolean;
+  /** Só os dígitos; null para quem não tem CPF cadastrado. Serve à busca do check-in. */
+  cpf: string | null;
 }
 
 export interface InscricaoPainelItem {

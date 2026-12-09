@@ -89,6 +89,7 @@ describe('AdminAuthService', () => {
         role: AdminRole.ADMIN,
         passwordHash: hash,
         ativo: true,
+        deveTrocarSenha: false,
       });
 
       const res = await service.login({
@@ -102,6 +103,7 @@ describe('AdminAuthService', () => {
         nome: 'Administrador Festival de Verão',
         email: 'admin@saquarema.rj.gov.br',
         role: AdminRole.ADMIN,
+        deveTrocarSenha: false,
       });
       expect(
         (res.admin as unknown as Record<string, unknown>).passwordHash,
@@ -180,6 +182,8 @@ describe('AdminAuthService', () => {
       expect(
         await bcrypt.compare('GestorForte123', args.data.passwordHash),
       ).toBe(true);
+      // A senha foi definida pela administração: o gestor troca no primeiro acesso.
+      expect(args.data.deveTrocarSenha).toBe(true);
     });
 
     it('rejeita criação de gestor com e-mail duplicado ou nome em branco', async () => {
@@ -267,8 +271,81 @@ describe('AdminAuthService', () => {
       expect(
         await bcrypt.compare('NovaSenhaGestor123', updateData.passwordHash),
       ).toBe(true);
-      // Senha nova encerra as sessões abertas do gestor.
+      // Senha nova encerra as sessões abertas do gestor e obriga a trocar no próximo acesso.
       expect(updateData.senhaAlteradaEm).toBeInstanceOf(Date);
+      expect(updateData.deveTrocarSenha).toBe(true);
+    });
+
+    it('editar só o nome do gestor não obriga a trocar a senha', async () => {
+      mockPrisma.adminUser.findUnique.mockResolvedValueOnce({
+        id: 'gestor-1',
+        email: 'ernane@saquarema.rj.gov.br',
+        role: AdminRole.GESTOR_MODALIDADE,
+      });
+      mockPrisma.adminUser.update.mockResolvedValueOnce({ id: 'gestor-1' });
+      await service.atualizarGestor('gestor-1', { nome: 'Ernane Souza' });
+      expect(mockPrisma.adminUser.update.mock.calls[0][0].data).toEqual({ nome: 'Ernane Souza' });
+    });
+  });
+
+  describe('trocar a própria senha', () => {
+    const conta = async (over: Record<string, unknown> = {}) => ({
+      id: 'gestor-1',
+      nome: 'Ernane',
+      email: 'ernane@saquarema.rj.gov.br',
+      role: AdminRole.GESTOR_MODALIDADE,
+      ativo: true,
+      passwordHash: await bcrypt.hash('Provisoria123', 4),
+      deveTrocarSenha: true,
+      ...over,
+    });
+
+    it('perfil informa se a pessoa precisa trocar a senha', async () => {
+      mockPrisma.adminUser.findUnique.mockResolvedValueOnce(await conta());
+      await expect(service.buscarPerfil('gestor-1')).resolves.toEqual({
+        id: 'gestor-1',
+        nome: 'Ernane',
+        email: 'ernane@saquarema.rj.gov.br',
+        role: AdminRole.GESTOR_MODALIDADE,
+        deveTrocarSenha: true,
+      });
+    });
+
+    it('troca, tira a obrigação, encerra as outras sessões e devolve um token novo', async () => {
+      mockPrisma.adminUser.findUnique.mockResolvedValueOnce(await conta());
+      mockPrisma.adminUser.update.mockResolvedValueOnce({});
+      const res = await service.trocarSenha('gestor-1', { senhaAtual: 'Provisoria123', novaSenha: 'MinhaSenhaNova9' });
+      const data = mockPrisma.adminUser.update.mock.calls[0][0].data;
+      expect(await bcrypt.compare('MinhaSenhaNova9', data.passwordHash)).toBe(true);
+      expect(data.deveTrocarSenha).toBe(false);
+      expect(data.senhaAlteradaEm).toBeInstanceOf(Date);
+      expect(res).toEqual({
+        accessToken: 'admin.jwt.mock',
+        admin: { id: 'gestor-1', nome: 'Ernane', email: 'ernane@saquarema.rj.gov.br', role: AdminRole.GESTOR_MODALIDADE, deveTrocarSenha: false },
+      });
+    });
+
+    it('senha atual errada é recusada sem trocar nada (400, para não derrubar a sessão)', async () => {
+      mockPrisma.adminUser.findUnique.mockResolvedValueOnce(await conta());
+      await expect(
+        service.trocarSenha('gestor-1', { senhaAtual: 'Errada123', novaSenha: 'MinhaSenhaNova9' }),
+      ).rejects.toThrow(new BadRequestException('A senha atual não confere.'));
+      expect(mockPrisma.adminUser.update).not.toHaveBeenCalled();
+    });
+
+    it('a senha nova precisa ser diferente da atual', async () => {
+      mockPrisma.adminUser.findUnique.mockResolvedValueOnce(await conta());
+      await expect(
+        service.trocarSenha('gestor-1', { senhaAtual: 'Provisoria123', novaSenha: 'Provisoria123' }),
+      ).rejects.toThrow(new BadRequestException('A senha nova precisa ser diferente da atual.'));
+      expect(mockPrisma.adminUser.update).not.toHaveBeenCalled();
+    });
+
+    it('conta desativada não troca', async () => {
+      mockPrisma.adminUser.findUnique.mockResolvedValueOnce(await conta({ ativo: false }));
+      await expect(
+        service.trocarSenha('gestor-1', { senhaAtual: 'Provisoria123', novaSenha: 'MinhaSenhaNova9' }),
+      ).rejects.toThrow(UnauthorizedException);
     });
   });
 });

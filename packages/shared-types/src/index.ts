@@ -96,6 +96,19 @@ export interface AdminLogado {
   nome: string;
   email: string;
   role: 'ADMIN' | 'GESTOR_MODALIDADE';
+  /** Senha provisória definida pela administração: precisa trocar antes de usar o painel. */
+  deveTrocarSenha?: boolean;
+}
+
+/** Gestor de modalidade como a tela Gestores do painel recebe (`GET /admin/gestores`). */
+export interface GestorAdmin {
+  id: string;
+  nome: string;
+  email: string;
+  ativo: boolean;
+  /** Ainda não trocou a senha provisória. */
+  deveTrocarSenha: boolean;
+  modalidadesCoordenadas: { id: string; nome: string; slug: string }[];
 }
 
 export interface AuthAdminResposta {

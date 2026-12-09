@@ -16,7 +16,7 @@ vi.mock("@/lib/api/cliente", async () => {
 });
 
 import { ErroApi } from "@/lib/api/cliente";
-import { criarTipoDocumento, enviarAviso, removerCategoria, salvarCategoria, salvarFoto, salvarModalidade, salvarRedes, salvarTipoDocumento } from "./acoes-conteudo";
+import { criarGestor, criarTipoDocumento, enviarAviso, definirGestorModalidade, removerCategoria, salvarCategoria, salvarFoto, salvarGestor, salvarModalidade, salvarRedes, salvarTipoDocumento } from "./acoes-conteudo";
 
 const ID = "3f2b8c1e-1d2a-4b3c-8d4e-5f6a7b8c9d0e";
 const form = (campos: Record<string, string | string[]>) => {
@@ -202,5 +202,57 @@ describe("documentos exigidos e tipos de documento", () => {
     const curto = await enviarAviso({}, form({ modalidadeId: ID, assunto: "A", mensagem: "curta" }));
     expect(curto.erros).toEqual({ assunto: expect.any(String), mensagem: expect.any(String) });
     expect(api).toHaveBeenCalledTimes(1);
+  });
+
+  it("com senha provisória a API recusa (TROCAR_SENHA) e a ação leva para a troca de senha", async () => {
+    api.mockRejectedValueOnce(new ErroApi(403, "Troque a sua senha provisória para continuar.", "TROCAR_SENHA"));
+    await expect(salvarTipoDocumento({}, form({ id: ID, ativo: "nao" }))).rejects.toThrow("redirect:/admin/trocar-senha");
+  });
+
+  it("criarGestor manda nome, e-mail e senha provisória e avisa para repassar a senha", async () => {
+    api.mockResolvedValueOnce({});
+    const r = await criarGestor({}, form({ nome: "Paulo Surf", email: " Paulo@Prefeitura.rj.gov.br ", senha: "Provisoria9" }));
+    expect(api).toHaveBeenCalledWith("/admin/gestores", {
+      metodo: "POST",
+      token: "tk",
+      corpo: { nome: "Paulo Surf", email: "paulo@prefeitura.rj.gov.br", senha: "Provisoria9" },
+    });
+    expect(r.ok).toBe(true);
+    expect(r.mensagem).toContain("Provisoria9");
+  });
+
+  it("criarGestor valida antes de chamar a API e devolve os valores (sem a senha)", async () => {
+    const r = await criarGestor({}, form({ nome: "Pa", email: "sem-arroba", senha: "curta" }));
+    expect(r.erros).toEqual({ nome: expect.any(String), email: expect.any(String), senha: expect.any(String) });
+    expect(r.valores).toEqual({ nome: "Pa", email: "sem-arroba" });
+    expect(api).not.toHaveBeenCalled();
+  });
+
+  it("salvarGestor manda só o que veio: nome, senha nova ou ativo", async () => {
+    api.mockResolvedValue({});
+    await salvarGestor({}, form({ id: ID, nome: "Paulo Silva" }));
+    expect(api).toHaveBeenLastCalledWith(`/admin/gestores/${ID}`, { metodo: "PATCH", token: "tk", corpo: { nome: "Paulo Silva" } });
+    const r = await salvarGestor({}, form({ id: ID, senha: "NovaProv88" }));
+    expect(api).toHaveBeenLastCalledWith(`/admin/gestores/${ID}`, { metodo: "PATCH", token: "tk", corpo: { senha: "NovaProv88" } });
+    expect(r.mensagem).toContain("NovaProv88");
+    await salvarGestor({}, form({ id: ID, ativo: "nao" }));
+    expect(api).toHaveBeenLastCalledWith(`/admin/gestores/${ID}`, { metodo: "PATCH", token: "tk", corpo: { ativo: false } });
+  });
+
+  it("salvarGestor recusa id estranho e senha curta", async () => {
+    expect((await salvarGestor({}, form({ id: "../x", ativo: "nao" }))).erro).toBeDefined();
+    expect((await salvarGestor({}, form({ id: ID, senha: "123" }))).erro).toBeDefined();
+    expect(api).not.toHaveBeenCalled();
+  });
+
+  it("definirGestorModalidade liga ou desliga o gestor da modalidade", async () => {
+    api.mockResolvedValue({});
+    const OUTRO = "7a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d";
+    await definirGestorModalidade({}, form({ id: ID, coordenadorId: OUTRO }));
+    expect(api).toHaveBeenLastCalledWith(`/admin/modalidades/${ID}`, { metodo: "PATCH", token: "tk", corpo: { coordenadorId: OUTRO } });
+    const r = await definirGestorModalidade({}, form({ id: ID, coordenadorId: "" }));
+    expect(api).toHaveBeenLastCalledWith(`/admin/modalidades/${ID}`, { metodo: "PATCH", token: "tk", corpo: { coordenadorId: null } });
+    expect(r.ok).toBe(true);
+    expect((await definirGestorModalidade({}, form({ id: ID, coordenadorId: "x" }))).erro).toBeDefined();
   });
 });
