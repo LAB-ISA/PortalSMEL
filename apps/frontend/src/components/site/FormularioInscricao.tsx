@@ -4,9 +4,8 @@ import Link from "next/link";
 import { useActionState, useMemo, useState } from "react";
 import { inscrever, type EstadoInscricao } from "@/app/(site)/inscricao/acoes";
 import { Icone } from "@/components/ui/Icone";
-import { FormatoSelo } from "@/components/ui/Selos";
 import { aplicarMascaraCpf, aplicarMascaraData, aplicarMascaraTelefone } from "@/lib/conta";
-import { botao, corOnda, cx, statusInscricao } from "@/lib/estilos";
+import { botao, cx, statusInscricao } from "@/lib/estilos";
 import {
   CAMISETAS,
   formatoDe,
@@ -16,8 +15,9 @@ import {
   type AtletaRascunho,
   type RascunhoInscricao,
 } from "@/lib/inscricao";
-import { hrefModalidade } from "@/lib/portal";
+import { hrefModalidade, textoIdade } from "@/lib/portal";
 import type { Categoria, Modalidade } from "@/lib/tipos";
+import { CapaModalidadeFestival, sombraCartaoFestival } from "./CardModalidadeFestival";
 import { LinkConvite } from "./inscricao/LinkConvite";
 
 type Etapa = "voce" | "atletas" | "documentos" | "termo" | "revisao";
@@ -142,7 +142,6 @@ export function FormularioInscricao({ modalidade: m, categoria: c, conta, depend
     );
   }
 
-  const cor = corOnda[m.cor];
   const erro = erroEtapa || estado.erro;
 
   return (
@@ -461,18 +460,7 @@ export function FormularioInscricao({ modalidade: m, categoria: c, conta, depend
       </div>
 
       <aside className="flex flex-col gap-4 lg:sticky lg:top-24 lg:self-start">
-        <div className="overflow-hidden rounded-3xl border-2 border-tinta bg-white shadow-solida-sm">
-          <div className={cx("flex items-center justify-between gap-2 border-b-2 border-tinta px-5 py-4", cor.faixa, m.cor === "roxo" ? "text-white" : "text-tinta")}>
-            <span className="titulo text-2xl">{m.nome}</span>
-            <FormatoSelo formato={formato} />
-          </div>
-          <dl className="flex flex-col gap-2 p-5 text-sm">
-            <Linha rotulo="Categoria" valor={c.nome} />
-            <Linha rotulo="Data" valor={m.data} />
-            <Linha rotulo="Local" valor={m.local} />
-            <Linha rotulo="Vagas" valor={lotada ? `Lotada (${c.listaEspera} na fila)` : `${c.vagas - c.inscritos} de ${c.vagas}`} />
-          </dl>
-        </div>
+        <ResumoInscricao modalidade={m} categoria={c} formato={formato} lotada={lotada} />
       </aside>
     </div>
   );
@@ -555,11 +543,57 @@ function Resumo({ rotulo, valor }: { rotulo: string; valor: string }) {
   );
 }
 
-function Linha({ rotulo, valor }: { rotulo: string; valor: string }) {
+/** Resumo da modalidade e da categoria ao lado do formulário, no mesmo visual dos cartões de modalidade do Festival. */
+function ResumoInscricao({
+  modalidade: m,
+  categoria: c,
+  formato,
+  lotada,
+}: {
+  modalidade: Modalidade;
+  categoria: Categoria;
+  formato: "individual" | "dupla" | "equipe";
+  lotada: boolean;
+}) {
+  const restantes = Math.max(0, c.vagas - c.inscritos);
+  const ocupacao = c.vagas ? Math.min(100, Math.round((c.inscritos / c.vagas) * 100)) : 0;
+  const unidade = formato === "dupla" ? ["dupla", "duplas"] : formato === "equipe" ? ["equipe", "equipes"] : ["vaga", "vagas"];
   return (
-    <div className="flex justify-between gap-3">
-      <dt className="text-tinta-3">{rotulo}</dt>
-      <dd className="text-right font-semibold">{valor}</dd>
-    </div>
+    <section aria-label="Resumo da inscrição" className={cx("flex flex-col overflow-hidden rounded-2xl border border-marinho/5 bg-white", sombraCartaoFestival)}>
+      <CapaModalidadeFestival modalidade={m} sizes="320px" proporcao="aspect-[16/9]">
+        <span className="absolute bottom-4 right-3 inline-flex items-center gap-1 rounded-full bg-white/95 px-2.5 py-0.5 text-xs font-semibold capitalize text-tinta">
+          <Icone nome={formato === "individual" ? "cracha" : "pessoas"} tamanho={13} traco={2.2} />
+          {formato}
+        </span>
+      </CapaModalidadeFestival>
+      <div className="flex flex-col gap-4 p-5 pt-9">
+        <div className="flex flex-col gap-0.5">
+          <p className="titulo text-[1.75rem] leading-tight text-roxo">{m.nome}</p>
+          <p className="font-semibold text-tinta">{c.nome}</p>
+        </div>
+        <ul className="flex flex-col gap-1.5 text-sm text-tinta-2">
+          <li className="flex items-center gap-2">
+            <Icone nome="calendario" tamanho={16} className="shrink-0 text-pink-escuro" /> {m.data}
+          </li>
+          <li className="flex items-start gap-2">
+            <Icone nome="pino" tamanho={16} className="mt-0.5 shrink-0 text-pink-escuro" /> {m.local}
+          </li>
+          <li className="flex items-center gap-2">
+            <Icone nome="pessoas" tamanho={16} className="shrink-0 text-pink-escuro" /> {textoIdade(c.faixaEtaria)}
+          </li>
+        </ul>
+        <div className="flex flex-col gap-1.5">
+          <div className="flex items-baseline justify-between text-sm">
+            <span className={cx("font-bold", lotada ? "text-tinta-2" : "text-turquesa-escuro")}>
+              {lotada ? `Lotada, ${c.listaEspera} na fila` : `${restantes} ${unidade[restantes === 1 ? 0 : 1]} de ${c.vagas}`}
+            </span>
+            <span className="tabular-nums text-tinta-3">{ocupacao}% ocupado</span>
+          </div>
+          <div className="h-2.5 overflow-hidden rounded-full bg-[#efebe5]" aria-hidden>
+            <div className={cx("h-full rounded-full", ocupacao >= 80 ? "bg-laranja" : "bg-turquesa")} style={{ width: `${ocupacao}%` }} />
+          </div>
+        </div>
+      </div>
+    </section>
   );
 }
