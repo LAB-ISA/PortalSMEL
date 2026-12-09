@@ -451,6 +451,7 @@ export class AdminPainelService {
           ehResponsavel: m.ehResponsavel,
           menor: !m.userId && !m.dependenteId,
           dependente: Boolean(m.dependenteId),
+          cpf: m.cpf ?? null,
         })),
       };
     });
