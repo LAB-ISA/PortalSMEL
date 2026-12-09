@@ -8,6 +8,7 @@ import {
 import type {
   CategoriaQuaseLotada,
   DashboardEventoResumo,
+  DocumentoIntegrantePainel,
   InscricaoPainelItem,
   PromocaoFilaManualResposta,
   RelatorioEventoAdmin,
@@ -346,11 +347,20 @@ export class AdminPainelService {
         presencaDia: true,
         nomeEquipe: true,
         representanteNaEquipe: true,
+        emergenciaNome: true,
+        emergenciaTelefone: true,
         motivoCancelamento: true,
         prazoEm: true,
         filaConfirmarAte: true,
         createdAt: true,
-        user: { select: { nomeCompleto: true, email: true } },
+        user: {
+          select: {
+            nomeCompleto: true,
+            email: true,
+            telefone: true,
+            cidade: true,
+          },
+        },
         integrantes: {
           orderBy: { ordem: 'asc' },
           select: {
@@ -362,6 +372,20 @@ export class AdminPainelService {
             dependenteId: true,
             cpf: true,
             dataNascimento: true,
+            camiseta: true,
+            responsavelNome: true,
+            responsavelCpf: true,
+            responsavelParentesco: true,
+            responsavelEmail: true,
+            autorizadoEm: true,
+            user: { select: { email: true, telefone: true, cidade: true } },
+            dependente: {
+              select: {
+                responsavel: {
+                  select: { nomeCompleto: true, cpf: true, email: true },
+                },
+              },
+            },
           },
         },
         categoria: {
@@ -415,15 +439,20 @@ export class AdminPainelService {
             escopo: true,
             status: true,
             motivoRecusa: true,
+            mimeType: true,
+            nomeArquivo: true,
+            updatedAt: true,
           },
         })
       : [];
 
     const docsPorChave = new Map<string, typeof docs>();
+    const docsPorId = new Map<string, (typeof docs)[number]>();
     for (const d of docs) {
       const lista = docsPorChave.get(d.donoChave) ?? [];
       lista.push(d);
       docsPorChave.set(d.donoChave, lista);
+      docsPorId.set(d.id, d);
     }
 
     const posPorCategoria = new Map<string, number>();
@@ -447,15 +476,52 @@ export class AdminPainelService {
 
       let documentosTotal = 0;
       let documentosOk = 0;
-      for (const integ of i.integrantes) {
+      let documentosEmAnalise = 0;
+      const integrantes = i.integrantes.map((m) => {
         const exigidos = documentosExigidos(
           tiposAtivos,
-          docsPorChave.get(donoChaveDoIntegrante(integ)) ?? [],
+          docsPorChave.get(donoChaveDoIntegrante(m)) ?? [],
           i.id,
         );
-        documentosTotal += exigidos.length;
-        documentosOk += exigidos.filter((d) => d.status === 'aprovado').length;
-      }
+        const documentosIntegrante: DocumentoIntegrantePainel[] = exigidos.map((ex) => {
+          const bruto = ex.documentoId ? docsPorId.get(ex.documentoId) : undefined;
+          return {
+            ...ex,
+            ...(bruto
+              ? {
+                  nomeArquivo: bruto.nomeArquivo,
+                  mimeType: bruto.mimeType,
+                  enviadoEm: bruto.updatedAt.toISOString(),
+                }
+              : {}),
+          };
+        });
+        documentosTotal += documentosIntegrante.length;
+        documentosOk += documentosIntegrante.filter((d) => d.status === 'aprovado').length;
+        documentosEmAnalise += documentosIntegrante.filter((d) => d.status === 'em_analise').length;
+
+        const respDep = m.dependente?.responsavel;
+        return {
+          id: m.id,
+          nome: m.nomeCompleto,
+          situacao: m.situacao,
+          ehResponsavel: m.ehResponsavel,
+          menor: !m.userId && !m.dependenteId,
+          dependente: Boolean(m.dependenteId),
+          cpf: m.cpf ?? null,
+          dataNascimento: m.dataNascimento.toISOString().slice(0, 10),
+          camiseta: m.camiseta ?? null,
+          email: m.user?.email ?? null,
+          telefone: m.user?.telefone ?? null,
+          cidade: m.user?.cidade ?? null,
+          responsavelNome: m.responsavelNome ?? respDep?.nomeCompleto ?? null,
+          responsavelCpf: m.responsavelCpf ?? respDep?.cpf ?? null,
+          responsavelParentesco: m.responsavelParentesco ?? (respDep ? 'Responsável legal (conta)' : null),
+          responsavelEmail: m.responsavelEmail ?? respDep?.email ?? null,
+          autorizadoEm: m.autorizadoEm ? m.autorizadoEm.toISOString() : null,
+          documentos: documentosIntegrante,
+        };
+      });
 
       const temMenor = i.integrantes.some(
         (m) => calcularIdadeExataEmData(m.dataNascimento, hoje) < 18,
@@ -469,6 +535,10 @@ export class AdminPainelService {
         posicaoFilaEspera,
         atleta: i.user.nomeCompleto,
         email: i.user.email,
+        telefone: i.user.telefone ?? null,
+        cidade: i.user.cidade ?? null,
+        emergenciaNome: i.emergenciaNome ?? null,
+        emergenciaTelefone: i.emergenciaTelefone ?? null,
         equipe: i.nomeEquipe,
         representanteNaEquipe: i.representanteNaEquipe,
         modalidadeSlug: i.categoria.modalidade.slug,
@@ -483,16 +553,9 @@ export class AdminPainelService {
           ? i.filaConfirmarAte.toISOString()
           : null,
         documentosOk,
+        documentosEmAnalise,
         documentosTotal,
-        integrantes: i.integrantes.map((m) => ({
-          id: m.id,
-          nome: m.nomeCompleto,
-          situacao: m.situacao,
-          ehResponsavel: m.ehResponsavel,
-          menor: !m.userId && !m.dependenteId,
-          dependente: Boolean(m.dependenteId),
-          cpf: m.cpf ?? null,
-        })),
+        integrantes,
       };
     });
   }

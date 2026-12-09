@@ -35,6 +35,19 @@ export interface DashboardEventoResumo {
   porStatus: Record<StatusInscricao, number>;
 }
 
+export interface DocumentoIntegrantePainel {
+  tipoSlug: string;
+  tipo: string;
+  reaproveitavel: boolean;
+  status: 'pendente' | 'em_analise' | 'aprovado' | 'recusado';
+  motivo?: string;
+  documentoId?: string;
+  nomeArquivo?: string;
+  mimeType?: string;
+  /** ISO */
+  enviadoEm?: string;
+}
+
 export interface IntegrantePainelItem {
   id: string;
   nome: string;
@@ -44,6 +57,19 @@ export interface IntegrantePainelItem {
   dependente: boolean;
   /** Só os dígitos; null para quem não tem CPF cadastrado. Serve à busca do check-in. */
   cpf: string | null;
+  /** AAAA-MM-DD */
+  dataNascimento: string;
+  camiseta: string | null;
+  email: string | null;
+  telefone: string | null;
+  cidade: string | null;
+  responsavelNome: string | null;
+  responsavelCpf: string | null;
+  responsavelParentesco: string | null;
+  responsavelEmail: string | null;
+  /** ISO */
+  autorizadoEm: string | null;
+  documentos: DocumentoIntegrantePainel[];
 }
 
 export interface InscricaoPainelItem {
@@ -54,6 +80,10 @@ export interface InscricaoPainelItem {
   posicaoFilaEspera: number | null;
   atleta: string;
   email: string;
+  telefone: string | null;
+  cidade: string | null;
+  emergenciaNome: string | null;
+  emergenciaTelefone: string | null;
   equipe: string | null;
   representanteNaEquipe: boolean;
   modalidadeSlug: string;
@@ -69,6 +99,7 @@ export interface InscricaoPainelItem {
   /** ISO */
   filaConfirmarAte: string | null;
   documentosOk: number;
+  documentosEmAnalise: number;
   documentosTotal: number;
   integrantes: IntegrantePainelItem[];
 }
