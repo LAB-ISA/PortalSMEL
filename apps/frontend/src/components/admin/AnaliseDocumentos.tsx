@@ -5,7 +5,7 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import { avaliarDocumentoAdmin } from "@/app/admin/(painel)/acoes-festival";
 import { Icone } from "@/components/ui/Icone";
 import { DocumentoSelo } from "@/components/ui/Selos";
-import { acaoDoAtalho, LEGENDA_ATALHOS, vizinho } from "@/lib/atalhos-documentos";
+import { acaoDoAtalho, LEGENDA_ATALHOS, MOTIVOS_RECUSA, vizinho } from "@/lib/atalhos-documentos";
 import { botao, cx } from "@/lib/estilos";
 import type { StatusDocumento } from "@/lib/tipos";
 
@@ -15,13 +15,7 @@ const abas: { id: StatusDocumentoPessoa; rotulo: string }[] = [
   { id: "RECUSADO", rotulo: "Recusados" },
 ];
 
-const motivos = [
-  "Arquivo ilegível ou desfocado",
-  "Documento cortado ou sem o verso",
-  "Nome não confere com o cadastro",
-  "Fora da validade",
-  "Falta assinatura",
-];
+const motivos = MOTIVOS_RECUSA;
 
 const ROTULO_ESCOPO = {
   PERFIL: "Perfil (reaproveitável)",
