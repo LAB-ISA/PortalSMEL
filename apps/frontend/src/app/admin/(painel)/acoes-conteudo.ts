@@ -364,6 +364,52 @@ export async function salvarTipoDocumento(_estado: EstadoFormulario, form: FormD
   return concluir(["eventos"], mensagem);
 }
 
+const pessoas = (n: number) => `${n} ${n === 1 ? "pessoa" : "pessoas"}`;
+
+/**
+ * Aviso por e-mail aos inscritos de uma modalidade (ou categoria). Primeiro pergunta à API quantas pessoas recebem e
+ * devolve a pergunta para a tela confirmar; com `confirmado=sim`, envia (a API põe na fila e começa a mandar).
+ */
+export async function enviarAviso(_estado: EstadoFormulario, form: FormData): Promise<EstadoFormulario> {
+  const valores = {
+    modalidadeId: texto(form, "modalidadeId"),
+    categoriaId: texto(form, "categoriaId"),
+    listaEspera: texto(form, "incluirListaEspera") === "sim" ? "sim" : "nao",
+    assunto: texto(form, "assunto"),
+    // O navegador manda as quebras de linha do textarea como \r\n; a tela compara com o que está digitado (\n).
+    mensagem: String(form.get("mensagem") ?? "").replace(/\r\n?/g, "\n").trim(),
+  };
+  if (!UUID.test(valores.modalidadeId)) return { erro: "Escolha a modalidade.", valores };
+  if (valores.categoriaId && !UUID.test(valores.categoriaId)) return { erro: "Categoria inválida.", valores };
+  const erros: Record<string, string> = {};
+  if (valores.assunto.length < 3) erros.assunto = "Escreva um assunto (pelo menos 3 letras).";
+  if (valores.mensagem.length < 10) erros.mensagem = "Escreva a mensagem (pelo menos 10 caracteres).";
+  if (Object.keys(erros).length) return { erros, valores };
+
+  const corpo = {
+    modalidadeId: valores.modalidadeId,
+    ...(valores.categoriaId ? { categoriaId: valores.categoriaId } : {}),
+    assunto: valores.assunto,
+    mensagem: valores.mensagem,
+    incluirListaEspera: valores.listaEspera === "sim",
+  };
+  const confirmado = form.get("confirmado") === "sim";
+  try {
+    const r = await api<{ destinatarios: number }>("/admin/avisos", {
+      metodo: "POST",
+      token: await token(),
+      corpo: confirmado ? corpo : { ...corpo, previa: true },
+    });
+    if (!confirmado) {
+      if (r.destinatarios === 0) return { erro: "Ninguém para avisar com essa escolha (nenhuma inscrição ativa).", valores };
+      return { confirmar: `O aviso vai para ${pessoas(r.destinatarios)} por e-mail. Confere o texto e confirma o envio?`, valores };
+    }
+    return concluir([], `Aviso enviado para ${pessoas(r.destinatarios)}. Os e-mails saem em alguns minutos; acompanhe abaixo.`);
+  } catch (e) {
+    return { erro: mensagemDeErro(e), valores };
+  }
+}
+
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const MINIMO_SENHA_GESTOR = 8;
 

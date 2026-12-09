@@ -95,3 +95,21 @@ export interface PromocaoFilaManualResposta {
   status: StatusInscricao;
   message: string;
 }
+
+/** Aviso em massa enviado pela organização (histórico do painel). */
+export interface AvisoInscritosAdmin {
+  id: string;
+  assunto: string;
+  mensagem: string;
+  enviadoPor: string;
+  modalidade: string;
+  /** null = todas as categorias da modalidade. */
+  categoria: string | null;
+  incluiuListaEspera: boolean;
+  destinatarios: number;
+  enviados: number;
+  pendentes: number;
+  falhas: number;
+  /** ISO */
+  criadoEm: string;
+}

@@ -16,7 +16,7 @@ vi.mock("@/lib/api/cliente", async () => {
 });
 
 import { ErroApi } from "@/lib/api/cliente";
-import { criarGestor, criarTipoDocumento, definirGestorModalidade, removerCategoria, salvarCategoria, salvarFoto, salvarGestor, salvarModalidade, salvarRedes, salvarTipoDocumento } from "./acoes-conteudo";
+import { criarGestor, criarTipoDocumento, enviarAviso, definirGestorModalidade, removerCategoria, salvarCategoria, salvarFoto, salvarGestor, salvarModalidade, salvarRedes, salvarTipoDocumento } from "./acoes-conteudo";
 
 const ID = "3f2b8c1e-1d2a-4b3c-8d4e-5f6a7b8c9d0e";
 const form = (campos: Record<string, string | string[]>) => {
@@ -166,6 +166,42 @@ describe("documentos exigidos e tipos de documento", () => {
   it("salvarTipoDocumento recusa id estranho", async () => {
     expect((await salvarTipoDocumento({}, form({ id: "../x", ativo: "nao" }))).erro).toBeDefined();
     expect(api).not.toHaveBeenCalled();
+  });
+
+  it("enviarAviso primeiro só conta quem recebe e pede confirmação, sem enviar", async () => {
+    api.mockResolvedValueOnce({ destinatarios: 12 });
+    const r = await enviarAviso({}, form({ modalidadeId: ID, categoriaId: "", assunto: "Prova adiada", mensagem: "Por causa da chuva,\r\n\r\na prova foi para domingo." }));
+    expect(api).toHaveBeenCalledWith("/admin/avisos", {
+      metodo: "POST",
+      token: "tk",
+      corpo: { modalidadeId: ID, assunto: "Prova adiada", mensagem: "Por causa da chuva,\n\na prova foi para domingo.", incluirListaEspera: false, previa: true },
+    });
+    expect(r.confirmar).toContain("12 pessoas");
+    expect(r.valores).toMatchObject({ modalidadeId: ID, categoriaId: "", listaEspera: "nao" });
+  });
+
+  it("enviarAviso confirmado manda de verdade (com categoria e lista de espera)", async () => {
+    const CAT = "7a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d";
+    api.mockResolvedValueOnce({ id: "a-1", destinatarios: 3 });
+    const r = await enviarAviso(
+      {},
+      form({ modalidadeId: ID, categoriaId: CAT, incluirListaEspera: "sim", assunto: "Mudou o local", mensagem: "A prova será na Praia da Vila.", confirmado: "sim" }),
+    );
+    expect(api).toHaveBeenCalledWith("/admin/avisos", {
+      metodo: "POST",
+      token: "tk",
+      corpo: { modalidadeId: ID, categoriaId: CAT, assunto: "Mudou o local", mensagem: "A prova será na Praia da Vila.", incluirListaEspera: true },
+    });
+    expect(r.ok).toBe(true);
+    expect(r.mensagem).toContain("3 pessoas");
+  });
+
+  it("enviarAviso sem ninguém para avisar ou com texto curto não segue", async () => {
+    api.mockResolvedValueOnce({ destinatarios: 0 });
+    expect((await enviarAviso({}, form({ modalidadeId: ID, assunto: "Aviso", mensagem: "Mensagem longa o bastante." }))).erro).toContain("Ninguém");
+    const curto = await enviarAviso({}, form({ modalidadeId: ID, assunto: "A", mensagem: "curta" }));
+    expect(curto.erros).toEqual({ assunto: expect.any(String), mensagem: expect.any(String) });
+    expect(api).toHaveBeenCalledTimes(1);
   });
 
   it("com senha provisória a API recusa (TROCAR_SENHA) e a ação leva para a troca de senha", async () => {

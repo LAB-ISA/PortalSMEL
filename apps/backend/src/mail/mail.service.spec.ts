@@ -2,6 +2,7 @@ import { Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Test, TestingModule } from '@nestjs/testing';
 import * as nodemailer from 'nodemailer';
+import { PrismaService } from '../prisma/prisma.service';
 import { MailService } from './mail.service';
 
 jest.mock('nodemailer', () => ({
@@ -12,6 +13,7 @@ describe('MailService', () => {
   let service: MailService;
   const mockedCreateTransport = nodemailer.createTransport as jest.Mock;
   const mockSendMail = jest.fn();
+  const mockPrisma = { emailPendente: { create: jest.fn() } };
 
   function buildConfigService(values: Record<string, string | undefined>) {
     return {
@@ -27,6 +29,7 @@ describe('MailService', () => {
           provide: ConfigService,
           useValue: buildConfigService(values),
         },
+        { provide: PrismaService, useValue: mockPrisma },
       ],
     }).compile();
 
@@ -151,6 +154,27 @@ describe('MailService', () => {
         service.avisar({ para: 'a@b.com', nome: 'Ana', assunto: 'Teste', paragrafos: ['Oi'] }),
       ).resolves.toBeUndefined();
       expect(erro).toHaveBeenCalledWith(expect.stringContaining('conexão recusada'));
+    });
+
+    it('falha do SMTP põe o aviso na fila para tentar de novo em 5 minutos', async () => {
+      service = await createService({ SMTP_HOST: 'smtp.exemplo.com' });
+      mockSendMail.mockRejectedValueOnce(new Error('timeout'));
+      jest.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
+      const antes = Date.now();
+      await service.avisar({ para: 'a@b.com', nome: 'Ana', assunto: 'Teste', paragrafos: ['Oi'] });
+      const { data } = mockPrisma.emailPendente.create.mock.calls[0][0];
+      expect(data).toMatchObject({ para: 'a@b.com', assunto: 'Teste — Esporte e Lazer Saquarema', tentativas: 1, ultimoErro: 'timeout' });
+      expect(data.texto).toContain('Olá, Ana!');
+      expect(data.proximaTentativaEm.getTime()).toBeGreaterThanOrEqual(antes + 5 * 60_000);
+    });
+
+    it('se nem a fila aceitar, só registra no log', async () => {
+      service = await createService({ SMTP_HOST: 'smtp.exemplo.com' });
+      mockSendMail.mockRejectedValueOnce(new Error('timeout'));
+      mockPrisma.emailPendente.create.mockRejectedValueOnce(new Error('banco fora'));
+      const erro = jest.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
+      await expect(service.avisar({ para: 'a@b.com', nome: 'Ana', assunto: 'Teste', paragrafos: ['Oi'] })).resolves.toBeUndefined();
+      expect(erro).toHaveBeenCalledWith(expect.stringContaining('banco fora'));
     });
 
     it('monta o link do site e escapa o HTML', async () => {
