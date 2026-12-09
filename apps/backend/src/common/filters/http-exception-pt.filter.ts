@@ -4,8 +4,10 @@ import {
   ExceptionFilter,
   HttpException,
   HttpStatus,
+  Logger,
 } from '@nestjs/common';
-import { Response } from 'express';
+import { Request, Response } from 'express';
+import type { ErroInterno } from '../alertas/alerta-erro.service';
 
 const NOMES_STATUS_PT: Record<number, string> = {
   [HttpStatus.BAD_REQUEST]: 'Requisição inválida',
@@ -69,11 +71,40 @@ function normalizarMensagemPt(
   return texto || NOMES_STATUS_PT[status] || 'Não foi possível concluir a requisição.';
 }
 
-@Catch(HttpException)
+/** Troca ids, números e códigos longos por `:id`, para a rota que vai no alerta não carregar token. */
+function rotaSemSegredo(req: Request): string {
+  const doCodigo = (req.route as { path?: unknown } | undefined)?.path;
+  if (typeof doCodigo === 'string') return doCodigo;
+  return (req.originalUrl ?? req.url ?? '')
+    .split('?')[0]
+    .split('/')
+    .map((p) => (/^\d+$/.test(p) || /^[0-9a-zA-Z_-]{20,}$/.test(p) ? ':id' : p))
+    .join('/');
+}
+
+/**
+ * Padroniza as respostas de erro em português. Erro que ninguém previu vira um 500 genérico (sem vazar a mensagem) e,
+ * como os de status 5xx, é entregue a `aoErroInterno` para o alerta por e-mail.
+ */
+@Catch()
 export class HttpExceptionPtFilter implements ExceptionFilter {
-  catch(exception: HttpException, host: ArgumentsHost): void {
+  private readonly logger = new Logger('Erro');
+
+  constructor(private readonly aoErroInterno?: (erro: ErroInterno) => void) {}
+
+  catch(exception: unknown, host: ArgumentsHost): void {
     const response = host.switchToHttp().getResponse<Response>();
+    if (!(exception instanceof HttpException)) {
+      this.erroInterno(exception, host);
+      response.status(HttpStatus.INTERNAL_SERVER_ERROR).json({
+        message: 'Erro interno do servidor.',
+        error: NOMES_STATUS_PT[HttpStatus.INTERNAL_SERVER_ERROR],
+        statusCode: HttpStatus.INTERNAL_SERVER_ERROR,
+      });
+      return;
+    }
     const status = exception.getStatus();
+    if (status >= 500) this.erroInterno(exception, host);
     const raw = exception.getResponse();
 
     if (typeof raw === 'string') {
@@ -96,5 +127,18 @@ export class HttpExceptionPtFilter implements ExceptionFilter {
         (typeof body.error === 'string' ? body.error : 'Erro'),
       statusCode: status,
     });
+  }
+
+  private erroInterno(exception: unknown, host: ArgumentsHost): void {
+    const erro = exception instanceof Error ? exception : new Error(String(exception));
+    const status = exception instanceof HttpException ? exception.getStatus() : HttpStatus.INTERNAL_SERVER_ERROR;
+    this.logger.error(erro.message, erro.stack);
+    if (!this.aoErroInterno) return;
+    try {
+      const req = host.switchToHttp().getRequest<Request>();
+      this.aoErroInterno({ metodo: req.method, rota: rotaSemSegredo(req), status, mensagem: erro.message, stack: erro.stack });
+    } catch {
+      // O aviso nunca atrapalha a resposta.
+    }
   }
 }
