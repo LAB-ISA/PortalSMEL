@@ -53,3 +53,54 @@ jobs:
 
       - name: Testes dos scripts de dev
         run: pnpm test:scripts
+
+  # Testes de tela com a API de verdade: o MySQL roda como serviço e o Playwright sobe a API de teste
+  # (scripts/e2e-api.mjs: migrations + seeds no banco festival_verao_e2e) e o `next start`.
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: festival_dev
+          MYSQL_DATABASE: festival_verao_e2e
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -pfestival_dev"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=20
+    env:
+      E2E_DATABASE_URL: mysql://root:festival_dev@127.0.0.1:3306/festival_verao_e2e
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Instalar dependências
+        run: pnpm install --frozen-lockfile
+
+      # Gera o client do Prisma e compila os pacotes internos que a API e o front importam.
+      - name: Build
+        run: pnpm build
+
+      - name: Instalar o Chromium do Playwright
+        run: pnpm --filter frontend exec playwright install --with-deps chromium
+
+      - name: Testes de tela
+        run: pnpm --filter frontend test:e2e
+
+      - name: Guardar os rastros das falhas
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-falhas
+          path: apps/frontend/test-results/
+          retention-days: 7
