@@ -2,6 +2,8 @@ import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { appendFile } from 'node:fs/promises';
 import * as nodemailer from 'nodemailer';
+import { PrismaService } from '../prisma/prisma.service';
+import { ESPERAS_MINUTOS } from './fila-email.constants';
 
 function escaparHtml(texto: string): string {
   return texto
@@ -21,7 +23,17 @@ function resolverBaseFrontendSegura(valorBruto?: string): string {
   return primeiraOrigem || 'http://localhost:3000';
 }
 
-interface MensagemEmail {
+/** Aviso curto ao cidadão. `caminho` é uma rota do site (ex.: `/minha-conta/inscricoes/<id>`). */
+export interface Aviso {
+  para: string;
+  nome: string;
+  assunto: string;
+  paragrafos: string[];
+  caminho?: string;
+  rotuloLink?: string;
+}
+
+export interface MensagemEmail {
   to: string;
   subject: string;
   text: string;
@@ -32,7 +44,10 @@ interface MensagemEmail {
 export class MailService {
   private readonly logger = new Logger(MailService.name);
 
-  constructor(private readonly configService: ConfigService) {}
+  constructor(
+    private readonly configService: ConfigService,
+    private readonly prisma: PrismaService,
+  ) {}
 
   async enviarRecuperacaoSenha(
     email: string,
@@ -97,43 +112,59 @@ export class MailService {
   }
 
   /**
-   * Aviso curto da inscrição (convite aceito, autorização, vaga, prazo...). Nunca derruba a operação: falha de SMTP só
-   * vai para o log. `caminho` é uma rota do site (ex.: `/minha-conta/inscricoes/<id>`).
+   * Aviso curto da inscrição (convite aceito, autorização, vaga, prazo...). Nunca derruba a operação: se o SMTP falhar,
+   * o aviso vai para a fila de e-mails e é tentado de novo (`FilaEmailService`).
    */
-  async avisar(aviso: {
-    para: string;
-    nome: string;
-    assunto: string;
-    paragrafos: string[];
-    caminho?: string;
-    rotuloLink?: string;
-  }): Promise<void> {
+  async avisar(aviso: Aviso): Promise<void> {
+    const mensagem = this.montarAviso(aviso);
+    try {
+      await this.enviar(mensagem, `SMTP_HOST não configurado — aviso "${aviso.assunto}" não enviado.`);
+    } catch (erro) {
+      const motivo = (erro as Error).message;
+      this.logger.error(`Falha ao enviar o aviso "${aviso.assunto}": ${motivo}. Vai para a fila de nova tentativa.`);
+      try {
+        await this.prisma.emailPendente.create({
+          data: {
+            para: mensagem.to,
+            assunto: mensagem.subject,
+            texto: mensagem.text,
+            html: mensagem.html,
+            tentativas: 1,
+            ultimoErro: motivo.slice(0, 500),
+            proximaTentativaEm: new Date(Date.now() + ESPERAS_MINUTOS[0] * 60_000),
+          },
+        });
+      } catch (erroFila) {
+        this.logger.error(`Não deu para pôr o aviso "${aviso.assunto}" na fila: ${(erroFila as Error).message}`);
+      }
+    }
+  }
+
+  /** Monta o e-mail de um aviso (texto e HTML escapado), sem enviar. Usado também pelos avisos em massa. */
+  montarAviso(aviso: Aviso): MensagemEmail {
     const link = aviso.caminho ? `${this.baseFrontend()}${aviso.caminho}` : null;
     const rotulo = aviso.rotuloLink ?? 'Abrir no site';
-    try {
-      await this.enviar(
-        {
-          to: aviso.para,
-          subject: `${aviso.assunto} — Esporte e Lazer Saquarema`,
-          text: [
-            `Olá, ${aviso.nome}!`,
-            '',
-            ...aviso.paragrafos,
-            ...(link ? ['', `${rotulo}: ${link}`] : []),
-          ].join('\n'),
-          html: [
-            `<p>Olá, <strong>${escaparHtml(aviso.nome)}</strong>!</p>`,
-            ...aviso.paragrafos.map((p) => `<p>${escaparHtml(p)}</p>`),
-            ...(link ? [`<p><a href="${link}">${escaparHtml(rotulo)}</a></p>`] : []),
-          ].join('\n'),
-        },
-        `SMTP_HOST não configurado — aviso "${aviso.assunto}" não enviado.`,
-      );
-    } catch (erro) {
-      this.logger.error(
-        `Falha ao enviar o aviso "${aviso.assunto}": ${(erro as Error).message}`,
-      );
-    }
+    return {
+      to: aviso.para,
+      subject: `${aviso.assunto} — Esporte e Lazer Saquarema`,
+      text: [`Olá, ${aviso.nome}!`, '', ...aviso.paragrafos, ...(link ? ['', `${rotulo}: ${link}`] : [])].join('\n'),
+      html: [
+        `<p>Olá, <strong>${escaparHtml(aviso.nome)}</strong>!</p>`,
+        ...aviso.paragrafos.map((p) => `<p>${escaparHtml(p)}</p>`),
+        ...(link ? [`<p><a href="${link}">${escaparHtml(rotulo)}</a></p>`] : []),
+      ].join('\n'),
+    };
+  }
+
+  /**
+   * Envia uma mensagem pronta (fila de e-mails). Diferente dos avisos, falha de verdade quando não há como enviar
+   * (sem SMTP e sem arquivo de captura), para a fila contar a tentativa.
+   */
+  async enviarMensagem(mensagem: MensagemEmail): Promise<void> {
+    const temCaptura = Boolean((this.configService.get<string>('MAIL_CAPTURA_ARQUIVO') || '').trim());
+    const temSmtp = Boolean((this.configService.get<string>('SMTP_HOST') || '').trim());
+    if (!temCaptura && !temSmtp) throw new Error('SMTP_HOST não configurado');
+    await this.enviar(mensagem, '');
   }
 
   private baseFrontend(): string {

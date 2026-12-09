@@ -64,21 +64,22 @@ enum GeneroCategoria {
 }
 
 model AdminUser {
-  id           String    @id @default(uuid())
-  nome         String    @db.VarChar(150)
-  email        String    @unique @db.VarChar(180)
-  passwordHash String    @map("password_hash") @db.VarChar(255)
-  role         AdminRole @default(GESTOR_MODALIDADE)
-  ativo        Boolean   @default(true)
+  id                String    @id @default(uuid())
+  nome              String    @db.VarChar(150)
+  email             String    @unique @db.VarChar(180)
+  passwordHash      String    @map("password_hash") @db.VarChar(255)
+  role              AdminRole @default(GESTOR_MODALIDADE)
+  ativo             Boolean   @default(true)
   /// Senhas erradas seguidas; no limite, a conta fica bloqueada até login_bloqueado_ate.
   tentativasLogin   Int       @default(0) @map("tentativas_login")
   loginBloqueadoAte DateTime? @map("login_bloqueado_ate")
   /// Sessões do painel emitidas antes desta data (troca de senha) deixam de valer.
   senhaAlteradaEm   DateTime? @map("senha_alterada_em")
-  createdAt    DateTime  @default(now()) @map("created_at")
-  updatedAt    DateTime  @updatedAt @map("updated_at")
+  createdAt         DateTime  @default(now()) @map("created_at")
+  updatedAt         DateTime  @updatedAt @map("updated_at")
 
   modalidadesCoordenadas    Modalidade[]
+  avisosEnviados            AvisoInscritos[]
   documentosPessoaAvaliados DocumentoPessoa[]
   resultadosAtualizados     Resultado[]
 
@@ -177,6 +178,7 @@ model Modalidade {
   evento      Evento                @relation(fields: [eventoId], references: [id], onDelete: Restrict)
   coordenador AdminUser?            @relation(fields: [coordenadorId], references: [id], onDelete: SetNull)
   categorias  Categoria[]
+  avisos      AvisoInscritos[]
   documentos  ModalidadeDocumento[]
 
   @@unique([eventoId, nome])
@@ -219,8 +221,9 @@ model Categoria {
   createdAt                DateTime        @default(now()) @map("created_at")
   updatedAt                DateTime        @updatedAt @map("updated_at")
 
-  modalidade Modalidade  @relation(fields: [modalidadeId], references: [id], onDelete: Cascade)
+  modalidade Modalidade       @relation(fields: [modalidadeId], references: [id], onDelete: Cascade)
   inscricoes Inscricao[]
+  avisos     AvisoInscritos[]
   resultado  Resultado?
 
   @@unique([modalidadeId, nome])
@@ -250,6 +253,8 @@ model Inscricao {
   motivoCancelamento    String?         @map("motivo_cancelamento") @db.VarChar(300)
   canceladaEm           DateTime?       @map("cancelada_em")
   presencaDia           PresencaStatus  @default(PENDENTE) @map("presenca_dia")
+  /// Lembrete da véspera da prova já enviado (sai uma vez só).
+  lembreteEnviadoEm     DateTime?       @map("lembrete_enviado_em")
   createdAt             DateTime        @default(now()) @map("created_at")
   updatedAt             DateTime        @updatedAt @map("updated_at")
 
@@ -558,4 +563,49 @@ model Configuracao {
   valor String @db.Text
 
   @@map("configuracoes")
+}
+
+/// Aviso em massa da organização para os inscritos de uma modalidade (ou de uma categoria dela).
+model AvisoInscritos {
+  id                 String   @id @default(uuid())
+  adminId            String   @map("admin_id")
+  modalidadeId       String   @map("modalidade_id")
+  categoriaId        String?  @map("categoria_id")
+  assunto            String   @db.VarChar(150)
+  mensagem           String   @db.Text
+  incluiuListaEspera Boolean  @default(false) @map("incluiu_lista_espera")
+  destinatarios      Int
+  createdAt          DateTime @default(now()) @map("created_at")
+
+  admin      AdminUser       @relation(fields: [adminId], references: [id], onDelete: Restrict)
+  modalidade Modalidade      @relation(fields: [modalidadeId], references: [id], onDelete: Cascade)
+  categoria  Categoria?      @relation(fields: [categoriaId], references: [id], onDelete: SetNull)
+  emails     EmailPendente[]
+
+  @@index([modalidadeId, createdAt])
+  @@map("avisos_inscritos")
+}
+
+/// Fila de e-mails: avisos que falharam no envio direto e os avisos em massa. Tentada de novo com espera crescente.
+model EmailPendente {
+  id                 String    @id @default(uuid())
+  para               String    @db.VarChar(180)
+  assunto            String    @db.VarChar(200)
+  /// Apagados depois do envio.
+  texto              String    @db.Text
+  html               String    @db.Text
+  tentativas         Int       @default(0)
+  proximaTentativaEm DateTime  @map("proxima_tentativa_em")
+  ultimoErro         String?   @map("ultimo_erro") @db.VarChar(500)
+  enviadoEm          DateTime? @map("enviado_em")
+  /// Desistiu depois de várias tentativas.
+  falhouEm           DateTime? @map("falhou_em")
+  avisoId            String?   @map("aviso_id")
+  createdAt          DateTime  @default(now()) @map("created_at")
+
+  aviso AvisoInscritos? @relation(fields: [avisoId], references: [id], onDelete: SetNull)
+
+  @@index([enviadoEm, falhouEm, proximaTentativaEm])
+  @@index([avisoId])
+  @@map("emails_pendentes")
 }
