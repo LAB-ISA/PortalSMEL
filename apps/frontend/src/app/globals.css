@@ -199,6 +199,25 @@
   }
 }
 
+/* Troca de evento no carrossel da home: blocos nas cores do portal (azul, verde, amarelo e marinho, do catálogo)
+   atravessam a tela um atrás do outro; o evento troca enquanto o marinho cobre tudo. */
+.carrossel-bloco {
+  animation: carrossel-bloco 1000ms cubic-bezier(0.7, 0, 0.3, 1) both;
+}
+
+@keyframes carrossel-bloco {
+  0% {
+    transform: translate3d(-100%, 0, 0);
+  }
+  45%,
+  55% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(100%, 0, 0);
+  }
+}
+
 /* Ondas do pé do topo: andam um ladrilho (--ladrilho) e recomeçam. A de trás anda ao contrário. */
 .onda-borda {
   animation: onda-borda var(--duracao, 30s) linear infinite;

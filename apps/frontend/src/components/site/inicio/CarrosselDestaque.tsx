@@ -20,11 +20,21 @@ export type LaminaDestaque = Pick<Evento, "slug" | "nome" | "edicao" | "resumo" 
 /** Tempo de cada evento na tela. */
 const TEMPO_MS = 30_000;
 
+/** Blocos da troca, nas cores do portal (catálogo de identidade visual): o último cobre a tela quando o evento troca. */
+const BLOCOS = ["bg-azul", "bg-verde", "bg-amarelo", "bg-marinho"] as const;
+/** Atraso entre um bloco e o seguinte. */
+const ATRASO_BLOCO_MS = 70;
+/** Momento da troca: o meio da animação do último bloco, quando ele cobre a tela inteira. */
+const TROCA_MS = 500 + ATRASO_BLOCO_MS * (BLOCOS.length - 1);
+/** Fim da animação do último bloco. */
+const FIM_MS = 1000 + ATRASO_BLOCO_MS * (BLOCOS.length - 1);
+
 /**
- * Topo da home: um evento por vez, trocando a cada 30 segundos com um esmaecer suave.
+ * Topo da home: um evento por vez, trocando a cada 30 segundos com blocos de cor que atravessam a tela.
  * Para sozinho com o mouse em cima, com o foco do teclado dentro e com a aba escondida;
- * com "reduzir movimento" no sistema não troca sozinho e a troca é imediata. Com um evento só, fica parado e sem controles.
- * Sem setas, sem barra de tempo e sem botões: só gira (no celular, arrastar o dedo troca de evento).
+ * com "reduzir movimento" no sistema não troca sozinho e a troca é imediata, sem blocos. Com um evento só, fica parado e sem controles.
+ * Com mais de um evento, uma seta de cada lado avisa que há outro evento e leva até ele (no celular, arrastar o dedo
+ * também troca). Trocar pela seta recomeça os 30 segundos do evento que entrou. Sem barra de tempo e sem pontos.
  */
 export function CarrosselDestaque({ laminas, temProvas }: { laminas: LaminaDestaque[]; temProvas: boolean }) {
   const [atual, setAtual] = useState(0);
@@ -32,7 +42,11 @@ export function CarrosselDestaque({ laminas, temProvas }: { laminas: LaminaDesta
   const [focoDentro, setFocoDentro] = useState(false);
   const [abaEscondida, setAbaEscondida] = useState(false);
   const [menosMovimento, setMenosMovimento] = useState(false);
+  const [transicao, setTransicao] = useState<{ chave: number; volta: boolean } | null>(null);
   const toque = useRef<number | null>(null);
+  const relogios = useRef<number[]>([]);
+
+  useEffect(() => () => relogios.current.forEach((id) => window.clearTimeout(id)), []);
 
   const varias = laminas.length > 1;
   const automatico = varias && !menosMovimento;
@@ -55,12 +69,24 @@ export function CarrosselDestaque({ laminas, temProvas }: { laminas: LaminaDesta
   // Cada evento fica TEMPO_MS na tela; pausar (ou voltar o mouse) recomeça a contagem do evento atual.
   useEffect(() => {
     if (!automatico || parado) return;
-    const id = window.setTimeout(() => setAtual((a) => (a + 1) % laminas.length), TEMPO_MS);
+    const id = window.setTimeout(() => ir(atual + 1), TEMPO_MS);
     return () => window.clearTimeout(id);
-  }, [automatico, parado, atual, laminas.length]);
+  }, [automatico, parado, atual, laminas.length]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  /** Vai para o evento i. Com movimento, os blocos cobrem a tela e o evento troca por baixo deles. */
   function ir(i: number) {
-    setAtual((i + laminas.length) % laminas.length);
+    const destino = (i + laminas.length) % laminas.length;
+    if (destino === atual || transicao) return;
+    if (menosMovimento) {
+      setAtual(destino);
+      return;
+    }
+    const chave = Date.now();
+    setTransicao({ chave, volta: i < atual });
+    relogios.current.push(
+      window.setTimeout(() => setAtual(destino), TROCA_MS),
+      window.setTimeout(() => setTransicao((t) => (t?.chave === chave ? null : t)), FIM_MS),
+    );
   }
 
   return (
@@ -91,7 +117,7 @@ export function CarrosselDestaque({ laminas, temProvas }: { laminas: LaminaDesta
             key={l.slug}
             aria-hidden
             className={cx(
-              "absolute inset-0 -z-20 transition-opacity duration-700 ease-out motion-reduce:transition-none",
+              "absolute inset-0 -z-20",
               i === atual ? "opacity-100" : "opacity-0",
             )}
           >
@@ -135,7 +161,7 @@ export function CarrosselDestaque({ laminas, temProvas }: { laminas: LaminaDesta
                 aria-hidden={!ativa || undefined}
                 inert={!ativa}
                 className={cx(
-                  "col-start-1 row-start-1 flex flex-col items-center gap-4 text-center transition-opacity duration-700 ease-out motion-reduce:transition-none sm:gap-5",
+                  "col-start-1 row-start-1 flex flex-col items-center gap-4 text-center sm:gap-5",
                   ativa ? "opacity-100" : "pointer-events-none opacity-0",
                 )}
               >
@@ -192,6 +218,37 @@ export function CarrosselDestaque({ laminas, temProvas }: { laminas: LaminaDesta
         </div>
 
       </div>
+
+      {varias &&
+        ([-1, 1] as const).map((passo) => {
+          const destino = laminas[(atual + passo + laminas.length) % laminas.length];
+          return (
+            <button
+              key={passo}
+              type="button"
+              onClick={() => ir(atual + passo)}
+              aria-label={`${passo === 1 ? "Próximo" : "Evento anterior"}: ${destino.nome} ${destino.edicao}`}
+              className={cx(
+                "absolute top-[30%] z-10 flex size-11 -translate-y-1/2 items-center justify-center rounded-full border border-white/50 text-white transition-colors duration-200 hover:border-white hover:bg-white/15 md:top-1/2",
+                passo === 1 ? "right-3 sm:right-6" : "left-3 sm:left-6",
+              )}
+            >
+              <Icone nome="setaBaixo" tamanho={22} traco={2.2} className={passo === 1 ? "-rotate-90" : "rotate-90"} />
+            </button>
+          );
+        })}
+
+      {transicao && (
+        <span aria-hidden className={cx("pointer-events-none absolute inset-0 z-30 overflow-hidden", transicao.volta && "-scale-x-100")} key={transicao.chave}>
+          {BLOCOS.map((cor, i) => (
+            <span
+              key={cor}
+              className={cx("carrossel-bloco absolute inset-0", cor)}
+              style={{ animationDelay: `${i * ATRASO_BLOCO_MS}ms` }}
+            />
+          ))}
+        </span>
+      )}
 
       {temProvas && (
         <a
