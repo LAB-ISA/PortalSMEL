@@ -24,7 +24,8 @@ const TEMPO_MS = 30_000;
  * Topo da home: um evento por vez, trocando a cada 30 segundos com um esmaecer suave.
  * Para sozinho com o mouse em cima, com o foco do teclado dentro e com a aba escondida;
  * com "reduzir movimento" no sistema não troca sozinho e a troca é imediata. Com um evento só, fica parado e sem controles.
- * Sem setas, sem barra de tempo e sem botões: só gira (no celular, arrastar o dedo troca de evento).
+ * Com mais de um evento, uma seta de cada lado avisa que há outro evento e leva até ele (no celular, arrastar o dedo
+ * também troca). Trocar pela seta recomeça os 30 segundos do evento que entrou. Sem barra de tempo e sem pontos.
  */
 export function CarrosselDestaque({ laminas, temProvas }: { laminas: LaminaDestaque[]; temProvas: boolean }) {
   const [atual, setAtual] = useState(0);
@@ -192,6 +193,25 @@ export function CarrosselDestaque({ laminas, temProvas }: { laminas: LaminaDesta
         </div>
 
       </div>
+
+      {varias &&
+        ([-1, 1] as const).map((passo) => {
+          const destino = laminas[(atual + passo + laminas.length) % laminas.length];
+          return (
+            <button
+              key={passo}
+              type="button"
+              onClick={() => ir(atual + passo)}
+              aria-label={`${passo === 1 ? "Próximo" : "Evento anterior"}: ${destino.nome} ${destino.edicao}`}
+              className={cx(
+                "absolute top-[30%] z-10 flex size-11 -translate-y-1/2 md:top-1/2 items-center justify-center rounded-full border border-white/50 bg-marinho/40 text-white backdrop-blur-sm transition-colors duration-200 hover:border-white hover:bg-white/20 sm:size-14",
+                passo === 1 ? "right-3 sm:right-6" : "left-3 sm:left-6",
+              )}
+            >
+              <Icone nome="seta" tamanho={24} traco={2.2} className={passo === -1 ? "rotate-180" : undefined} />
+            </button>
+          );
+        })}
 
       {temProvas && (
         <a
