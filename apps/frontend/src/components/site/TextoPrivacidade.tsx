@@ -1,8 +1,5 @@
 import type { ReactNode } from "react";
 
-/** Quantos dias um documento sem uso fica guardado (o mesmo padrão de DOCUMENTOS_RETENCAO_DIAS na API). */
-export const DIAS_RETENCAO_DOCUMENTOS = 90;
-
 function Titulo({ nivel, children }: { nivel: 2 | 3; children: ReactNode }) {
   return nivel === 2 ? (
     <h2 className="mt-3 text-xl font-bold text-marinho">{children}</h2>
@@ -13,9 +10,9 @@ function Titulo({ nivel, children }: { nivel: 2 | 3; children: ReactNode }) {
 
 /**
  * Política de privacidade (LGPD) do portal. Usada na página `/privacidade` e no modal do cadastro, que a mostram com
- * níveis de título diferentes.
+ * níveis de título diferentes. `diasRetencao` vem da API (`buscarPrivacidade`), para o texto seguir a configuração.
  */
-export function TextoPrivacidade({ nivelTitulos }: { nivelTitulos: 2 | 3 }) {
+export function TextoPrivacidade({ nivelTitulos, diasRetencao }: { nivelTitulos: 2 | 3; diasRetencao: number }) {
   return (
     <>
       <p>
@@ -48,7 +45,7 @@ export function TextoPrivacidade({ nivelTitulos }: { nivelTitulos: 2 | 3 }) {
       <ul className="flex list-disc flex-col gap-1.5 pl-5">
         <li>Os dados da conta ficam enquanto ela existir. Você pode excluí-la quando quiser (veja abaixo).</li>
         <li>
-          Os documentos enviados são apagados automaticamente {DIAS_RETENCAO_DOCUMENTOS} dias depois que deixam de ter uso: o evento terminou, a
+          Os documentos enviados são apagados automaticamente {diasRetencao} dias depois que deixam de ter uso: o evento terminou, a
           inscrição ou a matrícula foi cancelada ou recusada, ou você não tem mais inscrição ativa. Se precisar deles de novo, é só enviar outra vez.
         </li>
         <li>

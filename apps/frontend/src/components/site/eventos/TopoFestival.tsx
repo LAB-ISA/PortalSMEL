@@ -8,12 +8,12 @@ import { fotoModalidade } from "@/lib/visualModalidade";
 import { SLUG_FESTIVAL } from "@/lib/portal";
 
 /**
- * Topo das pÃ¡ginas internas do Festival de Verão (modalidade e inscriÃ§Ã£o), no padrÃ£o dos topos do portal:
- * a foto da modalidade atrÃ¡s de um vÃ©u roxo do Festival e a onda na divisÃ³ria (onda de trÃ¡s no rosa do Festival).
- * Sem foto, fica o roxo com as ondas do Festival e o Ã­cone da modalidade grande, apagado, Ã  direita.
+ * Topo das páginas internas do Festival de Verão (modalidade e inscrição), no padrão dos topos do portal:
+ * a foto da modalidade atrás de um véu roxo do Festival e a onda na divisória (onda de trás no rosa do Festival).
+ * Sem foto, fica o roxo com as ondas do Festival e o ícone da modalidade grande, apagado, à direita.
  *
- * Tudo numa coluna, alinhado Ã  esquerda com o conteÃºdo de baixo: o caminho de volta numa linha
- * (botÃ£o "Festival de Verão" e, na inscriÃ§Ã£o, o nome da modalidade), depois o que vier em `children`, o tÃ­tulo e o resumo.
+ * Tudo numa coluna, alinhado à esquerda com o conteúdo de baixo: o caminho de volta numa linha
+ * (botão "Festival de Verão" e, na inscrição, o nome da modalidade), depois o que vier em `children`, o título e o resumo.
  */
 export function TopoFestival({
   modalidade,
@@ -22,9 +22,9 @@ export function TopoFestival({
   subtitulo,
   children,
 }: {
-  /** Modalidade da pÃ¡gina: dÃ¡ a foto do fundo. */
+  /** Modalidade da página: dá a foto do fundo. */
   modalidade: Pick<Modalidade, "slug" | "icone" | "pictograma">;
-  /** Links depois do botÃ£o do Festival, como a modalidade na pÃ¡gina de inscriÃ§Ã£o. */
+  /** Links depois do botão do Festival, como a modalidade na página de inscrição. */
   voltas?: { href: string; rotulo: string }[];
   titulo: string;
   subtitulo?: React.ReactNode;

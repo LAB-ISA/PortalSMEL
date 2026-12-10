@@ -60,7 +60,7 @@ function FormEntrar({ volta, senhaRedefinida }: { volta?: string; senhaRedefinid
   );
 }
 
-function FormCriar({ aoCriar }: { aoCriar: (email: string) => void }) {
+function FormCriar({ aoCriar, diasRetencao }: { aoCriar: (email: string) => void; diasRetencao: number }) {
   const [estado, acao, enviando] = useActionState(async (anterior: typeof estadoInicial, dados: FormData) => {
     const novo = await criarConta(anterior, dados);
     if (novo.ok && novo.email) aoCriar(novo.email);
@@ -116,12 +116,20 @@ function FormCriar({ aoCriar }: { aoCriar: (email: string) => void }) {
             </p>
           )}
         </div>
-        <AvisoErro texto={estado.erro} />
+        {!estado.cadastroRecusado && <AvisoErro texto={estado.erro} />}
         <button type="submit" disabled={enviando} className={cx(botao("principal", "lg"), "mt-2")}>
           {enviando ? "Criando…" : "Criar conta"}
         </button>
       </form>
-      <ModalTermos secao={modalTermos} aoTrocarSecao={setModalTermos} aoFechar={() => setModalTermos(null)} />
+      {/* E-mail ou CPF já cadastrados. Pode ser uma conta que nunca foi confirmada: oferece outro link, sem dizer se a conta existe. */}
+      {estado.cadastroRecusado && estado.email && (
+        <div role="alert" className="flex flex-col gap-2 rounded-md border border-laranja bg-laranja-claro p-4 text-sm text-laranja-profundo">
+          <p className="font-semibold">{estado.erro}</p>
+          <p>Se você já se cadastrou e ainda não confirmou o e-mail, peça um novo link de confirmação.</p>
+          <ReenviarConfirmacao email={estado.email} rotulo="Reenviar link de confirmação" />
+        </div>
+      )}
+      <ModalTermos secao={modalTermos} aoTrocarSecao={setModalTermos} aoFechar={() => setModalTermos(null)} diasRetencao={diasRetencao} />
     </>
   );
 }
@@ -130,10 +138,13 @@ export function FormularioAcesso({
   volta,
   senhaRedefinida,
   abaInicial = "entrar",
+  diasRetencao,
 }: {
   volta?: string;
   senhaRedefinida?: boolean;
   abaInicial?: Aba;
+  /** Prazo para apagar documentos, citado na política de privacidade do cadastro (vem da API). */
+  diasRetencao: number;
 }) {
   const [aba, setAba] = useState<Aba>(abaInicial);
   const [emailEnviado, setEmailEnviado] = useState<string | null>(null);
@@ -183,7 +194,7 @@ export function FormularioAcesso({
         }
       />
       <CaixaAcesso key={`caixa-${aba}`}>
-        {entrando ? <FormEntrar volta={volta} senhaRedefinida={senhaRedefinida} /> : <FormCriar aoCriar={setEmailEnviado} />}
+        {entrando ? <FormEntrar volta={volta} senhaRedefinida={senhaRedefinida} /> : <FormCriar aoCriar={setEmailEnviado} diasRetencao={diasRetencao} />}
         <p className="mt-6 text-center text-sm text-tinta-2">
           {entrando ? "Ainda não tem uma conta?" : "Já tem uma conta?"}{" "}
           <button type="button" onClick={() => setAba(entrando ? "criar" : "entrar")} className="font-bold text-azul hover:underline">

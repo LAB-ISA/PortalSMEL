@@ -7,6 +7,7 @@ import {
 } from '@nestjs/common';
 import {
   AuthUsuarioResposta,
+  CODIGO_CADASTRO_RECUSADO,
   CODIGO_EMAIL_NAO_CONFIRMADO,
   MensagemApi,
   PerfilUsuario,
@@ -73,6 +74,14 @@ export interface ContaCriada {
   dataNascimento: Date;
 }
 
+/** E-mail ou CPF já cadastrados: resposta igual em todos os casos (anti-enumeração), com código para a tela oferecer o reenvio. */
+function cadastroRecusado(): BadRequestException {
+  return new BadRequestException({
+    message: 'Não foi possível concluir o cadastro. Verifique os dados ou faça login.',
+    codigo: CODIGO_CADASTRO_RECUSADO,
+  });
+}
+
 @Injectable()
 export class UsersService {
   private readonly logger = new Logger(UsersService.name);
@@ -134,9 +143,7 @@ export class UsersService {
     if (existente || adminExistente) {
       // Tempo constante mesmo quando o e-mail (cidadão ou organização) ou CPF já está cadastrado (anti-enumeração)
       await bcrypt.hash(dto.senha, BCRYPT_ROUNDS);
-      throw new BadRequestException(
-        'Não foi possível concluir o cadastro. Verifique os dados ou faça login.',
-      );
+      throw cadastroRecusado();
     }
 
     const passwordHash = await bcrypt.hash(dto.senha, BCRYPT_ROUNDS);
@@ -179,9 +186,7 @@ export class UsersService {
         error instanceof Prisma.PrismaClientKnownRequestError &&
         error.code === 'P2002'
       ) {
-        throw new BadRequestException(
-          'Não foi possível concluir o cadastro. Verifique os dados ou faça login.',
-        );
+        throw cadastroRecusado();
       }
       throw error;
     }

@@ -15,6 +15,17 @@ export interface MensagemApi {
 }
 
 export const CODIGO_EMAIL_NAO_CONFIRMADO = 'EMAIL_NAO_CONFIRMADO';
+/**
+ * Cadastro recusado porque o e-mail ou o CPF já existem. É o mesmo código para os dois casos e para quem já confirmou ou
+ * não, então não revela nada: só deixa a tela oferecer o reenvio da confirmação (que também não revela se a conta existe).
+ */
+export const CODIGO_CADASTRO_RECUSADO = 'CADASTRO_RECUSADO';
+
+/** Números da política de privacidade que vêm da configuração da API (`GET /privacidade`). */
+export interface PrivacidadePublica {
+  /** Dias que um documento sem uso fica guardado antes de ser apagado (`DOCUMENTOS_RETENCAO_DIAS`). */
+  diasRetencaoDocumentos: number;
+}
 
 // ---------- conta do cidadão ----------
 

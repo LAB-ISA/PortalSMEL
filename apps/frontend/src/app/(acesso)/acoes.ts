@@ -1,6 +1,7 @@
 "use server";
 
 import {
+  CODIGO_CADASTRO_RECUSADO,
   CODIGO_EMAIL_NAO_CONFIRMADO,
   type AuthUsuarioResposta,
   type MensagemApi,
@@ -92,7 +93,8 @@ export async function criarConta(_estado: EstadoFormulario, dados: FormData): Pr
       },
     });
   } catch (e) {
-    return { erro: mensagemDeErro(e), email: campos.email, valores };
+    const cadastroRecusado = e instanceof ErroApi && e.codigo === CODIGO_CADASTRO_RECUSADO;
+    return { erro: mensagemDeErro(e), email: campos.email, valores, ...(cadastroRecusado && { cadastroRecusado }) };
   }
   return { ok: true, email: campos.email };
 }

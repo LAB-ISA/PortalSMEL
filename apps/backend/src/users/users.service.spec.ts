@@ -10,6 +10,7 @@ import * as bcrypt from 'bcryptjs';
 import * as crypto from 'crypto';
 import { MailService } from '../mail/mail.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { CODIGO_CADASTRO_RECUSADO } from '@festival-de-verao/shared-types';
 import { UsersService } from './users.service';
 
 jest.mock('bcryptjs', () => {
@@ -209,6 +210,20 @@ describe('UsersService', () => {
       });
       expect(bcrypt.hash).toHaveBeenCalledTimes(1);
       expect(mockPrisma.user.create).not.toHaveBeenCalled();
+    });
+
+    it('o cadastro recusado leva o código CADASTRO_RECUSADO, igual para e-mail e CPF repetidos', async () => {
+      mockPrisma.user.findFirst.mockResolvedValueOnce({ id: 'user-1' });
+
+      const erro = await service
+        .cadastrar({ ...DADOS_CADASTRO, email: 'outro@email.com' })
+        .catch((e: unknown) => e);
+
+      expect(erro).toBeInstanceOf(BadRequestException);
+      expect((erro as BadRequestException).getResponse()).toEqual({
+        message: 'Não foi possível concluir o cadastro. Verifique os dados ou faça login.',
+        codigo: CODIGO_CADASTRO_RECUSADO,
+      });
     });
 
     it('deve recusar cadastro com e-mail já usado por admin mantendo tempo constante e erro genérico', async () => {
