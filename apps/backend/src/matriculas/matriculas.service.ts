@@ -35,7 +35,6 @@ import {
 } from './matricula-regras';
 
 type Tx = Prisma.TransactionClient | PrismaService;
-type Aviso = Parameters<MailService['avisar']>[0];
 
 const PROTOCOLO_ALFABETO = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
 const MAX_TENTATIVAS_PROTOCOLO = 5;
