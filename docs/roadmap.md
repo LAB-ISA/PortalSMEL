@@ -53,17 +53,26 @@
   tentativas, mesa de documentos com atalhos e filtro, matrículas e turmas no painel, histórico de ações, categorias em
   lote, planilha do evento inteiro e busca no site. Da fase 3, o relatório para prestação de contas.
 - CI no GitHub (`.github/workflows/ci.yml`): auditoria, lint, build, testes e os testes de tela (Playwright com MySQL).
+- Plano de melhorias, fase 3 (PRs #58, #59 e #60): privacidade e LGPD (política em `/privacidade`, exclusão da conta
+  pela própria pessoa e prazo para apagar documentos sem uso), monitoramento (alerta por e-mail em erro 500, `/api/health`
+  testando o banco e scripts de verificação e de teste do backup em `deploy/monitoramento/`) e avisos por WhatsApp por
+  botão (link com a mensagem pronta, sem API paga). Detalhes em `docs/operacao.md`.
+- Central de notificações com sino no cabeçalho e Minha conta simplificada (PR #65).
+- ESLint também no back-end (`apps/backend/eslint.config.mjs`), rodando no CI junto com o do front.
 
 ## Próximos passos
 
-Do plano de melhorias, fase 3:
+Para colocar no ar (tarefas no servidor e com a Prefeitura, passo a passo em `deploy/README.md`):
 
-- Privacidade e LGPD: política de privacidade, exclusão da conta e prazo para apagar documentos depois do evento.
-- Monitoramento: alerta quando a API cai ou dá erro e teste periódico do backup.
-- Avisos por WhatsApp por botão (link que abre o WhatsApp com a mensagem pronta), sem API paga.
+- E-mail institucional (SMTP) com SPF, DKIM e DMARC no domínio da Prefeitura. Sem ele ninguém confirma a conta.
+- Domínio com HTTPS, firewall, segredos de produção, cron do backup e dos alertas.
+- Revisão jurídica da política de privacidade, com o contato do encarregado de dados.
 
-Geral:
+Funcionalidades que podem vir depois:
 
-- E-mail de verdade em produção: SMTP institucional com SPF e DKIM (item 14 do plano), para os avisos não caírem no
-  spam.
-- ESLint no back-end (hoje só o front tem lint).
+- Atendimento no painel: buscar uma pessoa, reenviar a confirmação, desbloquear o login e excluir a conta a pedido
+  presencial (hoje exige um script no banco). A correção de CPF e de data de nascimento continua por chamado à
+  administração do site.
+- Cor e pictograma da modalidade escolhidos no painel (hoje só pelo código e o seed).
+- Certificado de participação para quem teve presença no check-in e pesquisa de satisfação depois da prova.
+- Avisos automáticos por WhatsApp pela API oficial (tem custo por mensagem; hoje é por botão).

@@ -5,6 +5,7 @@ import { FormularioAcesso } from "@/components/site/FormularioAcesso";
 import { CartaoAcesso, CartaoAcessoCarregando } from "@/components/site/acesso/CartaoAcesso";
 import { adminAtual } from "@/lib/api/admin";
 import { usuarioAtual } from "@/lib/api/conta";
+import { buscarPrivacidade } from "@/lib/api/privacidade";
 import { destinoAposLogin } from "@/lib/rota-protegida";
 
 export const metadata: Metadata = { title: "Entrar" };
@@ -24,6 +25,7 @@ async function Conteudo({ searchParams }: { searchParams: PageProps<"/entrar">["
     // Se a API falhar, mantém a tela de acesso em vez de derrubar /entrar.
   }
   if (destinoLogado) redirect(destinoLogado);
+  const { diasRetencaoDocumentos } = await buscarPrivacidade();
 
   return (
     <CartaoAcesso>
@@ -31,6 +33,7 @@ async function Conteudo({ searchParams }: { searchParams: PageProps<"/entrar">["
         volta={voltaTexto}
         senhaRedefinida={senha === "redefinida"}
         abaInicial={aba === "criar" ? "criar" : "entrar"}
+        diasRetencao={diasRetencaoDocumentos}
       />
     </CartaoAcesso>
   );

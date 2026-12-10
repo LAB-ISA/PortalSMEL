@@ -7,7 +7,6 @@ import { Test } from '@nestjs/testing';
 import {
   AdminRole,
   DocumentoPessoaStatus,
-  InscricaoStatus,
   MatriculaStatus,
 } from '@prisma/client';
 import { StorageService } from '../common/storage/storage.service';

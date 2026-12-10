@@ -12,7 +12,7 @@ const TIPOS_DOCUMENTO: Array<{ slug: string; nome: string; reaproveitavel: boole
   { slug: 'identidade', nome: 'Documento de identidade (RG ou CNH)', reaproveitavel: true },
   { slug: 'comprovante-residencia', nome: 'Comprovante de residência', reaproveitavel: true },
   { slug: 'atestado-medico', nome: 'Atestado médico', reaproveitavel: true },
-  { slug: 'comprovante-natacao', nome: 'Comprovante de habilidade em natação', reaproveitavel: true },
+  { slug: 'comprovante-natacao', nome: 'Comprovante de habilidade', reaproveitavel: true },
   { slug: 'documento-responsavel', nome: 'Documento do responsável', reaproveitavel: true },
   { slug: 'termo-menor', nome: 'Autorização do responsável (termo do menor)', reaproveitavel: false },
   { slug: 'declaracao-categoria', nome: 'Declaração de categoria', reaproveitavel: false },

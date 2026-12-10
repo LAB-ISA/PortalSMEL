@@ -1,5 +1,8 @@
 import { Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { readFileSync, unlinkSync } from 'fs';
+import { tmpdir } from 'os';
+import { join } from 'path';
 import { Test, TestingModule } from '@nestjs/testing';
 import * as nodemailer from 'nodemailer';
 import { PrismaService } from '../prisma/prisma.service';
@@ -204,13 +207,13 @@ describe('MailService', () => {
     });
 
     it('com MAIL_CAPTURA_ARQUIVO grava a mensagem no arquivo em vez de enviar', async () => {
-      const arquivo = require('path').join(require('os').tmpdir(), `captura-${Date.now()}.jsonl`);
+      const arquivo = join(tmpdir(), `captura-${Date.now()}.jsonl`);
       service = await createService({ SMTP_HOST: 'smtp.exemplo.com', MAIL_CAPTURA_ARQUIVO: arquivo });
       await service.avisar({ para: 'a@b.com', nome: 'Ana', assunto: 'Teste', paragrafos: ['Oi'], caminho: '/x' });
       expect(mockSendMail).not.toHaveBeenCalled();
-      const linha = JSON.parse(require('fs').readFileSync(arquivo, 'utf8').trim());
+      const linha = JSON.parse(readFileSync(arquivo, 'utf8').trim());
       expect(linha.to).toBe('a@b.com');
-      require('fs').unlinkSync(arquivo);
+      unlinkSync(arquivo);
     });
   });
 });

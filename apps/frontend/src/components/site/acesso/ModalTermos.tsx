@@ -15,8 +15,11 @@ export function ModalTermos({
   secao,
   aoTrocarSecao,
   aoFechar,
+  diasRetencao,
 }: {
   secao: SecaoTermos | null;
+  /** Prazo para apagar documentos, citado na política (vem da API). */
+  diasRetencao: number;
   aoTrocarSecao: (nova: SecaoTermos) => void;
   aoFechar: () => void;
 }) {
@@ -86,7 +89,7 @@ export function ModalTermos({
         <div className="flex flex-1 flex-col gap-3 overflow-y-auto px-5 py-5 text-sm leading-relaxed text-tinta-2 sm:px-6">
           {secao === "privacidade" ? (
             <>
-              <TextoPrivacidade nivelTitulos={3} />
+              <TextoPrivacidade nivelTitulos={3} diasRetencao={diasRetencao} />
               <p>
                 <a href="/privacidade" target="_blank" rel="noopener noreferrer" className="font-semibold text-azul-escuro underline">
                   Abrir a política em uma página

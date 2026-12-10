@@ -208,8 +208,8 @@ a pessoa da organização, do próprio WhatsApp.
 ## Privacidade e LGPD
 
 - **Política:** `/privacidade` (link no rodapé e no cadastro). O texto fica em `components/site/TextoPrivacidade.tsx`.
-  Ele cita o prazo de **90 dias** para apagar documentos (`DIAS_RETENCAO_DOCUMENTOS`): se mudar
-  `DOCUMENTOS_RETENCAO_DIAS` na API, mude essa constante também.
+  O prazo para apagar documentos que ele cita vem da API (`GET /api/privacidade`, que lê `DOCUMENTOS_RETENCAO_DIAS`),
+  então mudar a variável muda o texto também (o cache do site guarda o número por até uma hora).
 - **Excluir a conta** (Minha conta › Meus dados › Excluir minha conta, `POST /users/me/excluir` com a senha):
   - cancela as inscrições e matrículas ativas (a vaga volta para a fila, com os avisos de sempre) e tira a pessoa das
     equipes de outros responsáveis;
