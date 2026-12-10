@@ -1,6 +1,9 @@
 import type { Metadata, Viewport } from "next";
 import { Lilita_One } from "next/font/google";
 import localFont from "next/font/local";
+import { Suspense } from "react";
+import { Toaster } from "sonner";
+import AcessibilidadeSaqua from "@/components/site/AcessibilidadeSaqua";
 import "./globals.css";
 
 // Texto e títulos do portal: Gilroy, a fonte oficial da Prefeitura de Saquarema (lâmina 9 do manual; licenciada pela Prefeitura).
@@ -41,6 +44,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       {/* Extensões do navegador (ex.: ColorZilla) injetam atributos no <body> antes da hidratação. */}
       <body className="min-h-full flex flex-col" suppressHydrationWarning>
         {children}
+        <Toaster richColors />
+        <Suspense fallback={null}>
+          <AcessibilidadeSaqua />
+        </Suspense>
       </body>
     </html>
   );
