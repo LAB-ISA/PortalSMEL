@@ -8,12 +8,12 @@ import { fotoModalidade } from "@/lib/visualModalidade";
 import { SLUG_FESTIVAL } from "@/lib/portal";
 
 /**
- * Topo das pÃ¡ginas internas do Festival de VerÃ£o (modalidade e inscriÃ§Ã£o), no padrÃ£o dos topos do portal:
+ * Topo das pÃ¡ginas internas do Festival de Verão (modalidade e inscriÃ§Ã£o), no padrÃ£o dos topos do portal:
  * a foto da modalidade atrÃ¡s de um vÃ©u roxo do Festival e a onda na divisÃ³ria (onda de trÃ¡s no rosa do Festival).
  * Sem foto, fica o roxo com as ondas do Festival e o Ã­cone da modalidade grande, apagado, Ã  direita.
  *
  * Tudo numa coluna, alinhado Ã  esquerda com o conteÃºdo de baixo: o caminho de volta numa linha
- * (botÃ£o "Festival de VerÃ£o" e, na inscriÃ§Ã£o, o nome da modalidade), depois o que vier em `children`, o tÃ­tulo e o resumo.
+ * (botÃ£o "Festival de Verão" e, na inscriÃ§Ã£o, o nome da modalidade), depois o que vier em `children`, o tÃ­tulo e o resumo.
  */
 export function TopoFestival({
   modalidade,
@@ -56,7 +56,7 @@ export function TopoFestival({
             <span className="flex size-8 items-center justify-center rounded-full bg-white text-roxo">
               <Icone nome="seta" tamanho={16} traco={2.2} className="rotate-180" />
             </span>
-            Festival de VerÃ£o
+            Festival de Verão
           </Link>
           {voltas.map((v) => (
             <span key={v.href} className="flex items-center gap-3">
