@@ -259,7 +259,8 @@ export function CarrosselDestaque({ laminas, temProvas }: { laminas: LaminaDesta
           <Icone nome="setaBaixo" tamanho={22} traco={2.2} />
         </a>
       )}
-      <OndaSaquarema />
+      {/* A onda fica acima dos blocos da troca: eles passam só pela foto, nunca pela divisão. */}
+      <OndaSaquarema className="z-40" />
     </ParallaxInicio>
   );
 }
