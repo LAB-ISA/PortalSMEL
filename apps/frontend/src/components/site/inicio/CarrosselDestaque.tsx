@@ -22,23 +22,21 @@ const TEMPO_MS = 30_000;
 
 /**
  * Topo da home: um evento por vez, trocando a cada 30 segundos com um esmaecer suave.
- * Para sozinho com o mouse em cima, com o foco do teclado dentro, com a aba escondida e pelo botão de pausa;
+ * Para sozinho com o mouse em cima, com o foco do teclado dentro e com a aba escondida;
  * com "reduzir movimento" no sistema não troca sozinho e a troca é imediata. Com um evento só, fica parado e sem controles.
- * Sem setas e sem barra de tempo: só gira, com os nomes (barrinhas no celular) para escolher e o botão de pausa.
+ * Sem setas, sem barra de tempo e sem botões: só gira (no celular, arrastar o dedo troca de evento).
  */
 export function CarrosselDestaque({ laminas, temProvas }: { laminas: LaminaDestaque[]; temProvas: boolean }) {
   const [atual, setAtual] = useState(0);
-  const [pausadoPeloUsuario, setPausadoPeloUsuario] = useState(false);
   const [mouseDentro, setMouseDentro] = useState(false);
   const [focoDentro, setFocoDentro] = useState(false);
   const [abaEscondida, setAbaEscondida] = useState(false);
   const [menosMovimento, setMenosMovimento] = useState(false);
-  const [anuncio, setAnuncio] = useState("");
   const toque = useRef<number | null>(null);
 
   const varias = laminas.length > 1;
   const automatico = varias && !menosMovimento;
-  const parado = pausadoPeloUsuario || mouseDentro || focoDentro || abaEscondida;
+  const parado = mouseDentro || focoDentro || abaEscondida;
 
   useEffect(() => {
     const consulta = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -61,11 +59,8 @@ export function CarrosselDestaque({ laminas, temProvas }: { laminas: LaminaDesta
     return () => window.clearTimeout(id);
   }, [automatico, parado, atual, laminas.length]);
 
-  function ir(i: number, pelaPessoa: boolean) {
-    const destino = (i + laminas.length) % laminas.length;
-    setAtual(destino);
-    // Só avisa o leitor de tela quando a pessoa troca; a troca automática fica em silêncio.
-    setAnuncio(pelaPessoa ? `Evento ${destino + 1} de ${laminas.length}: ${laminas[destino].nome} ${laminas[destino].edicao}` : "");
+  function ir(i: number) {
+    setAtual((i + laminas.length) % laminas.length);
   }
 
   return (
@@ -87,7 +82,7 @@ export function CarrosselDestaque({ laminas, temProvas }: { laminas: LaminaDesta
         if (toque.current === null || !varias) return;
         const dx = e.changedTouches[0].clientX - toque.current;
         toque.current = null;
-        if (Math.abs(dx) > 50) ir(atual + (dx < 0 ? 1 : -1), true);
+        if (Math.abs(dx) > 50) ir(atual + (dx < 0 ? 1 : -1));
       }}
     >
       {laminas.map((l, i) =>
@@ -196,50 +191,6 @@ export function CarrosselDestaque({ laminas, temProvas }: { laminas: LaminaDesta
           })}
         </div>
 
-        {varias && (
-          <div className="mt-8 flex items-center justify-center gap-2 sm:mt-10">
-            <div role="group" aria-label="Escolher evento" className="flex flex-wrap items-center justify-center sm:gap-2">
-              {laminas.map((l, i) => {
-                const ativa = i === atual;
-                return (
-                  <button
-                    key={l.slug}
-                    type="button"
-                    aria-current={ativa ? "true" : undefined}
-                    onClick={() => ir(i, true)}
-                    className={cx(
-                      "relative flex min-h-11 min-w-11 items-center justify-center rounded-full text-sm font-semibold transition-colors duration-200 sm:px-4 sm:backdrop-blur-sm",
-                      ativa
-                        ? "sm:bg-white sm:text-marinho"
-                        : "text-white sm:border sm:border-white/45 sm:bg-marinho/50 sm:hover:border-white sm:hover:bg-white/15",
-                    )}
-                  >
-                    {/* No celular o botão é só uma barrinha (o nome fica para o leitor de tela); a partir de 640 px, o nome do evento. */}
-                    <span className="sr-only sm:not-sr-only">{l.nome}</span>
-                    <span
-                      aria-hidden
-                      className={cx(
-                        "block h-1.5 rounded-full transition-[width] duration-300 sm:hidden",
-                        ativa ? "w-12 bg-white" : "w-6 bg-white/55",
-                      )}
-                    />
-                  </button>
-                );
-              })}
-            </div>
-            {automatico && (
-              <BotaoRedondo
-                rotulo={pausadoPeloUsuario ? "Retomar a troca automática" : "Pausar a troca automática"}
-                onClick={() => setPausadoPeloUsuario((p) => !p)}
-              >
-                <Icone nome={pausadoPeloUsuario ? "tocar" : "pausar"} tamanho={18} traco={2.2} />
-              </BotaoRedondo>
-            )}
-          </div>
-        )}
-        <p aria-live="polite" className="sr-only">
-          {anuncio}
-        </p>
       </div>
 
       {temProvas && (
@@ -253,22 +204,5 @@ export function CarrosselDestaque({ laminas, temProvas }: { laminas: LaminaDesta
       )}
       <OndaSaquarema />
     </ParallaxInicio>
-  );
-}
-
-function BotaoRedondo({ rotulo, className, onClick, children }: { rotulo: string; className?: string; onClick: () => void; children: React.ReactNode }) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-label={rotulo}
-      title={rotulo}
-      className={cx(
-        "flex size-11 shrink-0 items-center justify-center rounded-full border border-white/45 bg-marinho/50 text-white backdrop-blur-sm transition-colors duration-200 hover:border-white hover:bg-white/15",
-        className,
-      )}
-    >
-      {children}
-    </button>
   );
 }
