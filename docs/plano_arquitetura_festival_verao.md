@@ -47,7 +47,7 @@ No modelo antigo (Colab), a Secretaria Municipal de Esporte e Lazer enfrentava t
 ### 1.4. O Que Fica Expressamente Fora do Escopo (Fase 1)
 * **Fora do escopo:** Pagamento / PIX (evento gratuito).
 * **Fora do escopo:** Login individual ou convite por e-mail para todos os colegas da equipe (apenas o Representante `18+` possui conta).
-* **Fora do escopo:** Chaveamento de partidas / placar ao vivo e disparo de SMS pago.
+* **Fora do escopo:** Disparo de SMS pago. (O chaveamento com sorteio no check-in, placares e modo telão entrou depois: ver `packages/shared-types/src/chaveamento.ts`.)
 * **Fora do escopo (por enquanto):** Endereço digitado e **preferência para moradores de Saquarema** na ordenação da fila (fila já preparada sem posição fixa no banco para receber essa regra depois).
 * **Fora do escopo (por enquanto):** Tabela de auditoria geral de ações (mantemos apenas `avaliadoPorId` no documento).
 

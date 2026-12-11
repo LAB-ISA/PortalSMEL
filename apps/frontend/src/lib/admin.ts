@@ -15,7 +15,7 @@ export interface SecaoAdmin {
   icone: NomeIcone;
 }
 
-/** Seções da área de um evento, na ordem do menu, em três grupos. */
+/** Seções da área de um evento, na ordem do menu, em quatro grupos. "Prova" junta o que se usa no dia: check-in, chaveamento e placares. */
 export const secoesEvento: { titulo: string; itens: SecaoAdmin[] }[] = [
   {
     titulo: "Evento",
@@ -24,6 +24,7 @@ export const secoesEvento: { titulo: string; itens: SecaoAdmin[] }[] = [
       { caminho: "/dados", rotulo: "Dados do evento", icone: "editar" },
       { caminho: "/modalidades", rotulo: "Modalidades", icone: "bola" },
       { caminho: "/categorias", rotulo: "Categorias e vagas", icone: "camadas" },
+      { caminho: "/estrutura", rotulo: "Estrutura e material", icone: "lista" },
     ],
   },
   {
@@ -31,15 +32,21 @@ export const secoesEvento: { titulo: string; itens: SecaoAdmin[] }[] = [
     itens: [
       { caminho: "/inscricoes", rotulo: "Inscrições", icone: "pessoas" },
       { caminho: "/balcao", rotulo: "Inscrição no balcão", icone: "cracha" },
-      { caminho: "/check-in", rotulo: "Check-in", icone: "check" },
       { caminho: "/lista-de-espera", rotulo: "Lista de espera", icone: "fila" },
       { caminho: "/avisos", rotulo: "Avisos", icone: "email" },
     ],
   },
   {
-    titulo: "Depois da prova",
+    titulo: "Prova",
     itens: [
+      { caminho: "/check-in", rotulo: "Check-in", icone: "check" },
+      { caminho: "/chaveamento", rotulo: "Chaveamento", icone: "chave" },
       { caminho: "/resultados", rotulo: "Resultados", icone: "trofeu" },
+    ],
+  },
+  {
+    titulo: "DADOS",
+    itens: [
       { caminho: "/relatorios", rotulo: "Relatórios", icone: "grafico" },
       { caminho: "/prestacao-contas", rotulo: "Prestação de contas", icone: "documento" },
     ],

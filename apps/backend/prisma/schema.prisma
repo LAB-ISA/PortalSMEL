@@ -43,6 +43,24 @@ enum PresencaStatus {
   FALTOU
 }
 
+enum FormatoChaveamento {
+  MATA_MATA
+  GRUPOS_MATA_MATA
+  TODOS_CONTRA_TODOS
+}
+
+enum SituacaoParticipanteChave {
+  NO_SORTEIO
+  ESPERA
+  DESISTENTE
+}
+
+enum SituacaoItemEstrutura {
+  A_PEDIR
+  PEDIDO
+  RECEBIDO
+}
+
 enum Genero {
   FEMININO
   MASCULINO
@@ -153,8 +171,10 @@ model Evento {
   createdAt       DateTime @default(now()) @map("created_at")
   updatedAt       DateTime @updatedAt @map("updated_at")
 
-  modalidades Modalidade[]
-  noticias    Noticia[]
+  modalidades      Modalidade[]
+  noticias         Noticia[]
+  itensEstrutura   ItemEstrutura[]
+  tarefasEstrutura TarefaEstrutura[]
 
   @@map("eventos")
 }
@@ -228,10 +248,11 @@ model Categoria {
   createdAt                DateTime        @default(now()) @map("created_at")
   updatedAt                DateTime        @updatedAt @map("updated_at")
 
-  modalidade Modalidade       @relation(fields: [modalidadeId], references: [id], onDelete: Cascade)
-  inscricoes Inscricao[]
-  avisos     AvisoInscritos[]
-  resultado  Resultado?
+  modalidade  Modalidade       @relation(fields: [modalidadeId], references: [id], onDelete: Cascade)
+  inscricoes  Inscricao[]
+  avisos      AvisoInscritos[]
+  resultado   Resultado?
+  chaveamento Chaveamento?
 
   @@unique([modalidadeId, nome])
   @@unique([modalidadeId, slug])
@@ -269,6 +290,7 @@ model Inscricao {
   categoria   Categoria             @relation(fields: [categoriaId], references: [id], onDelete: Restrict)
   integrantes IntegranteInscricao[]
   historico   InscricaoHistorico[]
+  chaves      ParticipanteChave[]
 
   @@index([userId])
   @@index([categoriaId, status, createdAt])
@@ -553,6 +575,91 @@ model Resultado {
 
   @@index([atualizadoPorId])
   @@map("resultados")
+}
+
+/// Chaveamento de uma categoria. O sorteio é feito no dia, só entre quem fez check-in; quem chega depois vai para a
+/// lista de espera. `estrutura` é o que o sorteio decidiu (EstruturaChave de shared-types) e `placares` o placar de cada
+/// partida; o resto (quem avançou, tabela) é calculado. Com o primeiro placar a chave trava: não dá mais para refazer.
+model Chaveamento {
+  id            String             @id @default(uuid())
+  categoriaId   String             @unique @map("categoria_id")
+  formato       FormatoChaveamento @default(MATA_MATA)
+  grupos        Int?
+  classificados Int?
+  estrutura     Json?
+  placares      Json
+  sorteadoEm    DateTime?          @map("sorteado_em")
+  /// Quantas vezes o sorteio foi feito (1 = o primeiro; mais que isso, refeito).
+  sorteios      Int                @default(0)
+  createdAt     DateTime           @default(now()) @map("created_at")
+  updatedAt     DateTime           @updatedAt @map("updated_at")
+
+  categoria     Categoria           @relation(fields: [categoriaId], references: [id], onDelete: Cascade)
+  participantes ParticipanteChave[]
+
+  @@map("chaveamentos")
+}
+
+/// Quem entra no chaveamento: vem do check-in (inscrição confirmada e presente) ou é cadastrado à mão no painel.
+model ParticipanteChave {
+  id            String                    @id @default(uuid())
+  chaveamentoId String                    @map("chaveamento_id")
+  inscricaoId   String?                   @map("inscricao_id")
+  nome          String                    @db.VarChar(200)
+  cabecaDeChave Boolean                   @default(false) @map("cabeca_de_chave")
+  situacao      SituacaoParticipanteChave
+  /// Quem entrou no lugar dele (desistência).
+  substitutoId  String?                   @map("substituto_id")
+  createdAt     DateTime                  @default(now()) @map("created_at")
+  updatedAt     DateTime                  @updatedAt @map("updated_at")
+
+  chaveamento Chaveamento @relation(fields: [chaveamentoId], references: [id], onDelete: Cascade)
+  inscricao   Inscricao?  @relation(fields: [inscricaoId], references: [id], onDelete: SetNull)
+
+  @@unique([chaveamentoId, inscricaoId])
+  @@index([inscricaoId])
+  @@map("participantes_chave")
+}
+
+/// Checklist de estrutura do evento: o que precisa ser pedido (camisas, toldos, material esportivo...), quanto e em
+/// que pé está o pedido.
+model ItemEstrutura {
+  id         String                @id @default(uuid())
+  eventoId   String                @map("evento_id")
+  /// Grupo do item (GRUPOS_ESTRUTURA de shared-types): camisas, tendas, esportivo, som, saude, alimentacao, outros.
+  grupo      String                @db.VarChar(20)
+  nome       String                @db.VarChar(150)
+  quantidade Int                   @default(1)
+  /// "unidades", "caixas", "metros"...
+  unidade    String?               @db.VarChar(30)
+  situacao   SituacaoItemEstrutura @default(A_PEDIR)
+  /// Quem fornece ou de quem pedir (setor, fornecedor).
+  fornecedor String?               @db.VarChar(150)
+  observacao String?               @db.VarChar(500)
+  createdAt  DateTime              @default(now()) @map("created_at")
+  updatedAt  DateTime              @updatedAt @map("updated_at")
+
+  evento Evento @relation(fields: [eventoId], references: [id], onDelete: Cascade)
+
+  @@index([eventoId, grupo])
+  @@map("itens_estrutura")
+}
+
+/// Tarefas da organização do evento (ligar para o fornecedor, retirar os toldos...), com responsável e prazo.
+model TarefaEstrutura {
+  id          String    @id @default(uuid())
+  eventoId    String    @map("evento_id")
+  titulo      String    @db.VarChar(200)
+  responsavel String?   @db.VarChar(120)
+  prazo       DateTime? @db.Date
+  concluidaEm DateTime? @map("concluida_em")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+
+  evento Evento @relation(fields: [eventoId], references: [id], onDelete: Cascade)
+
+  @@index([eventoId, concluidaEm])
+  @@map("tarefas_estrutura")
 }
 
 /// Foto de capa de uma página do site (CHAVES_FOTO_CAPA de shared-types).

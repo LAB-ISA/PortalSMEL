@@ -201,6 +201,8 @@ export interface Resultado {
   /** Fase de grupos (só em modalidades com jogos, como o futsal). */
   grupos: Grupo[] | null;
   mataMata: FaseMataMata[] | null;
+  /** Só no painel: grupos e mata-mata vêm do chaveamento (placares lançados lá; aqui ficam só para ver). */
+  doChaveamento?: boolean;
 }
 
 export interface FotoCapa {

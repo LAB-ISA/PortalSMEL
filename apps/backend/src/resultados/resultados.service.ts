@@ -18,6 +18,7 @@ const CATEGORIA = {
   select: {
     id: true,
     nome: true,
+    chaveamento: { select: { estrutura: true } },
     modalidade: {
       select: { slug: true, coordenadorId: true, evento: { select: { slug: true } } },
     },
@@ -37,8 +38,14 @@ interface ResultadoRow {
   publicado: boolean;
   categoria: {
     nome: string;
+    chaveamento: { estrutura: Prisma.JsonValue | null } | null;
     modalidade: { slug: string; evento: { slug: string } };
   };
+}
+
+/** A categoria tem chave sorteada: os jogos dos resultados vêm dela. */
+function temChave(c: { chaveamento: { estrutura: Prisma.JsonValue | null } | null }): boolean {
+  return c.chaveamento?.estrutura != null;
 }
 
 function mapResultado(r: ResultadoRow): Resultado {
@@ -51,6 +58,7 @@ function mapResultado(r: ResultadoRow): Resultado {
     classificacao: r.classificacao as Resultado['classificacao'],
     grupos: (r.grupos as Grupo[] | null) ?? null,
     mataMata: (r.mataMata as FaseMataMata[] | null) ?? null,
+    doChaveamento: temChave(r.categoria),
   };
 }
 
@@ -69,7 +77,10 @@ export class ResultadosService {
       orderBy: ORDEM,
       include: { categoria: CATEGORIA },
     });
-    return resultados.map(mapResultado);
+    return resultados.map((r) => {
+      const { doChaveamento: _, ...publico } = mapResultado(r);
+      return publico;
+    });
   }
 
   async listarAdmin(eventoSlug: string, admin: AuthenticatedAdmin): Promise<Resultado[]> {
@@ -100,6 +111,10 @@ export class ResultadosService {
       throw new NotFoundException('Categoria não encontrada.');
     }
 
+    // Com chave sorteada, grupos e mata-mata são os do chaveamento (o que veio no pedido é ignorado).
+    const daChave = temChave(categoria)
+      ? await this.prisma.resultado.findUnique({ where: { categoriaId }, select: { grupos: true, mataMata: true } })
+      : null;
     const resultado: Resultado = {
       eventoSlug: categoria.modalidade.evento.slug,
       modalidadeSlug: categoria.modalidade.slug,
@@ -107,8 +122,8 @@ export class ResultadosService {
       categoria: categoria.nome,
       publicado: dto.publicado,
       classificacao: dto.classificacao,
-      grupos: dto.grupos ?? null,
-      mataMata: dto.mataMata ?? null,
+      grupos: daChave ? ((daChave.grupos as Grupo[] | null) ?? null) : (dto.grupos ?? null),
+      mataMata: daChave ? ((daChave.mataMata as FaseMataMata[] | null) ?? null) : (dto.mataMata ?? null),
     };
     const erros = validarResultado(resultado);
     if (erros.length > 0) throw new BadRequestException(erros);
