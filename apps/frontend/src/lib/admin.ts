@@ -45,7 +45,7 @@ export const secoesEvento: { titulo: string; itens: SecaoAdmin[] }[] = [
     ],
   },
   {
-    titulo: "Depois da prova",
+    titulo: "DADOS",
     itens: [
       { caminho: "/relatorios", rotulo: "Relatórios", icone: "grafico" },
       { caminho: "/prestacao-contas", rotulo: "Prestação de contas", icone: "documento" },
