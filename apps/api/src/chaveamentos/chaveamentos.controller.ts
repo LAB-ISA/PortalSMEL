@@ -1,0 +1,108 @@
+import { Body, Controller, Delete, Get, Param, Patch, Post, Put, Query, UseGuards } from '@nestjs/common';
+import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import type { ChaveamentoAdmin, ResumoChaveamento } from '@festival-de-verao/shared-types';
+import { AdminRole } from '@prisma/client';
+import { AdminRoles } from '../admin-auth/decorators/admin-roles.decorator';
+import { CurrentAdmin } from '../admin-auth/decorators/current-admin.decorator';
+import { AdminJwtGuard } from '../admin-auth/guards/admin-jwt.guard';
+import { AdminRolesGuard } from '../admin-auth/guards/admin-roles.guard';
+import type { AuthenticatedAdmin } from '../admin-auth/strategies/admin-jwt.strategy';
+import { ParseUuidPtPipe } from '../common/pipes/parse-uuid-pt.pipe';
+import {
+  AtualizarParticipanteChaveDto,
+  ListarChaveamentosQueryDto,
+  NovoParticipanteChaveDto,
+  PlacarDto,
+  SortearChaveamentoDto,
+  SubstituirParticipanteDto,
+} from './chaveamentos.dto';
+import { ChaveamentosService } from './chaveamentos.service';
+
+// O gestor só vê e mexe no chaveamento das modalidades que coordena (checado no serviço).
+@ApiTags('Chaveamento (Admin)')
+@ApiBearerAuth('admin-jwt')
+@UseGuards(AdminJwtGuard, AdminRolesGuard)
+@AdminRoles(AdminRole.ADMIN, AdminRole.GESTOR_MODALIDADE)
+@Controller('admin')
+export class ChaveamentosController {
+  constructor(private readonly chaveamentos: ChaveamentosService) {}
+
+  @Get('chaveamentos')
+  @ApiOperation({ summary: 'Situação do chaveamento de cada categoria do evento' })
+  listar(@Query() q: ListarChaveamentosQueryDto, @CurrentAdmin() admin: AuthenticatedAdmin): Promise<ResumoChaveamento[]> {
+    return this.chaveamentos.listar(q.evento, admin);
+  }
+
+  @Get('categorias/:id/chaveamento')
+  @ApiOperation({ summary: 'Chaveamento da categoria, com a lista em dia com o check-in' })
+  obter(@Param('id', ParseUuidPtPipe) id: string, @CurrentAdmin() admin: AuthenticatedAdmin): Promise<ChaveamentoAdmin> {
+    return this.chaveamentos.obter(id, admin);
+  }
+
+  @Post('categorias/:id/chaveamento/sorteio')
+  @ApiOperation({ summary: 'Faz (ou refaz, antes do primeiro placar) o sorteio' })
+  sortear(
+    @Param('id', ParseUuidPtPipe) id: string,
+    @Body() dto: SortearChaveamentoDto,
+    @CurrentAdmin() admin: AuthenticatedAdmin,
+  ): Promise<ChaveamentoAdmin> {
+    return this.chaveamentos.sortear(id, dto, admin);
+  }
+
+  @Post('categorias/:id/chaveamento/participantes')
+  @ApiOperation({ summary: 'Cadastra um participante à mão (depois do sorteio, vai para a lista de espera)' })
+  adicionar(
+    @Param('id', ParseUuidPtPipe) id: string,
+    @Body() dto: NovoParticipanteChaveDto,
+    @CurrentAdmin() admin: AuthenticatedAdmin,
+  ): Promise<ChaveamentoAdmin> {
+    return this.chaveamentos.adicionar(id, dto, admin);
+  }
+
+  @Patch('chaveamento/participantes/:id')
+  @ApiOperation({ summary: 'Marca cabeça de chave, inclui no sorteio ou manda para a lista de espera' })
+  atualizarParticipante(
+    @Param('id', ParseUuidPtPipe) id: string,
+    @Body() dto: AtualizarParticipanteChaveDto,
+    @CurrentAdmin() admin: AuthenticatedAdmin,
+  ): Promise<ChaveamentoAdmin> {
+    return this.chaveamentos.atualizarParticipante(id, dto, admin);
+  }
+
+  @Delete('chaveamento/participantes/:id')
+  @ApiOperation({ summary: 'Apaga um participante cadastrado à mão que não está na chave' })
+  remover(@Param('id', ParseUuidPtPipe) id: string, @CurrentAdmin() admin: AuthenticatedAdmin): Promise<ChaveamentoAdmin> {
+    return this.chaveamentos.remover(id, admin);
+  }
+
+  @Put('categorias/:id/chaveamento/placares/:partida')
+  @ApiOperation({ summary: 'Lança ou corrige o placar de uma partida (o primeiro placar trava a chave)' })
+  salvarPlacar(
+    @Param('id', ParseUuidPtPipe) id: string,
+    @Param('partida') partida: string,
+    @Body() dto: PlacarDto,
+    @CurrentAdmin() admin: AuthenticatedAdmin,
+  ): Promise<ChaveamentoAdmin> {
+    return this.chaveamentos.salvarPlacar(id, partida, dto, admin);
+  }
+
+  @Delete('categorias/:id/chaveamento/placares/:partida')
+  @ApiOperation({ summary: 'Apaga o placar de uma partida' })
+  apagarPlacar(
+    @Param('id', ParseUuidPtPipe) id: string,
+    @Param('partida') partida: string,
+    @CurrentAdmin() admin: AuthenticatedAdmin,
+  ): Promise<ChaveamentoAdmin> {
+    return this.chaveamentos.salvarPlacar(id, partida, null, admin);
+  }
+
+  @Post('categorias/:id/chaveamento/substituicao')
+  @ApiOperation({ summary: 'Troca um desistente por alguém da lista de espera, antes da primeira partida dele' })
+  substituir(
+    @Param('id', ParseUuidPtPipe) id: string,
+    @Body() dto: SubstituirParticipanteDto,
+    @CurrentAdmin() admin: AuthenticatedAdmin,
+  ): Promise<ChaveamentoAdmin> {
+    return this.chaveamentos.substituir(id, dto, admin);
+  }
+}

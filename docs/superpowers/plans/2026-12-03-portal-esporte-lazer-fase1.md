@@ -12,7 +12,7 @@
 
 ## Global Constraints
 
-- Antes de escrever código no front, ler `apps/frontend/AGENTS.md` e o guia relevante em `apps/frontend/node_modules/next/dist/docs/`. Rotas dinâmicas recebem `params` e `searchParams` como `Promise` (tipo global `PageProps<"/rota">`).
+- Antes de escrever código no front, ler `apps/web/AGENTS.md` e o guia relevante em `apps/web/node_modules/next/dist/docs/`. Rotas dinâmicas recebem `params` e `searchParams` como `Promise` (tipo global `PageProps<"/rota">`).
 - Com `cacheComponents: true`, componente que lê `searchParams` fica dentro de `<Suspense>` (ver `node_modules/next/dist/docs/01-app/01-getting-started/08-caching.md`).
 - Textos, nomes de arquivos, funções e comentários em pt-BR.
 - Celular primeiro; toda página nova precisa funcionar em 375 px de largura.
@@ -39,22 +39,22 @@
 
 | Arquivo | Responsabilidade |
 |---|---|
-| `apps/frontend/vitest.config.ts` (novo) | Vitest em ambiente node, alias `@` → `src` |
-| `apps/frontend/src/lib/tipos.ts` | Contrato: `Evento`, `Modalidade` (com evento e data), `Projeto`, `Turma`, `Noticia`, `Resultado` |
-| `apps/frontend/src/lib/portal.ts` (novo) | Funções puras do portal (busca, ordenação, destaque, inscrições abertas, agenda, datas) |
-| `apps/frontend/src/lib/portal.test.ts` (novo) | Testes das funções acima |
-| `apps/frontend/src/lib/dados.ts` | Dados de exemplo: `festival`, `eventos`, `projetos`, `noticias`, `resultados` |
-| `apps/frontend/src/lib/dados.test.ts` (novo) | Integridade dos dados de exemplo |
-| `apps/frontend/src/app/globals.css` | Cores da Prefeitura |
-| `apps/frontend/src/app/layout.tsx` | Título e descrição do portal |
-| `apps/frontend/src/components/site/Cabecalho.tsx` | Cabeçalho único do portal |
-| `apps/frontend/src/components/site/Rodape.tsx` | Rodapé da Secretaria |
-| `apps/frontend/src/components/site/eventos/*` (novo) | `CardEvento`, `PaginaFestival`, `PaginaEvento` |
-| `apps/frontend/src/app/(site)/eventos/**` (novo) | Lista, evento, modalidade |
-| `apps/frontend/src/components/site/portal/*` (novo) | `DestaqueEvento`, `CardInscricaoAberta`, `ListaNoticias`, `AtalhosPortal` |
-| `apps/frontend/src/app/(site)/page.tsx` | Home mista |
-| `apps/frontend/src/app/(site)/projetos/**`, `noticias/**`, `calendario/page.tsx`, `resultados/**` (novos) | Seções do portal |
-| `apps/frontend/next.config.ts` | Redirecionamentos das rotas antigas |
+| `apps/web/vitest.config.ts` (novo) | Vitest em ambiente node, alias `@` → `src` |
+| `apps/web/src/lib/tipos.ts` | Contrato: `Evento`, `Modalidade` (com evento e data), `Projeto`, `Turma`, `Noticia`, `Resultado` |
+| `apps/web/src/lib/portal.ts` (novo) | Funções puras do portal (busca, ordenação, destaque, inscrições abertas, agenda, datas) |
+| `apps/web/src/lib/portal.test.ts` (novo) | Testes das funções acima |
+| `apps/web/src/lib/dados.ts` | Dados de exemplo: `festival`, `eventos`, `projetos`, `noticias`, `resultados` |
+| `apps/web/src/lib/dados.test.ts` (novo) | Integridade dos dados de exemplo |
+| `apps/web/src/app/globals.css` | Cores da Prefeitura |
+| `apps/web/src/app/layout.tsx` | Título e descrição do portal |
+| `apps/web/src/components/site/Cabecalho.tsx` | Cabeçalho único do portal |
+| `apps/web/src/components/site/Rodape.tsx` | Rodapé da Secretaria |
+| `apps/web/src/components/site/eventos/*` (novo) | `CardEvento`, `PaginaFestival`, `PaginaEvento` |
+| `apps/web/src/app/(site)/eventos/**` (novo) | Lista, evento, modalidade |
+| `apps/web/src/components/site/portal/*` (novo) | `DestaqueEvento`, `CardInscricaoAberta`, `ListaNoticias`, `AtalhosPortal` |
+| `apps/web/src/app/(site)/page.tsx` | Home mista |
+| `apps/web/src/app/(site)/projetos/**`, `noticias/**`, `calendario/page.tsx`, `resultados/**` (novos) | Seções do portal |
+| `apps/web/next.config.ts` | Redirecionamentos das rotas antigas |
 | `CLAUDE.md`, `docs/roadmap.md` | Documentação atualizada |
 
 ---
@@ -62,8 +62,8 @@
 ### Task 1: Vitest, contrato e funções do portal
 
 **Files:**
-- Create: `apps/frontend/vitest.config.ts`, `apps/frontend/src/lib/portal.ts`, `apps/frontend/src/lib/portal.test.ts`
-- Modify: `apps/frontend/package.json` (script `"test": "vitest run"`, devDependency `vitest`), `apps/frontend/src/lib/tipos.ts`
+- Create: `apps/web/vitest.config.ts`, `apps/web/src/lib/portal.ts`, `apps/web/src/lib/portal.test.ts`
+- Modify: `apps/web/package.json` (script `"test": "vitest run"`, devDependency `vitest`), `apps/web/src/lib/tipos.ts`
 
 **Interfaces:**
 - Produces (em `tipos.ts`):
@@ -153,7 +153,7 @@ Expected: PASS (todos)
 - [ ] **Step 6: Commit**
 
 ```bash
-git add apps/frontend/package.json apps/frontend/vitest.config.ts apps/frontend/src/lib/tipos.ts apps/frontend/src/lib/portal.ts apps/frontend/src/lib/portal.test.ts pnpm-lock.yaml
+git add apps/web/package.json apps/web/vitest.config.ts apps/web/src/lib/tipos.ts apps/web/src/lib/portal.ts apps/web/src/lib/portal.test.ts pnpm-lock.yaml
 git commit -m "feat(front): contrato do portal e funções de eventos, agenda e datas"
 ```
 
@@ -164,8 +164,8 @@ git commit -m "feat(front): contrato do portal e funções de eventos, agenda e 
 ### Task 2: Dados de exemplo do portal
 
 **Files:**
-- Modify: `apps/frontend/src/lib/dados.ts`, `apps/frontend/src/components/site/Rodape.tsx` (trocar `evento` por `festival`), `apps/frontend/src/app/(site)/page.tsx` (idem)
-- Create: `apps/frontend/src/lib/dados.test.ts`
+- Modify: `apps/web/src/lib/dados.ts`, `apps/web/src/components/site/Rodape.tsx` (trocar `evento` por `festival`), `apps/web/src/app/(site)/page.tsx` (idem)
+- Create: `apps/web/src/lib/dados.test.ts`
 
 **Interfaces:**
 - Consumes: tipos da Task 1.
@@ -202,7 +202,7 @@ Expected: PASS e build sem erro
 ### Task 3: Identidade da Prefeitura no cabeçalho e no rodapé
 
 **Files:**
-- Modify: `apps/frontend/src/app/globals.css` (cores de Global Constraints no `@theme`), `apps/frontend/src/app/layout.tsx`, `apps/frontend/src/components/site/Cabecalho.tsx`, `apps/frontend/src/components/site/Rodape.tsx`
+- Modify: `apps/web/src/app/globals.css` (cores de Global Constraints no `@theme`), `apps/web/src/app/layout.tsx`, `apps/web/src/components/site/Cabecalho.tsx`, `apps/web/src/components/site/Rodape.tsx`
 
 **Interfaces:**
 - Consumes: nada novo.
@@ -219,9 +219,9 @@ Expected: PASS e build sem erro
 ### Task 4: Eventos e o Festival como evento
 
 **Files:**
-- Create: `apps/frontend/src/app/(site)/eventos/page.tsx`, `.../eventos/[evento]/page.tsx`, `.../eventos/[evento]/[modalidade]/page.tsx`, `apps/frontend/src/components/site/eventos/CardEvento.tsx`, `.../eventos/PaginaFestival.tsx`, `.../eventos/PaginaEvento.tsx`
-- Delete: `apps/frontend/src/app/(site)/modalidades/page.tsx`, `.../modalidades/[slug]/page.tsx`
-- Modify: `apps/frontend/next.config.ts`; links para `/modalidades` em `CardModalidade.tsx`, `inicio/FaixaModalidades.tsx`, `FormularioInscricao.tsx:394`, `RespostaConvite.tsx:49`, `minha-conta/page.tsx:51`, `minha-conta/inscricoes/[id]/page.tsx:233`, `inscricao/[slug]/[categoria]/page.tsx:26-27`
+- Create: `apps/web/src/app/(site)/eventos/page.tsx`, `.../eventos/[evento]/page.tsx`, `.../eventos/[evento]/[modalidade]/page.tsx`, `apps/web/src/components/site/eventos/CardEvento.tsx`, `.../eventos/PaginaFestival.tsx`, `.../eventos/PaginaEvento.tsx`
+- Delete: `apps/web/src/app/(site)/modalidades/page.tsx`, `.../modalidades/[slug]/page.tsx`
+- Modify: `apps/web/next.config.ts`; links para `/modalidades` em `CardModalidade.tsx`, `inicio/FaixaModalidades.tsx`, `FormularioInscricao.tsx:394`, `RespostaConvite.tsx:49`, `minha-conta/page.tsx:51`, `minha-conta/inscricoes/[id]/page.tsx:233`, `inscricao/[slug]/[categoria]/page.tsx:26-27`
 
 **Interfaces:**
 - Consumes: `buscarEvento`, `buscarModalidadeDoEvento`, `hrefModalidade`, `ordenarEventos` (Task 1); `eventos`, `festival` (Task 2).
@@ -238,7 +238,7 @@ Run: `pnpm --filter frontend build && pnpm --filter frontend start` e, noutro te
 `curl -sI localhost:3000/modalidades/surf | grep -i location` → `/eventos/festival-de-verao-2027/surf`;
 `curl -s -o /dev/null -w "%{http_code}" localhost:3000/eventos/nao-existe` → `404`;
 `curl -s -o /dev/null -w "%{http_code}" localhost:3000/eventos/festival-de-verao-2027/nao-existe` → `404`.
-`grep -rn '"/modalidades' apps/frontend/src` → nada fora de `app/admin` e `components/admin`.
+`grep -rn '"/modalidades' apps/web/src` → nada fora de `app/admin` e `components/admin`.
 
 - [ ] **Step 7: Commit** — `git commit -m "feat(front): eventos do portal, com o Festival como evento e redirecionamento das rotas antigas"`
 
@@ -247,8 +247,8 @@ Run: `pnpm --filter frontend build && pnpm --filter frontend start` e, noutro te
 ### Task 5: Home mista
 
 **Files:**
-- Modify: `apps/frontend/src/app/(site)/page.tsx` (reescrever; o conteúdo antigo já está em `PaginaFestival`)
-- Create: `apps/frontend/src/components/site/portal/DestaqueEvento.tsx`, `CardInscricaoAberta.tsx`, `ListaNoticias.tsx`, `AtalhosPortal.tsx`
+- Modify: `apps/web/src/app/(site)/page.tsx` (reescrever; o conteúdo antigo já está em `PaginaFestival`)
+- Create: `apps/web/src/components/site/portal/DestaqueEvento.tsx`, `CardInscricaoAberta.tsx`, `ListaNoticias.tsx`, `AtalhosPortal.tsx`
 
 **Interfaces:**
 - Consumes: `eventoEmDestaque`, `inscricoesAbertas`, `noticiasRecentes`, `formatarDataCurta` (Task 1); `eventos`, `projetos`, `noticias` (Task 2).
@@ -264,7 +264,7 @@ Run: `pnpm --filter frontend build && pnpm --filter frontend start` e, noutro te
 ### Task 6: Projetos e escolinhas
 
 **Files:**
-- Create: `apps/frontend/src/app/(site)/projetos/page.tsx`, `.../projetos/[projeto]/page.tsx`
+- Create: `apps/web/src/app/(site)/projetos/page.tsx`, `.../projetos/[projeto]/page.tsx`
 
 **Interfaces:**
 - Consumes: `projetos`, `buscarProjeto` (Task 2).
@@ -279,7 +279,7 @@ Run: `pnpm --filter frontend build && pnpm --filter frontend start` e, noutro te
 ### Task 7: Notícias
 
 **Files:**
-- Create: `apps/frontend/src/app/(site)/noticias/page.tsx`, `.../noticias/[noticia]/page.tsx`
+- Create: `apps/web/src/app/(site)/noticias/page.tsx`, `.../noticias/[noticia]/page.tsx`
 
 **Interfaces:**
 - Consumes: `ListaNoticias` (Task 5), `noticiasRecentes`, `formatarData` (Task 1), `noticias`, `buscarNoticia` (Task 2).
@@ -294,7 +294,7 @@ Run: `pnpm --filter frontend build && pnpm --filter frontend start` e, noutro te
 ### Task 8: Calendário
 
 **Files:**
-- Create: `apps/frontend/src/app/(site)/calendario/page.tsx`
+- Create: `apps/web/src/app/(site)/calendario/page.tsx`
 
 **Interfaces:**
 - Consumes: `agenda`, `lerFiltroAgenda`, `chaveModalidade`, `formatarData`, `nomesMeses` (Task 1); `eventos` (Task 2).
@@ -309,7 +309,7 @@ Run: `pnpm --filter frontend build && pnpm --filter frontend start` e, noutro te
 ### Task 9: Resultados e documentação
 
 **Files:**
-- Create: `apps/frontend/src/app/(site)/resultados/page.tsx`, `.../resultados/[evento]/page.tsx`
+- Create: `apps/web/src/app/(site)/resultados/page.tsx`, `.../resultados/[evento]/page.tsx`
 - Modify: `CLAUDE.md` (fica fora do git: atualizar só o arquivo local; domínio, rotas do front, Vitest em "Testes"), `docs/roadmap.md` (versionado) (fase 1 feita, fases 2 a 4 e a pendência dos dependentes)
 
 **Interfaces:**

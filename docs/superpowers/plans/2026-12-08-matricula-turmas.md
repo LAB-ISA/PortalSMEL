@@ -4,7 +4,7 @@
 vagas, lista de espera e documentos, como no Festival. Spec: `docs/superpowers/specs/2026-12-07-dados-reais-design.md`,
 seção "5. Matrícula em turmas (etapa 4)".
 
-## Back (`apps/backend/src/matriculas`)
+## Back (`apps/api/src/matriculas`)
 
 - Modelos novos (migration `20261210120000_matricula_turmas`): `Matricula` (protocolo `MTaa-XXXXXX`, turma, quem
   matriculou, dependente opcional, cópia do aluno com CPF e nascimento, status, prazo, fila), `MatriculaHistorico`

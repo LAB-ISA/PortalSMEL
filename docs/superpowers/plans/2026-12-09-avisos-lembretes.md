@@ -14,6 +14,6 @@ Spec: `docs/superpowers/specs/2026-12-09-avisos-lembretes-design.md`. Branch `fe
    - `AdicionarAgenda` no detalhe da inscrição e no calendário.
 6. **Tela de avisos.** Ação `enviarAviso` (testes primeiro), página, componente e item no menu.
 7. **E2e** `e2e/avisos.spec.ts`.
-8. **Docs.** Atualizar `CLAUDE.md`, `docs/operacao.md` (avisos, lembrete e fila) e `deploy/README.md` (SMTP, SPF,
+8. **Docs.** Atualizar `CLAUDE.md`, `docs/operacao.md` (avisos, lembrete e fila) e `infra/README.md` (SMTP, SPF,
    DKIM, DMARC).
 9. **Verificação.** Rodar `pnpm build && pnpm test && pnpm lint`, o Vitest e o e2e. Depois commits, push e PR sem merge.

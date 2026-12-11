@@ -63,7 +63,8 @@ test("dupla: a parceira cria a conta pelo link e já entra na dupla", async ({ p
   await convite.getByLabel("Senha", { exact: true }).fill("segredo123");
   await convite.getByLabel(/Li e aceito os termos/).check();
   await convite.getByRole("button", { name: "Criar conta e entrar na dupla" }).click();
-  await expect(convite.getByText(/Você está na equipe!/)).toBeVisible();
+  await expect(convite.getByRole("dialog", { name: "Falta confirmar seu e-mail" })).toBeVisible();
+  await expect(convite.getByRole("heading", { name: "Confirme seu e-mail para continuar" })).toBeVisible();
   await outra.close();
 
   // A responsável vê a parceira na dupla e cancela (a vaga volta).

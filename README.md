@@ -10,12 +10,12 @@ Monorepo com pnpm workspaces e Turborepo.
 
 ```
 apps/
-  backend/        API em NestJS (inscrições, vagas, lista de espera, documentos) e Prisma (schema, migrations, seed em prisma/)
-  frontend/       site e painel em Next.js (App Router) + Tailwind
+  api/            API em NestJS (inscrições, vagas, lista de espera, documentos) e Prisma (schema, migrations, seed em prisma/)
+  web/            site e painel em Next.js (App Router) + Tailwind
 packages/
   shared-types/   tipos compartilhados entre back e front → @festival-de-verao/shared-types
 docs/             roadmap e documentação
-infra/           exemplos de nginx, PM2 e backup
+infra/            exemplos de nginx, PM2 e backup
 scripts/          scripts de desenvolvimento
 ```
 

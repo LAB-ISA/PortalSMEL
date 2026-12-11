@@ -306,7 +306,20 @@ export function EditorResultados({ eventoSlug, local, categorias }: { eventoSlug
             </datalist>
           </section>
 
-          {mostrarJogos ? (
+          {r.doChaveamento ? (
+            <div className="flex flex-col gap-3 rounded-2xl border-2 border-azul bg-azul-claro/40 p-4 text-sm text-tinta">
+              <p className="flex items-start gap-2 font-semibold text-marinho">
+                <Icone nome="chave" tamanho={18} /> Os jogos desta categoria vêm do chaveamento.
+              </p>
+              <p>
+                Grupos, mata-mata e placares são lançados no chaveamento e chegam aqui sozinhos. Quando a chave termina, a classificação final também é
+                preenchida (você ainda pode ajustar). Aqui você confere e publica.
+              </p>
+              <Link href={`/admin/eventos/${eventoSlug}/chaveamento/${cat.categoriaId}`} className={`${botao("secundario", "sm")} self-start`}>
+                Abrir o chaveamento
+              </Link>
+            </div>
+          ) : mostrarJogos ? (
             <>
               <section aria-labelledby="titulo-grupos" className="flex flex-col gap-4">
                 <div>

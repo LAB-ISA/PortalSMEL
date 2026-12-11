@@ -132,8 +132,8 @@ export interface AutorizacaoResumo { atleta: string; idade: number; prova: strin
 
 ## Tarefa 1: modelo novo, limpeza do antigo e back compilando
 
-**Arquivos:** `apps/backend/prisma/schema.prisma`, migration nova `…_inscricao_convites`, remover
-`apps/backend/src/documentos/` e `common/utils/documentos-obrigatorios.util.ts`, adaptar
+**Arquivos:** `apps/api/prisma/schema.prisma`, migration nova `…_inscricao_convites`, remover
+`apps/api/src/documentos/` e `common/utils/documentos-obrigatorios.util.ts`, adaptar
 `common/constants/inscricao-vagas.constants.ts`, `inscricoes/*` (o serviço do cidadão fica reduzido às rotas que a
 Tarefa 3+ reescreve), `modalidades.service.ts`, `eventos.mapper.ts`, `documentos-pessoa.service.ts` (lista só
 `escopo = "PERFIL"`), `seed-exemplo.ts`, `packages/shared-types/src/inscricoes.ts`.
@@ -146,7 +146,7 @@ Tarefa 3+ reescreve), `modalidades.service.ts`, `eventos.mapper.ts`, `documentos
 
 ## Tarefa 2: regras puras
 
-**Arquivo:** `apps/backend/src/inscricoes/inscricao-regras.ts` (+ `.spec.ts`).
+**Arquivo:** `apps/api/src/inscricoes/inscricao-regras.ts` (+ `.spec.ts`).
 
 - `idadeEm(nascimento: Date, referencia: Date): number`; idade de referência = 31/12 do ano do evento (regra atual do
   back em `resolverAnoReferencia`, mantida).

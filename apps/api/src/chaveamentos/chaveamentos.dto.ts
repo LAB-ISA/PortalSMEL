@@ -1,0 +1,113 @@
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { Transform } from 'class-transformer';
+import {
+  IsBoolean,
+  IsIn,
+  IsInt,
+  IsNotEmpty,
+  IsOptional,
+  IsString,
+  IsUUID,
+  Max,
+  MaxLength,
+  Min,
+} from 'class-validator';
+import { FORMATOS_CHAVEAMENTO, type FormatoChaveamento } from '@festival-de-verao/shared-types';
+
+export class ListarChaveamentosQueryDto {
+  @ApiProperty({ description: 'Slug do evento' })
+  @IsString({ message: 'Informe o evento.' })
+  @IsNotEmpty({ message: 'Informe o evento.' })
+  @MaxLength(120)
+  evento!: string;
+}
+
+export class SortearChaveamentoDto {
+  @ApiProperty({ enum: FORMATOS_CHAVEAMENTO })
+  @IsIn(FORMATOS_CHAVEAMENTO, { message: 'Escolha o formato do campeonato.' })
+  formato!: FormatoChaveamento;
+
+  @ApiPropertyOptional({ description: 'Quantidade de grupos (só em grupos + mata-mata)' })
+  @IsOptional()
+  @IsInt({ message: 'A quantidade de grupos precisa ser um número inteiro.' })
+  @Min(2, { message: 'Informe pelo menos 2 grupos.' })
+  @Max(26, { message: 'O sorteio aceita até 26 grupos.' })
+  grupos?: number;
+
+  @ApiPropertyOptional({ description: 'Classificados por grupo (só em grupos + mata-mata)' })
+  @IsOptional()
+  @IsInt({ message: 'Os classificados por grupo precisam ser um número inteiro.' })
+  @Min(1, { message: 'Passa pelo menos 1 de cada grupo.' })
+  @Max(16)
+  classificados?: number;
+}
+
+export class NovoParticipanteChaveDto {
+  @ApiProperty({ example: 'Equipe Maré Alta' })
+  @Transform(({ value }) => (typeof value === 'string' ? value.trim().replace(/\s+/g, ' ') : value))
+  @IsString({ message: 'Informe o nome do participante.' })
+  @IsNotEmpty({ message: 'Informe o nome do participante.' })
+  @MaxLength(200, { message: 'O nome pode ter até 200 caracteres.' })
+  nome!: string;
+}
+
+export class AtualizarParticipanteChaveDto {
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsBoolean({ message: 'Cabeça de chave deve ser verdadeiro ou falso.' })
+  cabecaDeChave?: boolean;
+
+  @ApiPropertyOptional({ enum: ['NO_SORTEIO', 'ESPERA'] })
+  @IsOptional()
+  @IsIn(['NO_SORTEIO', 'ESPERA'], { message: 'Situação inválida.' })
+  situacao?: 'NO_SORTEIO' | 'ESPERA';
+}
+
+export class PlacarDto {
+  @ApiProperty({ example: 2 })
+  @IsInt({ message: 'O placar precisa ser um número inteiro.' })
+  @Min(0, { message: 'O placar não pode ser negativo.' })
+  @Max(999, { message: 'O placar vai até 999.' })
+  a!: number;
+
+  @ApiProperty({ example: 1 })
+  @IsInt({ message: 'O placar precisa ser um número inteiro.' })
+  @Min(0, { message: 'O placar não pode ser negativo.' })
+  @Max(999, { message: 'O placar vai até 999.' })
+  b!: number;
+
+  @ApiPropertyOptional({ enum: ['a', 'b'], nullable: true, description: 'Vencedor no desempate (mata-mata empatado)' })
+  @IsOptional()
+  @IsIn(['a', 'b', null], { message: 'Desempate inválido.' })
+  desempate?: 'a' | 'b' | null;
+
+  @ApiPropertyOptional({ example: 4, description: 'Placar do desempate (pênaltis, tie-break) do primeiro lado' })
+  @IsOptional()
+  @IsInt({ message: 'O placar do desempate precisa ser um número inteiro.' })
+  @Min(0, { message: 'O placar do desempate não pode ser negativo.' })
+  @Max(999, { message: 'O placar do desempate vai até 999.' })
+  desempateA?: number | null;
+
+  @ApiPropertyOptional({ example: 3, description: 'Placar do desempate do segundo lado' })
+  @IsOptional()
+  @IsInt({ message: 'O placar do desempate precisa ser um número inteiro.' })
+  @Min(0, { message: 'O placar do desempate não pode ser negativo.' })
+  @Max(999, { message: 'O placar do desempate vai até 999.' })
+  desempateB?: number | null;
+}
+
+export class SubstituirParticipanteDto {
+  @ApiProperty({ description: 'Quem desistiu' })
+  @IsUUID('all', { message: 'Identificador inválido.' })
+  saiId!: string;
+
+  @ApiProperty({ description: 'Quem entra (da lista de espera)' })
+  @IsUUID('all', { message: 'Identificador inválido.' })
+  entraId!: string;
+}
+
+/** Id de partida montado pelas regras (g0-r1-p2, m1-0). */
+export const PARTIDA_ID = /^(g\d{1,2}-r\d{1,3}-p\d{1,3}|m\d{1,2}-\d{1,3})$/;
+export function partidaIdValido(id: string): boolean {
+  return PARTIDA_ID.test(id);
+}

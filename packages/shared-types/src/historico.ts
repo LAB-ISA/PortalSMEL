@@ -10,6 +10,8 @@ export const TIPOS_ACAO_ADMIN = [
   'documentos_alterados',
   'turma_criada',
   'turma_editada',
+  'chaveamento_sorteado',
+  'participante_substituido',
 ] as const;
 export type TipoAcaoAdmin = (typeof TIPOS_ACAO_ADMIN)[number];
 
@@ -23,6 +25,8 @@ export const ROTULO_ACAO_ADMIN: Record<TipoAcaoAdmin, string> = {
   documentos_alterados: 'Documentos pedidos alterados',
   turma_criada: 'Turma criada',
   turma_editada: 'Turma editada',
+  chaveamento_sorteado: 'Sorteio do chaveamento',
+  participante_substituido: 'Substituição no chaveamento',
 };
 
 export type AlvoAcaoAdmin = 'documento' | 'inscricao' | 'categoria' | 'modalidade' | 'turma' | 'matricula';
