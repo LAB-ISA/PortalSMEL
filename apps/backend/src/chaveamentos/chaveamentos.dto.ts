@@ -80,6 +80,20 @@ export class PlacarDto {
   @IsOptional()
   @IsIn(['a', 'b', null], { message: 'Desempate inválido.' })
   desempate?: 'a' | 'b' | null;
+
+  @ApiPropertyOptional({ example: 4, description: 'Placar do desempate (pênaltis, tie-break) do primeiro lado' })
+  @IsOptional()
+  @IsInt({ message: 'O placar do desempate precisa ser um número inteiro.' })
+  @Min(0, { message: 'O placar do desempate não pode ser negativo.' })
+  @Max(999, { message: 'O placar do desempate vai até 999.' })
+  desempateA?: number | null;
+
+  @ApiPropertyOptional({ example: 3, description: 'Placar do desempate do segundo lado' })
+  @IsOptional()
+  @IsInt({ message: 'O placar do desempate precisa ser um número inteiro.' })
+  @Min(0, { message: 'O placar do desempate não pode ser negativo.' })
+  @Max(999, { message: 'O placar do desempate vai até 999.' })
+  desempateB?: number | null;
 }
 
 export class SubstituirParticipanteDto {

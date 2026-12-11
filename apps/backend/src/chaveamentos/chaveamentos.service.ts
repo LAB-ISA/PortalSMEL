@@ -7,12 +7,14 @@ import {
 import {
   montarChave,
   participantesDaEstrutura,
+  resultadoDaChave,
   partidasDoParticipante,
   sortear,
   substituirNaEstrutura,
   validarConfigSorteio,
   validarPlacar,
   type ChaveamentoAdmin,
+  type ContextoResultado,
   type EstruturaChave,
   type Placar,
   type Placares,
@@ -43,8 +45,16 @@ type Tx = Prisma.TransactionClient;
 const CATEGORIA = {
   id: true,
   nome: true,
+  dataHoraInicio: true,
   modalidade: {
-    select: { nome: true, slug: true, coordenadorId: true, evento: { select: { slug: true } } },
+    select: {
+      nome: true,
+      slug: true,
+      local: true,
+      dataProva: true,
+      coordenadorId: true,
+      evento: { select: { slug: true } },
+    },
   },
 } as const;
 
@@ -273,8 +283,10 @@ export class ChaveamentosService {
           sorteios: { increment: 1 },
         },
       });
+      const atualizado = await this.recarregar(tx, row.id);
+      await this.sincronizarResultado(tx, categoria, atualizado, admin);
       return {
-        resposta: this.mapear(categoria, await this.recarregar(tx, row.id)),
+        resposta: this.mapear(categoria, atualizado),
         refeito: row.sorteios > 0,
         quantidade: noSorteio.length,
       };
@@ -298,14 +310,16 @@ export class ChaveamentosService {
       const estrutura = estruturaDe(row);
       if (!estrutura) throw new BadRequestException('Faça o sorteio antes de lançar placares.');
       const placares = placaresDe(row);
-      const placar: Placar | null = dto ? { a: dto.a, b: dto.b, desempate: dto.desempate ?? null } : null;
+      const placar: Placar | null = dto ? placarDoDto(dto) : null;
       const erros = validarPlacar(estrutura, placares, this.nomes(row), partidaId, placar);
       if (erros.length) throw new BadRequestException(erros);
       const novos = { ...placares };
       if (placar) novos[partidaId] = placar;
       else delete novos[partidaId];
       await tx.chaveamento.update({ where: { id: row.id }, data: { placares: novos as unknown as Prisma.InputJsonValue } });
-      return this.mapear(categoria, await this.recarregar(tx, row.id));
+      const atualizado = await this.recarregar(tx, row.id);
+      await this.sincronizarResultado(tx, categoria, atualizado, admin);
+      return this.mapear(categoria, atualizado);
     });
   }
 
@@ -346,7 +360,9 @@ export class ChaveamentosService {
         where: { id: entra.id },
         data: { situacao: SituacaoParticipanteChave.NO_SORTEIO },
       });
-      return { resposta: this.mapear(categoria, await this.recarregar(tx, row.id)), sai: sai.nome, entra: entra.nome };
+      const atualizado = await this.recarregar(tx, row.id);
+      await this.sincronizarResultado(tx, categoria, atualizado, admin);
+      return { resposta: this.mapear(categoria, atualizado), sai: sai.nome, entra: entra.nome };
     });
     await this.historico.registrar(admin, {
       tipo: 'participante_substituido',
@@ -355,6 +371,29 @@ export class ChaveamentosService {
       descricao: `${categoria.modalidade.nome} · ${categoria.nome}: ${entra} entrou no lugar de ${sai} (desistência).`,
     });
     return resposta;
+  }
+
+  // ---------- ligação com os resultados ----------
+
+  /**
+   * Leva a chave para os resultados da categoria: grupos e mata-mata sempre; a classificação final só quando a chave tem
+   * campeão (antes disso, a lançada à mão fica). Não publica nada: publicar continua na tela de resultados.
+   */
+  private async sincronizarResultado(tx: Tx, categoria: CategoriaRow, row: ChaveamentoRow, admin: AuthenticatedAdmin) {
+    const estrutura = estruturaDe(row);
+    if (!estrutura) return;
+    const r = resultadoDaChave(estrutura, placaresDe(row), this.nomes(row), contextoDosJogos(categoria, row));
+    const jogos = {
+      grupos: (r.grupos as unknown as Prisma.InputJsonValue) ?? Prisma.JsonNull,
+      mataMata: (r.mataMata as unknown as Prisma.InputJsonValue) ?? Prisma.JsonNull,
+      atualizadoPorId: admin.id,
+    };
+    const classificacao = r.classificacao ? { classificacao: r.classificacao as unknown as Prisma.InputJsonValue } : {};
+    await tx.resultado.upsert({
+      where: { categoriaId: categoria.id },
+      create: { categoriaId: categoria.id, classificacao: [], ...jogos, ...classificacao, publicado: false },
+      update: { ...jogos, ...classificacao },
+    });
   }
 
   // ---------- apoio ----------
@@ -488,6 +527,41 @@ export class ChaveamentosService {
       atualizadoEm: row.updatedAt.toISOString(),
     };
   }
+}
+
+const FUSO = 'America/Sao_Paulo';
+
+/** Dia, hora e local dos jogos nos resultados: o início da categoria, senão o dia da prova da modalidade. */
+export function contextoDosJogos(
+  categoria: { dataHoraInicio: Date | null; modalidade: { local: string; dataProva: Date | null } },
+  row: { sorteadoEm: Date | null },
+): ContextoResultado {
+  const local = categoria.modalidade.local;
+  if (categoria.dataHoraInicio) {
+    const dia = new Intl.DateTimeFormat('en-CA', { timeZone: FUSO }).format(categoria.dataHoraInicio);
+    const [h, m] = new Intl.DateTimeFormat('pt-BR', { timeZone: FUSO, hour: '2-digit', minute: '2-digit', hour12: false })
+      .format(categoria.dataHoraInicio)
+      .split(':');
+    return { dataISO: dia, horario: `${Number(h)}h${m === '00' ? '' : m}`, local };
+  }
+  const base = categoria.modalidade.dataProva ?? row.sorteadoEm ?? new Date();
+  const dataISO = categoria.modalidade.dataProva
+    ? base.toISOString().slice(0, 10)
+    : new Intl.DateTimeFormat('en-CA', { timeZone: FUSO }).format(base);
+  return { dataISO, horario: 'A definir', local };
+}
+
+/** Placar do pedido: com placar do desempate, o vencedor do desempate sai dele. */
+function placarDoDto(dto: PlacarDto): Placar {
+  if (dto.desempateA != null && dto.desempateB != null) {
+    return {
+      a: dto.a,
+      b: dto.b,
+      desempate: dto.desempateA === dto.desempateB ? null : dto.desempateA > dto.desempateB ? 'a' : 'b',
+      penaltis: { a: dto.desempateA, b: dto.desempateB },
+    };
+  }
+  return { a: dto.a, b: dto.b, desempate: dto.desempate ?? null, penaltis: null };
 }
 
 function rotuloFormato(e: EstruturaChave): string {

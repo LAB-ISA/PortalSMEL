@@ -33,6 +33,8 @@ interface Props {
   telao: string;
   /** Endereço do check-in do evento. */
   checkin: string;
+  /** Endereço da tela de resultados do evento. */
+  resultados: string;
 }
 
 type Aviso = { tipo: "ok" | "erro"; texto: string } | null;
@@ -42,7 +44,7 @@ type Aviso = { tipo: "ok" | "erro"; texto: string } | null;
  * chave, sorteio, lista de espera, substituição de desistentes e placares. As regras (o que trava e quando) são da API;
  * a tela só esconde o que não vale no momento.
  */
-export function GestaoChaveamento({ inicial, telao, checkin }: Props) {
+export function GestaoChaveamento({ inicial, telao, checkin, resultados }: Props) {
   const [c, setC] = useState(inicial);
   const [aviso, setAviso] = useState<Aviso>(null);
   const [ocupado, iniciar] = useTransition();
@@ -349,7 +351,8 @@ export function GestaoChaveamento({ inicial, telao, checkin }: Props) {
           <h2 id="titulo-chave" className="text-xl font-bold text-marinho">
             Chave e placares
           </h2>
-          <p className="text-sm text-tinta-2">O primeiro placar trava a chave. Quem vence avança sozinho; no mata-mata, empate pede o vencedor do desempate.</p>
+          <p className="text-sm text-tinta-2">O primeiro placar trava a chave. Quem vence avança sozinho; no mata-mata, empate pede o placar do desempate. Cada placar
+            vai sozinho para os <Link href={resultados} className="font-semibold text-azul hover:underline">resultados</Link> da categoria, que você publica por lá.</p>
           <VisaoChave chave={chave} acaoPartida={(p) => <EditorPlacar key={`${p.id}-${JSON.stringify(p.placar)}`} p={p} ocupado={ocupado} salvar={(pl) => executar(() => salvarPlacarChave(c.categoriaId, p.id, pl))} />} />
         </section>
       ) : (
@@ -404,12 +407,13 @@ function ListaParticipantes({
   );
 }
 
-/** Placar de uma partida no painel: dois números e, no mata-mata empatado, quem venceu o desempate. */
+/** Placar de uma partida no painel: dois números e, no mata-mata empatado, o placar do desempate (pênaltis, tie-break). */
 function EditorPlacar({ p, ocupado, salvar }: { p: PartidaChave; ocupado: boolean; salvar: (placar: Placar | null) => void }) {
   const [aberto, setAberto] = useState(false);
   const [a, setA] = useState(p.placar ? String(p.placar.a) : "");
   const [b, setB] = useState(p.placar ? String(p.placar.b) : "");
-  const [desempate, setDesempate] = useState<"a" | "b" | "">(p.placar?.desempate ?? "");
+  const [da, setDa] = useState(p.placar?.penaltis ? String(p.placar.penaltis.a) : "");
+  const [db, setDb] = useState(p.placar?.penaltis ? String(p.placar.penaltis.b) : "");
   if (p.situacao === "folga" || p.situacao === "aguardando") return null;
   if (!aberto) {
     return (
@@ -418,18 +422,18 @@ function EditorPlacar({ p, ocupado, salvar }: { p: PartidaChave; ocupado: boolea
       </button>
     );
   }
-  const na = Number(a);
-  const nb = Number(b);
-  const valido = a !== "" && b !== "" && Number.isInteger(na) && Number.isInteger(nb) && na >= 0 && nb >= 0;
-  const empate = valido && na === nb;
-  const pedeDesempate = p.eliminatoria && empate;
+  const inteiro = (v: string) => v !== "" && Number.isInteger(Number(v)) && Number(v) >= 0;
+  const valido = inteiro(a) && inteiro(b);
+  const pedeDesempate = p.eliminatoria && valido && Number(a) === Number(b);
+  const desempateValido = !pedeDesempate || (inteiro(da) && inteiro(db) && Number(da) !== Number(db));
   return (
     <form
       className="mt-2 flex flex-col gap-2 border-t border-marinho/10 pt-2"
       onSubmit={(e) => {
         e.preventDefault();
-        if (!valido || (pedeDesempate && !desempate)) return;
-        salvar({ a: na, b: nb, desempate: pedeDesempate ? (desempate as "a" | "b") : null });
+        if (!valido || !desempateValido) return;
+        const penaltis = pedeDesempate ? { a: Number(da), b: Number(db) } : null;
+        salvar({ a: Number(a), b: Number(b), desempate: penaltis ? (penaltis.a > penaltis.b ? "a" : "b") : null, penaltis });
       }}
     >
       <div className="flex items-center gap-2">
@@ -438,14 +442,17 @@ function EditorPlacar({ p, ocupado, salvar }: { p: PartidaChave; ocupado: boolea
         <input aria-label={`Placar de ${p.b.nome}`} type="number" min={0} max={999} className="campo w-20" value={b} onChange={(e) => setB(e.target.value)} />
       </div>
       {pedeDesempate && (
-        <select aria-label="Vencedor do desempate" className="campo" value={desempate} onChange={(e) => setDesempate(e.target.value as "a" | "b" | "")}>
-          <option value="">Quem venceu o desempate?</option>
-          <option value="a">{p.a.nome}</option>
-          <option value="b">{p.b.nome}</option>
-        </select>
+        <fieldset className="flex flex-col gap-1">
+          <legend className="text-xs font-semibold text-tinta-2">Empate: placar do desempate (pênaltis, tie-break)</legend>
+          <div className="flex items-center gap-2">
+            <input aria-label={`Desempate de ${p.a.nome}`} type="number" min={0} max={999} className="campo w-20" value={da} onChange={(e) => setDa(e.target.value)} />
+            <span aria-hidden>×</span>
+            <input aria-label={`Desempate de ${p.b.nome}`} type="number" min={0} max={999} className="campo w-20" value={db} onChange={(e) => setDb(e.target.value)} />
+          </div>
+        </fieldset>
       )}
       <div className="flex flex-wrap gap-2">
-        <button type="submit" className={botao("principal", "sm")} disabled={ocupado || !valido || (pedeDesempate && !desempate)}>
+        <button type="submit" className={botao("principal", "sm")} disabled={ocupado || !valido || !desempateValido}>
           Salvar
         </button>
         {p.placar && (

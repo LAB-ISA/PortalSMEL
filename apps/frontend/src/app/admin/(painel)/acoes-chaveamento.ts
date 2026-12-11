@@ -61,7 +61,13 @@ export async function removerParticipanteChave(participanteId: string): Promise<
 export async function salvarPlacarChave(categoriaId: string, partidaId: string, placar: Placar | null): Promise<ResultadoAcaoChave> {
   if (!UUID.test(categoriaId) || !/^[a-z0-9-]{1,20}$/.test(partidaId)) return invalido;
   const caminho: `/${string}` = `${categoria(categoriaId)}/placares/${encodeURIComponent(partidaId)}`;
-  return placar ? chamar(caminho, "PUT", placar, "Placar salvo.") : chamar(caminho, "DELETE", undefined, "Placar apagado.");
+  if (!placar) return chamar(caminho, "DELETE", undefined, "Placar apagado.");
+  const corpo = {
+    a: placar.a,
+    b: placar.b,
+    ...(placar.penaltis ? { desempateA: placar.penaltis.a, desempateB: placar.penaltis.b } : { desempate: placar.desempate }),
+  };
+  return chamar(caminho, "PUT", corpo, "Placar salvo. Os resultados da categoria foram atualizados.");
 }
 
 export async function substituirParticipanteChave(categoriaId: string, saiId: string, entraId: string): Promise<ResultadoAcaoChave> {

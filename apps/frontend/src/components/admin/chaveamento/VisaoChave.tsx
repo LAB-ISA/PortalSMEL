@@ -33,7 +33,11 @@ function Lado({ p, lado, escala }: { p: PartidaChave; lado: "a" | "b"; escala: E
       </span>
       <span className={cx("shrink-0 tabular-nums", venceu ? "font-bold text-marinho" : "text-tinta-2")}>
         {placarTexto(p, lado)}
-        {p.placar?.desempate === lado && <span className="ml-1 text-xs font-semibold text-azul">(desempate)</span>}
+        {p.placar?.penaltis ? (
+          <span className="ml-1 text-xs font-semibold text-azul">({p.placar.penaltis[lado]})</span>
+        ) : (
+          p.placar?.desempate === lado && <span className="ml-1 text-xs font-semibold text-azul">(desempate)</span>
+        )}
       </span>
     </div>
   );

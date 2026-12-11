@@ -1,5 +1,8 @@
 import {
   montarChave,
+  nomesUnicos,
+  resultadoDaChave,
+  validarResultado,
   ordemDaChave,
   participantesDaEstrutura,
   partidasDaChave,
@@ -169,7 +172,10 @@ describe('validarPlacar', () => {
 
   it('mata-mata empatado pede desempate', () => {
     expect(validarPlacar(e, {}, nomes(4), 'm0-0', { a: 1, b: 1, desempate: null })[0]).toMatch(/desempate/);
-    expect(validarPlacar(e, {}, nomes(4), 'm0-0', { a: 1, b: 1, desempate: 'a' })).toEqual([]);
+    expect(validarPlacar(e, {}, nomes(4), 'm0-0', { a: 1, b: 1, desempate: 'a' })[0]).toMatch(/placar do desempate/);
+    expect(validarPlacar(e, {}, nomes(4), 'm0-0', { a: 1, b: 1, desempate: 'a', penaltis: { a: 4, b: 3 } })).toEqual([]);
+    expect(validarPlacar(e, {}, nomes(4), 'm0-0', { a: 1, b: 1, desempate: 'b', penaltis: { a: 4, b: 3 } })[0]).toMatch(/não bate/);
+    expect(validarPlacar(e, {}, nomes(4), 'm0-0', { a: 1, b: 1, desempate: null, penaltis: { a: 3, b: 3 } })[0]).toMatch(/vencedor/);
     expect(validarPlacar(e, {}, nomes(4), 'm0-0', { a: 2, b: 1, desempate: 'a' })[0]).toMatch(/Desempate só vale/);
   });
 
@@ -196,5 +202,42 @@ describe('substituirNaEstrutura', () => {
     expect(participantesDaEstrutura(nova)).toContain('p9');
     expect(participantesDaEstrutura(nova)).not.toContain('p3');
     expect(partidasDaChave(montarChave(nova, {}, { ...nomes(8), p9: 'Novo' })).some((p) => p.a.nome === 'Novo' || p.b.nome === 'Novo')).toBe(true);
+  });
+});
+
+describe('resultadoDaChave', () => {
+  const ctx = { dataISO: '2027-01-15', horario: '9h', local: 'Ginásio' };
+
+  it('leva grupos e mata-mata para os resultados, sem as folgas, e passa na validação dos resultados', () => {
+    const e = sortear(gente(10), { formato: 'GRUPOS_MATA_MATA', grupos: 2, classificados: 2 }, semente(5));
+    const r = resultadoDaChave(e, {}, nomes(10), ctx);
+    expect(r.grupos).toHaveLength(2);
+    expect(r.grupos![0].jogos).toHaveLength(10);
+    expect(r.mataMata!.map((f) => f.nome)).toEqual(['Semifinal', 'Final']);
+    expect(r.classificacao).toBeNull();
+    const resultado = { eventoSlug: 'x', modalidadeSlug: 'y', categoriaId: 'c', categoria: 'C', publicado: false, classificacao: [], grupos: r.grupos, mataMata: r.mataMata };
+    expect(validarResultado(resultado)).toEqual([]);
+  });
+
+  it('mata-mata completo vira classificação: campeão, vice e quem caiu antes; desempate vira pênaltis', () => {
+    const e: EstruturaChave = {
+      formato: 'MATA_MATA',
+      grupos: [],
+      mataMata: ['p1', 'p2', 'p3', 'p4'].map((id) => ({ tipo: 'participante' as const, id })),
+    };
+    const placares: Placares = {
+      'm0-0': { a: 2, b: 0, desempate: null },
+      'm0-1': { a: 1, b: 1, desempate: 'b', penaltis: { a: 3, b: 4 } },
+      'm1-0': { a: 0, b: 1, desempate: null },
+    };
+    const r = resultadoDaChave(e, placares, nomes(4), ctx);
+    expect(r.classificacao!.map((c) => c.nome)).toEqual(['Atleta 4', 'Atleta 1', 'Atleta 2', 'Atleta 3']);
+    const semi2 = r.mataMata![0].jogos[1];
+    expect(semi2.penaltis).toEqual({ mandante: 3, visitante: 4 });
+    expect(semi2).toMatchObject({ dataISO: '2027-01-15', horario: '9h', local: 'Ginásio' });
+  });
+
+  it('nomes repetidos ficam únicos', () => {
+    expect(nomesUnicos(['a', 'b', 'c'], { a: 'Ana', b: 'ana', c: 'Bia' })).toEqual({ a: 'Ana', b: 'ana (2)', c: 'Bia' });
   });
 });

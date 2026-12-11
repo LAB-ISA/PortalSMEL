@@ -120,6 +120,14 @@ test("sorteio, placar que trava a chave, lista de espera, substituição e modo 
   await expect(page.getByRole("status")).toContainText("Substituição feita.");
   await expect(page.getByText(`Substituído por Gil ${sufixo}`)).toBeVisible();
 
+  // Os placares chegam aos resultados da categoria, que mostram de onde vêm os jogos.
+  await page.goto(`/admin/eventos/${CORRIDA}/resultados`);
+  await page.getByRole("navigation", { name: "Modalidades" }).getByRole("button", { name: /Corrida 5 km/ }).click();
+  await page.getByRole("group", { name: "Categorias de Corrida 5 km" }).getByRole("button", { name: new RegExp(`Teste Chave ${sufixo}`) }).click();
+  await expect(page.getByText("Os jogos desta categoria vêm do chaveamento.")).toBeVisible();
+  await page.getByRole("link", { name: "Abrir o chaveamento" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: `Chaveamento · Teste Chave ${sufixo}` })).toBeVisible();
+
   // Modo telão: sem controles do painel.
   const [telao] = await Promise.all([page.waitForEvent("popup"), page.getByRole("link", { name: "Abrir modo telão" }).click()]);
   await expect(telao.getByRole("heading", { level: 1, name: `Teste Chave ${sufixo}` })).toBeVisible();

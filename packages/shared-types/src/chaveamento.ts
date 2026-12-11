@@ -1,3 +1,5 @@
+import type { FaseMataMata, Grupo, Jogo } from './conteudo';
+
 /**
  * Chaveamento de uma categoria: sorteio entre quem fez check-in, em três formatos (mata-mata, grupos + mata-mata e
  * todos contra todos). O banco guarda só o resultado do sorteio (a `EstruturaChave`) e os placares; quem joga cada
@@ -49,6 +51,8 @@ export interface Placar {
   b: number;
   /** Empate no mata-mata: lado que venceu no desempate (pênaltis, tie-break...). Null fora disso. */
   desempate: 'a' | 'b' | null;
+  /** Placar do desempate (pênaltis, tie-break), quando houve. Vai para os resultados como pênaltis. */
+  penaltis?: { a: number; b: number } | null;
 }
 
 /** Placar de cada partida, pelo id da partida. */
@@ -471,8 +475,14 @@ export function validarPlacar(
   if (placar) {
     if (!pontoValido(placar.a) || !pontoValido(placar.b)) return ['O placar precisa ser um número inteiro de 0 a 999 para cada lado.'];
     const empate = placar.a === placar.b;
-    if (partida.eliminatoria && empate && !placar.desempate) return ['No mata-mata, empate precisa de um vencedor no desempate.'];
-    if ((!partida.eliminatoria || !empate) && placar.desempate) return ['Desempate só vale no mata-mata com placar empatado.'];
+    const pen = placar.penaltis ?? null;
+    if ((!partida.eliminatoria || !empate) && (placar.desempate || pen)) return ['Desempate só vale no mata-mata com placar empatado.'];
+    if (partida.eliminatoria && empate) {
+      if (!pen) return ['No mata-mata, empate precisa do placar do desempate (pênaltis, tie-break...).'];
+      if (!pontoValido(pen.a) || !pontoValido(pen.b)) return ['O placar do desempate precisa ser um número inteiro de 0 a 999 para cada lado.'];
+      if (pen.a === pen.b) return ['O desempate precisa ter um vencedor.'];
+      if (placar.desempate !== (pen.a > pen.b ? 'a' : 'b')) return ['O vencedor do desempate não bate com o placar do desempate.'];
+    }
   } else if (!partida.placar) return ['Essa partida ainda não tem placar.'];
 
   const novos = { ...placares };
@@ -550,4 +560,99 @@ export interface ResumoChaveamento {
   formato: FormatoChaveamento | null;
   /** Na lista de espera do chaveamento. */
   espera: number;
+}
+
+// ---------- ligação com os resultados ----------
+
+export interface ContextoResultado {
+  /** AAAA-MM-DD dos jogos (o dia da prova). */
+  dataISO: string;
+  /** "9h", "14:30" ou "A definir". */
+  horario: string;
+  local: string;
+}
+
+export interface ResultadoDaChave {
+  grupos: Grupo[] | null;
+  mataMata: FaseMataMata[] | null;
+  /** Só quando a chave terminou (tem campeão); antes disso, null (não mexe na classificação lançada). */
+  classificacao: { posicao: number; nome: string }[] | null;
+}
+
+/**
+ * Nomes únicos para os resultados (a tela de resultados não aceita a mesma equipe duas vezes no grupo): repetidos
+ * ganham " (2)", " (3)"...
+ */
+export function nomesUnicos(ids: string[], nomes: Record<string, string>): Record<string, string> {
+  const usados = new Map<string, number>();
+  const saida: Record<string, string> = {};
+  for (const id of ids) {
+    const base = (nomes[id] ?? 'Participante removido').trim();
+    const chave = base.toLocaleLowerCase('pt-BR');
+    const n = (usados.get(chave) ?? 0) + 1;
+    usados.set(chave, n);
+    saida[id] = n === 1 ? base : `${base} (${n})`;
+  }
+  return saida;
+}
+
+function jogoDa(p: PartidaChave, rodada: number, ctx: ContextoResultado): Jogo {
+  const pen = p.placar?.penaltis ?? null;
+  return {
+    id: p.id,
+    rodada,
+    dataISO: ctx.dataISO,
+    horario: ctx.horario,
+    local: ctx.local,
+    mandante: p.a.nome,
+    visitante: p.b.nome,
+    golsMandante: p.placar ? p.placar.a : null,
+    golsVisitante: p.placar ? p.placar.b : null,
+    penaltis: p.placar && pen ? { mandante: pen.a, visitante: pen.b } : null,
+  };
+}
+
+/**
+ * Converte a chave nos grupos, no mata-mata e (com campeão) na classificação final da tela de resultados. As folgas não
+ * viram jogo. Classificação: no mata-mata, campeão, vice e depois quem caiu em cada fase, da mais adiantada para trás
+ * (na mesma fase, pela ordem da chave); em todos contra todos, a tabela.
+ */
+export function resultadoDaChave(estrutura: EstruturaChave, placares: Placares, nomes: Record<string, string>, ctx: ContextoResultado): ResultadoDaChave {
+  const unicos = nomesUnicos(participantesDaEstrutura(estrutura), nomes);
+  const chave = montarChave(estrutura, placares, unicos);
+
+  const grupos: Grupo[] | null = chave.grupos.length
+    ? chave.grupos.map((g) => ({
+        nome: g.nome,
+        equipes: g.tabela.map((l) => l.nome),
+        classificados: g.classificados > 0 ? g.classificados : 1,
+        jogos: g.rodadas.flatMap((r) => r.partidas.map((p) => jogoDa(p, r.numero, ctx))),
+      }))
+    : null;
+
+  const mataMata: FaseMataMata[] | null = chave.mataMata.length
+    ? chave.mataMata
+        .map((f, i) => ({ nome: f.nome, jogos: f.partidas.filter((p) => p.situacao !== 'folga').map((p) => jogoDa(p, i + 1, ctx)) }))
+        .filter((f) => f.jogos.length > 0)
+    : null;
+
+  let classificacao: ResultadoDaChave['classificacao'] = null;
+  if (chave.campeao) {
+    const ordem: string[] = [];
+    if (chave.mataMata.length) {
+      ordem.push(chave.campeao.nome);
+      for (let i = chave.mataMata.length - 1; i >= 0; i--) {
+        for (const p of chave.mataMata[i].partidas) {
+          if (p.situacao !== 'encerrada' || !p.vencedor) continue;
+          const perdeu = p.vencedor === 'a' ? p.b : p.a;
+          if (perdeu.participanteId && !ordem.includes(perdeu.nome)) ordem.push(perdeu.nome);
+        }
+      }
+    } else {
+      ordem.push(...chave.grupos[0].tabela.map((l) => l.nome));
+    }
+    classificacao = ordem.map((nome, i) => ({ posicao: i + 1, nome }));
+  }
+
+  return { grupos, mataMata, classificacao };
 }

@@ -29,7 +29,7 @@ export default async function PaginaChaveamento({ params }: PageProps<"/admin/ev
         <Icone nome="seta" tamanho={16} className="rotate-180" /> Todas as categorias
       </Link>
       <CabecalhoAdmin rotuloAcima={chave.modalidade} titulo={`Chaveamento · ${chave.categoria}`} />
-      <GestaoChaveamento inicial={chave} telao={`/admin/telao/${chave.categoriaId}`} checkin={`${base}/check-in`} />
+      <GestaoChaveamento inicial={chave} telao={`/admin/telao/${chave.categoriaId}`} checkin={`${base}/check-in`} resultados={`${base}/resultados`} />
     </>
   );
 }
