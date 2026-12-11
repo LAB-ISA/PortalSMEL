@@ -232,7 +232,7 @@ a pessoa da organização, do próprio WhatsApp.
 
 ## Testes de tela com a API
 
-`pnpm --filter frontend test:e2e` sobe a API na porta 3334 com o banco `festival_verao_e2e` (`scripts/e2e-api.mjs`:
+`pnpm --filter web test:e2e` sobe a API na porta 3334 com o banco `festival_verao_e2e` (`scripts/e2e-api.mjs`:
 cria o banco se faltar, aplica as migrations e roda `db:seed` e `db:seed:exemplo`, sem apagar nada), gera o build do
 front e sobe o `next start` na 3200. O projeto `setup` entra como Marina e como a admin Carla e guarda as sessões em
 `apps/web/e2e/.auth/` (fora do git). Os arquivos enviados nos testes ficam em `apps/api/storage-e2e/`
