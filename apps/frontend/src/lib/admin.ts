@@ -24,6 +24,7 @@ export const secoesEvento: { titulo: string; itens: SecaoAdmin[] }[] = [
       { caminho: "/dados", rotulo: "Dados do evento", icone: "editar" },
       { caminho: "/modalidades", rotulo: "Modalidades", icone: "bola" },
       { caminho: "/categorias", rotulo: "Categorias e vagas", icone: "camadas" },
+      { caminho: "/estrutura", rotulo: "Estrutura e material", icone: "lista" },
     ],
   },
   {

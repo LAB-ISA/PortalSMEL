@@ -17,6 +17,7 @@ import {
 } from './common/utils/throttle-tracker.util';
 import { DependentesModule } from './dependentes/dependentes.module';
 import { DocumentosPessoaModule } from './documentos-pessoa/documentos-pessoa.module';
+import { EstruturaModule } from './estrutura/estrutura.module';
 import { EventosModule } from './eventos/eventos.module';
 import { InscricoesModule } from './inscricoes/inscricoes.module';
 import { MailModule } from './mail/mail.module';
@@ -79,6 +80,7 @@ import { UsersModule } from './users/users.module';
     ProjetosModule,
     NoticiasModule,
     ResultadosModule,
+    EstruturaModule,
     SiteModule,
     BuscaModule,
     HistoricoModule,

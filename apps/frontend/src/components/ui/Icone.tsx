@@ -159,6 +159,7 @@ const caminhos: Record<NomeIcone, React.ReactNode> = {
       <path d="M7 14h10v7H7z" />
     </>
   ),
+  lista: <path d="M4 6.5l1.5 1.5L8 5.5M4 12.5l1.5 1.5L8 11.5M4 18.5l1.5 1.5L8 17.5M11 7h9M11 13h9M11 19h9" />,
   trofeu: (
     <>
       <path d="M8 4h8v5a4 4 0 0 1-8 0z" />
