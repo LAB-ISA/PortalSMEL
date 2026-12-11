@@ -55,6 +55,12 @@ enum SituacaoParticipanteChave {
   DESISTENTE
 }
 
+enum SituacaoItemEstrutura {
+  A_PEDIR
+  PEDIDO
+  RECEBIDO
+}
+
 enum Genero {
   FEMININO
   MASCULINO
@@ -165,8 +171,10 @@ model Evento {
   createdAt       DateTime @default(now()) @map("created_at")
   updatedAt       DateTime @updatedAt @map("updated_at")
 
-  modalidades Modalidade[]
-  noticias    Noticia[]
+  modalidades      Modalidade[]
+  noticias         Noticia[]
+  itensEstrutura   ItemEstrutura[]
+  tarefasEstrutura TarefaEstrutura[]
 
   @@map("eventos")
 }
@@ -611,6 +619,47 @@ model ParticipanteChave {
   @@unique([chaveamentoId, inscricaoId])
   @@index([inscricaoId])
   @@map("participantes_chave")
+}
+
+/// Checklist de estrutura do evento: o que precisa ser pedido (camisas, toldos, material esportivo...), quanto e em
+/// que pé está o pedido.
+model ItemEstrutura {
+  id         String                @id @default(uuid())
+  eventoId   String                @map("evento_id")
+  /// Grupo do item (GRUPOS_ESTRUTURA de shared-types): camisas, tendas, esportivo, som, saude, alimentacao, outros.
+  grupo      String                @db.VarChar(20)
+  nome       String                @db.VarChar(150)
+  quantidade Int                   @default(1)
+  /// "unidades", "caixas", "metros"...
+  unidade    String?               @db.VarChar(30)
+  situacao   SituacaoItemEstrutura @default(A_PEDIR)
+  /// Quem fornece ou de quem pedir (setor, fornecedor).
+  fornecedor String?               @db.VarChar(150)
+  observacao String?               @db.VarChar(500)
+  createdAt  DateTime              @default(now()) @map("created_at")
+  updatedAt  DateTime              @updatedAt @map("updated_at")
+
+  evento Evento @relation(fields: [eventoId], references: [id], onDelete: Cascade)
+
+  @@index([eventoId, grupo])
+  @@map("itens_estrutura")
+}
+
+/// Tarefas da organização do evento (ligar para o fornecedor, retirar os toldos...), com responsável e prazo.
+model TarefaEstrutura {
+  id          String    @id @default(uuid())
+  eventoId    String    @map("evento_id")
+  titulo      String    @db.VarChar(200)
+  responsavel String?   @db.VarChar(120)
+  prazo       DateTime? @db.Date
+  concluidaEm DateTime? @map("concluida_em")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+
+  evento Evento @relation(fields: [eventoId], references: [id], onDelete: Cascade)
+
+  @@index([eventoId, concluidaEm])
+  @@map("tarefas_estrutura")
 }
 
 /// Foto de capa de uma página do site (CHAVES_FOTO_CAPA de shared-types).

@@ -125,4 +125,5 @@ export type NomeIcone =
   | "remo"
   | "raquete"
   | "trofeu"
-  | "chave";
+  | "chave"
+  | "lista";
