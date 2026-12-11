@@ -90,3 +90,11 @@ next-env.d.ts
 apps/web/e2e/.auth/
 apps/api/storage-e2e/
 apps/api/storage-e2e-publico/
+
+# Uploads de teste em qualquer pasta (documentos e fotos enviados; dado pessoal, LGPD)
+**/storage/
+**/storage-e2e/
+**/storage-e2e-publico/
+
+# Sessoes gravadas dos testes de tela (tokens de login)
+**/e2e/.auth/
