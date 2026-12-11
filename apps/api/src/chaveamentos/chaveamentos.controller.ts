@@ -9,6 +9,7 @@ import { AdminRolesGuard } from '../admin-auth/guards/admin-roles.guard';
 import type { AuthenticatedAdmin } from '../admin-auth/strategies/admin-jwt.strategy';
 import { ParseUuidPtPipe } from '../common/pipes/parse-uuid-pt.pipe';
 import {
+  AgendaPartidaDto,
   AtualizarParticipanteChaveDto,
   ListarChaveamentosQueryDto,
   NovoParticipanteChaveDto,
@@ -94,6 +95,17 @@ export class ChaveamentosController {
     @CurrentAdmin() admin: AuthenticatedAdmin,
   ): Promise<ChaveamentoAdmin> {
     return this.chaveamentos.salvarPlacar(id, partida, null, admin);
+  }
+
+  @Put('categorias/:id/chaveamento/agenda/:partida')
+  @ApiOperation({ summary: 'Define a hora e a quadra de uma partida (vazio tira); aparecem na "Minha chave" e no placar ao vivo' })
+  salvarAgenda(
+    @Param('id', ParseUuidPtPipe) id: string,
+    @Param('partida') partida: string,
+    @Body() dto: AgendaPartidaDto,
+    @CurrentAdmin() admin: AuthenticatedAdmin,
+  ): Promise<ChaveamentoAdmin> {
+    return this.chaveamentos.salvarAgenda(id, partida, dto, admin);
   }
 
   @Post('categorias/:id/chaveamento/substituicao')

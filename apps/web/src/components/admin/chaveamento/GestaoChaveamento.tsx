@@ -18,6 +18,7 @@ import {
   adicionarParticipanteChave,
   atualizarParticipanteChave,
   removerParticipanteChave,
+  salvarAgendaChave,
   salvarPlacarChave,
   sortearChave,
   substituirParticipanteChave,
@@ -351,9 +352,24 @@ export function GestaoChaveamento({ inicial, telao, checkin, resultados }: Props
           <h2 id="titulo-chave" className="text-xl font-bold text-marinho">
             Chave e placares
           </h2>
-          <p className="text-sm text-tinta-2">O primeiro placar trava a chave. Quem vence avança sozinho; no mata-mata, empate pede o placar do desempate. Cada placar
+          <p className="text-sm text-tinta-2">Marque a hora e a quadra de cada partida: o atleta vê em &ldquo;Minha chave&rdquo; na conta dele, e o público no placar ao vivo da página do evento. O primeiro placar trava a chave. Quem vence avança sozinho; no mata-mata, empate pede o placar do desempate. Cada placar
             vai sozinho para os <Link href={resultados} className="font-semibold text-azul hover:underline">resultados</Link> da categoria, que você publica por lá.</p>
-          <VisaoChave chave={chave} acaoPartida={(p) => <EditorPlacar key={`${p.id}-${JSON.stringify(p.placar)}`} p={p} ocupado={ocupado} salvar={(pl) => executar(() => salvarPlacarChave(c.categoriaId, p.id, pl))} />} />
+          <VisaoChave
+            chave={chave}
+            agenda={c.agenda}
+            acaoPartida={(p) => (
+              <>
+                <EditorAgenda
+                  key={`ag-${p.id}-${JSON.stringify(c.agenda[p.id] ?? null)}`}
+                  p={p}
+                  atual={c.agenda[p.id]}
+                  ocupado={ocupado}
+                  salvar={(ag) => executar(() => salvarAgendaChave(c.categoriaId, p.id, ag))}
+                />
+                <EditorPlacar key={`${p.id}-${JSON.stringify(p.placar)}`} p={p} ocupado={ocupado} salvar={(pl) => executar(() => salvarPlacarChave(c.categoriaId, p.id, pl))} />
+              </>
+            )}
+          />
         </section>
       ) : (
         <p className="cartao p-4 text-sm text-tinta-2">A chave aparece aqui depois do sorteio.</p>
@@ -404,6 +420,54 @@ function ListaParticipantes({
         </ul>
       )}
     </div>
+  );
+}
+
+/** Hora e quadra de uma partida no painel. Aparecem na "Minha chave" do atleta, no placar ao vivo e no telão. */
+function EditorAgenda({
+  p,
+  atual,
+  ocupado,
+  salvar,
+}: {
+  p: PartidaChave;
+  atual: { horario: string | null; quadra: string | null } | undefined;
+  ocupado: boolean;
+  salvar: (agenda: { horario: string; quadra: string }) => void;
+}) {
+  const [aberto, setAberto] = useState(false);
+  const [horario, setHorario] = useState(atual?.horario ?? "");
+  const [quadra, setQuadra] = useState(atual?.quadra ?? "");
+  if (p.situacao === "folga") return null;
+  if (!aberto) {
+    return (
+      <button type="button" className={cx(botao("fantasma", "sm"), "mt-1 self-start")} onClick={() => setAberto(true)}>
+        <Icone nome="relogio" tamanho={16} /> {atual?.horario || atual?.quadra ? "Mudar hora e quadra" : "Hora e quadra"}
+      </button>
+    );
+  }
+  return (
+    <form
+      className="mt-2 flex flex-col gap-2 border-t border-marinho/10 pt-2"
+      onSubmit={(e) => {
+        e.preventDefault();
+        salvar({ horario, quadra });
+      }}
+    >
+      <div className="flex flex-wrap items-center gap-2">
+        <input aria-label={`Horário de ${p.rotulo}`} className="campo w-28" placeholder="9h30" maxLength={20} value={horario} onChange={(e) => setHorario(e.target.value)} />
+        <input aria-label={`Quadra de ${p.rotulo}`} className="campo min-w-0 flex-1" placeholder="Quadra 2" maxLength={60} value={quadra} onChange={(e) => setQuadra(e.target.value)} />
+      </div>
+      <p className="text-xs text-tinta-3">Deixe os dois vazios para tirar.</p>
+      <div className="flex flex-wrap gap-2">
+        <button type="submit" className={botao("principal", "sm")} disabled={ocupado}>
+          Salvar
+        </button>
+        <button type="button" className={botao("fantasma", "sm")} onClick={() => setAberto(false)}>
+          Cancelar
+        </button>
+      </div>
+    </form>
   );
 }
 

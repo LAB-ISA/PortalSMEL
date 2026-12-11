@@ -588,6 +588,8 @@ model Chaveamento {
   classificados Int?
   estrutura     Json?
   placares      Json
+  /// Hora e quadra de cada partida (AgendaPartida de shared-types, pelo id da partida). Zera quando o sorteio é refeito.
+  agenda        Json?
   sorteadoEm    DateTime?          @map("sorteado_em")
   /// Quantas vezes o sorteio foi feito (1 = o primeiro; mais que isso, refeito).
   sorteios      Int                @default(0)

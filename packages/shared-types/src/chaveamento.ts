@@ -1,3 +1,4 @@
+import type { Agenda } from './chave-participante';
 import type { FaseMataMata, Grupo, Jogo } from './conteudo';
 
 /**
@@ -531,6 +532,8 @@ export interface ChaveamentoAdmin {
   sorteios: number;
   estrutura: EstruturaChave | null;
   placares: Placares;
+  /** Hora e quadra de cada partida, lançadas no painel. */
+  agenda: Agenda;
   participantes: ParticipanteChaveAdmin[];
   /** Já tem placar: não dá mais para refazer o sorteio nem incluir ninguém (só substituir desistentes). */
   travado: boolean;

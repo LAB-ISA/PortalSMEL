@@ -1,8 +1,10 @@
 import Link from "next/link";
+import { Suspense } from "react";
 import { CardModalidade } from "@/components/site/CardModalidade";
 import { Icone } from "@/components/ui/Icone";
 import type { Evento } from "@/lib/tipos";
 import { botaoTopo, CabecalhoEvento } from "./CabecalhoEvento";
+import { PlacarAoVivo } from "./PlacarAoVivo";
 
 /** Página padrão de um evento do portal (os que não têm página própria, como o Festival). */
 export function PaginaEvento({ evento, totalResultados }: { evento: Evento; totalResultados: number }) {
@@ -24,6 +26,10 @@ export function PaginaEvento({ evento, totalResultados }: { evento: Evento; tota
           ) : undefined
         }
       />
+
+      <Suspense fallback={null}>
+        <PlacarAoVivo eventoSlug={evento.slug} />
+      </Suspense>
 
       <section id="modalidades" aria-labelledby="titulo-modalidades" className="mx-auto w-full max-w-6xl scroll-mt-24 px-4 py-12 sm:px-6">
         <div className="mb-6 flex flex-wrap items-baseline justify-between gap-2 border-b-2 border-marinho pb-2">

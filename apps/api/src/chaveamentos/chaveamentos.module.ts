@@ -1,12 +1,15 @@
 import { Module } from '@nestjs/common';
 import { AdminAuthModule } from '../admin-auth/admin-auth.module';
 import { HistoricoModule } from '../historico/historico.module';
+import { UsersModule } from '../users/users.module';
+import { ChavePublicaService } from './chave-publica.service';
+import { AoVivoController, MinhaChaveController } from './chave-publica.controller';
 import { ChaveamentosController } from './chaveamentos.controller';
 import { ChaveamentosService } from './chaveamentos.service';
 
 @Module({
-  imports: [AdminAuthModule, HistoricoModule],
-  controllers: [ChaveamentosController],
-  providers: [ChaveamentosService],
+  imports: [AdminAuthModule, HistoricoModule, UsersModule],
+  controllers: [ChaveamentosController, AoVivoController, MinhaChaveController],
+  providers: [ChaveamentosService, ChavePublicaService],
 })
 export class ChaveamentosModule {}

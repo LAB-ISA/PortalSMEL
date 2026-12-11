@@ -1,0 +1,206 @@
+import { partidasDaChave, partidasDoParticipante } from './chaveamento';
+import type { ChaveMontada, PartidaChave, Placar } from './chaveamento';
+
+/**
+ * O chaveamento visto de fora do painel: o placar ao vivo do evento (público) e a "Minha chave" do atleta (na conta).
+ * Tudo sai da chave já montada (`montarChave`) e da agenda (hora e quadra de cada partida, lançadas no painel).
+ */
+
+/** Hora e quadra de uma partida. Vazio = ainda não definido. */
+export interface AgendaPartida {
+  horario: string | null;
+  quadra: string | null;
+}
+
+/** Agenda das partidas de uma categoria, pelo id da partida. */
+export type Agenda = Record<string, AgendaPartida>;
+
+export const MAX_HORARIO_PARTIDA = 20;
+export const MAX_QUADRA_PARTIDA = 60;
+
+/** Texto de horário/quadra limpo: sem espaços sobrando e null quando vazio. */
+export function textoAgenda(valor: string | null | undefined, max: number): string | null {
+  const limpo = (valor ?? '').replace(/\s+/g, ' ').trim().slice(0, max);
+  return limpo || null;
+}
+
+// ---------- placar ao vivo (página do evento) ----------
+
+export interface PartidaPublica {
+  id: string;
+  rotulo: string;
+  a: string;
+  b: string;
+  placar: Placar | null;
+  vencedor: 'a' | 'b' | null;
+  situacao: 'pronta' | 'encerrada';
+  horario: string | null;
+  quadra: string | null;
+}
+
+export type SituacaoAoVivo = 'sorteado' | 'em_andamento' | 'encerrado';
+
+export const ROTULO_SITUACAO_AO_VIVO: Record<SituacaoAoVivo, string> = {
+  sorteado: 'Sorteio feito',
+  em_andamento: 'Em andamento',
+  encerrado: 'Encerrado',
+};
+
+export interface AoVivoCategoria {
+  categoriaId: string;
+  categoria: string;
+  modalidade: string;
+  modalidadeSlug: string;
+  situacao: SituacaoAoVivo;
+  campeao: string | null;
+  /** Partidas com os dois lados definidos e sem placar, na ordem em que vão acontecer. */
+  proximas: PartidaPublica[];
+  /** Últimos resultados (as fases mais adiantadas primeiro). */
+  recentes: PartidaPublica[];
+  encerradas: number;
+  total: number;
+}
+
+export interface AoVivoEvento {
+  categorias: AoVivoCategoria[];
+  /** ISO do momento em que a página foi montada. */
+  atualizadoEm: string;
+}
+
+function partidaPublica(p: PartidaChave, agenda: Agenda): PartidaPublica {
+  const a = agenda[p.id];
+  return {
+    id: p.id,
+    rotulo: p.rotulo,
+    a: p.a.nome,
+    b: p.b.nome,
+    placar: p.placar,
+    vencedor: p.vencedor,
+    situacao: p.situacao === 'encerrada' ? 'encerrada' : 'pronta',
+    horario: a?.horario ?? null,
+    quadra: a?.quadra ?? null,
+  };
+}
+
+/** Resumo de uma chave para o placar ao vivo: o que vem a seguir e o que acabou de sair. Folgas não contam como jogo. */
+export function aoVivoDaChave(
+  chave: ChaveMontada,
+  agenda: Agenda,
+  limite = 4,
+): Pick<AoVivoCategoria, 'situacao' | 'campeao' | 'proximas' | 'recentes' | 'encerradas' | 'total'> {
+  const jogos = partidasDaChave(chave).filter((p) => p.situacao !== 'folga');
+  const encerradas = jogos.filter((p) => p.situacao === 'encerrada');
+  return {
+    situacao: chave.campeao ? 'encerrado' : chave.temPlacar ? 'em_andamento' : 'sorteado',
+    campeao: chave.campeao?.nome ?? null,
+    proximas: chave.proximas.slice(0, limite).map((p) => partidaPublica(p, agenda)),
+    recentes: encerradas.reverse().slice(0, limite).map((p) => partidaPublica(p, agenda)),
+    encerradas: encerradas.length,
+    total: jogos.length,
+  };
+}
+
+// ---------- minha chave (conta do atleta) ----------
+
+export type SituacaoMinhaChave =
+  | 'aguardando_check_in'
+  | 'aguardando_sorteio'
+  | 'lista_espera'
+  | 'sorteado'
+  | 'em_andamento'
+  | 'eliminado'
+  | 'campeao'
+  | 'encerrado'
+  | 'desistente';
+
+export const ROTULO_SITUACAO_MINHA_CHAVE: Record<SituacaoMinhaChave, string> = {
+  aguardando_check_in: 'Aguardando o check-in',
+  aguardando_sorteio: 'Aguardando o sorteio',
+  lista_espera: 'Na lista de espera da chave',
+  sorteado: 'Sorteio feito',
+  em_andamento: 'Em andamento',
+  eliminado: 'Eliminado',
+  campeao: 'Campeão',
+  encerrado: 'Campeonato encerrado',
+  desistente: 'Fora da chave',
+};
+
+export interface PartidaMinhaChave {
+  id: string;
+  rotulo: string;
+  /** Nome do adversário, ou o que vai defini-lo ("Vencedor de Semifinal 1"). */
+  adversario: string;
+  adversarioDefinido: boolean;
+  situacao: PartidaChave['situacao'];
+  /** Placar do ponto de vista do atleta (`meu` x `dele`). */
+  placar: { meu: number; dele: number; meuDesempate: number | null; deleDesempate: number | null } | null;
+  resultado: 'venceu' | 'perdeu' | 'empatou' | null;
+  horario: string | null;
+  quadra: string | null;
+}
+
+export interface MinhaChave {
+  inscricaoId: string;
+  eventoSlug: string;
+  modalidade: string;
+  categoria: string;
+  situacao: SituacaoMinhaChave;
+  /** Nome com que o atleta (ou a equipe) aparece na chave. */
+  nome: string | null;
+  partidas: PartidaMinhaChave[];
+  /** A próxima partida a jogar (ou a que espera o adversário). Null sem partida pendente. */
+  proxima: PartidaMinhaChave | null;
+  /** AAAA-MM-DD do dia da prova e o horário/local da categoria, para quando a partida ainda não tem hora ou quadra. */
+  dia: string | null;
+  horarioPadrao: string | null;
+  local: string;
+}
+
+/** Partidas do participante, do ponto de vista dele, e em que pé ele está na chave. */
+export function minhaChaveDaChave(
+  chave: ChaveMontada,
+  participanteId: string,
+  agenda: Agenda,
+): { situacao: SituacaoMinhaChave; partidas: PartidaMinhaChave[]; proxima: PartidaMinhaChave | null } {
+  const suas = partidasDoParticipante(chave, participanteId);
+  const partidas = suas.map((p): PartidaMinhaChave => {
+    const euSouA = p.a.participanteId === participanteId;
+    const eu = euSouA ? 'a' : 'b';
+    const ele = euSouA ? p.b : p.a;
+    const pen = p.placar?.penaltis ?? null;
+    const ag = agenda[p.id];
+    return {
+      id: p.id,
+      rotulo: p.rotulo,
+      adversario: ele.nome,
+      adversarioDefinido: !!ele.participanteId,
+      situacao: p.situacao,
+      placar: p.placar
+        ? {
+            meu: p.placar[eu],
+            dele: p.placar[euSouA ? 'b' : 'a'],
+            meuDesempate: pen ? pen[eu] : null,
+            deleDesempate: pen ? pen[euSouA ? 'b' : 'a'] : null,
+          }
+        : null,
+      resultado: p.situacao !== 'encerrada' ? null : p.vencedor === eu ? 'venceu' : p.vencedor ? 'perdeu' : 'empatou',
+      horario: ag?.horario ?? null,
+      quadra: ag?.quadra ?? null,
+    };
+  });
+
+  const proxima = partidas.find((p) => p.situacao === 'pronta') ?? partidas.find((p) => p.situacao === 'aguardando') ?? null;
+
+  let situacao: SituacaoMinhaChave;
+  if (chave.campeao?.participanteId === participanteId) situacao = 'campeao';
+  else if (partidas.some((p) => p.situacao === 'encerrada' && p.resultado === 'perdeu' && suas.find((s) => s.id === p.id)?.eliminatoria)) {
+    situacao = 'eliminado';
+  } else if (chave.mataMata.length > 0 && chave.grupos.length > 0 && chave.grupos.every((g) => g.completo) && !partidas.some((p) => suas.find((s) => s.id === p.id)?.eliminatoria)) {
+    // Os grupos acabaram e ele não aparece no mata-mata: não passou.
+    situacao = 'eliminado';
+  } else if (chave.campeao) situacao = 'encerrado';
+  else if (chave.temPlacar) situacao = 'em_andamento';
+  else situacao = 'sorteado';
+
+  return { situacao, partidas, proxima };
+}

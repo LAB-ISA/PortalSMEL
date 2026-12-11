@@ -3,12 +3,14 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
+import { CartaoMinhaChave } from "@/components/site/conta/MinhaChave";
 import { LinkConvite } from "@/components/site/inscricao/LinkConvite";
 import { BotaoAcao, EnvioDocumento, IncluirAtleta } from "@/components/site/conta/AcoesInscricao";
 import { AdicionarAgenda } from "@/components/ui/AdicionarAgenda";
 import { Icone } from "@/components/ui/Icone";
 import { DocumentoSelo, StatusSelo } from "@/components/ui/Selos";
 import { TopoPagina } from "@/components/ui/Topo";
+import { buscarMinhaChave } from "@/lib/api/ao-vivo";
 import { buscarDependentes, exigirUsuario } from "@/lib/api/conta";
 import { buscarEventoPorSlug, buscarModalidade } from "@/lib/api/conteudo";
 import { origemDoSite } from "@/lib/api/origem";
@@ -122,11 +124,12 @@ export default async function PaginaInscricaoDetalhe({ params }: PageProps<"/min
   const i = await buscarMinhaInscricao(token, id);
   if (!i) notFound();
   const podeIncluir = i.souResponsavel && !ENCERRADA.has(i.status) && i.integrantes.length < i.atletasMax;
-  const [m, evento, dependentes, origem] = await Promise.all([
+  const [m, evento, dependentes, origem, minhaChave] = await Promise.all([
     buscarModalidade(i.eventoSlug, i.modalidadeSlug),
     buscarEventoPorSlug(i.eventoSlug),
     podeIncluir ? buscarDependentes(token) : Promise.resolve([]),
     origemDoSite(),
+    i.status === "confirmada" ? buscarMinhaChave(token, i.id) : Promise.resolve(null),
   ]);
   const info = explicacao(i);
   const ativa = !ENCERRADA.has(i.status);
@@ -173,6 +176,8 @@ export default async function PaginaInscricaoDetalhe({ params }: PageProps<"/min
           {ativa && i.status !== "lista_espera" && m?.dataISO && evento && (
             <AdicionarAgenda prova={provaParaAgenda(evento, m, origem)} eventoSlug={i.eventoSlug} modalidadeSlug={i.modalidadeSlug} />
           )}
+
+          {minhaChave && <CartaoMinhaChave chave={minhaChave} />}
 
           {i.conviteToken && (
             <section aria-labelledby="titulo-link" className="flex flex-col gap-3 rounded-md border border-linha bg-white p-5">

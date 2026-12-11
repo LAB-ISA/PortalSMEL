@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { ListaModalidadesFestival } from "@/components/site/ListaModalidadesFestival";
 import { MinhasInscricoesNoEvento } from "@/components/site/eventos/MinhasInscricoesNoEvento";
+import { PlacarAoVivo } from "@/components/site/eventos/PlacarAoVivo";
 import { AberturaInicio } from "@/components/site/inicio/AberturaInicio";
 import { FaixaModalidades } from "@/components/site/inicio/FaixaModalidades";
 import { OndaSaquarema } from "@/components/site/inicio/OndaSaquarema";
@@ -114,6 +115,10 @@ export function PaginaFestival({ evento: festival }: { evento: Evento }) {
 
       <Suspense fallback={null}>
         <MinhasInscricoesNoEvento eventoSlug={festival.slug} />
+      </Suspense>
+
+      <Suspense fallback={null}>
+        <PlacarAoVivo eventoSlug={festival.slug} tema="festival" />
       </Suspense>
 
       <section id="modalidades" className="mx-auto max-w-6xl scroll-mt-24 px-4 py-10 sm:px-6">
