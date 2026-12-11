@@ -26,6 +26,7 @@ import { MatriculasModule } from './matriculas/matriculas.module';
 import { ModalidadesModule } from './modalidades/modalidades.module';
 import { PrismaModule } from './prisma/prisma.module';
 import { BuscaModule } from './busca/busca.module';
+import { ChaveamentosModule } from './chaveamentos/chaveamentos.module';
 import { HistoricoModule } from './historico/historico.module';
 import { PrestacaoContasModule } from './prestacao-contas/prestacao-contas.module';
 import { ProjetosModule } from './projetos/projetos.module';
@@ -79,6 +80,7 @@ import { UsersModule } from './users/users.module';
     ProjetosModule,
     NoticiasModule,
     ResultadosModule,
+    ChaveamentosModule,
     SiteModule,
     BuscaModule,
     HistoricoModule,

@@ -1,0 +1,497 @@
+import {
+  BadRequestException,
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import {
+  montarChave,
+  participantesDaEstrutura,
+  partidasDoParticipante,
+  sortear,
+  substituirNaEstrutura,
+  validarConfigSorteio,
+  validarPlacar,
+  type ChaveamentoAdmin,
+  type EstruturaChave,
+  type Placar,
+  type Placares,
+  type ResumoChaveamento,
+  type SituacaoChaveamento,
+} from '@festival-de-verao/shared-types';
+import {
+  AdminRole,
+  InscricaoStatus,
+  PresencaStatus,
+  Prisma,
+  SituacaoParticipanteChave,
+} from '@prisma/client';
+import type { AuthenticatedAdmin } from '../admin-auth/strategies/admin-jwt.strategy';
+import { HistoricoService } from '../historico/historico.service';
+import { PrismaService } from '../prisma/prisma.service';
+import {
+  AtualizarParticipanteChaveDto,
+  NovoParticipanteChaveDto,
+  partidaIdValido,
+  PlacarDto,
+  SortearChaveamentoDto,
+  SubstituirParticipanteDto,
+} from './chaveamentos.dto';
+
+type Tx = Prisma.TransactionClient;
+
+const CATEGORIA = {
+  id: true,
+  nome: true,
+  modalidade: {
+    select: { nome: true, slug: true, coordenadorId: true, evento: { select: { slug: true } } },
+  },
+} as const;
+
+const PARTICIPANTE = {
+  id: true,
+  nome: true,
+  inscricaoId: true,
+  cabecaDeChave: true,
+  situacao: true,
+  substitutoId: true,
+  inscricao: { select: { protocolo: true, status: true, presencaDia: true } },
+} as const;
+
+type CategoriaRow = Prisma.CategoriaGetPayload<{ select: typeof CATEGORIA }>;
+type ChaveamentoRow = Prisma.ChaveamentoGetPayload<{
+  include: { participantes: { select: typeof PARTICIPANTE } };
+}>;
+
+/** Nome que aparece na chave: o da equipe, ou os atletas ("Ana e Bia"). */
+export function nomeDaInscricao(i: { nomeEquipe: string | null; integrantes: { nomeCompleto: string }[] }): string {
+  const nome = i.nomeEquipe?.trim() || i.integrantes.map((m) => m.nomeCompleto).join(' e ');
+  return (nome || 'Sem nome').slice(0, 200);
+}
+
+const presente = (i: { status: InscricaoStatus; presencaDia: PresencaStatus } | null) =>
+  !!i && i.status === InscricaoStatus.CONFIRMADA && i.presencaDia === PresencaStatus.PRESENTE;
+
+function estruturaDe(row: { estrutura: Prisma.JsonValue | null }): EstruturaChave | null {
+  return (row.estrutura as EstruturaChave | null) ?? null;
+}
+function placaresDe(row: { placares: Prisma.JsonValue }): Placares {
+  return (row.placares as Placares | null) ?? {};
+}
+
+/**
+ * Chaveamento das categorias. O sorteio é só entre quem está "no sorteio" (vem do check-in ou foi cadastrado à mão);
+ * quem chega depois do sorteio vai para a lista de espera. Antes do primeiro placar o sorteio pode ser refeito, e aí
+ * entram os incluídos; depois dele a chave trava e só dá para trocar um desistente por alguém da espera.
+ */
+@Injectable()
+export class ChaveamentosService {
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly historico: HistoricoService,
+  ) {}
+
+  // ---------- leitura ----------
+
+  async listar(eventoSlug: string, admin: AuthenticatedAdmin): Promise<ResumoChaveamento[]> {
+    const modalidade: Prisma.ModalidadeWhereInput = { evento: { slug: eventoSlug } };
+    if (admin.role !== AdminRole.ADMIN) modalidade.coordenadorId = admin.id;
+    const categorias = await this.prisma.categoria.findMany({
+      where: { modalidade },
+      orderBy: [{ modalidade: { nome: 'asc' } }, { createdAt: 'asc' }],
+      select: {
+        id: true,
+        nome: true,
+        modalidade: { select: { nome: true, slug: true } },
+        chaveamento: {
+          select: {
+            formato: true,
+            estrutura: true,
+            placares: true,
+            _count: { select: { participantes: { where: { situacao: SituacaoParticipanteChave.ESPERA } } } },
+          },
+        },
+      },
+    });
+    const presentes = await this.prisma.inscricao.groupBy({
+      by: ['categoriaId'],
+      where: {
+        categoriaId: { in: categorias.map((c) => c.id) },
+        status: InscricaoStatus.CONFIRMADA,
+        presencaDia: PresencaStatus.PRESENTE,
+      },
+      _count: { _all: true },
+    });
+    const porCategoria = new Map(presentes.map((p) => [p.categoriaId, p._count._all]));
+
+    return categorias.map((c) => {
+      const ch = c.chaveamento;
+      const estrutura = ch ? estruturaDe(ch) : null;
+      let situacao: SituacaoChaveamento = 'sem_sorteio';
+      if (ch && estrutura) {
+        const placares = placaresDe(ch);
+        if (!Object.keys(placares).length) situacao = 'sorteado';
+        else situacao = montarChave(estrutura, placares, {}).campeao ? 'encerrado' : 'em_andamento';
+      }
+      return {
+        categoriaId: c.id,
+        categoria: c.nome,
+        modalidade: c.modalidade.nome,
+        modalidadeSlug: c.modalidade.slug,
+        presentes: porCategoria.get(c.id) ?? 0,
+        situacao,
+        formato: estrutura ? estrutura.formato : null,
+        espera: ch?._count.participantes ?? 0,
+      };
+    });
+  }
+
+  /**
+   * Chaveamento da categoria, já com quem fez check-in desde a última vez. Só escreve quando há novidade (o telão
+   * chama isto a cada poucos segundos).
+   */
+  async obter(categoriaId: string, admin: AuthenticatedAdmin): Promise<ChaveamentoAdmin> {
+    const categoria = await this.categoria(categoriaId, admin);
+    const [atual, checkins] = await Promise.all([
+      this.prisma.chaveamento.findUnique({
+        where: { categoriaId },
+        include: { participantes: { select: PARTICIPANTE } },
+      }),
+      this.checkins(this.prisma, categoriaId),
+    ]);
+    if (atual && !this.precisaSincronizar(atual, checkins)) return this.mapear(categoria, atual);
+    return this.prisma.$transaction(async (tx) => {
+      const row = await this.travar(tx, categoriaId);
+      return this.mapear(categoria, row);
+    });
+  }
+
+  // ---------- participantes ----------
+
+  async adicionar(categoriaId: string, dto: NovoParticipanteChaveDto, admin: AuthenticatedAdmin) {
+    const categoria = await this.categoria(categoriaId, admin);
+    return this.prisma.$transaction(async (tx) => {
+      const row = await this.travar(tx, categoriaId);
+      if (row.participantes.length >= 256) throw new BadRequestException('Esta chave já tem participantes demais.');
+      await tx.participanteChave.create({
+        data: {
+          chaveamentoId: row.id,
+          nome: dto.nome,
+          situacao: row.sorteadoEm ? SituacaoParticipanteChave.ESPERA : SituacaoParticipanteChave.NO_SORTEIO,
+        },
+      });
+      return this.mapear(categoria, await this.recarregar(tx, row.id));
+    });
+  }
+
+  async atualizarParticipante(participanteId: string, dto: AtualizarParticipanteChaveDto, admin: AuthenticatedAdmin) {
+    const { categoriaId } = await this.donoDoParticipante(participanteId);
+    const categoria = await this.categoria(categoriaId, admin);
+    return this.prisma.$transaction(async (tx) => {
+      const row = await this.travar(tx, categoriaId);
+      const p = row.participantes.find((x) => x.id === participanteId);
+      if (!p) throw new NotFoundException('Participante não encontrado.');
+      if (p.situacao === SituacaoParticipanteChave.DESISTENTE) {
+        throw new BadRequestException('Este participante desistiu e já foi substituído.');
+      }
+      const travado = Object.keys(placaresDe(row)).length > 0;
+      const data: Prisma.ParticipanteChaveUpdateInput = {};
+
+      if (dto.cabecaDeChave !== undefined && dto.cabecaDeChave !== p.cabecaDeChave) {
+        if (travado) throw new ConflictException('A chave já tem placar: cabeça de chave não muda mais.');
+        data.cabecaDeChave = dto.cabecaDeChave;
+      }
+      if (dto.situacao && dto.situacao !== p.situacao) {
+        if (travado) {
+          throw new ConflictException(
+            dto.situacao === 'NO_SORTEIO'
+              ? 'A chave já tem placar: não dá mais para incluir ninguém. Use a substituição de um desistente.'
+              : 'A chave já tem placar: para tirar alguém, substitua por alguém da lista de espera.',
+          );
+        }
+        if (dto.situacao === 'NO_SORTEIO' && p.inscricao && !presente(p.inscricao)) {
+          throw new BadRequestException('Esta inscrição não está com o check-in feito.');
+        }
+        data.situacao = dto.situacao;
+      }
+      if (Object.keys(data).length) await tx.participanteChave.update({ where: { id: p.id }, data });
+      return this.mapear(categoria, await this.recarregar(tx, row.id));
+    });
+  }
+
+  /** Apaga um participante cadastrado à mão que não está na chave. */
+  async remover(participanteId: string, admin: AuthenticatedAdmin) {
+    const { categoriaId } = await this.donoDoParticipante(participanteId);
+    const categoria = await this.categoria(categoriaId, admin);
+    return this.prisma.$transaction(async (tx) => {
+      const row = await this.travar(tx, categoriaId);
+      const p = row.participantes.find((x) => x.id === participanteId);
+      if (!p) throw new NotFoundException('Participante não encontrado.');
+      if (p.inscricaoId) {
+        throw new BadRequestException('Quem veio do check-in não é apagado: mande para a lista de espera ou desfaça o check-in.');
+      }
+      const estrutura = estruturaDe(row);
+      if (estrutura && participantesDaEstrutura(estrutura).includes(p.id)) {
+        throw new BadRequestException('Este participante está na chave. Substitua-o ou refaça o sorteio antes.');
+      }
+      if (p.situacao === SituacaoParticipanteChave.DESISTENTE) {
+        throw new BadRequestException('Desistentes ficam no registro da chave.');
+      }
+      await tx.participanteChave.delete({ where: { id: p.id } });
+      return this.mapear(categoria, await this.recarregar(tx, row.id));
+    });
+  }
+
+  // ---------- sorteio ----------
+
+  async sortear(categoriaId: string, dto: SortearChaveamentoDto, admin: AuthenticatedAdmin) {
+    const categoria = await this.categoria(categoriaId, admin);
+    const config = {
+      formato: dto.formato,
+      grupos: dto.formato === 'GRUPOS_MATA_MATA' ? (dto.grupos ?? null) : null,
+      classificados: dto.formato === 'GRUPOS_MATA_MATA' ? (dto.classificados ?? null) : null,
+    };
+    const { resposta, refeito, quantidade } = await this.prisma.$transaction(async (tx) => {
+      const row = await this.travar(tx, categoriaId);
+      if (Object.keys(placaresDe(row)).length) {
+        throw new ConflictException('A chave já tem placar e está travada: o sorteio não pode mais ser refeito.');
+      }
+      const noSorteio = row.participantes.filter((p) => p.situacao === SituacaoParticipanteChave.NO_SORTEIO);
+      const erros = validarConfigSorteio(noSorteio.length, config);
+      if (erros.length) throw new BadRequestException(erros);
+
+      const estrutura = sortear(noSorteio.map((p) => ({ id: p.id, cabecaDeChave: p.cabecaDeChave })), config);
+      await tx.chaveamento.update({
+        where: { id: row.id },
+        data: {
+          formato: config.formato,
+          grupos: config.grupos,
+          classificados: config.classificados,
+          estrutura: estrutura as unknown as Prisma.InputJsonValue,
+          placares: {},
+          sorteadoEm: new Date(),
+          sorteios: { increment: 1 },
+        },
+      });
+      return {
+        resposta: this.mapear(categoria, await this.recarregar(tx, row.id)),
+        refeito: row.sorteios > 0,
+        quantidade: noSorteio.length,
+      };
+    });
+    await this.historico.registrar(admin, {
+      tipo: 'chaveamento_sorteado',
+      alvo: 'categoria',
+      alvoId: categoriaId,
+      descricao: `${refeito ? 'Sorteio refeito' : 'Sorteio feito'} em ${categoria.modalidade.nome} · ${categoria.nome}: ${quantidade} participantes, ${resposta.estrutura ? rotuloFormato(resposta.estrutura) : ''}.`,
+    });
+    return resposta;
+  }
+
+  // ---------- placares ----------
+
+  async salvarPlacar(categoriaId: string, partidaId: string, dto: PlacarDto | null, admin: AuthenticatedAdmin) {
+    if (!partidaIdValido(partidaId)) throw new NotFoundException('Partida não encontrada nesta chave.');
+    const categoria = await this.categoria(categoriaId, admin);
+    return this.prisma.$transaction(async (tx) => {
+      const row = await this.travar(tx, categoriaId);
+      const estrutura = estruturaDe(row);
+      if (!estrutura) throw new BadRequestException('Faça o sorteio antes de lançar placares.');
+      const placares = placaresDe(row);
+      const placar: Placar | null = dto ? { a: dto.a, b: dto.b, desempate: dto.desempate ?? null } : null;
+      const erros = validarPlacar(estrutura, placares, this.nomes(row), partidaId, placar);
+      if (erros.length) throw new BadRequestException(erros);
+      const novos = { ...placares };
+      if (placar) novos[partidaId] = placar;
+      else delete novos[partidaId];
+      await tx.chaveamento.update({ where: { id: row.id }, data: { placares: novos as unknown as Prisma.InputJsonValue } });
+      return this.mapear(categoria, await this.recarregar(tx, row.id));
+    });
+  }
+
+  // ---------- desistência ----------
+
+  async substituir(categoriaId: string, dto: SubstituirParticipanteDto, admin: AuthenticatedAdmin) {
+    const categoria = await this.categoria(categoriaId, admin);
+    const { resposta, sai, entra } = await this.prisma.$transaction(async (tx) => {
+      const row = await this.travar(tx, categoriaId);
+      const estrutura = estruturaDe(row);
+      if (!estrutura) throw new BadRequestException('Ainda não há sorteio: basta tirar o participante da lista.');
+      const sai = row.participantes.find((p) => p.id === dto.saiId);
+      const entra = row.participantes.find((p) => p.id === dto.entraId);
+      if (!sai || !entra) throw new NotFoundException('Participante não encontrado nesta chave.');
+      const naChave = participantesDaEstrutura(estrutura);
+      if (!naChave.includes(sai.id)) throw new BadRequestException(`${sai.nome} não está na chave.`);
+      if (naChave.includes(entra.id) || entra.situacao === SituacaoParticipanteChave.DESISTENTE) {
+        throw new BadRequestException(`${entra.nome} não pode entrar: já está na chave ou desistiu.`);
+      }
+      if (entra.inscricao && !presente(entra.inscricao)) {
+        throw new BadRequestException(`${entra.nome} não está com o check-in feito.`);
+      }
+      const jogou = partidasDoParticipante(montarChave(estrutura, placaresDe(row), this.nomes(row)), sai.id).filter((p) => p.placar);
+      if (jogou.length) {
+        throw new ConflictException(
+          `${sai.nome} já jogou (${jogou.map((p) => p.rotulo).join(', ')}): a substituição só vale antes da primeira partida dele.`,
+        );
+      }
+      await tx.chaveamento.update({
+        where: { id: row.id },
+        data: { estrutura: substituirNaEstrutura(estrutura, sai.id, entra.id) as unknown as Prisma.InputJsonValue },
+      });
+      await tx.participanteChave.update({
+        where: { id: sai.id },
+        data: { situacao: SituacaoParticipanteChave.DESISTENTE, substitutoId: entra.id, cabecaDeChave: false },
+      });
+      await tx.participanteChave.update({
+        where: { id: entra.id },
+        data: { situacao: SituacaoParticipanteChave.NO_SORTEIO },
+      });
+      return { resposta: this.mapear(categoria, await this.recarregar(tx, row.id)), sai: sai.nome, entra: entra.nome };
+    });
+    await this.historico.registrar(admin, {
+      tipo: 'participante_substituido',
+      alvo: 'categoria',
+      alvoId: categoriaId,
+      descricao: `${categoria.modalidade.nome} · ${categoria.nome}: ${entra} entrou no lugar de ${sai} (desistência).`,
+    });
+    return resposta;
+  }
+
+  // ---------- apoio ----------
+
+  private async categoria(categoriaId: string, admin: AuthenticatedAdmin): Promise<CategoriaRow> {
+    const categoria = await this.prisma.categoria.findUnique({ where: { id: categoriaId }, select: CATEGORIA });
+    // Fora do alcance do gestor responde como inexistente.
+    if (!categoria || (admin.role !== AdminRole.ADMIN && categoria.modalidade.coordenadorId !== admin.id)) {
+      throw new NotFoundException('Categoria não encontrada.');
+    }
+    return categoria;
+  }
+
+  private async donoDoParticipante(participanteId: string) {
+    const p = await this.prisma.participanteChave.findUnique({
+      where: { id: participanteId },
+      select: { chaveamento: { select: { categoriaId: true } } },
+    });
+    if (!p) throw new NotFoundException('Participante não encontrado.');
+    return { categoriaId: p.chaveamento.categoriaId };
+  }
+
+  private checkins(db: Tx | PrismaService, categoriaId: string) {
+    return db.inscricao.findMany({
+      where: { categoriaId, status: InscricaoStatus.CONFIRMADA, presencaDia: PresencaStatus.PRESENTE },
+      orderBy: { createdAt: 'asc' },
+      select: {
+        id: true,
+        nomeEquipe: true,
+        integrantes: { orderBy: { ordem: 'asc' }, select: { nomeCompleto: true } },
+      },
+    });
+  }
+
+  /** Alguém fez check-in e ainda não está na lista, ou desfez e ainda está esperando o sorteio. */
+  private precisaSincronizar(row: ChaveamentoRow, checkins: { id: string }[]): boolean {
+    const conhecidos = new Set(row.participantes.map((p) => p.inscricaoId).filter(Boolean));
+    if (checkins.some((c) => !conhecidos.has(c.id))) return true;
+    const estrutura = estruturaDe(row);
+    const naChave = new Set(estrutura ? participantesDaEstrutura(estrutura) : []);
+    return row.participantes.some(
+      (p) => p.inscricaoId && !presente(p.inscricao) && !naChave.has(p.id) && p.situacao !== SituacaoParticipanteChave.DESISTENTE,
+    );
+  }
+
+  /**
+   * Cria o chaveamento se preciso, trava a linha até o fim da transação e põe a lista em dia com o check-in: quem
+   * chegou entra no sorteio (ou na espera, se o sorteio já foi feito); quem teve o check-in desfeito e não está na
+   * chave sai da lista.
+   */
+  private async travar(tx: Tx, categoriaId: string): Promise<ChaveamentoRow> {
+    await tx.chaveamento.upsert({ where: { categoriaId }, create: { categoriaId, placares: {} }, update: {} });
+    await tx.$queryRaw`SELECT id FROM chaveamentos WHERE categoria_id = ${categoriaId} FOR UPDATE`;
+    const row = await tx.chaveamento.findUniqueOrThrow({
+      where: { categoriaId },
+      include: { participantes: { select: PARTICIPANTE } },
+    });
+    const checkins = await this.checkins(tx, categoriaId);
+    if (!this.precisaSincronizar(row, checkins)) return row;
+
+    const conhecidos = new Set(row.participantes.map((p) => p.inscricaoId).filter(Boolean));
+    const novos = checkins.filter((c) => !conhecidos.has(c.id));
+    if (novos.length) {
+      await tx.participanteChave.createMany({
+        data: novos.map((c) => ({
+          chaveamentoId: row.id,
+          inscricaoId: c.id,
+          nome: nomeDaInscricao(c),
+          situacao: row.sorteadoEm ? SituacaoParticipanteChave.ESPERA : SituacaoParticipanteChave.NO_SORTEIO,
+        })),
+        skipDuplicates: true,
+      });
+    }
+    const estrutura = estruturaDe(row);
+    const naChave = new Set(estrutura ? participantesDaEstrutura(estrutura) : []);
+    const sairam = row.participantes.filter(
+      (p) => p.inscricaoId && !presente(p.inscricao) && !naChave.has(p.id) && p.situacao !== SituacaoParticipanteChave.DESISTENTE,
+    );
+    if (sairam.length) await tx.participanteChave.deleteMany({ where: { id: { in: sairam.map((p) => p.id) } } });
+    return this.recarregar(tx, row.id);
+  }
+
+  private recarregar(tx: Tx, id: string): Promise<ChaveamentoRow> {
+    return tx.chaveamento.findUniqueOrThrow({ where: { id }, include: { participantes: { select: PARTICIPANTE } } });
+  }
+
+  private nomes(row: ChaveamentoRow): Record<string, string> {
+    return Object.fromEntries(row.participantes.map((p) => [p.id, p.nome]));
+  }
+
+  private mapear(categoria: CategoriaRow, row: ChaveamentoRow): ChaveamentoAdmin {
+    const estrutura = estruturaDe(row);
+    const placares = placaresDe(row);
+    const naChave = new Set(estrutura ? participantesDaEstrutura(estrutura) : []);
+    const nomes = this.nomes(row);
+    const ordem: Record<SituacaoParticipanteChave, number> = { NO_SORTEIO: 0, ESPERA: 1, DESISTENTE: 2 };
+    const participantes = [...row.participantes]
+      .sort((x, y) => ordem[x.situacao] - ordem[y.situacao] || x.nome.localeCompare(y.nome, 'pt-BR'))
+      .map((p) => ({
+        id: p.id,
+        nome: p.nome,
+        inscricaoId: p.inscricaoId,
+        protocolo: p.inscricao?.protocolo ?? null,
+        cabecaDeChave: p.cabecaDeChave,
+        situacao: p.situacao,
+        naChave: naChave.has(p.id),
+        semCheckin: !!p.inscricaoId && !presente(p.inscricao),
+        substituto: p.substitutoId ? (nomes[p.substitutoId] ?? null) : null,
+      }));
+    return {
+      categoriaId: categoria.id,
+      categoria: categoria.nome,
+      modalidade: categoria.modalidade.nome,
+      modalidadeSlug: categoria.modalidade.slug,
+      eventoSlug: categoria.modalidade.evento.slug,
+      formato: row.formato,
+      grupos: row.grupos,
+      classificados: row.classificados,
+      sorteadoEm: row.sorteadoEm?.toISOString() ?? null,
+      sorteios: row.sorteios,
+      estrutura,
+      placares,
+      participantes,
+      travado: Object.keys(placares).length > 0,
+      pendencias: estrutura
+        ? {
+            entram: participantes.filter((p) => p.situacao === 'NO_SORTEIO' && !p.naChave).length,
+            saem: participantes.filter((p) => p.naChave && p.situacao !== 'NO_SORTEIO').length,
+          }
+        : { entram: 0, saem: 0 },
+      atualizadoEm: row.updatedAt.toISOString(),
+    };
+  }
+}
+
+function rotuloFormato(e: EstruturaChave): string {
+  if (e.formato === 'MATA_MATA') return 'mata-mata';
+  if (e.formato === 'TODOS_CONTRA_TODOS') return 'todos contra todos';
+  return `${e.grupos.length} grupos + mata-mata`;
+}

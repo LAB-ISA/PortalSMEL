@@ -43,6 +43,18 @@ enum PresencaStatus {
   FALTOU
 }
 
+enum FormatoChaveamento {
+  MATA_MATA
+  GRUPOS_MATA_MATA
+  TODOS_CONTRA_TODOS
+}
+
+enum SituacaoParticipanteChave {
+  NO_SORTEIO
+  ESPERA
+  DESISTENTE
+}
+
 enum Genero {
   FEMININO
   MASCULINO
@@ -228,10 +240,11 @@ model Categoria {
   createdAt                DateTime        @default(now()) @map("created_at")
   updatedAt                DateTime        @updatedAt @map("updated_at")
 
-  modalidade Modalidade       @relation(fields: [modalidadeId], references: [id], onDelete: Cascade)
-  inscricoes Inscricao[]
-  avisos     AvisoInscritos[]
-  resultado  Resultado?
+  modalidade  Modalidade       @relation(fields: [modalidadeId], references: [id], onDelete: Cascade)
+  inscricoes  Inscricao[]
+  avisos      AvisoInscritos[]
+  resultado   Resultado?
+  chaveamento Chaveamento?
 
   @@unique([modalidadeId, nome])
   @@unique([modalidadeId, slug])
@@ -269,6 +282,7 @@ model Inscricao {
   categoria   Categoria             @relation(fields: [categoriaId], references: [id], onDelete: Restrict)
   integrantes IntegranteInscricao[]
   historico   InscricaoHistorico[]
+  chaves      ParticipanteChave[]
 
   @@index([userId])
   @@index([categoriaId, status, createdAt])
@@ -553,6 +567,50 @@ model Resultado {
 
   @@index([atualizadoPorId])
   @@map("resultados")
+}
+
+/// Chaveamento de uma categoria. O sorteio é feito no dia, só entre quem fez check-in; quem chega depois vai para a
+/// lista de espera. `estrutura` é o que o sorteio decidiu (EstruturaChave de shared-types) e `placares` o placar de cada
+/// partida; o resto (quem avançou, tabela) é calculado. Com o primeiro placar a chave trava: não dá mais para refazer.
+model Chaveamento {
+  id            String             @id @default(uuid())
+  categoriaId   String             @unique @map("categoria_id")
+  formato       FormatoChaveamento @default(MATA_MATA)
+  grupos        Int?
+  classificados Int?
+  estrutura     Json?
+  placares      Json
+  sorteadoEm    DateTime?          @map("sorteado_em")
+  /// Quantas vezes o sorteio foi feito (1 = o primeiro; mais que isso, refeito).
+  sorteios      Int                @default(0)
+  createdAt     DateTime           @default(now()) @map("created_at")
+  updatedAt     DateTime           @updatedAt @map("updated_at")
+
+  categoria     Categoria           @relation(fields: [categoriaId], references: [id], onDelete: Cascade)
+  participantes ParticipanteChave[]
+
+  @@map("chaveamentos")
+}
+
+/// Quem entra no chaveamento: vem do check-in (inscrição confirmada e presente) ou é cadastrado à mão no painel.
+model ParticipanteChave {
+  id            String                    @id @default(uuid())
+  chaveamentoId String                    @map("chaveamento_id")
+  inscricaoId   String?                   @map("inscricao_id")
+  nome          String                    @db.VarChar(200)
+  cabecaDeChave Boolean                   @default(false) @map("cabeca_de_chave")
+  situacao      SituacaoParticipanteChave
+  /// Quem entrou no lugar dele (desistência).
+  substitutoId  String?                   @map("substituto_id")
+  createdAt     DateTime                  @default(now()) @map("created_at")
+  updatedAt     DateTime                  @updatedAt @map("updated_at")
+
+  chaveamento Chaveamento @relation(fields: [chaveamentoId], references: [id], onDelete: Cascade)
+  inscricao   Inscricao?  @relation(fields: [inscricaoId], references: [id], onDelete: SetNull)
+
+  @@unique([chaveamentoId, inscricaoId])
+  @@index([inscricaoId])
+  @@map("participantes_chave")
 }
 
 /// Foto de capa de uma página do site (CHAVES_FOTO_CAPA de shared-types).
