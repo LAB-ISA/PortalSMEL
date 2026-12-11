@@ -23,9 +23,9 @@ Sentry/Datadog, painel de métricas, alerta por WhatsApp/SMS, monitor de lentid�
   (avisando quantas vezes repetiu) e teto de 10 por hora. Falha ao alertar só vai para o log, nunca derruba a requisição.
   Nenhum corpo de requisição, cabeçalho ou token entra no e-mail.
 - `GET /health` faz `SELECT 1` com limite de 3 s e responde 503 se falhar.
-- `deploy/monitoramento/verificar-api.example.sh`: cron de 5 min; avisa uma vez ao cair (2 falhas seguidas, para ignorar
+- `infra/monitoramento/verificar-api.example.sh`: cron de 5 min; avisa uma vez ao cair (2 falhas seguidas, para ignorar
   soluço) e uma ao voltar, com arquivo de estado.
-- `deploy/monitoramento/testar-backup.example.sh`: semanal; idade, `gzip -t`, tamanho, `tar -tzf` dos documentos e
+- `infra/monitoramento/testar-backup.example.sh`: semanal; idade, `gzip -t`, tamanho, `tar -tzf` dos documentos e
   restauração num banco temporário.
 
 ## Riscos

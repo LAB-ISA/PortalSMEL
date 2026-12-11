@@ -35,7 +35,7 @@ Next (`/arquivos/publicos/[nome]`), como os documentos privados da etapa 1.
   nenhuma menção a Claude/IA nas mensagens.
 - Código, mensagens de erro, textos de tela e docs em pt-BR.
 - Next 16 tem mudanças incompatíveis. Antes de escrever código do front, leia em
-  `apps/frontend/node_modules/next/dist/docs/01-app/`: `01-getting-started/08-caching.md`,
+  `apps/web/node_modules/next/dist/docs/01-app/`: `01-getting-started/08-caching.md`,
   `03-api-reference/04-functions/cacheTag.md`, `cacheLife.md`, `updateTag.md`, `connection.md` e
   `03-api-reference/04-functions/generate-static-params.md` (seção "With Cache Components").
 - **Nada de busca à API no build.** Rotas dinâmicas do site e do painel que passam a ler a API **perdem o
@@ -100,9 +100,9 @@ Next (`/arquivos/publicos/[nome]`), como os documentos privados da etapa 1.
 
 **Files:**
 - Create: `packages/shared-types/src/conteudo.ts`, `packages/shared-types/src/resultados.ts`
-- Modify: `packages/shared-types/src/index.ts` (reexporta os dois), `apps/frontend/src/lib/tipos.ts`,
-  `apps/frontend/src/lib/resultados.ts`, `apps/frontend/src/lib/visualModalidade.ts`
-- Test: `apps/frontend/src/lib/resultados.test.ts` (já existe; tem de continuar verde sem mudar asserções)
+- Modify: `packages/shared-types/src/index.ts` (reexporta os dois), `apps/web/src/lib/tipos.ts`,
+  `apps/web/src/lib/resultados.ts`, `apps/web/src/lib/visualModalidade.ts`
+- Test: `apps/web/src/lib/resultados.test.ts` (já existe; tem de continuar verde sem mudar asserções)
 
 **Interfaces:**
 - Produces (em `@festival-de-verao/shared-types`):
@@ -118,13 +118,13 @@ Next (`/arquivos/publicos/[nome]`), como os documentos privados da etapa 1.
     `Modalidade.pictograma: IdPictograma | null`; `Projeto.icone: IconeConteudo`; `Projeto` ganha `ativo`; `Turma`
     ganha `idadeMinima`/`idadeMaxima: number | null`; `Noticia` ganha `id` e `publicada`.
   - `FotoCapa { chave: ChaveFotoCapa; url: string; descricao: string }`, `Redes { instagram: string | null }`.
-  - `validarResultado(r: Resultado): string[]`, movida de `apps/frontend/src/lib/resultados.ts` sem mudar o texto das
+  - `validarResultado(r: Resultado): string[]`, movida de `apps/web/src/lib/resultados.ts` sem mudar o texto das
     mensagens (o back e o front passam a usar a mesma função, como pede o spec).
-- `apps/frontend/src/lib/tipos.ts` deixa de declarar esses tipos e passa a reexportá-los do pacote. Fica com
+- `apps/web/src/lib/tipos.ts` deixa de declarar esses tipos e passa a reexportá-los do pacote. Fica com
   `NomeIcone`, os tipos de inscrição/documento ainda fictícios e o que for só visual.
 
 - [ ] **Step 1:** Mova `validarResultado` (e as funções auxiliares dela) para `packages/shared-types/src/resultados.ts`.
-  Faça `apps/frontend/src/lib/resultados.ts` reexportar de lá.
+  Faça `apps/web/src/lib/resultados.ts` reexportar de lá.
 - [ ] **Step 2:** Run `pnpm --filter @festival-de-verao/shared-types build && pnpm --filter frontend test`.
   Expected: PASS (`resultados.test.ts` sem mudanças).
 - [ ] **Step 3:** Escreva `conteudo.ts`, troque `tipos.ts` por reexportação e ajuste `visualModalidade.ts` para usar
@@ -139,12 +139,12 @@ Next (`/arquivos/publicos/[nome]`), como os documentos privados da etapa 1.
 ### Task 2: Modelos de conteúdo no Prisma, migration e seeds
 
 **Files:**
-- Modify: `apps/backend/prisma/schema.prisma`, `apps/backend/prisma/seed.ts`, `apps/backend/prisma/seed-exemplo.ts`,
-  `apps/backend/src/seed-exemplo.spec.ts`, os usos de `tamanhoEquipe` em `apps/backend/src/inscricoes/**` e
-  `apps/backend/src/modalidades/**` (com specs)
-- Create: `apps/backend/prisma/migrations/20261208120000_conteudo_publico/migration.sql`,
-  `apps/backend/src/common/utils/slug.util.ts` (+ spec), `apps/backend/src/common/utils/hoje.util.ts` (+ spec),
-  `apps/backend/prisma/conteudo/semear.ts` (+ `semear.spec.ts`), `apps/backend/prisma/conteudo/festival-2027.ts` e
+- Modify: `apps/api/prisma/schema.prisma`, `apps/api/prisma/seed.ts`, `apps/api/prisma/seed-exemplo.ts`,
+  `apps/api/src/seed-exemplo.spec.ts`, os usos de `tamanhoEquipe` em `apps/api/src/inscricoes/**` e
+  `apps/api/src/modalidades/**` (com specs)
+- Create: `apps/api/prisma/migrations/20261208120000_conteudo_publico/migration.sql`,
+  `apps/api/src/common/utils/slug.util.ts` (+ spec), `apps/api/src/common/utils/hoje.util.ts` (+ spec),
+  `apps/api/prisma/conteudo/semear.ts` (+ `semear.spec.ts`), `apps/api/prisma/conteudo/festival-2027.ts` e
   os arquivos de dados dos eventos/projetos de exemplo (`prisma/conteudo/exemplo/*.ts`)
 
 **Interfaces:**
@@ -232,11 +232,11 @@ Next (`/arquivos/publicos/[nome]`), como os documentos privados da etapa 1.
 ### Task 3: Armazenamento e entrega de imagens públicas
 
 **Files:**
-- Create: `apps/backend/src/common/storage/imagens-publicas.service.ts` (+ spec),
-  `apps/backend/src/common/storage/arquivos-publicos.controller.ts` (+ spec)
-- Modify: `apps/backend/src/common/storage/storage.module.ts`, `apps/backend/package.json` (dependência `sharp`),
+- Create: `apps/api/src/common/storage/imagens-publicas.service.ts` (+ spec),
+  `apps/api/src/common/storage/arquivos-publicos.controller.ts` (+ spec)
+- Modify: `apps/api/src/common/storage/storage.module.ts`, `apps/api/package.json` (dependência `sharp`),
   `.env.example`, `scripts/e2e-api.mjs` (`PUBLIC_STORAGE_PATH: "./storage-e2e-publico"`), `.gitignore`
-  (`apps/backend/storage-e2e-publico/`)
+  (`apps/api/storage-e2e-publico/`)
 
 **Interfaces:**
 - Produces: `ImagensPublicasService.salvar(buffer: Buffer): Promise<string>` (devolve o nome `<uuid>.webp`);
@@ -263,9 +263,9 @@ Next (`/arquivos/publicos/[nome]`), como os documentos privados da etapa 1.
 ### Task 4: API pública de eventos e modalidades
 
 **Files:**
-- Create: `apps/backend/src/eventos/eventos.module.ts`, `eventos.controller.ts`, `eventos.service.ts`,
+- Create: `apps/api/src/eventos/eventos.module.ts`, `eventos.controller.ts`, `eventos.service.ts`,
   `eventos.mapper.ts` (+ specs)
-- Modify: `apps/backend/src/app.module.ts`
+- Modify: `apps/api/src/app.module.ts`
 
 **Interfaces:**
 - Consumes: `hojeISO`, `ImagensPublicasService.url`, `estaComInscricoesEfetivamenteAbertas`
@@ -298,9 +298,9 @@ Next (`/arquivos/publicos/[nome]`), como os documentos privados da etapa 1.
 ### Task 5: Painel edita o evento e cria/edita modalidades e categorias
 
 **Files:**
-- Create: `apps/backend/src/eventos/admin-eventos.controller.ts`, `apps/backend/src/eventos/dtos/editar-evento.dto.ts`
+- Create: `apps/api/src/eventos/admin-eventos.controller.ts`, `apps/api/src/eventos/dtos/editar-evento.dto.ts`
   (+ specs)
-- Modify: `apps/backend/src/modalidades/modalidades.service.ts`, `admin-modalidades.controller.ts`, DTOs de
+- Modify: `apps/api/src/modalidades/modalidades.service.ts`, `admin-modalidades.controller.ts`, DTOs de
   modalidade e categoria (+ specs)
 
 **Interfaces:**
@@ -348,9 +348,9 @@ Next (`/arquivos/publicos/[nome]`), como os documentos privados da etapa 1.
 ### Task 6: Projetos e turmas
 
 **Files:**
-- Create: `apps/backend/src/projetos/` (`projetos.module.ts`, `projetos.controller.ts`, `admin-projetos.controller.ts`,
+- Create: `apps/api/src/projetos/` (`projetos.module.ts`, `projetos.controller.ts`, `admin-projetos.controller.ts`,
   `projetos.service.ts`, `dtos/salvar-projeto.dto.ts`, `dtos/salvar-turma.dto.ts`, specs)
-- Modify: `apps/backend/src/app.module.ts`
+- Modify: `apps/api/src/app.module.ts`
 
 **Interfaces:**
 - Produces:
@@ -371,9 +371,9 @@ Next (`/arquivos/publicos/[nome]`), como os documentos privados da etapa 1.
 ### Task 7: Notícias
 
 **Files:**
-- Create: `apps/backend/src/noticias/` (módulo, `noticias.controller.ts`, `admin-noticias.controller.ts`,
+- Create: `apps/api/src/noticias/` (módulo, `noticias.controller.ts`, `admin-noticias.controller.ts`,
   `noticias.service.ts`, `dtos/salvar-noticia.dto.ts`, specs)
-- Modify: `apps/backend/src/app.module.ts`
+- Modify: `apps/api/src/app.module.ts`
 
 **Interfaces:**
 - Produces:
@@ -399,9 +399,9 @@ Next (`/arquivos/publicos/[nome]`), como os documentos privados da etapa 1.
 ### Task 8: Resultados
 
 **Files:**
-- Create: `apps/backend/src/resultados/` (módulo, `resultados.controller.ts`, `admin-resultados.controller.ts`,
+- Create: `apps/api/src/resultados/` (módulo, `resultados.controller.ts`, `admin-resultados.controller.ts`,
   `resultados.service.ts`, `dtos/salvar-resultado.dto.ts` com DTOs aninhados de jogo, grupo e fase, specs)
-- Modify: `apps/backend/src/app.module.ts`
+- Modify: `apps/api/src/app.module.ts`
 
 **Interfaces:**
 - Consumes: `validarResultado` de `@festival-de-verao/shared-types`.
@@ -430,9 +430,9 @@ Next (`/arquivos/publicos/[nome]`), como os documentos privados da etapa 1.
 ### Task 9: Fotos de capa e redes
 
 **Files:**
-- Create: `apps/backend/src/site/` (`site.module.ts`, `site.controller.ts`, `admin-site.controller.ts`,
+- Create: `apps/api/src/site/` (`site.module.ts`, `site.controller.ts`, `admin-site.controller.ts`,
   `site.service.ts`, `dtos/salvar-redes.dto.ts`, specs)
-- Modify: `apps/backend/src/app.module.ts`
+- Modify: `apps/api/src/app.module.ts`
 
 **Interfaces:**
 - Produces:
@@ -452,12 +452,12 @@ Next (`/arquivos/publicos/[nome]`), como os documentos privados da etapa 1.
 ### Task 10: Site lendo a API
 
 **Files:**
-- Create: `apps/frontend/src/lib/api/conteudo.ts` (+ `conteudo.test.ts`),
-  `apps/frontend/src/app/arquivos/publicos/[nome]/route.ts`, `apps/frontend/src/lib/arquivos-publicos.ts`
+- Create: `apps/web/src/lib/api/conteudo.ts` (+ `conteudo.test.ts`),
+  `apps/web/src/app/arquivos/publicos/[nome]/route.ts`, `apps/web/src/lib/arquivos-publicos.ts`
   (+ teste)
 - Modify: todas as páginas de `src/app/(site)` e componentes de `src/components/site` que importam conteúdo de
   `@/lib/dados` (lista: `grep -rln "lib/dados" src`), mais `src/components/ui/Selos.tsx`, `src/lib/fotos.ts`,
-  `src/lib/redes.ts`, `next.config.ts`, `apps/frontend/.env.example`, `src/lib/dados.ts` e `src/lib/dados.test.ts`
+  `src/lib/redes.ts`, `next.config.ts`, `apps/web/.env.example`, `src/lib/dados.ts` e `src/lib/dados.test.ts`
 
 **Interfaces:**
 - Produces (`conteudo.ts`, todas com `'use cache'`, `cacheLife("minutes")` e a tag entre parênteses):
@@ -498,7 +498,7 @@ Next (`/arquivos/publicos/[nome]`), como os documentos privados da etapa 1.
   Festival; o formulário continua de exemplo. Os helpers `vagasRestantes`, `totaisModalidade` e `unidadeVaga` saem de
   `dados.ts` e vão para `src/lib/portal.ts`, com os testes.
 - [ ] **Step 4:** Apague de `dados.ts` o que ficou sem uso e ajuste `dados.test.ts`. Run
-  `grep -rln "lib/dados" apps/frontend/src`. Expected: só arquivos de inscrição, convite, autorização,
+  `grep -rln "lib/dados" apps/web/src`. Expected: só arquivos de inscrição, convite, autorização,
   `minha-conta/(abas)/inscricoes`, `minha-conta/(abas)/page.tsx`, `minha-conta/inscricoes/[id]`, `PaginaFestival`,
   `PainelFestival`, `admin/(painel)/layout.tsx`, `admin/(painel)/page.tsx` e as páginas do painel de inscrições,
   documentos, lista de espera e relatórios.
@@ -514,7 +514,7 @@ Next (`/arquivos/publicos/[nome]`), como os documentos privados da etapa 1.
 ### Task 11: Painel salvando dados do evento, modalidades, categorias, projeto, resultados, fotos e redes
 
 **Files:**
-- Create: `apps/frontend/src/lib/api/painel.ts` (+ teste), `apps/frontend/src/app/admin/(painel)/acoes-conteudo.ts`
+- Create: `apps/web/src/lib/api/painel.ts` (+ teste), `apps/web/src/app/admin/(painel)/acoes-conteudo.ts`
   (Server Actions)
 - Modify: `src/components/admin/areaEvento.ts`, `FormularioDados.tsx`, `FormularioModalidade.tsx`,
   `EditorCategorias.tsx`, `GestaoCategorias.tsx`, `GestaoFotos.tsx`, `FormularioRedes.tsx`,
@@ -570,7 +570,7 @@ Next (`/arquivos/publicos/[nome]`), como os documentos privados da etapa 1.
 ### Task 12: Notícias no painel e lista de eventos e projetos da API
 
 **Files:**
-- Create: `apps/frontend/src/app/admin/(painel)/noticias/page.tsx`, `noticias/nova/page.tsx`,
+- Create: `apps/web/src/app/admin/(painel)/noticias/page.tsx`, `noticias/nova/page.tsx`,
   `noticias/[noticia]/page.tsx`, `src/components/admin/FormularioNoticia.tsx`
 - Modify: `admin/(painel)/page.tsx` (cards de eventos e projetos da API, com selo "Não publicado"; sem botão de criar
   evento ou projeto), `admin/(painel)/layout.tsx` e `BarraLateral.tsx` (eventos e projetos da API; item "Notícias"),
@@ -591,9 +591,9 @@ Next (`/arquivos/publicos/[nome]`), como os documentos privados da etapa 1.
 ### Task 13: Testes de tela, documentação e verificação final
 
 **Files:**
-- Modify: `apps/frontend/e2e/portal.spec.ts`, `festival.spec.ts`, `resultados.spec.ts`, `admin.spec.ts`,
+- Modify: `apps/web/e2e/portal.spec.ts`, `festival.spec.ts`, `resultados.spec.ts`, `admin.spec.ts`,
   `acessibilidade.spec.ts`; `scripts/e2e-api.mjs` (o `db:seed:exemplo` já roda, agora com conteúdo); `CLAUDE.md`,
-  `docs/roadmap.md`, `docs/operacao.md`, `.env.example`, `apps/frontend/.env.example`, `deploy/README.md` (nginx pode servir
+  `docs/roadmap.md`, `docs/operacao.md`, `.env.example`, `apps/web/.env.example`, `infra/README.md` (nginx pode servir
   `PUBLIC_STORAGE_PATH` direto em `/arquivos/publicos/`)
 
 - [ ] **Step 1:** Ajuste os specs existentes aos dados do seed + seed de exemplo: as modalidades do Festival agora são

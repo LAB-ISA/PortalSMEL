@@ -21,7 +21,7 @@ React 19.3, Tailwind 4, Vitest, Playwright + axe.
   nem merge, e sem nenhuma menção a Claude/IA nas mensagens.
 - Código, mensagens de erro, textos de tela e docs em pt-BR.
 - Next 16 tem mudanças incompatíveis: antes de escrever código do front, leia em
-  `apps/frontend/node_modules/next/dist/docs/01-app/` os arquivos `02-guides/authentication-with-cache-components.md`,
+  `apps/web/node_modules/next/dist/docs/01-app/` os arquivos `02-guides/authentication-with-cache-components.md`,
   `01-getting-started/16-proxy.md`, `02-guides/forms.md`, `02-guides/server-actions.md` e
   `03-api-reference/04-functions/cookies.md`. Com `cacheComponents`, ler `cookies()` fora de `<Suspense>` quebra o build.
 - O token nunca chega ao navegador. Cookies: `sessao` (cidadão, 7 dias) e `sessao_admin` (painel, 8 horas), com
@@ -33,7 +33,7 @@ React 19.3, Tailwind 4, Vitest, Playwright + axe.
   porque o filtro sobrescreve `error`.
 - A URL da API vem só de `API_URL` (variável de servidor do front). Nenhum caminho de requisição é montado com
   texto livre do usuário: ids entram via `encodeURIComponent`.
-- Migrations versionadas em `apps/backend/prisma/migrations`. Nada de segredo no código.
+- Migrations versionadas em `apps/api/prisma/migrations`. Nada de segredo no código.
 - Antes de concluir: `pnpm build && pnpm test && pnpm lint` na raiz, mais `pnpm --filter frontend test` e
   `pnpm --filter frontend test:e2e`, todos verdes.
 - Fica **fora** desta etapa, ainda com dados fictícios: inscrições (lista, detalhe, convite, autorização, pendências
@@ -61,10 +61,10 @@ React 19.3, Tailwind 4, Vitest, Playwright + axe.
 
 **Files:**
 - Modify: `packages/shared-types/src/index.ts`
-- Modify: `apps/backend/package.json`, `apps/frontend/package.json` (dependência `"@festival-de-verao/shared-types": "workspace:*"`)
-- Modify: `apps/backend/prisma/schema.prisma`
-- Create: `apps/backend/prisma/migrations/<timestamp>_conta_real/migration.sql` (gerada)
-- Modify: `apps/backend/prisma/seed.ts` (tipos de documento)
+- Modify: `apps/api/package.json`, `apps/web/package.json` (dependência `"@festival-de-verao/shared-types": "workspace:*"`)
+- Modify: `apps/api/prisma/schema.prisma`
+- Create: `apps/api/prisma/migrations/<timestamp>_conta_real/migration.sql` (gerada)
+- Modify: `apps/api/prisma/seed.ts` (tipos de documento)
 
 **Interfaces:**
 - Produces (em `@festival-de-verao/shared-types`, usados por todas as tasks):
@@ -118,7 +118,7 @@ export const CODIGO_EMAIL_NAO_CONFIRMADO = 'EMAIL_NAO_CONFIRMADO';
   - O que existe (`DocumentoInscricao`, enum `DocumentoTipo`) **não muda** nesta etapa.
 
 - [ ] **Step 1:** Escreva os tipos acima em `packages/shared-types/src/index.ts` e rode `pnpm --filter @festival-de-verao/shared-types build`. Esperado: sem erro, `dist/index.d.ts` com os novos tipos.
-- [ ] **Step 2:** Adicione a dependência `workspace:*` nos dois apps e rode `pnpm install`. Esperado: `node_modules/@festival-de-verao/shared-types` existe em `apps/backend` e `apps/frontend`.
+- [ ] **Step 2:** Adicione a dependência `workspace:*` nos dois apps e rode `pnpm install`. Esperado: `node_modules/@festival-de-verao/shared-types` existe em `apps/api` e `apps/web`.
 - [ ] **Step 3:** Altere o `schema.prisma` como descrito e rode `pnpm --filter festival-verao-back exec prisma validate`. Esperado: "The schema ... is valid".
 - [ ] **Step 4:** Com o MySQL do docker-compose no ar, rode `pnpm --filter festival-verao-back exec prisma migrate dev --create-only --name conta_real`. Acrescente ao fim do `migration.sql` gerado `UPDATE users SET email_confirmado_em = created_at WHERE email_confirmado_em IS NULL;` (contas antigas não ficam trancadas). Aplique com `pnpm db:migrate`. Esperado: migration aplicada e client gerado.
 - [ ] **Step 5:** No `seed.ts`, faça upsert por `slug` destes tipos (nome; reaproveitável; ordem):
@@ -137,10 +137,10 @@ export const CODIGO_EMAIL_NAO_CONFIRMADO = 'EMAIL_NAO_CONFIRMADO';
 ### Task 2: Confirmação de e-mail no cadastro e no login
 
 **Files:**
-- Modify: `apps/backend/src/users/users.service.ts`, `users.controller.ts`, `users.service.spec.ts`, `users.controller.spec.ts`
-- Modify: `apps/backend/src/users/dtos/create-user.dto.ts`, `reset-password.dto.ts`
-- Create: `apps/backend/src/users/dtos/confirmar-email.dto.ts`, `reenviar-confirmacao.dto.ts`
-- Modify: `apps/backend/src/mail/mail.service.ts`, `mail.service.spec.ts`
+- Modify: `apps/api/src/users/users.service.ts`, `users.controller.ts`, `users.service.spec.ts`, `users.controller.spec.ts`
+- Modify: `apps/api/src/users/dtos/create-user.dto.ts`, `reset-password.dto.ts`
+- Create: `apps/api/src/users/dtos/confirmar-email.dto.ts`, `reenviar-confirmacao.dto.ts`
+- Modify: `apps/api/src/mail/mail.service.ts`, `mail.service.spec.ts`
 
 **Interfaces:**
 - Consumes: Task 1 (`PerfilUsuario`, `MensagemApi`, `CODIGO_EMAIL_NAO_CONFIRMADO`, campos novos de `User`).
@@ -172,8 +172,8 @@ export const CODIGO_EMAIL_NAO_CONFIRMADO = 'EMAIL_NAO_CONFIRMADO';
 ### Task 3: Perfil (`GET/PATCH /users/me`)
 
 **Files:**
-- Modify: `apps/backend/src/users/users.service.ts`, `users.controller.ts` e specs
-- Create: `apps/backend/src/users/dtos/atualizar-perfil.dto.ts`
+- Modify: `apps/api/src/users/users.service.ts`, `users.controller.ts` e specs
+- Create: `apps/api/src/users/dtos/atualizar-perfil.dto.ts`
 
 **Interfaces:**
 - Consumes: Task 1, Task 2.
@@ -191,8 +191,8 @@ export const CODIGO_EMAIL_NAO_CONFIRMADO = 'EMAIL_NAO_CONFIRMADO';
 ### Task 4: Dependentes
 
 **Files:**
-- Create: `apps/backend/src/dependentes/dependentes.module.ts`, `dependentes.controller.ts`, `dependentes.service.ts`, `dependentes.service.spec.ts`, `dependentes.controller.spec.ts`, `dtos/salvar-dependente.dto.ts`
-- Modify: `apps/backend/src/app.module.ts`
+- Create: `apps/api/src/dependentes/dependentes.module.ts`, `dependentes.controller.ts`, `dependentes.service.ts`, `dependentes.service.spec.ts`, `dependentes.controller.spec.ts`, `dtos/salvar-dependente.dto.ts`
+- Modify: `apps/api/src/app.module.ts`
 
 **Interfaces:**
 - Consumes: Task 1; `UserJwtGuard`, `CurrentUser`, `validarCpf`/`limparCpf` (`common/utils/cpf.util`), `parseDataNascimentoUtc` (`common/utils/idade.util`), `ParseUuidPtPipe`, `StorageService.excluirArquivos`.
@@ -213,9 +213,9 @@ export const CODIGO_EMAIL_NAO_CONFIRMADO = 'EMAIL_NAO_CONFIRMADO';
 ### Task 5: Documentos do perfil
 
 **Files:**
-- Create: `apps/backend/src/documentos-pessoa/documentos-pessoa.module.ts`, `documentos-pessoa.controller.ts`, `documentos-pessoa.service.ts`, specs, `dtos/enviar-documento-pessoa.dto.ts`
-- Create: `apps/backend/src/documentos-pessoa/tipos-documento.controller.ts`
-- Modify: `apps/backend/src/app.module.ts`
+- Create: `apps/api/src/documentos-pessoa/documentos-pessoa.module.ts`, `documentos-pessoa.controller.ts`, `documentos-pessoa.service.ts`, specs, `dtos/enviar-documento-pessoa.dto.ts`
+- Create: `apps/api/src/documentos-pessoa/tipos-documento.controller.ts`
+- Modify: `apps/api/src/app.module.ts`
 
 **Interfaces:**
 - Consumes: Task 1, Task 4 (`DependentesService.buscarDoResponsavel`), `StorageService` (`salvarArquivo`, `abrirStreamLeitura`, `excluirArquivos`, `getMaxUploadBytes`), o padrão de multipart do `DocumentosController` atual (`FileInterceptor('arquivo', { storage: memoryStorage(), limits: { fileSize } })`).
@@ -235,15 +235,15 @@ export const CODIGO_EMAIL_NAO_CONFIRMADO = 'EMAIL_NAO_CONFIRMADO';
 ### Task 6: Camada de API e sessão no front
 
 **Files:**
-- Create: `apps/frontend/src/lib/api/cliente.ts`, `cliente.test.ts`
-- Create: `apps/frontend/src/lib/api/sessao.ts`
-- Create: `apps/frontend/src/lib/api/conta.ts`, `conta.test.ts`
-- Create: `apps/frontend/src/lib/api/admin.ts`
-- Create: `apps/frontend/src/lib/destino.ts`, `destino.test.ts`
-- Create: `apps/frontend/src/lib/formulario.ts`
-- Create: `apps/frontend/src/proxy.ts`
-- Create: `apps/frontend/.env.example` (`API_URL="http://localhost:3333/api"`)
-- Modify: `apps/frontend/package.json` (dependência `server-only`)
+- Create: `apps/web/src/lib/api/cliente.ts`, `cliente.test.ts`
+- Create: `apps/web/src/lib/api/sessao.ts`
+- Create: `apps/web/src/lib/api/conta.ts`, `conta.test.ts`
+- Create: `apps/web/src/lib/api/admin.ts`
+- Create: `apps/web/src/lib/destino.ts`, `destino.test.ts`
+- Create: `apps/web/src/lib/formulario.ts`
+- Create: `apps/web/src/proxy.ts`
+- Create: `apps/web/.env.example` (`API_URL="http://localhost:3333/api"`)
+- Modify: `apps/web/package.json` (dependência `server-only`)
 
 **Interfaces:**
 - Consumes: Task 1 (tipos), rotas das Tasks 2–5 e `POST /admin/auth/login`, `GET /admin/auth/me` (já existem).
@@ -271,11 +271,11 @@ export const CODIGO_EMAIL_NAO_CONFIRMADO = 'EMAIL_NAO_CONFIRMADO';
 ### Task 7: Telas de acesso (entrar, criar conta, confirmar e-mail, senha)
 
 **Files:**
-- Create: `apps/frontend/src/app/(acesso)/acoes.ts` (`"use server"`)
-- Modify: `apps/frontend/src/components/site/FormularioAcesso.tsx`
-- Modify: `apps/frontend/src/app/(acesso)/entrar/page.tsx` (repassa `volta` de `searchParams`)
-- Create: `apps/frontend/src/app/(acesso)/confirmar-email/page.tsx`, `esqueci-senha/page.tsx`, `redefinir-senha/page.tsx` e os componentes `src/components/site/acesso/ConfirmarEmail.tsx`, `FormularioEsqueciSenha.tsx`, `FormularioRedefinirSenha.tsx`
-- Modify: `apps/frontend/src/lib/conta.ts`, `conta.test.ts`
+- Create: `apps/web/src/app/(acesso)/acoes.ts` (`"use server"`)
+- Modify: `apps/web/src/components/site/FormularioAcesso.tsx`
+- Modify: `apps/web/src/app/(acesso)/entrar/page.tsx` (repassa `volta` de `searchParams`)
+- Create: `apps/web/src/app/(acesso)/confirmar-email/page.tsx`, `esqueci-senha/page.tsx`, `redefinir-senha/page.tsx` e os componentes `src/components/site/acesso/ConfirmarEmail.tsx`, `FormularioEsqueciSenha.tsx`, `FormularioRedefinirSenha.tsx`
+- Modify: `apps/web/src/lib/conta.ts`, `conta.test.ts`
 
 **Interfaces:**
 - Consumes: Task 6 (`api`, `ErroApi`, `gravarSessao`, `destinoSeguro`, `EstadoFormulario`), Task 2 (rotas e mensagens).
@@ -299,10 +299,10 @@ export const CODIGO_EMAIL_NAO_CONFIRMADO = 'EMAIL_NAO_CONFIRMADO';
 ### Task 8: Cabeçalho e menu da conta com a pessoa logada
 
 **Files:**
-- Modify: `apps/frontend/src/components/site/Cabecalho.tsx`, `src/components/site/conta/MenuConta.tsx`, `src/components/site/conta/AbasConta.tsx`
-- Create: `apps/frontend/src/components/site/conta/ContaNoCabecalho.tsx` (Server Component)
-- Create: `apps/frontend/src/app/(site)/minha-conta/acoes.ts` (`"use server"`, começa com `sair`)
-- Modify: `apps/frontend/src/app/(site)/layout.tsx`
+- Modify: `apps/web/src/components/site/Cabecalho.tsx`, `src/components/site/conta/MenuConta.tsx`, `src/components/site/conta/AbasConta.tsx`
+- Create: `apps/web/src/components/site/conta/ContaNoCabecalho.tsx` (Server Component)
+- Create: `apps/web/src/app/(site)/minha-conta/acoes.ts` (`"use server"`, começa com `sair`)
+- Modify: `apps/web/src/app/(site)/layout.tsx`
 
 **Interfaces:**
 - Consumes: Task 6 (`usuarioAtual`, `limparSessao`).
@@ -320,12 +320,12 @@ export const CODIGO_EMAIL_NAO_CONFIRMADO = 'EMAIL_NAO_CONFIRMADO';
 ### Task 9: Minha conta (visão geral, meus dados, dependentes)
 
 **Files:**
-- Modify: `apps/frontend/src/app/(site)/minha-conta/(abas)/layout.tsx`, `(abas)/page.tsx`, `(abas)/dados/page.tsx`
-- Create: `apps/frontend/src/app/(site)/minha-conta/(abas)/dependentes/page.tsx`
-- Modify: `apps/frontend/src/components/site/conta/FormularioDados.tsx`, `MenuConta.tsx` (`atalhosConta`)
-- Create: `apps/frontend/src/components/site/conta/GestaoDependentes.tsx`
-- Modify: `apps/frontend/src/app/(site)/minha-conta/acoes.ts`
-- Modify: `apps/frontend/src/lib/conta.ts`, `conta.test.ts`
+- Modify: `apps/web/src/app/(site)/minha-conta/(abas)/layout.tsx`, `(abas)/page.tsx`, `(abas)/dados/page.tsx`
+- Create: `apps/web/src/app/(site)/minha-conta/(abas)/dependentes/page.tsx`
+- Modify: `apps/web/src/components/site/conta/FormularioDados.tsx`, `MenuConta.tsx` (`atalhosConta`)
+- Create: `apps/web/src/components/site/conta/GestaoDependentes.tsx`
+- Modify: `apps/web/src/app/(site)/minha-conta/acoes.ts`
+- Modify: `apps/web/src/lib/conta.ts`, `conta.test.ts`
 
 **Interfaces:**
 - Consumes: Task 6 (`exigirUsuario`, `buscarDependentes`, `buscarDocumentos`, `api`), Task 7 (`validarCpf`, `dataBrParaIso`), rotas das Tasks 3 e 4.
@@ -347,12 +347,12 @@ export const CODIGO_EMAIL_NAO_CONFIRMADO = 'EMAIL_NAO_CONFIRMADO';
 ### Task 10: Meus documentos com envio real
 
 **Files:**
-- Modify: `apps/frontend/src/app/(site)/minha-conta/(abas)/documentos/page.tsx`
-- Modify: `apps/frontend/src/components/site/PainelDocumentos.tsx`
-- Modify: `apps/frontend/src/app/(site)/minha-conta/acoes.ts`
-- Create: `apps/frontend/src/app/arquivos/documentos/[id]/route.ts`
-- Modify: `apps/frontend/next.config.ts`
-- Modify: `apps/frontend/src/lib/tipos.ts` (`DocumentoParticipante`)
+- Modify: `apps/web/src/app/(site)/minha-conta/(abas)/documentos/page.tsx`
+- Modify: `apps/web/src/components/site/PainelDocumentos.tsx`
+- Modify: `apps/web/src/app/(site)/minha-conta/acoes.ts`
+- Create: `apps/web/src/app/arquivos/documentos/[id]/route.ts`
+- Modify: `apps/web/next.config.ts`
+- Modify: `apps/web/src/lib/tipos.ts` (`DocumentoParticipante`)
 
 **Interfaces:**
 - Consumes: Task 6 (`buscarDocumentos`, `api`, `lerToken`), Task 5 (rotas).
@@ -372,14 +372,14 @@ export const CODIGO_EMAIL_NAO_CONFIRMADO = 'EMAIL_NAO_CONFIRMADO';
 ### Task 11: Login do painel, e2e com o back real e documentação
 
 **Files:**
-- Modify: `apps/frontend/src/components/admin/FormularioLoginAdmin.tsx`, `src/app/admin/(painel)/layout.tsx`, `src/components/admin/BarraLateral.tsx`
-- Create: `apps/frontend/src/app/admin/acoes.ts` (`entrarAdmin`, `sairAdmin`)
-- Create: `apps/backend/prisma/seed-exemplo.ts` e o script `db:seed:exemplo` no `package.json` do back
+- Modify: `apps/web/src/components/admin/FormularioLoginAdmin.tsx`, `src/app/admin/(painel)/layout.tsx`, `src/components/admin/BarraLateral.tsx`
+- Create: `apps/web/src/app/admin/acoes.ts` (`entrarAdmin`, `sairAdmin`)
+- Create: `apps/api/prisma/seed-exemplo.ts` e o script `db:seed:exemplo` no `package.json` do back
 - Create: `scripts/e2e-api.mjs`
-- Modify: `apps/frontend/playwright.config.ts`
-- Create: `apps/frontend/e2e/autenticacao.setup.ts`
-- Modify: `apps/frontend/e2e/conta.spec.ts`, `admin.spec.ts`, `acessibilidade.spec.ts` e os outros specs que visitam áreas logadas
-- Modify: `.gitignore` (`apps/frontend/e2e/.auth/`, `apps/backend/storage-e2e/`)
+- Modify: `apps/web/playwright.config.ts`
+- Create: `apps/web/e2e/autenticacao.setup.ts`
+- Modify: `apps/web/e2e/conta.spec.ts`, `admin.spec.ts`, `acessibilidade.spec.ts` e os outros specs que visitam áreas logadas
+- Modify: `.gitignore` (`apps/web/e2e/.auth/`, `apps/api/storage-e2e/`)
 - Modify: `CLAUDE.md`, `.env.example`, `docs/roadmap.md`; Create: `docs/operacao.md`, se não existir
 
 **Interfaces:**

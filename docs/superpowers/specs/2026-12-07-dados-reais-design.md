@@ -1,11 +1,11 @@
 # Dados reais no portal (fim dos mocks): design
 
-Data: 07/12/2026. Escopo: back-end (`apps/backend`, Prisma incluído) e front-end (`apps/frontend`).
+Data: 07/12/2026. Escopo: back-end (`apps/api`, Prisma incluído) e front-end (`apps/web`).
 O back passou a ser mantido por nós; o parceiro original não mexe mais nele.
 
 ## Intenção
 
-Hoje o front inteiro roda com dados fictícios (`apps/frontend/src/lib/dados.ts`, usado em cerca de 40 telas) e o
+Hoje o front inteiro roda com dados fictícios (`apps/web/src/lib/dados.ts`, usado em cerca de 40 telas) e o
 login, o cadastro e o envio de formulários são de mentira. O objetivo é colocar o portal no ar com dados reais: o
 cidadão cria conta, entra, inscreve a si, uma dupla ou uma equipe no Festival, matricula a si ou um dependente numa
 turma, guarda os documentos no perfil; a Secretaria publica eventos, projetos, notícias, resultados, fotos e o
@@ -82,7 +82,7 @@ e atualiza `CLAUDE.md` e `docs/roadmap.md`.
 
 ### 1. Integração front ↔ API (etapa 1, base de tudo)
 
-- `apps/frontend/src/lib/api/` (servidor apenas, `import 'server-only'`): `cliente.ts` com `api<T>(caminho, opções)`
+- `apps/web/src/lib/api/` (servidor apenas, `import 'server-only'`): `cliente.ts` com `api<T>(caminho, opções)`
   que monta a URL a partir de `API_URL` (variável de servidor, nunca dado do usuário), repassa o token do cookie quando
   pedido, converte erro da API (`{ message }` em pt-BR) em `ErroApi` com status e mensagem.
 - Um arquivo por assunto (`eventos.ts`, `noticias.ts`, `conta.ts`...) com as funções que as páginas usam, no lugar das

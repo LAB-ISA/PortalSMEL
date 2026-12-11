@@ -17,7 +17,7 @@ conta do cidadão (inscrições no Festival de Verão, matrículas, dependentes 
 
 ## Como rodar
 
-Precisa do Node.js 20 ou mais novo, do pnpm e da API no ar (veja o README da raiz). Crie `apps/frontend/.env.local` a
+Precisa do Node.js 20 ou mais novo, do pnpm e da API no ar (veja o README da raiz). Crie `apps/web/.env.local` a
 partir de `.env.example` (`API_URL`, só lida pelo servidor) e rode:
 
 ```bash
