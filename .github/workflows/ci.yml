@@ -92,15 +92,15 @@ jobs:
         run: pnpm build
 
       - name: Instalar o Chromium do Playwright
-        run: pnpm --filter frontend exec playwright install --with-deps chromium
+        run: pnpm --filter web exec playwright install --with-deps chromium
 
       - name: Testes de tela
-        run: pnpm --filter frontend test:e2e
+        run: pnpm --filter web test:e2e
 
       - name: Guardar os rastros das falhas
         if: failure()
         uses: actions/upload-artifact@v4
         with:
           name: playwright-falhas
-          path: apps/frontend/test-results/
+          path: apps/web/test-results/
           retention-days: 7

@@ -11,7 +11,7 @@ pnpm --filter festival-verao-back db:seed:exemplo
 Ele cria (ou atualiza) a cidadã **Marina Costa**, `marina.costa@email.com`, senha `festival2027`, já com o e-mail
 confirmado, e o dependente **Theo Costa**. Também cria no surf do Festival a categoria **"Exemplo: lista de espera"**,
 sem vagas, para ver a fila funcionando (toda inscrição nela entra na lista de espera). O acesso do painel é o admin inicial do `db:seed`
-(`ADMIN_INITIAL_EMAIL` / `ADMIN_INITIAL_PASSWORD` do `apps/backend/.env`).
+(`ADMIN_INITIAL_EMAIL` / `ADMIN_INITIAL_PASSWORD` do `apps/api/.env`).
 
 ## Banco atualizado no `pnpm dev`
 
@@ -81,7 +81,7 @@ O mesmo vale para a recuperação de senha (`reset_password_token_hash` e `reset
   de cron no servidor). Rodar em mais de um processo não causa problema.
 - **Link da equipe:** fica na página da inscrição do responsável, que pode gerar outro (o anterior para de valer).
 - **Sem SMTP**, os avisos (convite aceito, autorização do menor, prazo, vaga aberta) não saem; aparece só um aviso no
-  log. Para testar os links sem SMTP, defina `MAIL_CAPTURA_ARQUIVO=/caminho/emails.jsonl` no `apps/backend/.env`: cada
+  log. Para testar os links sem SMTP, defina `MAIL_CAPTURA_ARQUIVO=/caminho/emails.jsonl` no `apps/api/.env`: cada
   e-mail vira uma linha JSON nesse arquivo, com o link no texto. Não use em produção.
 
 ## Documentos exigidos: pedir um documento novo
@@ -115,7 +115,7 @@ O mesmo vale para a recuperação de senha (`reset_password_token_hash` e `reset
   (`inscricoes.lembrete_enviado_em`). Só funciona para modalidades com a **data da prova** preenchida.
 - **Adicionar ao calendário:** a página da modalidade e o detalhe da inscrição têm os botões Google Agenda e `.ics`
   (`/agenda/<evento>/<modalidade>`).
-- **Fila de e-mails:** se o SMTP falhar, o aviso é tentado de novo (veja `deploy/README.md`, seção E-mail).
+- **Fila de e-mails:** se o SMTP falhar, o aviso é tentado de novo (veja `infra/README.md`, seção E-mail).
 
 ## Check-in no dia da prova
 
@@ -125,7 +125,7 @@ evento todo (nome, equipe, protocolo ou CPF), porque quem chega nem sempre sabe 
 
 - **QR do comprovante:** o atleta confirmado tem em Minha conta › Inscrições › **Ver o comprovante** uma página para
   imprimir ou salvar em PDF, com um QR. A câmera do celular de quem faz o check-in abre o link do QR já na inscrição
-  (o painel pede login). O QR usa `SITE_URL` do `apps/frontend/.env.local`; vazio, usa o endereço do próprio acesso.
+  (o painel pede login). O QR usa `SITE_URL` do `apps/web/.env.local`; vazio, usa o endereço do próprio acesso.
   Em produção, preencha com o endereço público do site.
 - **Sem sinal:** antes da prova, use **Imprimir súmula** no check-in (uma categoria) ou abra `/admin/sumula/<evento>`
   (todas, uma por página). Depois, passe as marcações para o check-in.
@@ -152,7 +152,7 @@ administração troca o e-mail dela no banco e ela usa "Esqueci a senha".
 
 - **Prévia no WhatsApp e nas redes:** evento, modalidade e notícia mandam título, resumo e foto (Open Graph). A foto é
   a capa do evento ou da notícia (a modalidade usa a do evento); sem capa, a foto padrão da página. Os endereços saem
-  de `SITE_URL` (`apps/frontend/.env.local`): em produção, preencha com o endereço público, senão a prévia aponta para
+  de `SITE_URL` (`apps/web/.env.local`): em produção, preencha com o endereço público, senão a prévia aponta para
   o endereço interno. O WhatsApp guarda a prévia por um tempo: depois de trocar a capa, a prévia nova pode demorar.
 - **`/sitemap.xml`** lista as páginas públicas, eventos, modalidades, projetos e notícias publicados. **`/robots.txt`**
   bloqueia o painel, a área logada, a inscrição e os links pessoais (convite, autorização, documentos).
@@ -201,7 +201,7 @@ a pessoa da organização, do próprio WhatsApp.
   no máximo 10 e-mails por hora. Sem `ALERTA_EMAIL` só vai para o log. O cliente nunca vê a pilha: recebe
   "Erro interno do servidor." sem detalhes.
 - **`GET /api/health`** faz um `SELECT 1` com limite de 3 s: 200 com `banco: "ok"`, ou 503 com `banco: "indisponivel"`.
-- **Cron de verificação e teste de backup:** `deploy/monitoramento/` (passo a passo em `deploy/README.md`).
+- **Cron de verificação e teste de backup:** `infra/monitoramento/` (passo a passo em `infra/README.md`).
 - Testes: `pnpm test:scripts` cobre os dois scripts com um servidor falso e backups de mentira. A restauração real no
   MySQL só roda no servidor (`RESTAURAR=sim`); rode o script uma vez à mão depois de instalar.
 
@@ -227,16 +227,16 @@ a pessoa da organização, do próprio WhatsApp.
   - documento de uma matrícula: quando a matrícula foi cancelada há mais do que o prazo;
   - documento do perfil (RG): quando está parado há mais do que o prazo e a pessoa não tem inscrição ativa em evento que
     ainda não passou do prazo, nem matrícula ativa.
-  Quem precisar de novo envia de novo. O que foi apagado não volta; o backup do banco e dos documentos (`deploy/`) tem o que
+  Quem precisar de novo envia de novo. O que foi apagado não volta; o backup do banco e dos documentos (`infra/`) tem o que
   existia na data dele, então apague também dos backups antigos se a Secretaria exigir.
 
 ## Testes de tela com a API
 
-`pnpm --filter frontend test:e2e` sobe a API na porta 3334 com o banco `festival_verao_e2e` (`scripts/e2e-api.mjs`:
+`pnpm --filter web test:e2e` sobe a API na porta 3334 com o banco `festival_verao_e2e` (`scripts/e2e-api.mjs`:
 cria o banco se faltar, aplica as migrations e roda `db:seed` e `db:seed:exemplo`, sem apagar nada), gera o build do
 front e sobe o `next start` na 3200. O projeto `setup` entra como Marina e como a admin Carla e guarda as sessões em
-`apps/frontend/e2e/.auth/` (fora do git). Os arquivos enviados nos testes ficam em `apps/backend/storage-e2e/`
-(também fora do git), assim como os e-mails da API de teste (`apps/backend/storage-e2e/emails.jsonl`, de onde os testes
+`apps/web/e2e/.auth/` (fora do git). Os arquivos enviados nos testes ficam em `apps/api/storage-e2e/`
+(também fora do git), assim como os e-mails da API de teste (`apps/api/storage-e2e/emails.jsonl`, de onde os testes
 leem os links de confirmação e de autorização). Os testes de inscrição criam contas novas a cada execução e cancelam o
 que inscreveram no fim. Cadastro e confirmação de e-mail têm limite por IP; por isso a API de teste confia no proxy
 (`TRUST_PROXY=true`) e cada conta criada manda um `X-Forwarded-For` próprio (`e2e/contas.ts`). Fora do CI, se já houver algo nas portas 3334 ou 3200, o Playwright reaproveita: pare a API de
@@ -247,17 +247,17 @@ desenvolvimento que estiver na 3334 antes de rodar.
 Eventos e projetos são criados pela equipe do site, no código, para cada página ter o visual feito à mão. O painel
 não cria evento nem projeto, mas cria e edita as modalidades e as categorias dentro de um evento que já existe.
 
-1. **Dados.** Crie `apps/backend/prisma/conteudo/<nome>.ts` exportando um `DadosEvento` (ou `DadosProjeto`), no molde
+1. **Dados.** Crie `apps/api/prisma/conteudo/<nome>.ts` exportando um `DadosEvento` (ou `DadosProjeto`), no molde
    de `festival-2027.ts` (os exemplos de `conteudo/exemplo/` mostram evento simples, projeto com turmas e notícias).
    O `slug` vira o endereço (`/eventos/<slug>`). Ali ficam a aparência (cor, ícone, pictograma, logo), `publicado` e
    `destaque`.
 2. **Seed.** Acrescente uma linha `await semearEvento(prisma, MEU_EVENTO)` (ou `semearProjeto`) em
-   `apps/backend/prisma/seed.ts`.
+   `apps/api/prisma/seed.ts`.
 3. **Página.** O evento já aparece com a página padrão (`PaginaEvento`). Se ele tiver visual próprio, como o Festival,
-   crie o componente em `apps/frontend/src/components/site/eventos/` e escolha-o pelo slug em
+   crie o componente em `apps/web/src/components/site/eventos/` e escolha-o pelo slug em
    `app/(site)/eventos/[evento]/page.tsx`.
 4. **Teste local.** `pnpm db:seed` e abra `/eventos/<slug>` e o painel (`/admin`).
-5. **Produção.** Faça o deploy da versão (`deploy/README.md`) e rode `pnpm db:seed` no servidor. O evento aparece no
+5. **Produção.** Faça o deploy da versão (`infra/README.md`) e rode `pnpm db:seed` no servidor. O evento aparece no
    site e no painel na hora (o cache do site dura poucos minutos).
 
 O seed pode rodar quantas vezes precisar. Ele **não sobrescreve** o que a organização editou pelo painel (textos,
@@ -269,4 +269,4 @@ entrada dela (mesmo `slug`) para o arquivo de dados do evento com a cor, o ícon
 As categorias dela, criadas no painel, continuam como estão.
 
 **Fotos** de capa enviadas pelo painel ficam em `PUBLIC_STORAGE_PATH` (convertidas para WebP) e entram no backup
-(`deploy/backup.example.sh`).
+(`infra/backup.example.sh`).

@@ -17,22 +17,22 @@ conta do cidadão (inscrições no Festival de Verão, matrículas, dependentes 
 
 ## Como rodar
 
-Precisa do Node.js 20 ou mais novo, do pnpm e da API no ar (veja o README da raiz). Crie `apps/frontend/.env.local` a
+Precisa do Node.js 20 ou mais novo, do pnpm e da API no ar (veja o README da raiz). Crie `apps/web/.env.local` a
 partir de `.env.example` (`API_URL`, só lida pelo servidor) e rode:
 
 ```bash
-pnpm --filter frontend dev
+pnpm --filter web dev
 ```
 
 Depois abra http://localhost:3000.
 
 | Comando | O que faz |
 | --- | --- |
-| `pnpm --filter frontend build` | Versão de produção (não precisa da API no ar) |
-| `pnpm --filter frontend start` | Sobe a versão de produção |
-| `pnpm --filter frontend lint` | ESLint |
-| `pnpm --filter frontend test` | Testes do Vitest (`src/lib` e ações) |
-| `pnpm --filter frontend test:e2e` | Testes de tela com Playwright e axe, no computador e no celular, com API e banco de teste |
+| `pnpm --filter web build` | Versão de produção (não precisa da API no ar) |
+| `pnpm --filter web start` | Sobe a versão de produção |
+| `pnpm --filter web lint` | ESLint |
+| `pnpm --filter web test` | Testes do Vitest (`src/lib` e ações) |
+| `pnpm --filter web test:e2e` | Testes de tela com Playwright e axe, no computador e no celular, com API e banco de teste |
 
 ## Onde mexer
 
@@ -67,5 +67,5 @@ Website of the Sports and Leisure Department portal (events, projects, news, cal
 ## Getting started
 
 Requires Node.js 20+, pnpm and the API running (see the root README). Copy `.env.example` to `.env.local` (`API_URL`)
-and run `pnpm --filter frontend dev`, then open http://localhost:3000. Other commands: `build`, `start`, `lint`,
+and run `pnpm --filter web dev`, then open http://localhost:3000. Other commands: `build`, `start`, `lint`,
 `test` (Vitest) and `test:e2e` (Playwright + axe).

@@ -10,8 +10,8 @@ import { promisify } from "node:util";
 import { gzipSync } from "node:zlib";
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const VERIFICAR_API = path.join(RAIZ, "deploy/monitoramento/verificar-api.example.sh");
-const TESTAR_BACKUP = path.join(RAIZ, "deploy/monitoramento/testar-backup.example.sh");
+const VERIFICAR_API = path.join(RAIZ, "infra/monitoramento/verificar-api.example.sh");
+const TESTAR_BACKUP = path.join(RAIZ, "infra/monitoramento/testar-backup.example.sh");
 const executar = promisify(execFile);
 
 /** Roda o script sem deixar o erro (exit 1) estourar: devolve o código e as saídas. */

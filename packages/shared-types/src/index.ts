@@ -1,5 +1,5 @@
-// Tipos compartilhados entre apps/backend e apps/frontend (contrato da API).
-// O front ainda usa a proposta de contrato em apps/frontend/src/lib/tipos.ts para o que não foi integrado;
+// Tipos compartilhados entre apps/api e apps/web (contrato da API).
+// O front ainda usa a proposta de contrato em apps/web/src/lib/tipos.ts para o que não foi integrado;
 // a cada etapa de integração, os tipos que os dois lados precisam enxergar iguais vêm para cá.
 
 export interface ApiErrorBody {
