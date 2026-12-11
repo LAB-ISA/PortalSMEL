@@ -66,12 +66,12 @@ async function Telao({ params }: PageProps<"/admin/telao/[categoria]">) {
               <h2 className="text-3xl font-bold text-marinho">Próximas partidas</h2>
               <div className="grid gap-4 md:grid-cols-2 2xl:grid-cols-4">
                 {chave.proximas.slice(0, 4).map((p) => (
-                  <CartaoPartida key={p.id} p={p} escala="telao" />
+                  <CartaoPartida key={p.id} p={p} agenda={c.agenda} escala="telao" />
                 ))}
               </div>
             </section>
           )}
-          <VisaoChave chave={chave} escala="telao" />
+          <VisaoChave chave={chave} agenda={c.agenda} escala="telao" />
         </>
       )}
       <AtualizarTelao />

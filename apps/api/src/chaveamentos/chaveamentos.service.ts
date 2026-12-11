@@ -8,11 +8,16 @@ import {
   montarChave,
   participantesDaEstrutura,
   resultadoDaChave,
+  partidasDaChave,
   partidasDoParticipante,
   sortear,
   substituirNaEstrutura,
   validarConfigSorteio,
   validarPlacar,
+  textoAgenda,
+  MAX_HORARIO_PARTIDA,
+  MAX_QUADRA_PARTIDA,
+  type Agenda,
   type ChaveamentoAdmin,
   type ContextoResultado,
   type EstruturaChave,
@@ -32,6 +37,7 @@ import type { AuthenticatedAdmin } from '../admin-auth/strategies/admin-jwt.stra
 import { HistoricoService } from '../historico/historico.service';
 import { PrismaService } from '../prisma/prisma.service';
 import {
+  AgendaPartidaDto,
   AtualizarParticipanteChaveDto,
   NovoParticipanteChaveDto,
   partidaIdValido,
@@ -87,6 +93,9 @@ function estruturaDe(row: { estrutura: Prisma.JsonValue | null }): EstruturaChav
 }
 function placaresDe(row: { placares: Prisma.JsonValue }): Placares {
   return (row.placares as Placares | null) ?? {};
+}
+export function agendaDe(row: { agenda: Prisma.JsonValue | null }): Agenda {
+  return (row.agenda as Agenda | null) ?? {};
 }
 
 /**
@@ -279,6 +288,8 @@ export class ChaveamentosService {
           classificados: config.classificados,
           estrutura: estrutura as unknown as Prisma.InputJsonValue,
           placares: {},
+          // As partidas mudam com um novo sorteio: hora e quadra antigas não valem mais.
+          agenda: Prisma.JsonNull,
           sorteadoEm: new Date(),
           sorteios: { increment: 1 },
         },
@@ -320,6 +331,32 @@ export class ChaveamentosService {
       const atualizado = await this.recarregar(tx, row.id);
       await this.sincronizarResultado(tx, categoria, atualizado, admin);
       return this.mapear(categoria, atualizado);
+    });
+  }
+
+  // ---------- hora e quadra ----------
+
+  /** Define (ou, com tudo vazio, tira) a hora e a quadra de uma partida. Vale também depois do primeiro placar. */
+  async salvarAgenda(categoriaId: string, partidaId: string, dto: AgendaPartidaDto, admin: AuthenticatedAdmin) {
+    if (!partidaIdValido(partidaId)) throw new NotFoundException('Partida não encontrada nesta chave.');
+    const categoria = await this.categoria(categoriaId, admin);
+    return this.prisma.$transaction(async (tx) => {
+      const row = await this.travar(tx, categoriaId);
+      const estrutura = estruturaDe(row);
+      if (!estrutura) throw new BadRequestException('Faça o sorteio antes de marcar hora e quadra.');
+      const partida = partidasDaChave(montarChave(estrutura, placaresDe(row), this.nomes(row))).find((p) => p.id === partidaId);
+      if (!partida) throw new NotFoundException('Partida não encontrada nesta chave.');
+      if (partida.situacao === 'folga') throw new BadRequestException('Essa partida é uma folga: não tem hora nem quadra.');
+      const horario = textoAgenda(dto.horario, MAX_HORARIO_PARTIDA);
+      const quadra = textoAgenda(dto.quadra, MAX_QUADRA_PARTIDA);
+      const agenda = { ...agendaDe(row) };
+      if (horario || quadra) agenda[partidaId] = { horario, quadra };
+      else delete agenda[partidaId];
+      await tx.chaveamento.update({
+        where: { id: row.id },
+        data: { agenda: Object.keys(agenda).length ? (agenda as unknown as Prisma.InputJsonValue) : Prisma.JsonNull },
+      });
+      return this.mapear(categoria, await this.recarregar(tx, row.id));
     });
   }
 
@@ -516,6 +553,7 @@ export class ChaveamentosService {
       sorteios: row.sorteios,
       estrutura,
       placares,
+      agenda: agendaDe(row),
       participantes,
       travado: Object.keys(placares).length > 0,
       pendencias: estrutura

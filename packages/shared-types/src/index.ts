@@ -145,4 +145,5 @@ export * from './historico';
 export * from './prestacao-contas';
 export * from './notificacoes';
 export * from './chaveamento';
+export * from './chave-participante';
 export * from './estrutura';

@@ -74,3 +74,11 @@ export async function substituirParticipanteChave(categoriaId: string, saiId: st
   if (!UUID.test(categoriaId) || !UUID.test(saiId) || !UUID.test(entraId)) return invalido;
   return chamar(`${categoria(categoriaId)}/substituicao`, "POST", { saiId, entraId }, "Substituição feita.");
 }
+
+/** Hora e quadra de uma partida (os dois vazios tiram). Aparecem na "Minha chave", no placar ao vivo e no telão. */
+export async function salvarAgendaChave(categoriaId: string, partidaId: string, agenda: { horario: string; quadra: string }): Promise<ResultadoAcaoChave> {
+  if (!UUID.test(categoriaId) || !/^[a-z0-9-]{1,20}$/.test(partidaId)) return invalido;
+  const corpo = { horario: agenda.horario.trim().slice(0, 20), quadra: agenda.quadra.trim().slice(0, 60) };
+  const vazio = !corpo.horario && !corpo.quadra;
+  return chamar(`${categoria(categoriaId)}/agenda/${encodeURIComponent(partidaId)}`, "PUT", corpo, vazio ? "Hora e quadra tiradas." : "Hora e quadra salvas.");
+}

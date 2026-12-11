@@ -1,5 +1,6 @@
-import type { ChaveMontada, GrupoMontado, PartidaChave } from "@festival-de-verao/shared-types";
+import type { Agenda, ChaveMontada, GrupoMontado, PartidaChave } from "@festival-de-verao/shared-types";
 import { Icone } from "@/components/ui/Icone";
+import { quandoOnde } from "@/lib/chave-texto";
 import { cx } from "@/lib/estilos";
 
 /** Tamanho da letra: o painel usa o normal; o telão, letras grandes para ler de longe. */
@@ -7,6 +8,8 @@ export type Escala = "painel" | "telao";
 
 interface Props {
   chave: ChaveMontada;
+  /** Hora e quadra de cada partida, quando já definidas. */
+  agenda?: Agenda;
   escala?: Escala;
   /** Painel: o que aparece no lugar do placar (o editor). Sem isto, só mostra. */
   acaoPartida?: (p: PartidaChave) => React.ReactNode;
@@ -43,7 +46,8 @@ function Lado({ p, lado, escala }: { p: PartidaChave; lado: "a" | "b"; escala: E
   );
 }
 
-export function CartaoPartida({ p, escala = "painel", acao }: { p: PartidaChave; escala?: Escala; acao?: React.ReactNode }) {
+export function CartaoPartida({ p, escala = "painel", acao, agenda }: { p: PartidaChave; escala?: Escala; acao?: React.ReactNode; agenda?: Agenda }) {
+  const quando = agenda?.[p.id] ? quandoOnde(agenda[p.id]) : "";
   return (
     <div
       className={cx(
@@ -57,6 +61,7 @@ export function CartaoPartida({ p, escala = "painel", acao }: { p: PartidaChave;
         {p.rotulo}
         {p.situacao === "folga" && " · folga, avança direto"}
       </span>
+      {quando && <span className={cx("font-bold text-azul-escuro", escala === "telao" ? "text-lg" : "text-xs")}>{quando}</span>}
       <Lado p={p} lado="a" escala={escala} />
       <div className="h-px bg-marinho/10" />
       <Lado p={p} lado="b" escala={escala} />
@@ -109,7 +114,7 @@ export function TabelaGrupo({ g, escala = "painel" }: { g: GrupoMontado; escala?
 }
 
 /** Grupos (tabela e rodadas) e mata-mata (uma coluna por fase), para o painel e para o telão. */
-export function VisaoChave({ chave, escala = "painel", acaoPartida }: Props) {
+export function VisaoChave({ chave, agenda, escala = "painel", acaoPartida }: Props) {
   const telao = escala === "telao";
   return (
     <div className="flex flex-col gap-6">
@@ -130,7 +135,7 @@ export function VisaoChave({ chave, escala = "painel", acaoPartida }: Props) {
                   <h4 className="text-sm font-bold text-tinta-2">Rodada {r.numero}</h4>
                   <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
                     {r.partidas.map((p) => (
-                      <CartaoPartida key={p.id} p={p} acao={acaoPartida?.(p)} />
+                      <CartaoPartida key={p.id} p={p} agenda={agenda} acao={acaoPartida?.(p)} />
                     ))}
                   </div>
                 </div>
@@ -149,7 +154,7 @@ export function VisaoChave({ chave, escala = "painel", acaoPartida }: Props) {
                 <h4 className={cx("font-bold text-tinta-2", telao ? "text-xl" : "text-sm")}>{f.nome}</h4>
                 <div className="flex flex-1 flex-col justify-around gap-3">
                   {f.partidas.map((p) => (
-                    <CartaoPartida key={p.id} p={p} escala={escala} acao={acaoPartida?.(p)} />
+                    <CartaoPartida key={p.id} p={p} agenda={agenda} escala={escala} acao={acaoPartida?.(p)} />
                   ))}
                 </div>
               </div>

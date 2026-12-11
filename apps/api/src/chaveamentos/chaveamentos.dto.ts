@@ -12,7 +12,12 @@ import {
   MaxLength,
   Min,
 } from 'class-validator';
-import { FORMATOS_CHAVEAMENTO, type FormatoChaveamento } from '@festival-de-verao/shared-types';
+import {
+  FORMATOS_CHAVEAMENTO,
+  MAX_HORARIO_PARTIDA,
+  MAX_QUADRA_PARTIDA,
+  type FormatoChaveamento,
+} from '@festival-de-verao/shared-types';
 
 export class ListarChaveamentosQueryDto {
   @ApiProperty({ description: 'Slug do evento' })
@@ -94,6 +99,20 @@ export class PlacarDto {
   @Min(0, { message: 'O placar do desempate não pode ser negativo.' })
   @Max(999, { message: 'O placar do desempate vai até 999.' })
   desempateB?: number | null;
+}
+
+export class AgendaPartidaDto {
+  @ApiPropertyOptional({ example: '9h30', nullable: true, description: 'Horário da partida. Vazio tira o horário.' })
+  @IsOptional()
+  @IsString({ message: 'Horário inválido.' })
+  @MaxLength(MAX_HORARIO_PARTIDA, { message: `O horário vai até ${MAX_HORARIO_PARTIDA} caracteres.` })
+  horario?: string | null;
+
+  @ApiPropertyOptional({ example: 'Quadra 2', nullable: true, description: 'Quadra, campo ou raia. Vazio tira.' })
+  @IsOptional()
+  @IsString({ message: 'Quadra inválida.' })
+  @MaxLength(MAX_QUADRA_PARTIDA, { message: `A quadra vai até ${MAX_QUADRA_PARTIDA} caracteres.` })
+  quadra?: string | null;
 }
 
 export class SubstituirParticipanteDto {
