@@ -10,12 +10,12 @@ Monorepo com pnpm workspaces e Turborepo.
 
 ```
 apps/
-  backend/        API em NestJS (inscrições, vagas, lista de espera, documentos) e Prisma (schema, migrations, seed em prisma/)
-  frontend/       site e painel em Next.js (App Router) + Tailwind
+  api/            API em NestJS (inscrições, vagas, lista de espera, documentos) e Prisma (schema, migrations, seed em prisma/)
+  web/            site e painel em Next.js (App Router) + Tailwind
 packages/
   shared-types/   tipos compartilhados entre back e front → @festival-de-verao/shared-types
 docs/             roadmap e documentação
-deploy/           exemplos de nginx, PM2 e backup
+infra/            exemplos de nginx, PM2 e backup
 scripts/          scripts de desenvolvimento
 ```
 
@@ -25,7 +25,7 @@ Precisa de Node.js 20+, pnpm 9 (`corepack enable`) e Docker (para o MySQL de des
 
 ```bash
 pnpm install
-cp .env.example apps/backend/.env
+cp .env.example apps/api/.env
 docker compose up -d --wait mysql
 pnpm db:migrate
 pnpm db:seed
@@ -49,7 +49,7 @@ pnpm dev
 | `pnpm db:seed` | Popula modalidades, categorias e o admin inicial |
 | `pnpm db:studio` | Abre o Prisma Studio |
 
-Deploy: veja [deploy/README.md](deploy/README.md).
+Deploy: veja [infra/README.md](infra/README.md).
 
 ---
 
@@ -61,10 +61,10 @@ Sports registration platform for the Saquarema Summer Festival: participant site
 
 pnpm workspaces + Turborepo monorepo.
 
-- `apps/backend`: NestJS API (registrations, slots, waiting list, documents) and Prisma (schema, migrations and seed in `prisma/`)
-- `apps/frontend`: Next.js (App Router) + Tailwind site and dashboard
+- `apps/api`: NestJS API (registrations, slots, waiting list, documents) and Prisma (schema, migrations and seed in `prisma/`)
+- `apps/web`: Next.js (App Router) + Tailwind site and dashboard
 - `packages/shared-types`: types shared by backend and frontend (`@festival-de-verao/shared-types`)
-- `docs/`, `deploy/`, `scripts/`: docs, deployment examples and dev scripts
+- `docs/`, `infra/`, `scripts/`: docs, deployment examples and dev scripts
 
 ## Getting started
 
@@ -72,7 +72,7 @@ Requires Node.js 20+, pnpm 9 (`corepack enable`) and Docker (for the development
 
 ```bash
 pnpm install
-cp .env.example apps/backend/.env
+cp .env.example apps/api/.env
 docker compose up -d --wait mysql
 pnpm db:migrate
 pnpm db:seed
@@ -83,4 +83,4 @@ pnpm dev
 - API: http://localhost:3333/api (Swagger at http://localhost:3333/api/docs)
 
 Main scripts: `pnpm dev`, `pnpm build`, `pnpm lint`, `pnpm test`, `pnpm db:migrate`, `pnpm db:seed`, `pnpm db:studio`.
-Deployment: see [deploy/README.md](deploy/README.md).
+Deployment: see [infra/README.md](infra/README.md).

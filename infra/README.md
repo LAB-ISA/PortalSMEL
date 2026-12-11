@@ -16,7 +16,7 @@ segredo: copie, troque os valores marcados com `TROQUE` e valide antes de usar.
 ```bash
 git clone https://github.com/LAB-ISA/PortalSMEL.git /var/www/festival-de-verao
 cd /var/www/festival-de-verao
-cp .env.example apps/backend/.env          # preencha com os valores de produção
+cp .env.example apps/api/.env          # preencha com os valores de produção
 pnpm install --frozen-lockfile
 pnpm build
 pnpm --filter festival-verao-back db:deploy
@@ -24,7 +24,7 @@ pnpm db:seed                               # tipos de documento, admin inicial e
 ```
 
 Em produção: `NODE_ENV=production`, segredos JWT novos (`openssl rand -hex 32`), `FRONTEND_URL` com o domínio real e
-`PRIVATE_STORAGE_PATH` numa pasta fora da web pública. No `apps/frontend/.env`, `API_URL=http://127.0.0.1:3333/api`
+`PRIVATE_STORAGE_PATH` numa pasta fora da web pública. No `apps/web/.env`, `API_URL=http://127.0.0.1:3333/api`
 (direto na API, sem passar pelo nginx): o Next repassa à API o IP de quem abriu o site, e o limite de tentativas da API
 conta por pessoa. Passando pelo nginx, ele troca esse IP pelo do próprio servidor e o limite vira um só para todos. `PUBLIC_STORAGE_PATH` guarda as fotos de capa enviadas pelo
 painel (o nginx serve direto de lá, veja abaixo).
@@ -56,7 +56,7 @@ Depois confira `pm2 logs` por alguns segundos e abra o site.
 ## PM2
 
 ```bash
-cp deploy/ecosystem.config.example.cjs ecosystem.config.cjs   # ajuste APP_DIR
+cp infra/ecosystem.config.example.cjs ecosystem.config.cjs   # ajuste APP_DIR
 pm2 start ecosystem.config.cjs
 pm2 save && pm2 startup            # sobe sozinho quando o servidor reiniciar
 pm2 install pm2-logrotate          # impede o log de encher o disco
@@ -69,7 +69,7 @@ do lembrete da véspera da prova. Sem um remetente bem configurado, esses e-mail
 
 1. Peça à TI da Prefeitura uma conta SMTP para um remetente do domínio oficial, por exemplo
    `esporte@saquarema.rj.gov.br`. Preencha `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS` e
-   `SMTP_FROM` no `apps/backend/.env`. Deixe `MAIL_CAPTURA_ARQUIVO` vazio em produção.
+   `SMTP_FROM` no `apps/api/.env`. Deixe `MAIL_CAPTURA_ARQUIVO` vazio em produção.
 2. No DNS do domínio, confira com a TI:
    - **SPF**: o registro TXT do domínio autoriza o servidor de envio (ex.: `v=spf1 include:<provedor> ~all`).
    - **DKIM**: o provedor gera a chave; publique o TXT `<seletor>._domainkey` que ele indicar.
@@ -86,7 +86,7 @@ e redefinição de senha não entram na fila: a pessoa vê o erro e pede de novo
 ## Backup
 
 ```bash
-sudo cp deploy/backup.example.sh /usr/local/bin/festival-backup.sh && sudo chmod 700 /usr/local/bin/festival-backup.sh
+sudo cp infra/backup.example.sh /usr/local/bin/festival-backup.sh && sudo chmod 700 /usr/local/bin/festival-backup.sh
 # crontab -e  →  todo dia às 3h:
 0 3 * * * /usr/local/bin/festival-backup.sh >> /var/log/festival-backup.log 2>&1
 ```
@@ -97,14 +97,14 @@ Teste a restauração de vez em quando: backup que nunca foi restaurado não é 
 
 Dois avisos, os dois por e-mail e sem serviço externo:
 
-1. **Erros da API.** Defina `ALERTA_EMAIL` no `apps/backend/.env` (vários endereços separados por vírgula). Todo erro 500
+1. **Erros da API.** Defina `ALERTA_EMAIL` no `apps/api/.env` (vários endereços separados por vírgula). Todo erro 500
    manda um e-mail com a rota, a hora e o início da pilha, no máximo um por hora para o mesmo erro e dez por hora no
    total. Usa o SMTP já configurado.
 2. **API ou banco fora do ar.** `GET /api/health` devolve 503 quando o MySQL não responde em 3 s. O script de verificação
    chama essa rota e avisa uma vez ao cair e uma ao voltar (o e-mail sai pelo cron, via `MAILTO`):
 
 ```bash
-sudo cp deploy/monitoramento/verificar-api.example.sh /usr/local/bin/festival-verificar-api.sh && sudo chmod 700 /usr/local/bin/festival-verificar-api.sh
+sudo cp infra/monitoramento/verificar-api.example.sh /usr/local/bin/festival-verificar-api.sh && sudo chmod 700 /usr/local/bin/festival-verificar-api.sh
 # crontab -e  →  MAILTO=ti@saquarema.rj.gov.br  e  a cada 5 minutos:
 */5 * * * * /usr/local/bin/festival-verificar-api.sh
 ```
@@ -115,7 +115,7 @@ endereço público) ou use um monitor externo gratuito (UptimeRobot) na mesma ro
 ### Testar o backup
 
 ```bash
-sudo cp deploy/monitoramento/testar-backup.example.sh /usr/local/bin/festival-testar-backup.sh && sudo chmod 700 /usr/local/bin/festival-testar-backup.sh
+sudo cp infra/monitoramento/testar-backup.example.sh /usr/local/bin/festival-testar-backup.sh && sudo chmod 700 /usr/local/bin/festival-testar-backup.sh
 # crontab -e  →  toda segunda às 4h30 (o usuário precisa poder criar e apagar bancos; senha em ~/.my.cnf):
 30 4 * * 1 /usr/local/bin/festival-testar-backup.sh
 ```

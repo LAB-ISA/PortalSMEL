@@ -1,6 +1,6 @@
 # Portal da Secretaria de Esporte e Lazer de Saquarema: design
 
-Data: 03/12/2026. Escopo: front-end (`apps/frontend`). O back-end é feito por outra pessoa do time.
+Data: 03/12/2026. Escopo: front-end (`apps/web`). O back-end é feito por outra pessoa do time.
 
 ## Intenção
 
@@ -39,7 +39,7 @@ inscreveu, com a situação de cada documento exigido.
 
 ## Restrições
 
-- Next.js 16 com mudanças incompatíveis: ler `apps/frontend/AGENTS.md` e `node_modules/next/dist/docs/` antes de
+- Next.js 16 com mudanças incompatíveis: ler `apps/web/AGENTS.md` e `node_modules/next/dist/docs/` antes de
   escrever código. Tailwind 4.
 - Celular primeiro: a maior parte do acesso será pelo telefone.
 - Acessibilidade: as animações já respeitam "reduzir movimento"; manter isso e o contraste nas cores novas.

@@ -1,4 +1,4 @@
-// Projetos de exemplo (copiados de apps/frontend/src/lib/dados.ts). Só para desenvolvimento e testes de tela.
+// Projetos de exemplo (copiados de apps/web/src/lib/dados.ts). Só para desenvolvimento e testes de tela.
 import { DadosProjeto } from '../semear';
 
 export const PROJETOS_EXEMPLO: DadosProjeto[] = [

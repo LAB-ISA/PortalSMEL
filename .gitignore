@@ -33,8 +33,8 @@ GEMINI.md
 
 # ───────── Dados de runtime e uploads dos clientes ─────────
 uploads/
-apps/backend/uploads/
-apps/backend/storage/
+apps/api/uploads/
+apps/api/storage/
 logs/
 *.log
 npm-debug.log*
@@ -70,7 +70,7 @@ blob-report/
 
 # ───────── Prisma ─────────
 # O client gerado sai de `prisma generate`; as migrations DEVEM continuar versionadas.
-apps/backend/generated/
+apps/api/generated/
 
 # ───────── Editor e sistema ─────────
 .DS_Store
@@ -87,6 +87,6 @@ next-env.d.ts
 .superpowers/
 
 # Testes de tela: sessões gravadas e arquivos enviados na API de teste
-apps/frontend/e2e/.auth/
-apps/backend/storage-e2e/
-apps/backend/storage-e2e-publico/
+apps/web/e2e/.auth/
+apps/api/storage-e2e/
+apps/api/storage-e2e-publico/

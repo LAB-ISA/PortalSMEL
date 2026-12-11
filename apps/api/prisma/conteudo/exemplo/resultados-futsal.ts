@@ -1,4 +1,4 @@
-// Resultados de exemplo da Copa de Futsal 2026 (copiados de apps/frontend/src/lib/dados.ts). Só para desenvolvimento
+// Resultados de exemplo da Copa de Futsal 2026 (copiados de apps/web/src/lib/dados.ts). Só para desenvolvimento
 // e testes de tela.
 import type { Jogo } from '@festival-de-verao/shared-types';
 import { DadosResultado } from '../semear';

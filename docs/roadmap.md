@@ -6,7 +6,7 @@
   inscrições com controle automático de vagas, lista de espera, substituição de integrante, cancelamento e
   documentos obrigatórios.
 - Front-end: protótipo visual completo do site do participante e do painel da organização, com dados fictícios.
-- Monorepo (pnpm + Turborepo) juntando front e back, com Prisma em `apps/backend/prisma`.
+- Monorepo (pnpm + Turborepo) juntando front e back, com Prisma em `apps/api/prisma`.
 - Portal da Secretaria de Esporte e Lazer, fase 1 (redesign do front, ainda com dados de exemplo): identidade da
   Prefeitura, home mista (destaque, inscrições abertas, notícias e atalhos), eventos com o Festival dentro (mantendo a
   identidade própria), projetos e escolinhas, notícias, calendário e resultados. Rotas antigas `/modalidades/...`
@@ -19,7 +19,7 @@
   `docs/superpowers/specs/2026-12-07-dados-reais-design.md`.
 - Dados reais, etapa 2 (`feat/conteudo-publico`): eventos, modalidades, categorias, projetos e turmas, notícias,
   resultados, fotos de capa e Instagram vêm da API (site sem busca no build: `connection()` + cache com tags). Eventos
-  e projetos nascem no código (`apps/backend/prisma/conteudo/`, passo a passo em `docs/operacao.md`); o painel edita
+  e projetos nascem no código (`apps/api/prisma/conteudo/`, passo a passo em `docs/operacao.md`); o painel edita
   os dados deles, cria modalidades e categorias (sem mexer na aparência), lança resultados (mesma validação no back e
   no front), troca fotos e cuida das notícias e do Instagram. Ficaram para depois: `GET /calendario` (o calendário é
   montado de `GET /eventos`, que já traz as modalidades com a data), o `exigeModelo` de `TipoDocumento` (só a
@@ -55,14 +55,14 @@
 - CI no GitHub (`.github/workflows/ci.yml`): auditoria, lint, build, testes e os testes de tela (Playwright com MySQL).
 - Plano de melhorias, fase 3 (PRs #58, #59 e #60): privacidade e LGPD (política em `/privacidade`, exclusão da conta
   pela própria pessoa e prazo para apagar documentos sem uso), monitoramento (alerta por e-mail em erro 500, `/api/health`
-  testando o banco e scripts de verificação e de teste do backup em `deploy/monitoramento/`) e avisos por WhatsApp por
+  testando o banco e scripts de verificação e de teste do backup em `infra/monitoramento/`) e avisos por WhatsApp por
   botão (link com a mensagem pronta, sem API paga). Detalhes em `docs/operacao.md`.
 - Central de notificações com sino no cabeçalho e Minha conta simplificada (PR #65).
-- ESLint também no back-end (`apps/backend/eslint.config.mjs`), rodando no CI junto com o do front.
+- ESLint também no back-end (`apps/api/eslint.config.mjs`), rodando no CI junto com o do front.
 
 ## Próximos passos
 
-Para colocar no ar (tarefas no servidor e com a Prefeitura, passo a passo em `deploy/README.md`):
+Para colocar no ar (tarefas no servidor e com a Prefeitura, passo a passo em `infra/README.md`):
 
 - E-mail institucional (SMTP) com SPF, DKIM e DMARC no domínio da Prefeitura. Sem ele ninguém confirma a conta.
 - Domínio com HTTPS, firewall, segredos de produção, cron do backup e dos alertas.

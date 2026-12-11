@@ -1,4 +1,4 @@
-// Evento de exemplo (copiado de apps/frontend/src/lib/dados.ts). Só para desenvolvimento e testes de tela.
+// Evento de exemplo (copiado de apps/web/src/lib/dados.ts). Só para desenvolvimento e testes de tela.
 import { DadosEvento } from '../semear';
 
 export const COPA_FUTSAL_2026: DadosEvento = {

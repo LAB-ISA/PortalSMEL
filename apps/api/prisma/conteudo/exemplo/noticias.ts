@@ -1,4 +1,4 @@
-// Notícias de exemplo (copiadas de apps/frontend/src/lib/dados.ts). Só para desenvolvimento e testes de tela.
+// Notícias de exemplo (copiadas de apps/web/src/lib/dados.ts). Só para desenvolvimento e testes de tela.
 import { DadosNoticia } from '../semear';
 
 export const NOTICIAS_EXEMPLO: DadosNoticia[] = [

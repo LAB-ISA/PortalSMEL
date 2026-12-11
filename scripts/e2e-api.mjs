@@ -9,13 +9,13 @@ import { fileURLToPath } from "node:url";
 import { ensureMysql } from "./dev-services.mjs";
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const BACK = path.join(RAIZ, "apps/backend");
+const BACK = path.join(RAIZ, "apps/api");
 export const BANCO_E2E = "festival_verao_e2e";
 /** Os e-mails da API de teste vão para este arquivo (um JSON por linha); o Playwright lê os links dali. */
 export const ARQUIVO_EMAILS_E2E = path.join(BACK, "storage-e2e/emails.jsonl");
 const URL_PADRAO = `mysql://root:festival_dev@127.0.0.1:3306/${BANCO_E2E}`;
 
-/** Mesmo servidor e usuário do DATABASE_URL de dev (apps/backend/.env), trocando só o nome do banco. */
+/** Mesmo servidor e usuário do DATABASE_URL de dev (apps/api/.env), trocando só o nome do banco. */
 export function urlDoBancoE2e(urlDev) {
   if (!urlDev) return URL_PADRAO;
   const u = new URL(urlDev);

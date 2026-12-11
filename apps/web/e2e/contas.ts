@@ -5,7 +5,7 @@ import { gerarCpf } from "./sessoes";
 
 /** Mesma API e mesmo arquivo de e-mails de scripts/e2e-api.mjs (ARQUIVO_EMAILS_E2E). */
 export const API = "http://localhost:3334/api";
-const ARQUIVO_EMAILS = path.resolve(__dirname, "../../backend/storage-e2e/emails.jsonl");
+const ARQUIVO_EMAILS = path.resolve(__dirname, "../../api/storage-e2e/emails.jsonl");
 const SITE = "http://localhost:3200";
 
 interface EmailCapturado {

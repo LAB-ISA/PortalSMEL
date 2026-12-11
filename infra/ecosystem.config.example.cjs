@@ -10,7 +10,7 @@ module.exports = {
   apps: [
     {
       name: "festival-backend",
-      cwd: `${APP_DIR}/apps/backend`,
+      cwd: `${APP_DIR}/apps/api`,
       script: "dist/main.js",
       instances: 1,
       exec_mode: "fork",
@@ -20,9 +20,9 @@ module.exports = {
     },
     {
       name: "festival-frontend",
-      cwd: `${APP_DIR}/apps/frontend`,
+      cwd: `${APP_DIR}/apps/web`,
       script: "node_modules/next/dist/bin/next",
-      args: "start", // a porta vem do PORT no apps/frontend/.env (ex.: 3000)
+      args: "start", // a porta vem do PORT no apps/web/.env (ex.: 3000)
       instances: 1,
       exec_mode: "fork",
       env: { NODE_ENV: "production" },
