@@ -29,3 +29,46 @@ export async function lerToken(tipo: TipoSessao): Promise<string | undefined> {
 export async function limparSessao(tipo: TipoSessao): Promise<void> {
   (await cookies()).delete(COOKIES[tipo].nome);
 }
+
+// ---------- login do painel com código por e-mail ----------
+
+const COOKIE_DESAFIO = "desafio_painel";
+const COOKIE_APARELHO = "aparelho_painel";
+
+function opcoesCookie(maxAge: number) {
+  return { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax" as const, path: "/", maxAge };
+}
+
+/** Desafio da segunda etapa (10 min, como o código). O e-mail mascarado vai junto para a tela do código. */
+export async function gravarDesafio(desafio: string, emailMascarado: string): Promise<void> {
+  (await cookies()).set(COOKIE_DESAFIO, JSON.stringify({ desafio, emailMascarado }), opcoesCookie(10 * 60));
+}
+
+export async function lerDesafio(): Promise<{ desafio: string; emailMascarado: string } | undefined> {
+  const bruto = (await cookies()).get(COOKIE_DESAFIO)?.value;
+  if (!bruto) return undefined;
+  try {
+    const dados = JSON.parse(bruto) as { desafio?: unknown; emailMascarado?: unknown };
+    if (typeof dados.desafio !== "string" || typeof dados.emailMascarado !== "string") return undefined;
+    return { desafio: dados.desafio, emailMascarado: dados.emailMascarado };
+  } catch {
+    return undefined;
+  }
+}
+
+export async function limparDesafio(): Promise<void> {
+  (await cookies()).delete(COOKIE_DESAFIO);
+}
+
+/** Navegador lembrado do painel: depois do código, 30 dias sem pedir código de novo (a API decide se ainda vale). */
+export async function gravarAparelho(token: string): Promise<void> {
+  (await cookies()).set(COOKIE_APARELHO, token, opcoesCookie(30 * 24 * 60 * 60));
+}
+
+export async function lerAparelho(): Promise<string | undefined> {
+  return (await cookies()).get(COOKIE_APARELHO)?.value || undefined;
+}
+
+export async function limparAparelho(): Promise<void> {
+  (await cookies()).delete(COOKIE_APARELHO);
+}
