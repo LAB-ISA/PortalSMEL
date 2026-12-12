@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { AvisoCodigoDesligado } from "@/components/admin/AvisoCodigoDesligado";
 import { BarraLateralBase } from "@/components/admin/BarraLateral";
 import { MenuPainel } from "@/components/admin/MenuPainel";
 import { UsuarioPainelCarregando } from "@/components/admin/UsuarioPainel";
@@ -22,7 +23,15 @@ export default function LayoutPainel({ children }: { children: React.ReactNode }
         </Suspense>
       </div>
       <main id="conteudo" className="flex min-w-0 flex-1 flex-col">
-        <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">{children}</div>
+        <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+          {/* Lê a sessão: fica no Suspense, como o menu. Não sai na impressão. */}
+          <div className="contents print:hidden">
+            <Suspense fallback={null}>
+              <AvisoCodigoDesligado />
+            </Suspense>
+          </div>
+          {children}
+        </div>
       </main>
     </div>
   );
