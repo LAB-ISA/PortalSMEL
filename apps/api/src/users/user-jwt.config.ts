@@ -1,6 +1,11 @@
 import { Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { SEGREDO_DE_EXEMPLO } from '../admin-auth/admin-jwt.config';
 
+/**
+ * Segredo dos tokens do cidadão. Mesma regra do painel (ver resolveAdminJwtSecret): sem segredo válido a API não sobe,
+ * a não ser nos testes automatizados (NODE_ENV=test).
+ */
 export function resolveUserJwtSecret(
   configService: ConfigService,
   logger?: Logger,
@@ -13,9 +18,8 @@ export function resolveUserJwtSecret(
   const adminSecret = (
     configService.get<string>('ADMIN_JWT_SECRET') || ''
   ).trim();
-  const isProd = configService.get<string>('NODE_ENV') === 'production';
 
-  if (userSecret.length >= 32) {
+  if (userSecret.length >= 32 && !SEGREDO_DE_EXEMPLO.test(userSecret)) {
     if (adminSecret && userSecret === adminSecret) {
       throw new Error(
         'USER_JWT_SECRET/JWT_SECRET deve ser diferente de ADMIN_JWT_SECRET.',
@@ -24,18 +28,12 @@ export function resolveUserJwtSecret(
     return userSecret;
   }
 
-  if (isProd) {
-    throw new Error(
-      'JWT_SECRET (ou USER_JWT_SECRET) obrigatório com no mínimo 32 caracteres em produção.',
-    );
+  if (configService.get<string>('NODE_ENV') === 'test') {
+    logger?.warn('USER_JWT_SECRET ausente: usando a chave dos testes automatizados.');
+    return 'test-only-user-jwt-secret-32chars-minimo:user';
   }
 
-  const baseFallback =
-    userSecret || 'dev-only-user-jwt-secret-change-me-32chars';
-
-  logger?.warn(
-    'JWT_SECRET/USER_JWT_SECRET não configurado (ou < 32 chars). Usando fallback exclusivo de desenvolvimento distinto do Admin.',
+  throw new Error(
+    'JWT_SECRET (ou USER_JWT_SECRET) obrigatório, com no mínimo 32 caracteres e diferente do exemplo do .env.example (gere com `openssl rand -hex 32`).',
   );
-
-  return `${baseFallback}:user`;
 }

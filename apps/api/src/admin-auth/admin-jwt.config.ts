@@ -3,32 +3,32 @@ import { ConfigService } from '@nestjs/config';
 
 export const DEFAULT_ADMIN_NAME = 'Administrador Festival de Verão';
 
+/** Valor de exemplo do .env.example: está no repositório, então nunca vale como segredo. */
+export const SEGREDO_DE_EXEMPLO = /^substitua_por/i;
+
+/**
+ * Segredo dos tokens do painel. Sem ele (ou com menos de 32 caracteres, ou com o valor de exemplo) a API não sobe,
+ * qualquer que seja o NODE_ENV: uma chave fixa no código deixaria qualquer pessoa assinar um token de admin. A única
+ * exceção são os testes automatizados (NODE_ENV=test).
+ */
 export function resolveAdminJwtSecret(
   configService: ConfigService,
   logger?: Logger,
 ): string {
   const secret = (configService.get<string>('ADMIN_JWT_SECRET') || '').trim();
-  const isProd = configService.get<string>('NODE_ENV') === 'production';
 
-  if (secret.length >= 32) {
+  if (secret.length >= 32 && !SEGREDO_DE_EXEMPLO.test(secret)) {
     return secret;
   }
 
-  if (isProd) {
-    throw new Error(
-      'ADMIN_JWT_SECRET obrigatório com no mínimo 32 caracteres em produção.',
-    );
+  if (configService.get<string>('NODE_ENV') === 'test') {
+    logger?.warn('ADMIN_JWT_SECRET ausente: usando a chave dos testes automatizados.');
+    return 'test-only-admin-jwt-secret-32chars-minimo:admin';
   }
 
-  const baseFallback =
-    (configService.get<string>('JWT_SECRET') || '').trim() ||
-    'dev-only-admin-jwt-secret-change-me-32chars';
-
-  logger?.warn(
-    'ADMIN_JWT_SECRET não configurado (ou < 32 chars). Usando fallback exclusivo de desenvolvimento distinto do User.',
+  throw new Error(
+    'ADMIN_JWT_SECRET obrigatório, com no mínimo 32 caracteres e diferente do exemplo do .env.example (gere com `openssl rand -hex 32`).',
   );
-
-  return `${baseFallback}:admin`;
 }
 
 export function resolveBootstrapAdminEmail(configService: ConfigService): string {
