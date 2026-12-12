@@ -2,10 +2,12 @@ import { Logger, Module } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtModule } from '@nestjs/jwt';
 import { PassportModule } from '@nestjs/passport';
+import { MailModule } from '../mail/mail.module';
 import { AdminAuthController } from './admin-auth.controller';
 import { AdminAuthService } from './admin-auth.service';
 import { AdminBootstrapService } from './admin-bootstrap.service';
 import { resolveAdminJwtSecret } from './admin-jwt.config';
+import { CodigoPainelService } from './codigo-painel.service';
 import { AdminJwtGuard } from './guards/admin-jwt.guard';
 import { AdminRolesGuard } from './guards/admin-roles.guard';
 import { AdminJwtStrategy } from './strategies/admin-jwt.strategy';
@@ -13,6 +15,7 @@ import { AdminJwtStrategy } from './strategies/admin-jwt.strategy';
 @Module({
   imports: [
     PassportModule,
+    MailModule,
     JwtModule.registerAsync({
       inject: [ConfigService],
       useFactory: (configService: ConfigService) => {
@@ -34,7 +37,8 @@ import { AdminJwtStrategy } from './strategies/admin-jwt.strategy';
     AdminJwtStrategy,
     AdminJwtGuard,
     AdminRolesGuard,
+    CodigoPainelService,
   ],
-  exports: [AdminAuthService, AdminJwtGuard, AdminRolesGuard],
+  exports: [AdminAuthService, AdminJwtGuard, AdminRolesGuard, CodigoPainelService],
 })
 export class AdminAuthModule {}

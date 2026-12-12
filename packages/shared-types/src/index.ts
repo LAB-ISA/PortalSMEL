@@ -21,6 +21,9 @@ export const CODIGO_EMAIL_NAO_CONFIRMADO = 'EMAIL_NAO_CONFIRMADO';
  */
 export const CODIGO_CADASTRO_RECUSADO = 'CADASTRO_RECUSADO';
 
+/** Login do painel: o código por e-mail venceu, já foi usado ou teve erros demais. A pessoa volta para a senha. */
+export const CODIGO_PAINEL_VENCIDO = 'CODIGO_PAINEL_VENCIDO';
+
 /** Números da política de privacidade que vêm da configuração da API (`GET /privacidade`). */
 export interface PrivacidadePublica {
   /** Dias que um documento sem uso fica guardado antes de ser apagado (`DOCUMENTOS_RETENCAO_DIAS`). */

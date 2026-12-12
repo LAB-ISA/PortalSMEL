@@ -105,6 +105,8 @@ model AdminUser {
   documentosPessoaAvaliados DocumentoPessoa[]
   resultadosAtualizados     Resultado[]
   acoes                     AcaoAdmin[]
+  codigosLogin              CodigoLoginPainel[]
+  aparelhos                 AparelhoPainel[]
 
   @@map("admin_users")
 }
@@ -749,4 +751,38 @@ model AcaoAdmin {
   @@index([alvo, alvoId])
   @@index([adminId, createdAt])
   @@map("acoes_admin")
+}
+
+/// Código por e-mail do login do painel (segunda etapa). Só hashes: o desafio e o código nunca ficam em texto puro.
+model CodigoLoginPainel {
+  id          String    @id @default(uuid())
+  adminId     String    @map("admin_id")
+  desafioHash String    @unique @map("desafio_hash") @db.Char(64)
+  codigoHash  String    @map("codigo_hash") @db.Char(64)
+  expiraEm    DateTime  @map("expira_em")
+  tentativas  Int       @default(0)
+  reenvios    Int       @default(0)
+  enviadoEm   DateTime  @map("enviado_em")
+  usadoEm     DateTime? @map("usado_em")
+  createdAt   DateTime  @default(now()) @map("created_at")
+
+  admin AdminUser @relation(fields: [adminId], references: [id], onDelete: Cascade)
+
+  @@index([adminId])
+  @@map("codigos_login_painel")
+}
+
+/// Navegador lembrado depois do código (30 dias). Só o hash do token do cookie aparelho_painel.
+model AparelhoPainel {
+  id          String    @id @default(uuid())
+  adminId     String    @map("admin_id")
+  tokenHash   String    @unique @map("token_hash") @db.Char(64)
+  expiraEm    DateTime  @map("expira_em")
+  ultimoUsoEm DateTime? @map("ultimo_uso_em")
+  createdAt   DateTime  @default(now()) @map("created_at")
+
+  admin AdminUser @relation(fields: [adminId], references: [id], onDelete: Cascade)
+
+  @@index([adminId])
+  @@map("aparelhos_painel")
 }

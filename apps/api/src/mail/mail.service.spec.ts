@@ -216,4 +216,42 @@ describe('MailService', () => {
       unlinkSync(arquivo);
     });
   });
+
+  describe('enviarCodigoPainel (segunda etapa do login do painel)', () => {
+    it('com MAIL_CAPTURA_ARQUIVO grava o e-mail com o assunto e o código', async () => {
+      const arquivo = join(tmpdir(), `codigo-painel-${Date.now()}.jsonl`);
+      service = await createService({ MAIL_CAPTURA_ARQUIVO: arquivo });
+      await service.enviarCodigoPainel('carla@saquarema.rj.gov.br', 'Carla', '048213');
+      const linha = JSON.parse(readFileSync(arquivo, 'utf8').trim()) as { to: string; subject: string; text: string };
+      unlinkSync(arquivo);
+      expect(linha.to).toBe('carla@saquarema.rj.gov.br');
+      expect(linha.subject).toBe('Seu código para entrar no painel');
+      expect(linha.text).toContain(
+        'Seu código para entrar no painel: 048213. Vale por 10 minutos. Se não foi você, troque sua senha.',
+      );
+    });
+
+    it('com SMTP envia na hora (sem fila)', async () => {
+      service = await createService({ SMTP_HOST: 'smtp.exemplo.gov.br' });
+      await service.enviarCodigoPainel('carla@saquarema.rj.gov.br', 'Carla <b>', '111222');
+      expect(mockSendMail).toHaveBeenCalledWith(
+        expect.objectContaining({ to: 'carla@saquarema.rj.gov.br', subject: 'Seu código para entrar no painel' }),
+      );
+      expect(mockSendMail.mock.calls[0][0].html).not.toContain('<b>');
+      expect(mockPrisma.emailPendente.create).not.toHaveBeenCalled();
+    });
+
+    it('sem SMTP e sem captura, em produção, falha (para a pessoa saber que o código não saiu)', async () => {
+      service = await createService({ NODE_ENV: 'production' });
+      await expect(service.enviarCodigoPainel('carla@saquarema.rj.gov.br', 'Carla', '111222')).rejects.toThrow();
+    });
+
+    it('sem SMTP em desenvolvimento, mostra o código no log e não falha', async () => {
+      service = await createService({ NODE_ENV: 'development' });
+      const logSpy = jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
+      await expect(service.enviarCodigoPainel('carla@saquarema.rj.gov.br', 'Carla', '111222')).resolves.toBeUndefined();
+      expect(logSpy.mock.calls.some(([m]) => String(m).includes('111222'))).toBe(true);
+      logSpy.mockRestore();
+    });
+  });
 });
