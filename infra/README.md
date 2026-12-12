@@ -93,6 +93,23 @@ sudo cp infra/backup.example.sh /usr/local/bin/festival-backup.sh && sudo chmod 
 
 Teste a restauração de vez em quando: backup que nunca foi restaurado não é backup.
 
+### Cópia externa cifrada
+
+A cópia que sai do servidor (`OFFSITE_REMOTE`) vai sempre cifrada com [age](https://age-encryption.org). O servidor
+só tem a chave **pública**: consegue cifrar, mas não decifrar. Quem invadir o servidor não lê as cópias externas.
+
+1. Num computador da Secretaria (não no servidor), gere o par de chaves: `age-keygen -o festival-backup-chave.txt`.
+   O comando mostra a chave pública (`age1...`).
+2. Guarde `festival-backup-chave.txt` (a chave **privada**) em dois lugares seguros fora do servidor, por exemplo um
+   cofre de senhas e um pendrive guardado. **Sem ela, as cópias externas não podem ser restauradas.**
+3. No servidor: `sudo apt install age rclone` e, no cron, defina as duas variáveis:
+   `0 3 * * * OFFSITE_REMOTE=meubucket:festival-backups AGE_RECIPIENT=age1... /usr/local/bin/festival-backup.sh ...`
+
+Sem `AGE_RECIPIENT` o script faz o backup local, não manda nada para fora e sai com erro (o cron avisa).
+
+Para restaurar uma cópia externa: baixe os arquivos `.age` e decifre com a chave privada, por exemplo
+`age -d -i festival-backup-chave.txt -o db-AAAAMMDD-HHMMSS.sql.gz db-AAAAMMDD-HHMMSS.sql.gz.age`.
+
 ## Monitoramento
 
 Dois avisos, os dois por e-mail e sem serviço externo:
