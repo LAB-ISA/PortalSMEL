@@ -4,6 +4,7 @@ import { CODIGO_EMAIL_NAO_CONFIRMADO } from '@festival-de-verao/shared-types';
 import { AdminRole } from '@prisma/client';
 import * as bcrypt from 'bcryptjs';
 import { AdminAuthService } from '../admin-auth/admin-auth.service';
+import { CodigoPainelService } from '../admin-auth/codigo-painel.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { UsersService } from '../users/users.service';
 import { AuthService } from './auth.service';
@@ -18,6 +19,15 @@ jest.mock('bcryptjs', () => {
 
 describe('AuthService', () => {
   let service: AuthService;
+
+  const mockCodigoPainel = {
+    codigoDesligado: jest.fn(() => false),
+    aparelhoValido: jest.fn(),
+    criarDesafio: jest.fn(),
+    conferirCodigo: jest.fn(),
+    reenviar: jest.fn(),
+    criarAparelho: jest.fn(),
+  };
 
   const mockPrisma = {
     adminUser: { findUnique: jest.fn() },
@@ -59,6 +69,8 @@ describe('AuthService', () => {
 
   beforeEach(async () => {
     jest.clearAllMocks();
+    mockCodigoPainel.codigoDesligado.mockReturnValue(false);
+    mockCodigoPainel.aparelhoValido.mockResolvedValue(false);
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -66,13 +78,15 @@ describe('AuthService', () => {
         { provide: PrismaService, useValue: mockPrisma },
         { provide: AdminAuthService, useValue: mockAdminAuthService },
         { provide: UsersService, useValue: mockUsersService },
+        { provide: CodigoPainelService, useValue: mockCodigoPainel },
       ],
     }).compile();
 
     service = module.get<AuthService>(AuthService);
   });
 
-  it('autentica membro da organização e retorna tipo admin com JWT administrativo', async () => {
+  it('membro da organização num aparelho lembrado: entra direto, com JWT administrativo', async () => {
+    mockCodigoPainel.aparelhoValido.mockResolvedValueOnce(true);
     const passwordHash = await bcrypt.hash('SenhaAdmin123', 10);
     mockPrisma.adminUser.findUnique.mockResolvedValueOnce({
       id: 'admin-1',
@@ -81,12 +95,19 @@ describe('AuthService', () => {
       role: AdminRole.ADMIN,
       passwordHash,
       ativo: true,
+      senhaAlteradaEm: null,
+      sessoesEncerradasEm: null,
     });
     mockPrisma.user.findUnique.mockResolvedValueOnce(null);
 
     const res = await service.login({
       email: '  ADMIN@saquarema.rj.gov.br ',
       senha: 'SenhaAdmin123',
+      aparelho: 'token-do-aparelho',
+    });
+    expect(mockCodigoPainel.aparelhoValido).toHaveBeenCalledWith('admin-1', 'token-do-aparelho', {
+      senhaAlteradaEm: null,
+      sessoesEncerradasEm: null,
     });
 
     expect(res).toEqual({
@@ -125,8 +146,7 @@ describe('AuthService', () => {
       senha: 'SenhaCidadao123',
     });
 
-    expect(res.tipo).toBe('usuario');
-    expect(res.accessToken).toBe('user.jwt.token');
+    expect(res).toMatchObject({ tipo: 'usuario', accessToken: 'user.jwt.token' });
     expect(mockUsersService.gerarRespostaAutenticacao).toHaveBeenCalledTimes(1);
   });
 
@@ -193,5 +213,91 @@ describe('AuthService', () => {
         senha: 'SenhaAdmin123',
       }),
     ).rejects.toThrow(new UnauthorizedException('E-mail ou senha inválidos.'));
+  });
+
+  describe('código por e-mail no painel', () => {
+    async function adminComSenha(extra: Record<string, unknown> = {}) {
+      mockPrisma.adminUser.findUnique.mockResolvedValueOnce({
+        id: 'admin-1',
+        nome: 'Carla Coordenação',
+        email: 'carla@saquarema.rj.gov.br',
+        role: AdminRole.ADMIN,
+        passwordHash: await bcrypt.hash('SenhaAdmin123', 4),
+        ativo: true,
+        senhaAlteradaEm: new Date('2026-12-01T00:00:00Z'),
+        sessoesEncerradasEm: null,
+        ...extra,
+      });
+      mockPrisma.user.findUnique.mockResolvedValueOnce(null);
+    }
+
+    it('sem aparelho lembrado: manda o código e devolve o desafio, sem token', async () => {
+      await adminComSenha();
+      mockCodigoPainel.criarDesafio.mockResolvedValueOnce({ desafio: 'd-1', emailMascarado: 'ca***@saquarema.rj.gov.br' });
+      const res = await service.login({ email: 'carla@saquarema.rj.gov.br', senha: 'SenhaAdmin123' });
+      expect(res).toEqual({ tipo: 'codigo', desafio: 'd-1', emailMascarado: 'ca***@saquarema.rj.gov.br' });
+      expect(mockCodigoPainel.criarDesafio).toHaveBeenCalledWith({
+        id: 'admin-1',
+        nome: 'Carla Coordenação',
+        email: 'carla@saquarema.rj.gov.br',
+      });
+      expect(mockCodigoPainel.aparelhoValido).toHaveBeenCalledWith('admin-1', undefined, {
+        senhaAlteradaEm: new Date('2026-12-01T00:00:00Z'),
+        sessoesEncerradasEm: null,
+      });
+      expect(mockAdminAuthService.gerarRespostaAutenticacao).not.toHaveBeenCalled();
+    });
+
+    it('com o código desligado (emergência): entra direto, sem desafio', async () => {
+      await adminComSenha();
+      mockCodigoPainel.codigoDesligado.mockReturnValue(true);
+      const res = await service.login({ email: 'carla@saquarema.rj.gov.br', senha: 'SenhaAdmin123' });
+      expect(res).toMatchObject({ tipo: 'admin', accessToken: 'admin.jwt.token' });
+      expect(mockCodigoPainel.criarDesafio).not.toHaveBeenCalled();
+    });
+
+    it('senha errada: 401 de sempre, sem mandar código', async () => {
+      await adminComSenha();
+      await expect(service.login({ email: 'carla@saquarema.rj.gov.br', senha: 'Errada123' })).rejects.toThrow(
+        'E-mail ou senha inválidos.',
+      );
+      expect(mockCodigoPainel.criarDesafio).not.toHaveBeenCalled();
+    });
+
+    it('confirmarCodigo certo: token da pessoa do desafio e um aparelho novo', async () => {
+      mockCodigoPainel.conferirCodigo.mockResolvedValueOnce({ adminId: 'admin-1' });
+      mockCodigoPainel.criarAparelho.mockResolvedValueOnce('aparelho-novo');
+      mockPrisma.adminUser.findUnique.mockResolvedValueOnce({
+        id: 'admin-1',
+        nome: 'Carla Coordenação',
+        email: 'carla@saquarema.rj.gov.br',
+        role: AdminRole.ADMIN,
+        ativo: true,
+        deveTrocarSenha: false,
+      });
+      const res = await service.confirmarCodigo({ desafio: 'd-1', codigo: '123456' });
+      expect(mockCodigoPainel.conferirCodigo).toHaveBeenCalledWith('d-1', '123456');
+      expect(mockPrisma.adminUser.findUnique).toHaveBeenCalledWith(expect.objectContaining({ where: { id: 'admin-1' } }));
+      expect(res).toMatchObject({ tipo: 'admin', accessToken: 'admin.jwt.token', aparelho: 'aparelho-novo' });
+    });
+
+    it('confirmarCodigo com a pessoa desativada no meio do caminho: não entra', async () => {
+      mockCodigoPainel.conferirCodigo.mockResolvedValueOnce({ adminId: 'admin-1' });
+      mockPrisma.adminUser.findUnique.mockResolvedValueOnce({
+        id: 'admin-1',
+        nome: 'Carla',
+        email: 'carla@saquarema.rj.gov.br',
+        role: AdminRole.ADMIN,
+        ativo: false,
+        deveTrocarSenha: false,
+      });
+      await expect(service.confirmarCodigo({ desafio: 'd-1', codigo: '123456' })).rejects.toThrow(UnauthorizedException);
+      expect(mockCodigoPainel.criarAparelho).not.toHaveBeenCalled();
+    });
+
+    it('reenviarCodigo repassa para o serviço do código', async () => {
+      mockCodigoPainel.reenviar.mockResolvedValueOnce({ emailMascarado: 'ca***@saquarema.rj.gov.br' });
+      await expect(service.reenviarCodigo({ desafio: 'd-1' })).resolves.toEqual({ emailMascarado: 'ca***@saquarema.rj.gov.br' });
+    });
   });
 });

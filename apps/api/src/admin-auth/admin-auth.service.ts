@@ -13,12 +13,11 @@ import {
   exigirLoginLiberado,
   registrarLoginCerto,
   registrarSenhaErrada,
-  SELECT_BLOQUEIO_LOGIN,
 } from '../common/utils/bloqueio-login.util';
 import * as bcrypt from 'bcryptjs';
 import { PrismaService } from '../prisma/prisma.service';
+import { CodigoPainelService } from './codigo-painel.service';
 import { resolveBootstrapAdminEmail } from './admin-jwt.config';
-import { AdminLoginDto } from './dtos/admin-login.dto';
 import { CreateGestorDto } from './dtos/create-gestor.dto';
 import { TrocarSenhaAdminDto } from './dtos/trocar-senha-admin.dto';
 import { UpdateGestorDto } from './dtos/update-gestor.dto';
@@ -28,10 +27,6 @@ import {
 } from './strategies/admin-jwt.strategy';
 
 const BCRYPT_ROUNDS = 12;
-const DUMMY_BCRYPT_HASH = bcrypt.hashSync(
-  'dummy-admin-timing-protection',
-  BCRYPT_ROUNDS,
-);
 
 export interface AuthAdminResponse {
   accessToken: string;
@@ -80,43 +75,8 @@ export class AdminAuthService {
     private readonly prisma: PrismaService,
     private readonly jwtService: JwtService,
     private readonly configService: ConfigService,
+    private readonly codigoPainel: CodigoPainelService,
   ) {}
-
-  async login(dto: AdminLoginDto): Promise<AuthAdminResponse> {
-    const email = dto.email.trim().toLowerCase();
-    const admin = await this.prisma.adminUser.findUnique({
-      where: { email },
-      select: {
-        id: true,
-        nome: true,
-        email: true,
-        role: true,
-        passwordHash: true,
-        ativo: true,
-        deveTrocarSenha: true,
-        ...SELECT_BLOQUEIO_LOGIN,
-      },
-    });
-
-    // Comparação sempre executada para manter tempo constante contra enumeração
-    const senhaValida = await bcrypt.compare(
-      dto.senha,
-      admin ? admin.passwordHash : DUMMY_BCRYPT_HASH,
-    );
-
-    if (!admin || !admin.ativo) {
-      throw new UnauthorizedException('E-mail ou senha inválidos.');
-    }
-    await this.conferirSenha(admin, senhaValida);
-
-    return this.gerarRespostaAutenticacao({
-      id: admin.id,
-      nome: admin.nome,
-      email: admin.email,
-      role: admin.role,
-      deveTrocarSenha: admin.deveTrocarSenha,
-    });
-  }
 
   /**
    * Bloqueio por tentativas da conta do painel (também usado pelo login único): conta bloqueada responde 429; senha
@@ -187,6 +147,7 @@ export class AdminAuthService {
       email: admin.email,
       role: admin.role,
       deveTrocarSenha: admin.deveTrocarSenha,
+      codigoEmailDesligado: this.codigoPainel.codigoDesligado(),
     };
   }
 

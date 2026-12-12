@@ -23,6 +23,8 @@ export interface AuthenticatedAdmin {
   role: AdminRole;
   /** Senha provisória definida pela administração: só o perfil e a troca de senha ficam liberados. */
   deveTrocarSenha?: boolean;
+  /** Só no perfil (`GET /admin/auth/me`): o código por e-mail está desligado por emergência. */
+  codigoEmailDesligado?: boolean;
 }
 
 @Injectable()

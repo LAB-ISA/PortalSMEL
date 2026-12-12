@@ -35,23 +35,8 @@ describe('AdminAuthController', () => {
     controller = module.get<AdminAuthController>(AdminAuthController);
   });
 
-  it('delega login e /me para AdminAuthService', async () => {
-    const loginDto = {
-      email: 'admin@saquarema.rj.gov.br',
-      senha: 'change-me-123456',
-    };
-    mockAdminAuthService.login.mockResolvedValueOnce({
-      accessToken: 'tok',
-      admin: adminLogado,
-    });
+  it('delega /me para AdminAuthService', async () => {
     mockAdminAuthService.buscarPerfil.mockResolvedValueOnce(adminLogado);
-
-    await expect(controller.login(loginDto)).resolves.toEqual({
-      accessToken: 'tok',
-      admin: adminLogado,
-    });
-    expect(mockAdminAuthService.login).toHaveBeenCalledWith(loginDto);
-
     await expect(controller.perfil(adminLogado)).resolves.toEqual(adminLogado);
     expect(mockAdminAuthService.buscarPerfil).toHaveBeenCalledWith('admin-1');
   });

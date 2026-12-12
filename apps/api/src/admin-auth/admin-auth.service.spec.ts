@@ -12,6 +12,7 @@ import { AdminRole } from '@prisma/client';
 import * as bcrypt from 'bcryptjs';
 import { PrismaService } from '../prisma/prisma.service';
 import { AdminAuthService } from './admin-auth.service';
+import { CodigoPainelService } from './codigo-painel.service';
 
 jest.mock('bcryptjs', () => {
   const actual = jest.requireActual('bcryptjs');
@@ -37,6 +38,8 @@ describe('AdminAuthService', () => {
     },
   };
 
+  const mockCodigoPainel = { codigoDesligado: jest.fn(() => false) };
+
   const mockJwtService = {
     sign: jest.fn(() => 'admin.jwt.mock'),
   };
@@ -57,57 +60,39 @@ describe('AdminAuthService', () => {
         { provide: PrismaService, useValue: mockPrisma },
         { provide: JwtService, useValue: mockJwtService },
         { provide: ConfigService, useValue: mockConfigService },
+        { provide: CodigoPainelService, useValue: mockCodigoPainel },
       ],
     }).compile();
 
     service = module.get<AdminAuthService>(AdminAuthService);
   });
 
-  describe('login', () => {
+  describe('senha e token (usados pelo login único)', () => {
     it('conta do painel bloqueada por tentativas responde 429 mesmo com a senha certa', async () => {
-      mockPrisma.adminUser.findUnique.mockResolvedValueOnce({
-        id: 'admin-1',
-        nome: 'Admin',
-        email: 'admin@email.com',
-        role: 'ADMIN',
-        passwordHash: await bcrypt.hash('SenhaAdmin123', 4),
-        ativo: true,
-        tentativasLogin: 0,
-        loginBloqueadoAte: new Date(Date.now() + 5 * 60_000),
-      });
       await expect(
-        service.login({ email: 'admin@email.com', senha: 'SenhaAdmin123' }),
+        service.conferirSenha(
+          { id: 'admin-1', tentativasLogin: 0, loginBloqueadoAte: new Date(Date.now() + 5 * 60_000) },
+          true,
+        ),
       ).rejects.toMatchObject({ status: 429 });
     });
 
-    it('autentica administrador ativo e assina JWT com type ADMIN_USER sem vazar passwordHash', async () => {
-      const hash = await bcrypt.hash('SenhaAdmin123', 10);
-      mockPrisma.adminUser.findUnique.mockResolvedValueOnce({
+    it('senha errada responde 401 com a mensagem única', async () => {
+      await expect(
+        service.conferirSenha({ id: 'admin-1', tentativasLogin: 0, loginBloqueadoAte: null }, false),
+      ).rejects.toThrow(new UnauthorizedException('E-mail ou senha inválidos.'));
+    });
+
+    it('assina o JWT com type ADMIN_USER sem vazar passwordHash', () => {
+      const res = service.gerarRespostaAutenticacao({
         id: 'admin-1',
         nome: 'Administrador Festival de Verão',
         email: 'admin@saquarema.rj.gov.br',
         role: AdminRole.ADMIN,
-        passwordHash: hash,
-        ativo: true,
         deveTrocarSenha: false,
       });
-
-      const res = await service.login({
-        email: '  ADMIN@saquarema.rj.gov.br ',
-        senha: 'SenhaAdmin123',
-      });
-
       expect(res.accessToken).toBe('admin.jwt.mock');
-      expect(res.admin).toEqual({
-        id: 'admin-1',
-        nome: 'Administrador Festival de Verão',
-        email: 'admin@saquarema.rj.gov.br',
-        role: AdminRole.ADMIN,
-        deveTrocarSenha: false,
-      });
-      expect(
-        (res.admin as unknown as Record<string, unknown>).passwordHash,
-      ).toBeUndefined();
+      expect((res.admin as unknown as Record<string, unknown>).passwordHash).toBeUndefined();
       expect(mockJwtService.sign).toHaveBeenCalledWith({
         sub: 'admin-1',
         email: 'admin@saquarema.rj.gov.br',
@@ -115,43 +100,17 @@ describe('AdminAuthService', () => {
         type: 'ADMIN_USER',
       });
     });
+  });
 
-    it('executa bcrypt.compare em tempo constante e devolve mensagem única para conta inexistente, inativa ou senha errada', async () => {
-      const hash = await bcrypt.hash('SenhaAdmin123', 10);
-      (bcrypt.compare as jest.Mock).mockClear();
+  describe('perfil', () => {
+    it('avisa a tela quando o código por e-mail está desligado (emergência)', async () => {
+      const ativo = { id: 'admin-1', nome: 'A', email: 'a@saq.gov.br', role: AdminRole.ADMIN, ativo: true, deveTrocarSenha: false };
+      mockPrisma.adminUser.findUnique.mockResolvedValueOnce(ativo);
+      await expect(service.buscarPerfil('admin-1')).resolves.toMatchObject({ codigoEmailDesligado: false });
 
-      mockPrisma.adminUser.findUnique.mockResolvedValueOnce(null);
-      await expect(
-        service.login({ email: 'nao@saq.gov.br', senha: '123' }),
-      ).rejects.toThrow('E-mail ou senha inválidos.');
-      expect(bcrypt.compare).toHaveBeenCalledTimes(1);
-
-      mockPrisma.adminUser.findUnique.mockResolvedValueOnce({
-        id: 'gestor-1',
-        nome: 'Inativo',
-        email: 'inativo@saq.gov.br',
-        role: AdminRole.GESTOR_MODALIDADE,
-        passwordHash: hash,
-        ativo: false,
-      });
-      await expect(
-        service.login({ email: 'inativo@saq.gov.br', senha: 'SenhaAdmin123' }),
-      ).rejects.toThrow('E-mail ou senha inválidos.');
-
-      mockPrisma.adminUser.findUnique.mockResolvedValueOnce({
-        id: 'admin-1',
-        nome: 'Admin',
-        email: 'admin@saquarema.rj.gov.br',
-        role: AdminRole.ADMIN,
-        passwordHash: hash,
-        ativo: true,
-      });
-      await expect(
-        service.login({
-          email: 'admin@saquarema.rj.gov.br',
-          senha: 'Errada',
-        }),
-      ).rejects.toThrow(UnauthorizedException);
+      mockCodigoPainel.codigoDesligado.mockReturnValueOnce(true);
+      mockPrisma.adminUser.findUnique.mockResolvedValueOnce(ativo);
+      await expect(service.buscarPerfil('admin-1')).resolves.toMatchObject({ codigoEmailDesligado: true });
     });
   });
 
@@ -308,6 +267,7 @@ describe('AdminAuthService', () => {
         email: 'ernane@saquarema.rj.gov.br',
         role: AdminRole.GESTOR_MODALIDADE,
         deveTrocarSenha: true,
+        codigoEmailDesligado: false,
       });
     });
 

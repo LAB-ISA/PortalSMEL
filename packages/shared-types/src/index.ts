@@ -114,6 +114,8 @@ export interface AdminLogado {
   role: 'ADMIN' | 'GESTOR_MODALIDADE';
   /** Senha provisória definida pela administração: precisa trocar antes de usar o painel. */
   deveTrocarSenha?: boolean;
+  /** Emergência: o código por e-mail do login está desligado (PAINEL_CODIGO_EMAIL). O painel mostra uma faixa de aviso. */
+  codigoEmailDesligado?: boolean;
 }
 
 /** Gestor de modalidade como a tela Gestores do painel recebe (`GET /admin/gestores`). */
@@ -134,7 +136,12 @@ export interface AuthAdminResposta {
 
 export type RespostaLoginUnico =
   | ({ tipo: 'usuario' } & AuthUsuarioResposta)
-  | ({ tipo: 'admin' } & AuthAdminResposta);
+  | ({ tipo: 'admin' } & AuthAdminResposta)
+  /** Painel sem aparelho lembrado: o código foi para o e-mail; o token só sai em `POST /auth/login/codigo`. */
+  | { tipo: 'codigo'; desafio: string; emailMascarado: string };
+
+/** Resposta do código certo: o token do painel e o token do aparelho lembrado (cookie de 30 dias). */
+export type RespostaCodigoPainel = { tipo: 'admin' } & AuthAdminResposta & { aparelho: string };
 
 // ---------- conteúdo público ----------
 

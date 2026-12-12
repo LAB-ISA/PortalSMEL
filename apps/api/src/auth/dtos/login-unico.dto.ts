@@ -1,5 +1,5 @@
-import { ApiProperty } from '@nestjs/swagger';
-import { IsEmail, IsNotEmpty, IsString, MaxLength } from 'class-validator';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { IsEmail, IsNotEmpty, IsOptional, IsString, MaxLength } from 'class-validator';
 
 export class LoginUnicoDto {
   @ApiProperty({ example: 'pessoa@email.com' })
@@ -14,4 +14,10 @@ export class LoginUnicoDto {
   @IsNotEmpty({ message: 'Senha é obrigatória.' })
   @MaxLength(100, { message: 'A senha deve ter no máximo 100 caracteres.' })
   senha!: string;
+
+  @ApiPropertyOptional({ description: 'Token do aparelho lembrado do painel (cookie aparelho_painel)' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
+  aparelho?: string;
 }

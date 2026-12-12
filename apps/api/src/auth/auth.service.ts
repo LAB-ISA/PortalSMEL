@@ -1,17 +1,21 @@
 import {
   ForbiddenException,
   Injectable,
+  Logger,
   UnauthorizedException,
 } from '@nestjs/common';
 import {
   CODIGO_EMAIL_NAO_CONFIRMADO,
+  RespostaCodigoPainel,
   RespostaLoginUnico,
 } from '@festival-de-verao/shared-types';
 import * as bcrypt from 'bcryptjs';
 import { AdminAuthService } from '../admin-auth/admin-auth.service';
+import { CodigoPainelService } from '../admin-auth/codigo-painel.service';
 import { SELECT_BLOQUEIO_LOGIN } from '../common/utils/bloqueio-login.util';
 import { PrismaService } from '../prisma/prisma.service';
 import { UsersService } from '../users/users.service';
+import { ConfirmarCodigoPainelDto, ReenviarCodigoPainelDto } from './dtos/codigo-painel.dto';
 import { LoginUnicoDto } from './dtos/login-unico.dto';
 
 const BCRYPT_ROUNDS = 12;
@@ -22,10 +26,13 @@ const DUMMY_BCRYPT_HASH = bcrypt.hashSync(
 
 @Injectable()
 export class AuthService {
+  private readonly logger = new Logger(AuthService.name);
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly adminAuthService: AdminAuthService,
     private readonly usersService: UsersService,
+    private readonly codigoPainel: CodigoPainelService,
   ) {}
 
   async login(dto: LoginUnicoDto): Promise<RespostaLoginUnico> {
@@ -42,6 +49,8 @@ export class AuthService {
           passwordHash: true,
           ativo: true,
           deveTrocarSenha: true,
+          senhaAlteradaEm: true,
+          sessoesEncerradasEm: true,
           ...SELECT_BLOQUEIO_LOGIN,
         },
       }),
@@ -80,7 +89,7 @@ export class AuthService {
       }
       await this.adminAuthService.conferirSenha(admin, senhaValida);
 
-      return {
+      const entrar = (): RespostaLoginUnico => ({
         tipo: 'admin',
         ...this.adminAuthService.gerarRespostaAutenticacao({
           id: admin.id,
@@ -89,7 +98,25 @@ export class AuthService {
           role: admin.role,
           deveTrocarSenha: admin.deveTrocarSenha,
         }),
-      };
+      });
+
+      // Segunda etapa: código por e-mail, a não ser num aparelho lembrado ou na emergência (PAINEL_CODIGO_EMAIL).
+      if (this.codigoPainel.codigoDesligado()) {
+        this.logger.warn(`Login do painel SEM código por e-mail (PAINEL_CODIGO_EMAIL=desligado): ${admin.id}`);
+        return entrar();
+      }
+      const lembrado = await this.codigoPainel.aparelhoValido(admin.id, dto.aparelho, {
+        senhaAlteradaEm: admin.senhaAlteradaEm,
+        sessoesEncerradasEm: admin.sessoesEncerradasEm,
+      });
+      if (lembrado) return entrar();
+
+      const { desafio, emailMascarado } = await this.codigoPainel.criarDesafio({
+        id: admin.id,
+        nome: admin.nome,
+        email: admin.email,
+      });
+      return { tipo: 'codigo', desafio, emailMascarado };
     }
 
     if (user) {
@@ -114,5 +141,33 @@ export class AuthService {
     }
 
     throw new UnauthorizedException('E-mail ou senha inválidos.');
+  }
+
+  /** Código certo: entra no painel e o navegador fica lembrado. A pessoa é relida: desativada no meio, não entra. */
+  async confirmarCodigo(dto: ConfirmarCodigoPainelDto): Promise<RespostaCodigoPainel> {
+    const { adminId } = await this.codigoPainel.conferirCodigo(dto.desafio, dto.codigo);
+    const admin = await this.prisma.adminUser.findUnique({
+      where: { id: adminId },
+      select: { id: true, nome: true, email: true, role: true, ativo: true, deveTrocarSenha: true },
+    });
+    if (!admin || !admin.ativo) {
+      throw new UnauthorizedException('E-mail ou senha inválidos.');
+    }
+    const aparelho = await this.codigoPainel.criarAparelho(admin.id);
+    return {
+      tipo: 'admin',
+      ...this.adminAuthService.gerarRespostaAutenticacao({
+        id: admin.id,
+        nome: admin.nome,
+        email: admin.email,
+        role: admin.role,
+        deveTrocarSenha: admin.deveTrocarSenha,
+      }),
+      aparelho,
+    };
+  }
+
+  reenviarCodigo(dto: ReenviarCodigoPainelDto): Promise<{ emailMascarado: string }> {
+    return this.codigoPainel.reenviar(dto.desafio);
   }
 }
