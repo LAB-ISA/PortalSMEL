@@ -93,6 +93,8 @@ apps/api/storage-e2e-publico/
 
 # Uploads de teste em qualquer pasta (documentos e fotos enviados; dado pessoal, LGPD)
 **/storage/
+# ...menos o código do módulo de armazenamento da API (src/common/storage), que não é upload.
+!apps/api/src/common/storage/
 **/storage-e2e/
 **/storage-e2e-publico/
 
