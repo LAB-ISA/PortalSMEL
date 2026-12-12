@@ -11,7 +11,7 @@ import { destinoAposLogin } from "@/lib/rota-protegida";
 export const metadata: Metadata = { title: "Entrar" };
 
 async function Conteudo({ searchParams }: { searchParams: PageProps<"/entrar">["searchParams"] }) {
-  const { volta, senha, aba } = await searchParams;
+  const { volta, senha, aba, codigo } = await searchParams;
   const voltaTexto = typeof volta === "string" ? volta : undefined;
 
   let destinoLogado: string | null = null;
@@ -32,6 +32,7 @@ async function Conteudo({ searchParams }: { searchParams: PageProps<"/entrar">["
       <FormularioAcesso
         volta={voltaTexto}
         senhaRedefinida={senha === "redefinida"}
+        codigoVencido={codigo === "vencido"}
         abaInicial={aba === "criar" ? "criar" : "entrar"}
         diasRetencao={diasRetencaoDocumentos}
       />

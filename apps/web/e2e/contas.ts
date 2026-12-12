@@ -44,6 +44,28 @@ export async function linkDoEmail(para: string, caminho: RegExp): Promise<string
   return link;
 }
 
+/**
+ * Código de 6 dígitos do e-mail mais recente "Seu código para entrar no painel" para `para`. A API manda o e-mail antes
+ * de responder ao login, então ele já está no arquivo quando a tela do código abre.
+ */
+export async function codigoDoEmail(para: string): Promise<string> {
+  let codigo = "";
+  await expect
+    .poll(
+      () => {
+        const e = emailsPara(para)
+          .reverse()
+          .find((x) => x.subject === "Seu código para entrar no painel");
+        // Ancorado no texto fixo: o "Olá, {nome}" vem antes e o nome pode ter números.
+        codigo = e?.text.match(/entrar no painel: (\d{6})\./)?.[1] ?? "";
+        return codigo !== "";
+      },
+      { message: `e-mail com o código do painel para ${para}`, timeout: 10_000 },
+    )
+    .toBe(true);
+  return codigo;
+}
+
 export interface ContaTeste {
   nome: string;
   email: string;

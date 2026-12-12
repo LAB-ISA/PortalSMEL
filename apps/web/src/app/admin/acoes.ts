@@ -3,7 +3,7 @@
 import type { AuthAdminResposta } from "@festival-de-verao/shared-types";
 import { redirect } from "next/navigation";
 import { api, ErroApi } from "@/lib/api/cliente";
-import { gravarSessao, lerToken, limparSessao } from "@/lib/api/sessao";
+import { gravarSessao, lerToken, limparAparelho, limparSessao } from "@/lib/api/sessao";
 import type { EstadoFormulario } from "@/lib/formulario";
 import { CAMINHO_TROCAR_SENHA, urlSessaoExpirada } from "@/lib/rota-protegida";
 import { validarTrocaDeSenha } from "@/lib/senha";
@@ -24,6 +24,8 @@ export async function sairDeTodosAdmin(): Promise<void> {
     }
   }
   await limparSessao("admin");
+  // O aparelho lembrado já não vale na API (foi criado antes de "sair de todos"); apaga o cookie também.
+  await limparAparelho();
   redirect("/entrar");
 }
 

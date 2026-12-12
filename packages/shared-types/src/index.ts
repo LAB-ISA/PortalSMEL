@@ -21,6 +21,9 @@ export const CODIGO_EMAIL_NAO_CONFIRMADO = 'EMAIL_NAO_CONFIRMADO';
  */
 export const CODIGO_CADASTRO_RECUSADO = 'CADASTRO_RECUSADO';
 
+/** Login do painel: o código por e-mail venceu, já foi usado ou teve erros demais. A pessoa volta para a senha. */
+export const CODIGO_PAINEL_VENCIDO = 'CODIGO_PAINEL_VENCIDO';
+
 /** Números da política de privacidade que vêm da configuração da API (`GET /privacidade`). */
 export interface PrivacidadePublica {
   /** Dias que um documento sem uso fica guardado antes de ser apagado (`DOCUMENTOS_RETENCAO_DIAS`). */
@@ -111,6 +114,8 @@ export interface AdminLogado {
   role: 'ADMIN' | 'GESTOR_MODALIDADE';
   /** Senha provisória definida pela administração: precisa trocar antes de usar o painel. */
   deveTrocarSenha?: boolean;
+  /** Emergência: o código por e-mail do login está desligado (PAINEL_CODIGO_EMAIL). O painel mostra uma faixa de aviso. */
+  codigoEmailDesligado?: boolean;
 }
 
 /** Gestor de modalidade como a tela Gestores do painel recebe (`GET /admin/gestores`). */
@@ -131,7 +136,12 @@ export interface AuthAdminResposta {
 
 export type RespostaLoginUnico =
   | ({ tipo: 'usuario' } & AuthUsuarioResposta)
-  | ({ tipo: 'admin' } & AuthAdminResposta);
+  | ({ tipo: 'admin' } & AuthAdminResposta)
+  /** Painel sem aparelho lembrado: o código foi para o e-mail; o token só sai em `POST /auth/login/codigo`. */
+  | { tipo: 'codigo'; desafio: string; emailMascarado: string };
+
+/** Resposta do código certo: o token do painel e o token do aparelho lembrado (cookie de 30 dias). */
+export type RespostaCodigoPainel = { tipo: 'admin' } & AuthAdminResposta & { aparelho: string };
 
 // ---------- conteúdo público ----------
 

@@ -9,7 +9,7 @@ import {
 } from "@festival-de-verao/shared-types";
 import { redirect } from "next/navigation";
 import { api, ErroApi } from "@/lib/api/cliente";
-import { gravarSessao, limparSessao } from "@/lib/api/sessao";
+import { gravarDesafio, gravarSessao, lerAparelho, limparSessao } from "@/lib/api/sessao";
 import { dataBrParaIso, validarCadastro } from "@/lib/conta";
 import type { EstadoFormulario } from "@/lib/formulario";
 import { destinoAposLogin } from "@/lib/rota-protegida";
@@ -40,7 +40,9 @@ export async function entrar(_estado: EstadoFormulario, dados: FormData): Promis
 
   let resposta: RespostaLoginUnico;
   try {
-    resposta = await api<RespostaLoginUnico>("/auth/login", { metodo: "POST", corpo: { email, senha } });
+    // O aparelho lembrado do painel vai junto: nele, a pessoa do painel entra sem o código por e-mail.
+    const aparelho = await lerAparelho();
+    resposta = await api<RespostaLoginUnico>("/auth/login", { metodo: "POST", corpo: { email, senha, ...(aparelho && { aparelho }) } });
   } catch (e) {
     if (e instanceof ErroApi && e.codigo === CODIGO_EMAIL_NAO_CONFIRMADO) {
       return { naoConfirmado: true, email, erro: e.message };
@@ -49,6 +51,11 @@ export async function entrar(_estado: EstadoFormulario, dados: FormData): Promis
   }
 
   const volta = texto(dados, "volta");
+  if (resposta.tipo === "codigo") {
+    // Painel sem aparelho lembrado: o código foi para o e-mail; o token só sai na tela do código.
+    await gravarDesafio(resposta.desafio, resposta.emailMascarado);
+    redirect(volta ? `/entrar/codigo?volta=${encodeURIComponent(volta)}` : "/entrar/codigo");
+  }
   if (resposta.tipo === "admin") {
     await limparSessao("usuario");
     await gravarSessao("admin", resposta.accessToken);

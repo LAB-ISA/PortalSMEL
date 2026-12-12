@@ -43,6 +43,24 @@ Esqueceu a senha: em Gestores › **Nova senha provisória**. As sessões aberta
 Quem sai da equipe: **Desativar** (ele não entra mais; as modalidades dele continuam com a administração geral, que pode
 escolher outro gestor). Qualquer pessoa do painel troca a própria senha pelo link **Trocar senha** no menu.
 
+## Código do painel por e-mail
+
+Quem entra no painel (admin e gestores) digita a senha e, num navegador novo, um código de 6 números que chega no
+e-mail (assunto "Seu código para entrar no painel"):
+
+- O código vale por **10 minutos** e aceita **5 tentativas**. "Reenviar código" manda outro (1 por minuto, até 3).
+  Vencido ou com erros demais, a tela volta para o login com o aviso e é só entrar de novo.
+- Depois do código, o navegador fica **lembrado por 30 dias** e entra só com a senha. Trocar a senha ou usar
+  **Sair de todos os aparelhos** (menu do usuário no painel) esquece todos os navegadores: o código volta a ser pedido.
+- O cidadão não passa por isso: o código é só do painel.
+- Em desenvolvimento, sem SMTP nem `MAIL_CAPTURA_ARQUIVO`, o código aparece no log da API
+  (`Código do painel para ...`). Em produção, sem SMTP o login do painel falha: ligue o SMTP.
+
+**Emergência (SMTP fora do ar):** ponha `PAINEL_CODIGO_EMAIL=desligado` no `apps/api/.env` e reinicie a API
+(`pm2 restart`). O painel volta a entrar só com a senha, a API registra um aviso no log a cada login e **todas as telas do
+painel mostram uma faixa amarela** dizendo que a confirmação está desligada. Quando o e-mail voltar, apague a variável e
+reinicie de novo: a faixa some e o código volta.
+
 ## Confirmar e-mail sem SMTP
 
 Sem `SMTP_HOST`, a API não envia e-mail: o cadastro funciona, mas o link de confirmação não chega, e o login responde

@@ -1,8 +1,9 @@
 import { Body, Controller, HttpCode, HttpStatus, Post } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
-import type { RespostaLoginUnico } from '@festival-de-verao/shared-types';
+import type { RespostaCodigoPainel, RespostaLoginUnico } from '@festival-de-verao/shared-types';
 import { AuthService } from './auth.service';
+import { ConfirmarCodigoPainelDto, ReenviarCodigoPainelDto } from './dtos/codigo-painel.dto';
 import { LoginUnicoDto } from './dtos/login-unico.dto';
 
 @ApiTags('Autenticação Única')
@@ -19,5 +20,21 @@ export class AuthController {
   })
   login(@Body() dto: LoginUnicoDto): Promise<RespostaLoginUnico> {
     return this.authService.login(dto);
+  }
+
+  @Post('login/codigo')
+  @HttpCode(HttpStatus.OK)
+  @Throttle({ default: { limit: 10, ttl: 900_000 } })
+  @ApiOperation({ summary: 'Painel: confere o código enviado por e-mail e devolve o token e o aparelho lembrado' })
+  confirmarCodigo(@Body() dto: ConfirmarCodigoPainelDto): Promise<RespostaCodigoPainel> {
+    return this.authService.confirmarCodigo(dto);
+  }
+
+  @Post('login/codigo/reenviar')
+  @HttpCode(HttpStatus.OK)
+  @Throttle({ default: { limit: 10, ttl: 900_000 } })
+  @ApiOperation({ summary: 'Painel: manda um código novo para o mesmo desafio (1 por minuto, até 3)' })
+  reenviarCodigo(@Body() dto: ReenviarCodigoPainelDto): Promise<{ emailMascarado: string }> {
+    return this.authService.reenviarCodigo(dto);
   }
 }

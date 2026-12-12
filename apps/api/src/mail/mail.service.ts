@@ -160,6 +160,31 @@ export class MailService {
   }
 
   /**
+   * Código da segunda etapa do login do painel. Vai na hora, sem a fila: a fila só tentaria de novo depois de 5 min e o
+   * código vence em 10. Sem como enviar, falha (a pessoa vê que o código não saiu). Só em desenvolvimento, sem SMTP e
+   * sem arquivo de captura, o código vai para o log, para dar para entrar no painel local.
+   */
+  async enviarCodigoPainel(para: string, nome: string, codigo: string): Promise<void> {
+    const texto = `Seu código para entrar no painel: ${codigo}. Vale por 10 minutos. Se não foi você, troque sua senha.`;
+    const mensagem: MensagemEmail = {
+      to: para,
+      subject: 'Seu código para entrar no painel',
+      text: `Olá, ${nome}!\n\n${texto}`,
+      html: `<p>Olá, <strong>${escaparHtml(nome)}</strong>!</p><p>${escaparHtml(texto)}</p>`,
+    };
+    const temCaptura = Boolean((this.configService.get<string>('MAIL_CAPTURA_ARQUIVO') || '').trim());
+    const temSmtp = Boolean((this.configService.get<string>('SMTP_HOST') || '').trim());
+    if (!temCaptura && !temSmtp) {
+      if (this.configService.get<string>('NODE_ENV') === 'development') {
+        this.logger.warn(`SMTP_HOST não configurado (desenvolvimento). Código do painel para ${para}: ${codigo}`);
+        return;
+      }
+      throw new Error('SMTP_HOST não configurado');
+    }
+    await this.enviar(mensagem, '');
+  }
+
+  /**
    * Envia uma mensagem pronta (fila de e-mails). Diferente dos avisos, falha de verdade quando não há como enviar
    * (sem SMTP e sem arquivo de captura), para a fila contar a tentativa.
    */

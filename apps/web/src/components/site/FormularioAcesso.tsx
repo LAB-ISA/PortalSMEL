@@ -8,6 +8,7 @@ import { CaixaAcesso, TituloAcesso } from "@/components/site/acesso/CartaoAcesso
 import { ModalTermos, type SecaoTermos } from "@/components/site/acesso/ModalTermos";
 import { Icone } from "@/components/ui/Icone";
 import { botao, cx } from "@/lib/estilos";
+import { MENSAGEM_CODIGO_VENCIDO } from "@/lib/codigo-painel";
 import { estadoInicial } from "@/lib/formulario";
 
 type Aba = "entrar" | "criar";
@@ -27,11 +28,12 @@ function ReenviarConfirmacao({ email, rotulo }: { email: string; rotulo: string 
   );
 }
 
-function FormEntrar({ volta, senhaRedefinida }: { volta?: string; senhaRedefinida?: boolean }) {
+function FormEntrar({ volta, senhaRedefinida, codigoVencido }: { volta?: string; senhaRedefinida?: boolean; codigoVencido?: boolean }) {
   const [estado, acao, enviando] = useActionState(entrar, estadoInicial);
   return (
     <div className="flex flex-col gap-4">
       {senhaRedefinida && <AvisoOk texto="Senha redefinida. Entre com a nova senha." />}
+      {codigoVencido && <AvisoErro texto={MENSAGEM_CODIGO_VENCIDO} />}
       <form action={acao} className="acesso-cascata flex flex-col gap-4" noValidate>
         <input type="hidden" name="volta" value={volta ?? ""} />
         <CampoAcesso id="email" rotulo="E-mail" type="email" autoComplete="email" inputMode="email" defaultValue={estado.email} required />
@@ -137,11 +139,14 @@ function FormCriar({ aoCriar, diasRetencao }: { aoCriar: (email: string) => void
 export function FormularioAcesso({
   volta,
   senhaRedefinida,
+  codigoVencido,
   abaInicial = "entrar",
   diasRetencao,
 }: {
   volta?: string;
   senhaRedefinida?: boolean;
+  /** O código do painel venceu (ou teve erros demais): a pessoa volta para a senha com o aviso. */
+  codigoVencido?: boolean;
   abaInicial?: Aba;
   /** Prazo para apagar documentos, citado na política de privacidade do cadastro (vem da API). */
   diasRetencao: number;
@@ -194,7 +199,7 @@ export function FormularioAcesso({
         }
       />
       <CaixaAcesso key={`caixa-${aba}`}>
-        {entrando ? <FormEntrar volta={volta} senhaRedefinida={senhaRedefinida} /> : <FormCriar aoCriar={setEmailEnviado} diasRetencao={diasRetencao} />}
+        {entrando ? <FormEntrar volta={volta} senhaRedefinida={senhaRedefinida} codigoVencido={codigoVencido} /> : <FormCriar aoCriar={setEmailEnviado} diasRetencao={diasRetencao} />}
         <p className="mt-6 text-center text-sm text-tinta-2">
           {entrando ? "Ainda não tem uma conta?" : "Já tem uma conta?"}{" "}
           <button type="button" onClick={() => setAba(entrando ? "criar" : "entrar")} className="font-bold text-azul hover:underline">

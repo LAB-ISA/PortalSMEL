@@ -20,7 +20,6 @@ import {
 } from './admin-auth.service';
 import { AdminRoles } from './decorators/admin-roles.decorator';
 import { CurrentAdmin } from './decorators/current-admin.decorator';
-import { AdminLoginDto } from './dtos/admin-login.dto';
 import { CreateGestorDto } from './dtos/create-gestor.dto';
 import { UpdateGestorDto } from './dtos/update-gestor.dto';
 import { LiberadoSemTrocarSenha } from './decorators/liberado-sem-trocar-senha.decorator';
@@ -33,16 +32,6 @@ import { AuthenticatedAdmin } from './strategies/admin-jwt.strategy';
 @Controller('admin')
 export class AdminAuthController {
   constructor(private readonly adminAuthService: AdminAuthService) {}
-
-  @Post('auth/login')
-  @HttpCode(HttpStatus.OK)
-  @Throttle({ default: { limit: 10, ttl: 900_000 } })
-  @ApiOperation({
-    summary: 'Autentica administrador geral ou gestor de modalidade',
-  })
-  login(@Body() dto: AdminLoginDto): Promise<AuthAdminResponse> {
-    return this.adminAuthService.login(dto);
-  }
 
   @Get('auth/me')
   @UseGuards(AdminJwtGuard)
