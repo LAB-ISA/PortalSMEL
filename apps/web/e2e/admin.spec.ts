@@ -1,5 +1,6 @@
 import path from "node:path";
 import { expect, test } from "@playwright/test";
+import { codigoDoEmail } from "./contas";
 import { CARLA, SEM_SESSAO, SESSAO_ADMIN } from "./sessoes";
 
 test.describe("login único do painel", () => {
@@ -34,6 +35,9 @@ test.describe("login único do painel", () => {
     await page.goto("/entrar");
     await page.getByLabel("E-mail").fill(CARLA.email);
     await page.getByLabel("Senha", { exact: true }).fill(CARLA.senha);
+    await page.getByRole("button", { name: "Entrar", exact: true }).click();
+    await expect(page).toHaveURL("/entrar/codigo");
+    await page.getByLabel("Código").fill(await codigoDoEmail(CARLA.email));
     await page.getByRole("button", { name: "Entrar", exact: true }).click();
     await expect(page).toHaveURL("/admin");
     const abrirMenu = page.getByRole("button", { name: "Abrir menu" });

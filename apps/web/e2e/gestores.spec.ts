@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
-import { API } from "./contas";
+import { API, codigoDoEmail } from "./contas";
 import { SEM_SESSAO, SESSAO_ADMIN } from "./sessoes";
 
 // A administração cadastra um gestor com senha provisória e dá a ele uma modalidade; o gestor entra, é obrigado a
@@ -76,6 +76,9 @@ test("gestor novo: cadastro com senha provisória, modalidade atribuída, troca 
   await tela.goto("/entrar");
   await tela.getByLabel("E-mail").fill(gestor.email);
   await tela.getByLabel("Senha", { exact: true }).fill(provisoria);
+  await tela.getByRole("button", { name: "Entrar", exact: true }).click();
+  await expect(tela).toHaveURL("/entrar/codigo");
+  await tela.getByLabel("Código").fill(await codigoDoEmail(gestor.email));
   await tela.getByRole("button", { name: "Entrar", exact: true }).click();
   await expect(tela).toHaveURL("/admin/trocar-senha");
   await expect(tela.getByRole("heading", { level: 1, name: "Crie a sua senha" })).toBeVisible();
