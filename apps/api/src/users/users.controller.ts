@@ -85,6 +85,17 @@ export class UsersController {
     return this.usersService.buscarPerfil(user.id);
   }
 
+  @Post('me/sair-de-todos')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @UseGuards(UserJwtGuard)
+  @ApiBearerAuth('user-jwt')
+  @ApiOperation({
+    summary: 'Encerra todas as sessões da conta (todos os aparelhos, inclusive este)',
+  })
+  sairDeTodos(@CurrentUser() user: AuthenticatedUser): Promise<void> {
+    return this.usersService.sairDeTodos(user.id);
+  }
+
   @Patch('me')
   @UseGuards(UserJwtGuard)
   @ApiBearerAuth('user-jwt')

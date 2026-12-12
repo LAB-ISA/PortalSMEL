@@ -57,6 +57,18 @@ export class AdminAuthController {
     return this.adminAuthService.buscarPerfil(admin.id);
   }
 
+  @Post('auth/sair-de-todos')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @UseGuards(AdminJwtGuard)
+  @LiberadoSemTrocarSenha()
+  @ApiBearerAuth('admin-jwt')
+  @ApiOperation({
+    summary: 'Encerra todas as sessões do painel desta pessoa (todos os aparelhos, inclusive este)',
+  })
+  sairDeTodos(@CurrentAdmin() admin: AuthenticatedAdmin): Promise<void> {
+    return this.adminAuthService.sairDeTodos(admin.id);
+  }
+
   @Patch('auth/senha')
   @UseGuards(AdminJwtGuard)
   @LiberadoSemTrocarSenha()

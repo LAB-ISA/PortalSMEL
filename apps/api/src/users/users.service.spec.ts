@@ -708,4 +708,15 @@ describe('UsersService', () => {
       expect(mockPrisma.user.update).not.toHaveBeenCalled();
     });
   });
+
+  describe('sair de todos os aparelhos', () => {
+    it('marca a data: tokens emitidos antes deixam de valer', async () => {
+      mockPrisma.user.update.mockResolvedValueOnce({});
+      await service.sairDeTodos('user-1');
+      expect(mockPrisma.user.update).toHaveBeenCalledWith({
+        where: { id: 'user-1' },
+        data: { sessoesEncerradasEm: expect.any(Date) },
+      });
+    });
+  });
 });

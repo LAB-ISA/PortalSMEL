@@ -311,6 +311,14 @@ export class UsersService {
     return { message: MENSAGEM_REENVIO };
   }
 
+  /** Encerra todas as sessões da conta, inclusive a atual e um token que tenha vazado. */
+  async sairDeTodos(userId: string): Promise<void> {
+    await this.prisma.user.update({
+      where: { id: userId },
+      data: { sessoesEncerradasEm: new Date() },
+    });
+  }
+
   async buscarPerfil(userId: string): Promise<PerfilUsuario> {
     const user = await this.prisma.user.findUnique({
       where: { id: userId },

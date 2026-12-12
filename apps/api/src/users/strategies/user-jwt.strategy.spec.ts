@@ -112,4 +112,26 @@ describe('UserJwtStrategy', () => {
       strategy.validate({ sub: 'user-1', email: user.email, type: 'USER', iat: segundos + 1 }),
     ).resolves.toMatchObject({ id: 'user-1' });
   });
+
+  it('recusa sessão emitida antes de "sair de todos os aparelhos" e aceita a emitida depois', async () => {
+    const user = {
+      id: 'user-1',
+      nomeCompleto: 'Carlos Eduardo',
+      cpf: '52998224725',
+      email: 'carlos@email.com',
+      dataNascimento: new Date('1995-05-14T00:00:00.000Z'),
+      ativo: true,
+      senhaAlteradaEm: new Date('2026-12-01T12:00:00.000Z'),
+      sessoesEncerradasEm: new Date('2026-12-10T12:00:00.000Z'),
+    };
+    const segundos = Math.floor(user.sessoesEncerradasEm.getTime() / 1000);
+    mockPrisma.user.findUnique.mockResolvedValue(user);
+
+    await expect(
+      strategy.validate({ sub: 'user-1', email: user.email, type: 'USER', iat: segundos - 60 }),
+    ).rejects.toThrow(UnauthorizedException);
+    await expect(
+      strategy.validate({ sub: 'user-1', email: user.email, type: 'USER', iat: segundos + 1 }),
+    ).resolves.toMatchObject({ id: 'user-1' });
+  });
 });

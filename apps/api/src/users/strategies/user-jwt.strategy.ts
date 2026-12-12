@@ -2,6 +2,7 @@ import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { PassportStrategy } from '@nestjs/passport';
 import { ExtractJwt, Strategy } from 'passport-jwt';
+import { sessaoEncerrada } from '../../common/utils/sessao-encerrada.util';
 import { PrismaService } from '../../prisma/prisma.service';
 import { resolveUserJwtSecret } from '../user-jwt.config';
 
@@ -49,6 +50,7 @@ export class UserJwtStrategy extends PassportStrategy(Strategy, 'user-jwt') {
         dataNascimento: true,
         ativo: true,
         senhaAlteradaEm: true,
+        sessoesEncerradasEm: true,
       },
     });
 
@@ -56,11 +58,8 @@ export class UserJwtStrategy extends PassportStrategy(Strategy, 'user-jwt') {
       throw new UnauthorizedException('Sessão inválida.');
     }
 
-    // Sessão aberta antes da última troca de senha não vale mais (o iat é em segundos).
-    if (
-      user.senhaAlteradaEm &&
-      (!payload.iat || payload.iat < Math.floor(user.senhaAlteradaEm.getTime() / 1000))
-    ) {
+    // Sessão aberta antes da última troca de senha ou do último "sair de todos os aparelhos" não vale mais.
+    if (sessaoEncerrada(payload.iat, user.senhaAlteradaEm, user.sessoesEncerradasEm)) {
       throw new UnauthorizedException('Sessão encerrada. Entre de novo.');
     }
 
