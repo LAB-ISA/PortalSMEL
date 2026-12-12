@@ -22,7 +22,8 @@ module.exports = {
       name: "festival-frontend",
       cwd: `${APP_DIR}/apps/web`,
       script: "node_modules/next/dist/bin/next",
-      args: "start", // a porta vem do PORT no apps/web/.env (ex.: 3000)
+      // -H 127.0.0.1: só o nginx (na mesma máquina) alcança o Next. A porta vem do PORT no apps/web/.env (ex.: 3000).
+      args: "start -H 127.0.0.1",
       instances: 1,
       exec_mode: "fork",
       env: { NODE_ENV: "production" },
