@@ -1,0 +1,34 @@
+/**
+ * Política de segurança de conteúdo (CSP) de todas as páginas. Limita de onde o navegador aceita carregar scripts,
+ * estilos, imagens e conexões. Assim, mesmo que algum texto escape do React, ele não carrega script de outro site, não
+ * manda dados para fora e não envia formulário para outro endereço.
+ *
+ * Origens externas permitidas, e por quê:
+ * - vlibras.gov.br e *.vlibras.gov.br: o widget de Libras do governo (script, imagens, o iframe do avatar e as APIs
+ *   de tradução e dicionário). O analytics que ele tenta puxar do jsdelivr fica bloqueado de propósito.
+ * - website-widgets.pages.dev: a fonte OpenDyslexic do menu de acessibilidade (Sienna).
+ *
+ * Os scripts em linha continuam permitidos ('unsafe-inline'): o Next precisa deles, e a alternativa (nonce) obriga toda
+ * página a ser dinâmica, o que desliga o cache das páginas (cacheComponents).
+ */
+export function politicaDeConteudo({ desenvolvimento }: { desenvolvimento: boolean }): string {
+  const vlibras = "https://vlibras.gov.br";
+  const diretivas: Record<string, string[]> = {
+    "default-src": ["'self'"],
+    "script-src": ["'self'", "'unsafe-inline'", vlibras, ...(desenvolvimento ? ["'unsafe-eval'"] : [])],
+    "style-src": ["'self'", "'unsafe-inline'", vlibras],
+    "img-src": ["'self'", "data:", "blob:", vlibras],
+    "font-src": ["'self'", "data:", vlibras, "https://website-widgets.pages.dev"],
+    "connect-src": ["'self'", vlibras, "https://*.vlibras.gov.br", ...(desenvolvimento ? ["ws:", "wss:"] : [])],
+    "media-src": ["'self'", "blob:", vlibras],
+    "worker-src": ["'self'", "blob:"],
+    "frame-src": ["'self'", vlibras],
+    "frame-ancestors": ["'self'"],
+    "form-action": ["'self'"],
+    "base-uri": ["'self'"],
+    "object-src": ["'none'"],
+  };
+  const texto = Object.entries(diretivas).map(([nome, valores]) => `${nome} ${valores.join(" ")}`);
+  if (!desenvolvimento) texto.push("upgrade-insecure-requests");
+  return texto.join("; ");
+}
