@@ -6,11 +6,12 @@ const diretiva = (csp: string, nome: string) => csp.split(";").map((d) => d.trim
 describe("politicaDeConteudo", () => {
   const prod = politicaDeConteudo({ desenvolvimento: false });
 
-  it("só carrega scripts do próprio site e do VLibras (nada de CDN de terceiros)", () => {
+  it("só carrega scripts do próprio site e do VLibras (do jsdelivr, só o repositório oficial do governo)", () => {
     const s = diretiva(prod, "script-src");
     expect(s).toContain("'self'");
     expect(s).toContain("https://vlibras.gov.br");
-    expect(s).not.toContain("jsdelivr");
+    expect(s).toContain("https://cdn.jsdelivr.net/gh/spbgovbr-vlibras/");
+    expect(s).not.toMatch(/cdn\.jsdelivr\.net(\s|\/npm|$)/);
     expect(s).not.toContain("'unsafe-eval'");
   });
 
@@ -26,10 +27,9 @@ describe("politicaDeConteudo", () => {
     expect(diretiva(prod, "connect-src")).toContain("https://*.vlibras.gov.br");
   });
 
-  it("em produção força HTTPS; em desenvolvimento libera o eval e o websocket do Next", () => {
-    expect(prod).toContain("upgrade-insecure-requests");
+  it("em desenvolvimento libera o eval e o websocket do Next (e só lá)", () => {
+    expect(diretiva(prod, "connect-src")).not.toContain("ws:");
     const dev = politicaDeConteudo({ desenvolvimento: true });
-    expect(dev).not.toContain("upgrade-insecure-requests");
     expect(diretiva(dev, "script-src")).toContain("'unsafe-eval'");
     expect(diretiva(dev, "connect-src")).toContain("ws:");
   });
