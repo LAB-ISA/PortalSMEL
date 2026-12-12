@@ -83,6 +83,11 @@ falhar, a pessoa vê "Não foi possível enviar o código agora. Tente de novo e
 
 - `PAINEL_CODIGO_EMAIL=desligado` no `apps/api/.env` desliga o código temporariamente, se o SMTP da Prefeitura cair.
   A API registra um aviso no log a cada login sem código. Padrão: ligado.
+- **A emergência aparece na tela** para quem usa o painel, e não só no log: `GET /admin/auth/me` passa a trazer
+  `codigoEmailDesligado: true`, e o layout do painel mostra, em todas as telas e para admin e gestor, uma faixa
+  amarela no topo: "A confirmação por código no e-mail está desligada temporariamente. Qualquer pessoa com a sua senha
+  consegue entrar. Avise a TI se você não pediu isso." A faixa tem `role="status"` e sai sozinha quando a variável
+  volta ao normal. A tela do código não aparece nesse período, então a faixa é o primeiro aviso depois do login.
 - Desenvolvimento sem SMTP e sem `MAIL_CAPTURA_ARQUIVO`: o código aparece no log da API, **só** com
   `NODE_ENV=development`. Em produção, nunca.
 - Testes de tela: o código é lido do `emails.jsonl` da API de teste, como já é feito com os links de confirmação.
@@ -104,7 +109,7 @@ falhar, a pessoa vê "Não foi possível enviar o código agora. Tente de novo e
 - **Web:** a ação `entrar` manda o cookie `aparelho_painel` e trata a resposta `codigo`. Nova página
   `(acesso)/entrar/codigo` (campo `inputmode="numeric"` e `autocomplete="one-time-code"`, "Reenviar código" e "Usar
   outra conta") com as ações em `app/(acesso)/acoes-codigo.ts`. As funções puras (máscara, validação do código) ficam
-  em `src/lib/codigo-painel.ts`.
+  em `src/lib/codigo-painel.ts`. Faixa da emergência no layout do painel (`components/admin/AvisoCodigoDesligado`).
 - **Testes:** Jest para o serviço (código certo, errado, vencido, 5 tentativas, reenvio, aparelho válido e invalidado
   por troca de senha e por "sair de todos") e para o login único. Vitest para as funções puras. O setup do e2e da
   Carla passa pelo código e um spec cobre o aparelho lembrado.
@@ -116,4 +121,4 @@ falhar, a pessoa vê "Não foi possível enviar o código agora. Tente de novo e
 - Desafio no cookie httpOnly, e não num campo da página.
 - Remover o `POST /admin/auth/login` antigo (o site não usa mais).
 - Os números: 10 min de validade, 5 tentativas, 3 reenvios com 60 s de intervalo, 30 dias de aparelho.
-- `PAINEL_CODIGO_EMAIL=desligado` como saída de emergência.
+- `PAINEL_CODIGO_EMAIL=desligado` como saída de emergência, com a faixa de aviso no painel.
