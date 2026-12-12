@@ -9,6 +9,7 @@ import { ConfigService } from '@nestjs/config';
 import * as crypto from 'crypto';
 import * as fs from 'fs';
 import * as path from 'path';
+import { AntivirusService } from './antivirus.service';
 
 export type AllowedMimeType =
   | 'image/jpeg'
@@ -47,7 +48,10 @@ export class StorageService {
   private readonly baseDir: string;
   private readonly maxUploadBytes: number;
 
-  constructor(private readonly configService: ConfigService) {
+  constructor(
+    private readonly configService: ConfigService,
+    private readonly antivirus: AntivirusService,
+  ) {
     const rawPath = (
       this.configService.get<string>('PRIVATE_STORAGE_PATH') ||
       './storage/documentos'
@@ -82,6 +86,9 @@ export class StorageService {
         'Formato de arquivo inválido. Envie apenas JPG, PNG, WEBP ou PDF reais.',
       );
     }
+
+    // Vírus não entra: a equipe abre estes arquivos no painel.
+    await this.antivirus.verificar(buffer);
 
     await fs.promises.mkdir(this.baseDir, { recursive: true });
 

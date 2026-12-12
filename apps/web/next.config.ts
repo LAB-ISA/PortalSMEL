@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { politicaDeConteudo } from "./src/lib/csp";
 
 const devAllowedOrigins =
   process.env.NODE_ENV === "development"
@@ -9,15 +10,16 @@ const nextConfig: NextConfig = {
   /* config options here */
   cacheComponents: true,
   poweredByHeader: false,
-  // Cabeçalhos de segurança de todas as páginas. O site só pode ser aberto em moldura por ele mesmo (o painel mostra o
-  // documento num iframe da própria origem); isso barra clickjacking no painel e na conta.
+  // Cabeçalhos de segurança de todas as páginas. A CSP (src/lib/csp.ts) diz de onde o navegador aceita carregar cada
+  // coisa. O site só pode ser aberto em moldura por ele mesmo (o painel mostra o documento num iframe da própria
+  // origem); isso barra clickjacking no painel e na conta.
   async headers() {
     return [
       {
         source: "/:path*",
         headers: [
           { key: "X-Frame-Options", value: "SAMEORIGIN" },
-          { key: "Content-Security-Policy", value: "frame-ancestors 'self'; base-uri 'self'; object-src 'none'" },
+          { key: "Content-Security-Policy", value: politicaDeConteudo({ desenvolvimento: process.env.NODE_ENV === "development" }) },
           { key: "X-Content-Type-Options", value: "nosniff" },
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
           { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=()" },

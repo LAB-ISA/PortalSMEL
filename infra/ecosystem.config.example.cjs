@@ -4,6 +4,7 @@
 // Pontos que não podem mudar:
 //  - `cwd` de cada app: o Next e o Nest leem o .env da pasta onde sobem. Em outra pasta, o app sobe SEM as variáveis.
 //  - Nada de segredo aqui: eles ficam nos .env de cada app (que não vão para o git).
+//  - `instances: 1`: o limite de tentativas de login fica na memória da API (ver "PM2" em infra/README.md).
 const APP_DIR = "/var/www/festival-de-verao"; // TROQUE pela pasta do projeto no servidor
 
 module.exports = {
@@ -22,7 +23,8 @@ module.exports = {
       name: "festival-frontend",
       cwd: `${APP_DIR}/apps/web`,
       script: "node_modules/next/dist/bin/next",
-      args: "start", // a porta vem do PORT no apps/web/.env (ex.: 3000)
+      // -H 127.0.0.1: só o nginx (na mesma máquina) alcança o Next. A porta vem do PORT no apps/web/.env (ex.: 3000).
+      args: "start -H 127.0.0.1",
       instances: 1,
       exec_mode: "fork",
       env: { NODE_ENV: "production" },

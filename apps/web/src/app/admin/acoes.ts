@@ -13,6 +13,20 @@ export async function sairAdmin(): Promise<void> {
   redirect("/entrar");
 }
 
+/** Encerra o painel em todos os aparelhos: a API invalida todos os tokens desta pessoa, inclusive este. */
+export async function sairDeTodosAdmin(): Promise<void> {
+  const token = await lerToken("admin");
+  if (token) {
+    try {
+      await api<void>("/admin/auth/sair-de-todos", { metodo: "POST", token });
+    } catch (e) {
+      if (!(e instanceof ErroApi && e.status === 401)) throw e;
+    }
+  }
+  await limparSessao("admin");
+  redirect("/entrar");
+}
+
 /**
  * A pessoa do painel troca a própria senha (obrigatório depois de uma senha provisória). A API devolve um token novo,
  * porque a troca encerra as sessões abertas com a senha antiga.

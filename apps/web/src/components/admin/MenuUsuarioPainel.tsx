@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { sairAdmin } from "@/app/admin/acoes";
+import { sairAdmin, sairDeTodosAdmin } from "@/app/admin/acoes";
 import { Icone } from "@/components/ui/Icone";
 import { cx } from "@/lib/estilos";
 import type { UsuarioBarra } from "@/lib/painel-usuario";
@@ -51,6 +51,11 @@ export function MenuUsuarioPainel({ usuario: u }: { usuario: UsuarioBarra }) {
           <Link href="/admin/trocar-senha" onClick={() => setAberto(false)} className={item}>
             <Icone nome="escudo" tamanho={18} /> Trocar senha
           </Link>
+          <form action={sairDeTodosAdmin}>
+            <button type="submit" className={item} title="Encerra o painel em todos os computadores e celulares, inclusive este">
+              <Icone nome="sair" tamanho={18} /> Sair de todos os aparelhos
+            </button>
+          </form>
           <form action={sairAdmin}>
             <button type="submit" className={cx(item, "text-pink-profundo")}>
               <Icone nome="sair" tamanho={18} /> Sair

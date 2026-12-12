@@ -60,12 +60,18 @@
 - Central de notificações com sino no cabeçalho e Minha conta simplificada (PR #65).
 - ESLint também no back-end (`apps/api/eslint.config.mjs`), rodando no CI junto com o do front.
 
+- Análise de segurança (`fix/seguranca`): a API não sobe sem segredo JWT válido, API e Next só em `127.0.0.1`, cópia
+  externa do backup cifrada com `age`, "sair de todos os aparelhos" (cidadão e painel), CSP completa, `SITE_URL`
+  obrigatório em produção, nginx endurecido e antivírus ClamAV nos documentos enviados.
+
 ## Próximos passos
 
 Para colocar no ar (tarefas no servidor e com a Prefeitura, passo a passo em `infra/README.md`):
 
 - E-mail institucional (SMTP) com SPF, DKIM e DMARC no domínio da Prefeitura. Sem ele ninguém confirma a conta.
-- Domínio com HTTPS, firewall, segredos de produção, cron do backup e dos alertas.
+- Domínio com HTTPS, firewall, segredos de produção, cron do backup e dos alertas, ClamAV e o par de chaves `age` do
+  backup (a privada guardada fora do servidor).
+- Código por e-mail no login do painel (segundo fator), na branch `feat/codigo-email-painel`.
 - Revisão jurídica da política de privacidade, com o contato do encarregado de dados.
 
 Funcionalidades que podem vir depois:

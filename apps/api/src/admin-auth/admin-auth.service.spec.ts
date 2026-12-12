@@ -348,4 +348,15 @@ describe('AdminAuthService', () => {
       ).rejects.toThrow(UnauthorizedException);
     });
   });
+
+  describe('sair de todos os aparelhos', () => {
+    it('marca a data: tokens emitidos antes deixam de valer', async () => {
+      mockPrisma.adminUser.update.mockResolvedValueOnce({});
+      await service.sairDeTodos('admin-1');
+      expect(mockPrisma.adminUser.update).toHaveBeenCalledWith({
+        where: { id: 'admin-1' },
+        data: { sessoesEncerradasEm: expect.any(Date) },
+      });
+    });
+  });
 });

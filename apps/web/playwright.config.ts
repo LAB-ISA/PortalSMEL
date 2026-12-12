@@ -37,7 +37,7 @@ export default defineConfig({
     {
       command: `pnpm build && pnpm start -p ${PORTA}`,
       url: `http://localhost:${PORTA}`,
-      env: { API_URL: API },
+      env: { API_URL: API, SITE_URL: `http://localhost:${PORTA}` },
       timeout: 300_000,
       reuseExistingServer: !process.env.CI,
     },

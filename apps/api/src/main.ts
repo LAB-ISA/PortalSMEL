@@ -51,7 +51,8 @@ async function bootstrap() {
     credentials: true,
   });
 
-  const swaggerEnabled = process.env.NODE_ENV !== 'production';
+  // Só em desenvolvimento e testes, com NODE_ENV dito explicitamente: sem NODE_ENV (servidor mal configurado) fica fechado.
+  const swaggerEnabled = ['development', 'test'].includes(process.env.NODE_ENV ?? '');
   if (swaggerEnabled) {
     const swaggerConfig = new DocumentBuilder()
       .setTitle('Festival de Verão de Saquarema — API')
@@ -74,11 +75,14 @@ async function bootstrap() {
   }
 
   const port = Number(process.env.PORT) || 3333;
-  await app.listen(port);
+  // Só a própria máquina alcança a API (o nginx repassa /api/). Se o firewall for esquecido, a porta 3333 não fica
+  // exposta à internet, onde alguém poderia forjar o X-Forwarded-For e fugir do limite de tentativas por IP.
+  const host = process.env.HOST?.trim() || '127.0.0.1';
+  await app.listen(port, host);
 
-  logger.log(`API Backend rodando em: http://localhost:${port}/api`);
+  logger.log(`API Backend rodando em: http://${host}:${port}/api`);
   if (swaggerEnabled) {
-    logger.log(`Swagger Docs disponível em: http://localhost:${port}/api/docs`);
+    logger.log(`Swagger Docs disponível em: http://${host}:${port}/api/docs`);
   }
 }
 

@@ -33,6 +33,23 @@ export async function sair(): Promise<void> {
 }
 
 /**
+ * Encerra a conta em todos os aparelhos (celular esquecido logado, computador público): a API invalida todos os tokens
+ * emitidos até agora, inclusive este. Sessão já vencida (401) dá no mesmo: a pessoa sai.
+ */
+export async function sairDeTodos(): Promise<void> {
+  const t = await lerToken("usuario");
+  if (t) {
+    try {
+      await api<void>("/users/me/sair-de-todos", { metodo: "POST", token: t });
+    } catch (e) {
+      if (!(e instanceof ErroApi && e.status === 401)) throw e;
+    }
+  }
+  await limparSessao("usuario");
+  redirect("/entrar");
+}
+
+/**
  * Excluir a própria conta (LGPD): a API pede a senha, cancela o que está ativo, apaga os documentos e anonimiza a conta.
  * Dá certo → a sessão é encerrada aqui e a pessoa vai para a página de despedida.
  */

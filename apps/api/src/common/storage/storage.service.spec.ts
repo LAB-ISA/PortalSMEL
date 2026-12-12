@@ -8,11 +8,13 @@ import { Test, TestingModule } from '@nestjs/testing';
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
+import { AntivirusService } from './antivirus.service';
 import { StorageService } from './storage.service';
 
 describe('StorageService', () => {
   let service: StorageService;
   let tempDir: string;
+  const antivirus = { verificar: jest.fn().mockResolvedValue(undefined) };
 
   async function lerStreamParaBuffer(stream: fs.ReadStream): Promise<Buffer> {
     const chunks: Buffer[] = [];
@@ -37,10 +39,23 @@ describe('StorageService', () => {
       providers: [
         StorageService,
         { provide: ConfigService, useValue: mockConfigService },
+        { provide: AntivirusService, useValue: antivirus },
       ],
     }).compile();
 
     service = module.get<StorageService>(StorageService);
+    antivirus.verificar.mockReset().mockResolvedValue(undefined);
+  });
+
+  it('passa o arquivo pelo antivírus antes de gravar; recusado, não grava nada', async () => {
+    const pdf = Buffer.from('%PDF-1.4 conteudo');
+    await service.salvarArquivo(pdf);
+    expect(antivirus.verificar).toHaveBeenCalledWith(pdf);
+
+    antivirus.verificar.mockRejectedValueOnce(new BadRequestException('O arquivo foi recusado pelo antivírus.'));
+    const antes = fs.readdirSync(tempDir).length;
+    await expect(service.salvarArquivo(pdf)).rejects.toThrow('antivírus');
+    expect(fs.readdirSync(tempDir).length).toBe(antes);
   });
 
   afterEach(() => {
@@ -125,6 +140,7 @@ describe('StorageService', () => {
       providers: [
         StorageService,
         { provide: ConfigService, useValue: customConfig },
+        { provide: AntivirusService, useValue: antivirus },
       ],
     }).compile();
 

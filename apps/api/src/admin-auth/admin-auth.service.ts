@@ -156,6 +156,14 @@ export class AdminAuthService {
     };
   }
 
+  /** Encerra todas as sessões do painel desta pessoa, inclusive a atual e um token que tenha vazado. */
+  async sairDeTodos(adminId: string): Promise<void> {
+    await this.prisma.adminUser.update({
+      where: { id: adminId },
+      data: { sessoesEncerradasEm: new Date() },
+    });
+  }
+
   async buscarPerfil(adminId: string): Promise<AuthenticatedAdmin> {
     const admin = await this.prisma.adminUser.findUnique({
       where: { id: adminId },

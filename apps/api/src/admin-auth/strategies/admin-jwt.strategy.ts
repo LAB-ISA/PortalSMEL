@@ -3,6 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import { PassportStrategy } from '@nestjs/passport';
 import { AdminRole } from '@prisma/client';
 import { ExtractJwt, Strategy } from 'passport-jwt';
+import { sessaoEncerrada } from '../../common/utils/sessao-encerrada.util';
 import { PrismaService } from '../../prisma/prisma.service';
 import { resolveAdminJwtSecret } from '../admin-jwt.config';
 
@@ -51,6 +52,7 @@ export class AdminJwtStrategy extends PassportStrategy(Strategy, 'admin-jwt') {
         role: true,
         ativo: true,
         senhaAlteradaEm: true,
+        sessoesEncerradasEm: true,
         deveTrocarSenha: true,
       },
     });
@@ -59,12 +61,8 @@ export class AdminJwtStrategy extends PassportStrategy(Strategy, 'admin-jwt') {
       throw new UnauthorizedException('Sessão administrativa inválida.');
     }
 
-    // Sessão aberta antes da última troca de senha não vale mais (o iat é em segundos).
-    if (
-      admin.senhaAlteradaEm &&
-      (!payload.iat ||
-        payload.iat < Math.floor(admin.senhaAlteradaEm.getTime() / 1000))
-    ) {
+    // Sessão aberta antes da última troca de senha ou do último "sair de todos os aparelhos" não vale mais.
+    if (sessaoEncerrada(payload.iat, admin.senhaAlteradaEm, admin.sessoesEncerradasEm)) {
       throw new UnauthorizedException('Sessão encerrada. Entre de novo.');
     }
 

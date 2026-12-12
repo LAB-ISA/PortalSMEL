@@ -39,7 +39,20 @@ describe('resolveUserJwtSecret', () => {
     });
 
     expect(() => resolveUserJwtSecret(config)).toThrow(
-      'JWT_SECRET (ou USER_JWT_SECRET) obrigatório com no mínimo 32 caracteres em produção.',
+      /JWT_SECRET \(ou USER_JWT_SECRET\) obrigatório/,
     );
+  });
+
+  it('sem NODE_ENV e sem segredo, não sobe (não cai na chave fixa do código)', () => {
+    expect(() => resolveUserJwtSecret(makeConfig({}))).toThrow(/obrigatório/);
+  });
+
+  it('recusa o valor de exemplo do .env.example', () => {
+    const exemplo = 'substitua_por_chave_secreta_user_distinta_com_32_caracteres_ou_mais';
+    expect(() => resolveUserJwtSecret(makeConfig({ USER_JWT_SECRET: exemplo }))).toThrow(/obrigatório/);
+  });
+
+  it('só nos testes automatizados usa a chave de teste', () => {
+    expect(resolveUserJwtSecret(makeConfig({ NODE_ENV: 'test' }))).toMatch(/:user$/);
   });
 });
