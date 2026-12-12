@@ -4,6 +4,7 @@
 // Pontos que não podem mudar:
 //  - `cwd` de cada app: o Next e o Nest leem o .env da pasta onde sobem. Em outra pasta, o app sobe SEM as variáveis.
 //  - Nada de segredo aqui: eles ficam nos .env de cada app (que não vão para o git).
+//  - `instances: 1`: o limite de tentativas de login fica na memória da API (ver "PM2" em infra/README.md).
 const APP_DIR = "/var/www/festival-de-verao"; // TROQUE pela pasta do projeto no servidor
 
 module.exports = {

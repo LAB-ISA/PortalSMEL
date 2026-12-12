@@ -51,7 +51,10 @@ Depois confira `pm2 logs` por alguns segundos e abra o site.
 1. Copie para `/etc/nginx/sites-available/festival-de-verao`, ative com um link em `sites-enabled` e troque o domínio.
 2. Troque também o `alias` do bloco `/arquivos/publicos/` pelo `PUBLIC_STORAGE_PATH` (caminho absoluto).
 3. `sudo nginx -t && sudo systemctl reload nginx`.
-4. Feche as portas 3000 e 3333 no firewall: só o nginx deve alcançá-las (`ufw allow 80,443/tcp`).
+4. Feche as portas 3000 e 3333 no firewall: só o nginx deve alcançá-las (`ufw allow 80,443/tcp`). A API e o Next já
+   escutam só em `127.0.0.1` (a API pelo `HOST`, o Next pelo `-H 127.0.0.1` do PM2); o firewall é a segunda trava.
+5. Defina `SITE_URL` no `apps/web/.env` com o endereço público (`https://...`). Em produção ele é obrigatório: sem ele
+   o QR do comprovante e a prévia ao compartilhar dão erro, em vez de usar um endereço que o navegador pode forjar.
 
 ## PM2
 
@@ -61,6 +64,33 @@ pm2 start ecosystem.config.cjs
 pm2 save && pm2 startup            # sobe sozinho quando o servidor reiniciar
 pm2 install pm2-logrotate          # impede o log de encher o disco
 ```
+
+Mantenha **uma instância** de cada app (`instances: 1`, como no exemplo). O limite de tentativas de login e de
+cadastro fica na memória da API: com duas ou mais instâncias, cada uma contaria separado e o limite valeria em dobro.
+Para escalar, antes é preciso guardar esse limite num Redis (`@nestjs/throttler` com armazenamento Redis).
+
+## Antivírus (ClamAV)
+
+Os documentos enviados (RG, comprovante, termo) passam pelo ClamAV antes de serem gravados: a equipe abre esses
+arquivos no painel. Com o antivírus ligado, arquivo com vírus é recusado, e se o antivírus não responder o envio
+também é recusado (a pessoa vê "tente de novo em alguns minutos").
+
+```bash
+sudo apt install clamav-daemon
+sudo systemctl stop clamav-freshclam && sudo freshclam && sudo systemctl start clamav-freshclam   # baixa as assinaturas
+```
+
+Em `/etc/clamav/clamd.conf`, deixe o clamd ouvindo só na própria máquina e aceitando arquivos de até 12 MB:
+
+```
+TCPSocket 3310
+TCPAddr 127.0.0.1
+StreamMaxLength 12M
+```
+
+`sudo systemctl restart clamav-daemon` e, no `apps/api/.env`, `CLAMAV_HOST=127.0.0.1` (e `CLAMAV_PORT=3310`). Para
+testar, envie como documento o arquivo de teste EICAR (`https://www.eicar.org`): ele deve ser recusado. O clamd usa
+cerca de 1 GB de memória.
 
 ## E-mail (SMTP institucional)
 
