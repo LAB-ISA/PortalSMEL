@@ -90,7 +90,7 @@ export class CodigoPainelService {
     return { desafio, emailMascarado: mascararEmail(admin.email) };
   }
 
-  async conferirCodigo(desafio: string, codigo: string): Promise<{ adminId: string }> {
+  async conferirCodigo(desafio: string, codigo: string): Promise<{ adminId: string; criadoEm: Date }> {
     const reg = await this.desafioAberto(desafio);
 
     if (!mesmoHash(reg.codigoHash, hashDoCodigo(reg.id, codigo))) {
@@ -105,7 +105,7 @@ export class CodigoPainelService {
       data: { usadoEm: new Date() },
     });
     if (count === 0) throw vencido();
-    return { adminId: reg.adminId };
+    return { adminId: reg.adminId, criadoEm: reg.createdAt };
   }
 
   async reenviar(desafio: string): Promise<{ emailMascarado: string }> {
