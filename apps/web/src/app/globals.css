@@ -67,6 +67,12 @@
 @layer base {
   html {
     -webkit-text-size-adjust: 100%;
+    /* Sem a barra de rolagem da página (visual mais limpo). A rolagem continua pelo mouse, toque, teclado e trackpad. */
+    scrollbar-width: none;
+  }
+
+  html::-webkit-scrollbar {
+    display: none;
   }
 
   body {
