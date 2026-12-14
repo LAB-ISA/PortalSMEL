@@ -266,8 +266,9 @@ a pessoa da organização, do próprio WhatsApp.
     de nascimento fica só o ano) e o nome some do texto da linha do tempo;
   - adultos com conta que entraram numa equipe dela pelo link **não** são tocados;
   - o e-mail e o CPF ficam livres para um cadastro novo; a pessoa recebe um e-mail de confirmação.
-  - Quem não consegue entrar faz o pedido pessoalmente na Secretaria; a organização não tem tela para excluir conta de
-    outra pessoa (se precisar, é preciso um script no banco).
+  - Quem não consegue entrar faz o pedido na Secretaria e a administração geral exclui pelo **Atendimento** do painel
+    (veja abaixo): mesma exclusão, sem a senha da pessoa, confirmada digitando EXCLUIR.
+  - O comentário da pesquisa de satisfação das inscrições dela é apagado; a nota fica, sem ligação com o nome.
 - **Prazo para apagar documentos:** todo dia às 3h30 (horário de Brasília) o `RetencaoDocumentosService` apaga o que não tem
   mais uso há mais do que `DOCUMENTOS_RETENCAO_DIAS` dias (padrão 90, nunca menos de 30):
   - documento de uma inscrição: quando o evento terminou ou a inscrição foi cancelada ou recusada há mais do que o prazo;
@@ -276,6 +277,33 @@ a pessoa da organização, do próprio WhatsApp.
     ainda não passou do prazo, nem matrícula ativa.
   Quem precisar de novo envia de novo. O que foi apagado não volta; o backup do banco e dos documentos (`infra/`) tem o que
   existia na data dele, então apague também dos backups antigos se a Secretaria exigir.
+
+## Atendimento no painel
+
+`/admin/atendimento` (só a administração geral) resolve o que a pessoa não consegue resolver sozinha:
+
+- **Procurar** pelo nome, pelos números do CPF ou por parte do e-mail (mínimo 3 caracteres, até 20 contas). O CPF
+  aparece mascarado (`***.456.789-**`): confira com a pessoa a data de nascimento antes de mexer na conta.
+- **Reenviar a confirmação do e-mail**: manda um link novo (24 h), sem a espera de 1 minuto do reenvio do site. Não
+  aparece para conta já confirmada nem para conta do balcão sem e-mail.
+- **Desbloquear o login**: zera as tentativas de senha errada (aparece só enquanto o bloqueio de 15 minutos vale).
+- **Excluir a conta a pedido**: a mesma exclusão da LGPD descrita acima, sem pedir a senha da pessoa.
+
+Cada ação fica no **Histórico** (sem o nome da pessoa). Corrigir CPF ou data de nascimento continua por chamado à
+administração do site.
+
+## Certificado e pesquisa de satisfação
+
+Quando o check-in marca a presença de uma inscrição confirmada, o detalhe da inscrição (Minha conta) ganha o bloco
+**Depois da prova**:
+
+- **Certificado de participação** (`/minha-conta/inscricoes/<id>/certificado`): uma folha em paisagem por atleta, para
+  imprimir ou salvar em PDF, com o evento, a modalidade, a categoria, a data e o local.
+- **Pesquisa de satisfação**: o responsável dá uma nota de 1 a 5 e, se quiser, um comentário (uma resposta por
+  inscrição). Não sai e-mail pedindo a resposta: a pessoa vê a pesquisa quando abre a inscrição.
+
+Na área do evento, **Satisfação** mostra a nota média, a taxa de resposta (respostas ÷ inscrições com presença), a
+distribuição das notas e os comentários por modalidade. O gestor vê só as modalidades dele.
 
 ## Testes de tela com a API
 
@@ -296,8 +324,8 @@ não cria evento nem projeto, mas cria e edita as modalidades e as categorias de
 
 1. **Dados.** Crie `apps/api/prisma/conteudo/<nome>.ts` exportando um `DadosEvento` (ou `DadosProjeto`), no molde
    de `festival-2027.ts` (os exemplos de `conteudo/exemplo/` mostram evento simples, projeto com turmas e notícias).
-   O `slug` vira o endereço (`/eventos/<slug>`). Ali ficam a aparência (cor, ícone, pictograma, logo), `publicado` e
-   `destaque`.
+   O `slug` vira o endereço (`/eventos/<slug>`). Ali ficam a aparência do evento (cor, ícone, logo), a aparência
+   inicial de cada modalidade (cor, ícone, pictograma), `publicado` e `destaque`.
 2. **Seed.** Acrescente uma linha `await semearEvento(prisma, MEU_EVENTO)` (ou `semearProjeto`) em
    `apps/api/prisma/seed.ts`.
 3. **Página.** O evento já aparece com a página padrão (`PaginaEvento`). Se ele tiver visual próprio, como o Festival,
@@ -308,12 +336,13 @@ não cria evento nem projeto, mas cria e edita as modalidades e as categorias de
    site e no painel na hora (o cache do site dura poucos minutos).
 
 O seed pode rodar quantas vezes precisar. Ele **não sobrescreve** o que a organização editou pelo painel (textos,
-datas, modalidades, categorias, vagas, prazos e documentos exigidos): no que já existe, só atualiza a aparência, a
-ordem, `publicado`, `destaque` e `ativo`.
+datas, modalidades e a aparência delas, categorias, vagas, prazos e documentos exigidos): no que já existe, só
+atualiza a aparência do evento, a ordem, `publicado`, `destaque` e `ativo`.
 
-**Modalidade criada pelo painel** nasce com a aparência padrão (cor do rodízio e ícone de bola). Para trocar, copie a
-entrada dela (mesmo `slug`) para o arquivo de dados do evento com a cor, o ícone ou o pictograma certos e rode o seed.
-As categorias dela, criadas no painel, continuam como estão.
+**Cor e ícone da modalidade** são escolhidos no painel (modalidade › Dados e foto › Aparência e situação): uma das 6
+cores do portal e um ícone esportivo do banco de ícones (ou, sem ele, um ícone simples). A modalidade criada pelo
+painel nasce com a próxima cor do rodízio e o ícone de bola; a do código nasce com o que está no arquivo do evento.
+Depois disso, só o painel muda: o seed não mexe mais na aparência de modalidade que já existe.
 
 **Modalidade sem categoria** (prova nova ainda sem vagas definidas, ou aulão que por enquanto só está na
 programação, como os do Festival 2027) aparece no site com dia, horário e local e o aviso de que as inscrições ainda

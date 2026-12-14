@@ -64,6 +64,13 @@
   externa do backup cifrada com `age`, "sair de todos os aparelhos" (cidadão e painel), CSP completa, `SITE_URL`
   obrigatório em produção, nginx endurecido e antivírus ClamAV nos documentos enviados.
 
+- Código por e-mail no login do painel (segundo fator; aparelho lembrado por 30 dias).
+- Atendimento e melhorias depois da prova (`feat/atendimento-e-melhorias`): tela **Atendimento** no painel (achar
+  a pessoa, reenviar a confirmação do e-mail, desbloquear o login e excluir a conta a pedido), cor e ícone da
+  modalidade escolhidos no painel, certificado de participação e pesquisa de satisfação para quem teve presença no
+  check-in (resumo na aba Satisfação do evento), a API de dev reinicia quando o `.env` muda e o `.env.example` da API
+  completo. Detalhes em `docs/operacao.md`.
+
 ## Próximos passos
 
 Para colocar no ar (tarefas no servidor e com a Prefeitura, passo a passo em `infra/README.md`):
@@ -71,14 +78,10 @@ Para colocar no ar (tarefas no servidor e com a Prefeitura, passo a passo em `in
 - E-mail institucional (SMTP) com SPF, DKIM e DMARC no domínio da Prefeitura. Sem ele ninguém confirma a conta.
 - Domínio com HTTPS, firewall, segredos de produção, cron do backup e dos alertas, ClamAV e o par de chaves `age` do
   backup (a privada guardada fora do servidor).
-- Código por e-mail no login do painel (segundo fator), na branch `feat/codigo-email-painel`.
 - Revisão jurídica da política de privacidade, com o contato do encarregado de dados.
 
 Funcionalidades que podem vir depois:
 
-- Atendimento no painel: buscar uma pessoa, reenviar a confirmação, desbloquear o login e excluir a conta a pedido
-  presencial (hoje exige um script no banco). A correção de CPF e de data de nascimento continua por chamado à
-  administração do site.
-- Cor e pictograma da modalidade escolhidos no painel (hoje só pelo código e o seed).
-- Certificado de participação para quem teve presença no check-in e pesquisa de satisfação depois da prova.
+- Correção de CPF e de data de nascimento pelo Atendimento (hoje por chamado à administração do site).
+- E-mail depois da prova convidando para a pesquisa de satisfação (hoje ela aparece só no detalhe da inscrição).
 - Avisos automáticos por WhatsApp pela API oficial (tem custo por mensagem; hoje é por botão).
