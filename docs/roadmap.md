@@ -70,6 +70,11 @@
   modalidade escolhidos no painel, certificado de participação e pesquisa de satisfação para quem teve presença no
   check-in (resumo na aba Satisfação do evento), a API de dev reinicia quando o `.env` muda e o `.env.example` da API
   completo. Detalhes em `docs/operacao.md`.
+- E-mails com a identidade da Secretaria (marca, título, botão, rodapé com a LAB-ISA) e respostas para o e-mail da
+  Secretaria (`SMTP_REPLY_TO`) (PRs #88 e #89).
+- Histórico do atleta (`feat/historico-atleta`): aba Meu histórico na Minha conta (participações por ano, presença,
+  colocação e certificado, filtro por dependente) e a colocação ligada à inscrição ao salvar o resultado. Design:
+  `docs/superpowers/specs/2026-12-14-historico-atleta-design.md`.
 
 ## Próximos passos
 

@@ -292,6 +292,25 @@ a pessoa da organização, do próprio WhatsApp.
 Cada ação fica no **Histórico** (sem o nome da pessoa). Corrigir CPF ou data de nascimento continua por chamado à
 administração do site.
 
+## Histórico do atleta e resultados
+
+Minha conta › **Meu histórico** mostra as participações confirmadas da pessoa e dos dependentes, por ano, com a
+presença, a colocação e o certificado. A colocação só aparece quando o resultado está **publicado** e o nome lançado
+é o de uma inscrição confirmada da categoria.
+
+Ao lançar a classificação final no painel, o campo sugere os inscritos. Cada nome mostra **Inscrito** (entra no
+histórico) ou **Fora da lista** (aceito no resultado, mas não entra no histórico de ninguém). Se dois inscritos têm o
+mesmo nome na categoria, nenhum dos dois é ligado: troque o nome da equipe de um deles e salve de novo. Na categoria
+com chaveamento, a ligação vem da chave.
+
+Resultados lançados antes dessa mudança só se ligam quando forem salvos de novo. Para ligar todos de uma vez no
+servidor (depois do deploy):
+
+```bash
+pnpm --filter festival-verao-back db:ligar-resultados             # prévia: quantos colocados ligaria por categoria
+pnpm --filter festival-verao-back db:ligar-resultados -- --gravar  # grava
+```
+
 ## Certificado e pesquisa de satisfação
 
 Quando o check-in marca a presença de uma inscrição confirmada, o detalhe da inscrição (Minha conta) ganha o bloco

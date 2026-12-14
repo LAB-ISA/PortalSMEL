@@ -1,6 +1,7 @@
 "use server";
 
 import { CHAVES_FOTO_CAPA, TIPOS_MODALIDADE, type Resultado, type TipoModalidade } from "@festival-de-verao/shared-types";
+import { corpoDoResultado } from "@/lib/resultado-envio";
 import { refresh, updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { api, ErroApi } from "@/lib/api/cliente";
@@ -282,12 +283,11 @@ export async function salvarRedes(_estado: EstadoFormulario, form: FormData): Pr
 /** Lança ou corrige o resultado de uma categoria. A validação é a mesma do back (`validarResultado`). */
 export async function salvarResultado(categoriaId: string, resultado: Resultado, publicado: boolean): Promise<EstadoFormulario> {
   if (!UUID.test(categoriaId)) return { erro: "Categoria inválida." };
-  const { classificacao, grupos, mataMata } = resultado;
   try {
     await api(`/admin/categorias/${categoriaId}/resultado`, {
       metodo: "PUT",
       token: await token(),
-      corpo: { classificacao, grupos, mataMata, publicado },
+      corpo: corpoDoResultado(resultado, publicado),
     });
   } catch (e) {
     return { erro: mensagemDeErro(e) };
