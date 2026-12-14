@@ -55,6 +55,7 @@ export default async function PaginaAdminModalidades({ params }: PageProps<"/adm
                   <span className={cx("inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-bold", s.classe)}>
                     <Icone nome={s.icone} tamanho={14} traco={2.2} /> {s.rotulo}
                   </span>
+                  {m.tipo === "aulao" && <span className="rounded-full bg-azul-claro px-2.5 py-1 text-xs font-bold text-azul-escuro">Aulão</span>}
                   <FormatoSelo formato={m.formato} />
                   <span className="rounded-full bg-areia px-2.5 py-1 text-xs font-semibold text-tinta-2">
                     {m.atletasMin === m.atletasMax ? m.atletasMin : `${m.atletasMin}–${m.atletasMax}`} por inscrição

@@ -1,6 +1,6 @@
 // Festival de Verão Saquarema 2027: o conteúdo que a equipe mantém no código. Rodar o seed de novo só atualiza a
 // aparência (ver semear.ts); o resto a organização edita pelo painel.
-import { CORES_ONDA, IdPictograma, PICTOGRAMAS } from '@festival-de-verao/shared-types';
+import { CORES_ONDA, IdPictograma, PICTOGRAMAS, TipoModalidade } from '@festival-de-verao/shared-types';
 import { ID_FESTIVAL_2027 } from '../../src/common/constants/eventos.constants';
 import { DadosEvento, DadosModalidade } from './semear';
 
@@ -19,6 +19,8 @@ interface ModalidadeInicial {
   contatoWhatsapp: string;
   /** Desenho da modalidade quando o slug não é o de um pictograma (null = sem desenho, usa o ícone de pessoas). */
   pictograma?: IdPictograma | null;
+  /** Padrão: competição. */
+  tipo?: TipoModalidade;
   categorias: Array<{
     nome: string;
     slug: string;
@@ -311,6 +313,7 @@ export const MODALIDADES_INICIAIS: ModalidadeInicial[] = [
     contatoNome: 'Organização Festival de Verão',
     contatoWhatsapp: '5522999844441',
     pictograma: null,
+    tipo: 'aulao',
     categorias: [],
   },
   {
@@ -322,6 +325,7 @@ export const MODALIDADES_INICIAIS: ModalidadeInicial[] = [
     contatoNome: 'Organização Festival de Verão',
     contatoWhatsapp: '5522999844441',
     pictograma: null,
+    tipo: 'aulao',
     categorias: [],
   },
   {
@@ -333,6 +337,7 @@ export const MODALIDADES_INICIAIS: ModalidadeInicial[] = [
     contatoNome: 'Organização Festival de Verão',
     contatoWhatsapp: '5522999844441',
     pictograma: null,
+    tipo: 'aulao',
     categorias: [],
   },
   {
@@ -344,6 +349,7 @@ export const MODALIDADES_INICIAIS: ModalidadeInicial[] = [
     contatoNome: 'Organização Festival de Verão',
     contatoWhatsapp: '5522999844441',
     pictograma: null,
+    tipo: 'aulao',
     categorias: [],
   },
   {
@@ -355,6 +361,7 @@ export const MODALIDADES_INICIAIS: ModalidadeInicial[] = [
     contatoNome: 'Organização Festival de Verão',
     contatoWhatsapp: '5522999844441',
     pictograma: null,
+    tipo: 'aulao',
     categorias: [],
   },
   {
@@ -366,6 +373,7 @@ export const MODALIDADES_INICIAIS: ModalidadeInicial[] = [
     contatoNome: 'Organização Festival de Verão',
     contatoWhatsapp: '5522999844441',
     pictograma: null,
+    tipo: 'aulao',
     categorias: [],
   },
   {
@@ -377,6 +385,7 @@ export const MODALIDADES_INICIAIS: ModalidadeInicial[] = [
     contatoNome: 'Organização Festival de Verão',
     contatoWhatsapp: '5522999844441',
     pictograma: null,
+    tipo: 'aulao',
     categorias: [],
   },
   {
@@ -388,6 +397,7 @@ export const MODALIDADES_INICIAIS: ModalidadeInicial[] = [
     contatoNome: 'Organização Festival de Verão',
     contatoWhatsapp: '5522999844441',
     pictograma: null,
+    tipo: 'aulao',
     categorias: [],
   },
   {
@@ -399,6 +409,7 @@ export const MODALIDADES_INICIAIS: ModalidadeInicial[] = [
     contatoNome: 'Organização Festival de Verão',
     contatoWhatsapp: '5522999844441',
     pictograma: null,
+    tipo: 'aulao',
     categorias: [],
   },
 ];
@@ -458,6 +469,7 @@ const modalidades: DadosModalidade[] = emOrdem.map((m, i) => ({
   cor: CORES_ONDA[i % CORES_ONDA.length],
   icone: pictogramaDe(m) === null ? 'pessoas' : 'bola',
   pictograma: pictogramaDe(m),
+  tipo: m.tipo,
   documentos: DOCUMENTOS_FESTIVAL,
   categorias: m.categorias.map((c) => ({
     slug: c.slug,

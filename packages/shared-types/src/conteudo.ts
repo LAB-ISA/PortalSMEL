@@ -32,6 +32,10 @@ export type IdPictograma = (typeof PICTOGRAMAS)[number];
 export const ICONES_CONTEUDO = ['ondas', 'remo', 'bola', 'raquete', 'pessoas', 'sol'] as const;
 export type IconeConteudo = (typeof ICONES_CONTEUDO)[number];
 
+/** Competição (com categorias e inscrição) ou aulão (atividade aberta das academias parceiras). Escolhido no painel. */
+export const TIPOS_MODALIDADE = ['competicao', 'aulao'] as const;
+export type TipoModalidade = (typeof TIPOS_MODALIDADE)[number];
+
 export const GENEROS_CATEGORIA = ['masculino', 'feminino', 'misto', 'livre'] as const;
 export type GeneroCategoria = (typeof GENEROS_CATEGORIA)[number];
 
@@ -71,6 +75,8 @@ export interface Modalidade {
   slug: string;
   nome: string;
   formato: Formato;
+  /** Competição ou aulão (o site filtra por isso). */
+  tipo: TipoModalidade;
   atletasMin: number;
   atletasMax: number;
   descricao: string;

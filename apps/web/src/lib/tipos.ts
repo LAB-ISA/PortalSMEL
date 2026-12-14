@@ -19,6 +19,7 @@ export type {
   Resultado,
   SituacaoEvento,
   SituacaoModalidade,
+  TipoModalidade,
   Turma,
 } from "@festival-de-verao/shared-types";
 

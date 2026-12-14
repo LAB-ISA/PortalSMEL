@@ -311,5 +311,9 @@ programação, como os do Festival 2027) aparece no site com dia, horário e loc
 vão ser divulgadas, sem formato, documentos nem regulamento. Quando a organização cria a primeira categoria pelo
 painel (Eventos › Categorias), a página passa a mostrar as vagas e a aceitar inscrições.
 
+**Competição ou aulão:** na tela da modalidade (Eventos › Modalidades › editar), o campo **Tipo** diz se ela é uma
+competição ou um aulão. Na página do evento, o botão **Aulões** mostra só os aulões, e Individual, Dupla e Equipe
+mostram só as competições (o botão Aulões só aparece se o evento tiver algum). Modalidade nova nasce como competição.
+
 **Fotos** de capa enviadas pelo painel ficam em `PUBLIC_STORAGE_PATH` (convertidas para WebP) e entram no backup
 (`infra/backup.example.sh`).

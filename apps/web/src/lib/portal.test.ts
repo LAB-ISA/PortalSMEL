@@ -35,6 +35,8 @@ import {
   rotuloFormato,
   horaInicio,
   tituloMes,
+  filtrarModalidades,
+  temAuloes,
 } from "./portal";
 import type { Categoria, Evento, Modalidade, Noticia, Projeto, Turma } from "./tipos";
 
@@ -46,6 +48,7 @@ function modalidade(parcial: Partial<Modalidade> & Pick<Modalidade, "slug" | "no
   return {
     id: parcial.slug,
     formato: "individual",
+    tipo: "competicao",
     atletasMin: 1,
     atletasMax: 1,
     descricao: "",
@@ -451,5 +454,40 @@ describe("vagas da modalidade", () => {
     expect(unidadeVaga(modalidade({ ...base, formato: "individual" }), 1)).toBe("vaga");
     expect(unidadeVaga(modalidade({ ...base, formato: "dupla" }), 2)).toBe("duplas");
     expect(unidadeVaga(modalidade({ ...base, formato: "equipe" }), 1)).toBe("equipe");
+  });
+});
+
+describe("filtrarModalidades (lista do Festival)", () => {
+  const base = { eventoSlug: "festival", dataISO: "2027-01-10" };
+  const surf = modalidade({ ...base, slug: "surf", nome: "Surf", local: "Garota de Itaúna" });
+  const volei = modalidade({ ...base, slug: "volei", nome: "Vôlei de Praia", formato: "dupla", local: "Barrinha" });
+  const lotada = modalidade({ ...base, slug: "lotada", nome: "Lotada", categorias: [categoria(2, 2)] });
+  const crossfit = modalidade({ ...base, slug: "crossfit", nome: "Crossfit Mitra", tipo: "aulao", local: "Barrinha", categorias: [] });
+  const todas = [surf, volei, lotada, crossfit];
+  const slugs = (l: Modalidade[]) => l.map((m) => m.slug);
+
+  test("Todas: competições e aulões", () => {
+    expect(slugs(filtrarModalidades(todas, { filtro: "todas", busca: "", soComVagas: false }))).toEqual(["surf", "volei", "lotada", "crossfit"]);
+  });
+
+  test("Aulões: só os aulões", () => {
+    expect(slugs(filtrarModalidades(todas, { filtro: "aulao", busca: "", soComVagas: false }))).toEqual(["crossfit"]);
+  });
+
+  test("Individual, Dupla e Equipe: só competições, mesmo que o aulão conte como individual", () => {
+    expect(slugs(filtrarModalidades(todas, { filtro: "individual", busca: "", soComVagas: false }))).toEqual(["surf", "lotada"]);
+    expect(slugs(filtrarModalidades(todas, { filtro: "dupla", busca: "", soComVagas: false }))).toEqual(["volei"]);
+    expect(slugs(filtrarModalidades(todas, { filtro: "equipe", busca: "", soComVagas: false }))).toEqual([]);
+  });
+
+  test("busca por nome ou local e só com vagas continuam valendo junto com o filtro", () => {
+    expect(slugs(filtrarModalidades(todas, { filtro: "todas", busca: "barrinha", soComVagas: false }))).toEqual(["volei", "crossfit"]);
+    expect(slugs(filtrarModalidades(todas, { filtro: "aulao", busca: "mitra", soComVagas: false }))).toEqual(["crossfit"]);
+    expect(slugs(filtrarModalidades(todas, { filtro: "todas", busca: "", soComVagas: true }))).toEqual(["surf", "volei"]);
+  });
+
+  test("temAuloes: o botão Aulões só aparece quando existe algum", () => {
+    expect(temAuloes(todas)).toBe(true);
+    expect(temAuloes([surf, volei])).toBe(false);
   });
 });

@@ -13,6 +13,22 @@ test.describe("Festival de Verão", () => {
     await expect(cartao.getByRole("list", { name: "Formato" })).toHaveCount(0);
   });
 
+  test("o botão Aulões mostra só os aulões; Individual mostra só as competições", async ({ page }) => {
+    await page.goto(FESTIVAL);
+    const lista = page.locator("#modalidades");
+    const filtros = lista.getByRole("group", { name: "Filtrar modalidades" });
+    const cartao = (nome: string) => lista.getByRole("link").filter({ has: page.getByText(nome, { exact: true }) });
+
+    await filtros.getByRole("button", { name: "Aulões" }).click();
+    await expect(filtros.getByRole("button", { name: "Aulões" })).toHaveAttribute("aria-pressed", "true");
+    await expect(cartao("Crossfit Mitra")).toBeVisible();
+    await expect(cartao("Surf")).toHaveCount(0);
+
+    await filtros.getByRole("button", { name: "Individual" }).click();
+    await expect(cartao("Surf")).toBeVisible();
+    await expect(cartao("Crossfit Mitra")).toHaveCount(0);
+  });
+
   test("aulão só na programação: dia, hora e local, sem categorias, documentos nem inscrição", async ({ page }) => {
     await page.goto(`${FESTIVAL}/crossfit-mitra`);
     await expect(page.getByRole("heading", { level: 1, name: "Crossfit Mitra" })).toBeVisible();

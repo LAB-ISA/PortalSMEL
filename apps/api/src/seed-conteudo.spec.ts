@@ -139,6 +139,8 @@ describe('semearEvento', () => {
       expect(args.update).not.toHaveProperty(campo);
     }
     expect(args.update).toEqual({ cor: 'roxo', icone: 'bola', pictograma: null });
+    // O tipo (competição/aulão) só entra na criação: depois quem decide é o painel.
+    expect(args.create.tipo).toBe('competicao');
     expect(args.create.documentos).toEqual({
       create: [
         { ordem: 1, tipo: { connect: { slug: 'identidade' } } },
@@ -267,8 +269,11 @@ describe('Festival 2027 no seed', () => {
       'danca-sandro-luiz': ['2027-01-30', '17h', 'Barrinha'],
     };
     for (const [slug, [dataProva, horarioResumo, local]] of Object.entries(auloes)) {
-      expect(porSlug[slug]).toMatchObject({ dataProva, horarioResumo, local, categorias: [] });
+      expect(porSlug[slug]).toMatchObject({ dataProva, horarioResumo, local, categorias: [], tipo: 'aulao' });
     }
+    // Só os aulões nascem como aulão; o resto é competição (tipo ausente = competição).
+    const marcadosAulao = FESTIVAL_2027.modalidades.filter((m) => m.tipo === 'aulao').map((m) => m.slug);
+    expect(marcadosAulao.sort()).toEqual(Object.keys(auloes).sort());
     expect(porSlug['mitra'].dataResumo).toBe('16/01, 23/01 e 30/01');
   });
 

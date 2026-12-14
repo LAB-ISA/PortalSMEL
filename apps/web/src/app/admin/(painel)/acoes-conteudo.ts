@@ -1,6 +1,6 @@
 "use server";
 
-import { CHAVES_FOTO_CAPA, type Resultado } from "@festival-de-verao/shared-types";
+import { CHAVES_FOTO_CAPA, TIPOS_MODALIDADE, type Resultado, type TipoModalidade } from "@festival-de-verao/shared-types";
 import { refresh, updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { api, ErroApi } from "@/lib/api/cliente";
@@ -90,8 +90,10 @@ export async function salvarModalidade(_estado: EstadoFormulario, form: FormData
   const id = texto(form, "id");
   const eventoSlug = texto(form, "eventoSlug");
   const valores = Object.fromEntries(
-    ["nome", "descricao", "local", "data", "horario", "responsavel", "dataProva"].map((c) => [c, texto(form, c)]),
+    ["nome", "descricao", "local", "data", "horario", "responsavel", "dataProva", "tipo"].map((c) => [c, texto(form, c)]),
   );
+  const tipo = (valores.tipo || "competicao") as TipoModalidade;
+  if (!TIPOS_MODALIDADE.includes(tipo)) return { erro: "Escolha se é competição ou aulão.", valores };
   const corpo = {
     nome: valores.nome,
     descricao: valores.descricao || null,
@@ -100,6 +102,7 @@ export async function salvarModalidade(_estado: EstadoFormulario, form: FormData
     horarioResumo: valores.horario,
     contatoNome: valores.responsavel || null,
     dataProva: valores.dataProva || null,
+    tipo,
     documentos: form.getAll("documentos").map(String),
     ...(form.get("confirmarDocumentos") === "sim" ? { confirmarDocumentos: true } : {}),
   };

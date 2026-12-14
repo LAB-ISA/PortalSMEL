@@ -14,6 +14,7 @@ import type {
   Grupo,
   IconeConteudo,
   IdPictograma,
+  TipoModalidade,
 } from '@festival-de-verao/shared-types';
 
 export interface DadosCategoria {
@@ -45,6 +46,8 @@ export interface DadosModalidade {
   cor: CorOnda;
   icone: IconeConteudo;
   pictograma: IdPictograma | null;
+  /** Competição (padrão) ou aulão; só vale na criação: depois quem muda é o painel. */
+  tipo?: TipoModalidade;
   /** Slugs de `TipoDocumento`, na ordem em que aparecem. */
   documentos: string[];
   categorias: DadosCategoria[];
@@ -175,6 +178,7 @@ export async function semearEvento(
         dataProva: mod.dataProva ? dia(mod.dataProva) : null,
         contatoNome: mod.contatoNome,
         contatoWhatsapp: mod.contatoWhatsapp,
+        tipo: mod.tipo ?? 'competicao',
         ...visual,
         documentos: {
           create: mod.documentos.map((slug, i) => ({ ordem: i + 1, tipo: { connect: { slug } } })),

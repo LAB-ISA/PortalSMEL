@@ -4,9 +4,10 @@ import { useMemo, useState } from "react";
 import { CardModalidadeFestival } from "./CardModalidadeFestival";
 import { Icone } from "@/components/ui/Icone";
 import { cx } from "@/lib/estilos";
-import type { Formato, Modalidade } from "@/lib/tipos";
+import { filtrarModalidades, temAuloes, type FiltroModalidade } from "@/lib/portal";
+import type { Modalidade } from "@/lib/tipos";
 
-const filtros: { id: "todas" | Formato; rotulo: string }[] = [
+const filtrosBase: { id: FiltroModalidade; rotulo: string }[] = [
   { id: "todas", rotulo: "Todas" },
   { id: "individual", rotulo: "Individual" },
   { id: "dupla", rotulo: "Dupla" },
@@ -15,24 +16,21 @@ const filtros: { id: "todas" | Formato; rotulo: string }[] = [
 
 /** Lista de modalidades no visual do Festival (só na página do Festival). */
 export function ListaModalidadesFestival({ modalidades }: { modalidades: Modalidade[] }) {
-  const [formato, setFormato] = useState<"todas" | Formato>("todas");
+  const [formato, setFormato] = useState<FiltroModalidade>("todas");
   const [busca, setBusca] = useState("");
   const [soComVagas, setSoComVagas] = useState(false);
 
-  const lista = useMemo(() => {
-    const termo = busca.trim().toLowerCase();
-    return modalidades.filter((m) => {
-      if (formato !== "todas" && m.formato !== formato) return false;
-      if (termo && !m.nome.toLowerCase().includes(termo) && !m.local.toLowerCase().includes(termo)) return false;
-      if (soComVagas && !m.categorias.some((c) => c.inscritos < c.vagas)) return false;
-      return true;
-    });
-  }, [modalidades, formato, busca, soComVagas]);
+  const lista = useMemo(
+    () => filtrarModalidades(modalidades, { filtro: formato, busca, soComVagas }),
+    [modalidades, formato, busca, soComVagas],
+  );
+  // "Aulões" (escolhido no painel, em cada modalidade) só aparece se o evento tiver algum.
+  const filtros = temAuloes(modalidades) ? [...filtrosBase, { id: "aulao" as const, rotulo: "Aulões" }] : filtrosBase;
 
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-3 rounded-2xl bg-areia p-3 sm:p-4 lg:flex-row lg:items-center lg:justify-between">
-        <div role="group" aria-label="Filtrar por formato" className="flex flex-wrap gap-2">
+        <div role="group" aria-label="Filtrar modalidades" className="flex flex-wrap gap-2">
           {filtros.map((f) => (
             <button
               key={f.id}
