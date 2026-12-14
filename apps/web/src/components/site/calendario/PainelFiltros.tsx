@@ -151,7 +151,7 @@ export function PainelFiltros({ mes, filtros: daUrl, eventos, logado }: Props) {
             aria-labelledby={`${id}-titulo`}
             className={cx(
               "fixed inset-x-0 bottom-0 z-50 flex max-h-[85dvh] flex-col rounded-t-xl bg-white shadow-2xl",
-              "sm:absolute sm:inset-x-auto sm:bottom-auto sm:right-0 sm:top-full sm:mt-2 sm:max-h-[min(36rem,80vh)] sm:w-80 sm:rounded-md sm:border sm:border-linha sm:shadow-lg",
+              "sm:absolute sm:inset-x-auto sm:bottom-auto sm:right-0 sm:top-full sm:mt-2 sm:max-h-[min(32rem,75vh)] sm:w-80 sm:rounded-md sm:border sm:border-linha sm:shadow-lg",
             )}
           >
             <div className="flex items-center justify-between border-b border-linha px-4 py-3">
@@ -180,7 +180,7 @@ export function PainelFiltros({ mes, filtros: daUrl, eventos, logado }: Props) {
               {evento && evento.modalidades.length > 0 && (
                 <fieldset className="flex flex-col gap-0.5">
                   <legend className="mb-1 px-3 text-xs font-bold uppercase text-tinta-2">Modalidade</legend>
-                  <div className="flex max-h-48 flex-col gap-0.5 overflow-y-auto">
+                  <div className="flex max-h-44 flex-col gap-0.5 overflow-y-auto">
                     <Opcao nome={`${id}-modalidade`} valor="" marcada={!filtros.modalidade} aoEscolher={() => mudar({ modalidade: undefined })}>
                       Todas as modalidades
                     </Opcao>
@@ -226,7 +226,8 @@ export function PainelFiltros({ mes, filtros: daUrl, eventos, logado }: Props) {
               )}
             </div>
 
-            <div className="flex items-center justify-between gap-3 border-t border-linha px-4 py-3">
+            {/* No celular, o rodapé deixa a direita livre para o botão flutuante de Acessibilidade, que fica por cima de tudo. */}
+            <div className="flex items-center gap-4 border-t border-linha py-3 pl-4 pr-24 sm:justify-between sm:pr-4">
               <button
                 type="button"
                 onClick={() => aplicar({})}
