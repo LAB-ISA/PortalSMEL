@@ -22,3 +22,16 @@ export function marcaDoNome(nome: string, inscritos: string[]): "inscrito" | "fo
   const k = chaveNome(nome);
   return inscritos.some((i) => chaveNome(i) === k) ? "inscrito" : "fora";
 }
+
+/**
+ * Resultado de uma categoria para o editor do painel: o gravado ou um vazio, sempre com os inscritos confirmados da
+ * categoria (vêm à parte, `GET /admin/resultados/inscritos`, porque categoria sem resultado também precisa deles).
+ */
+export function resultadoParaEditar(
+  existente: Resultado | undefined,
+  base: Pick<Resultado, "eventoSlug" | "modalidadeSlug" | "categoriaId" | "categoria">,
+  inscritos: Record<string, string[]>,
+): Resultado {
+  const resultado = existente ?? { ...base, publicado: false, classificacao: [], grupos: null, mataMata: null };
+  return { ...resultado, inscritos: inscritos[base.categoriaId] ?? [] };
+}

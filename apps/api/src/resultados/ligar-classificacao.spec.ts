@@ -1,4 +1,4 @@
-import { ligarClassificacao, preferidosDosParticipantes } from './ligar-classificacao';
+import { ligarClassificacao, preferidosDaChave, preferidosDaClassificacao } from './ligar-classificacao';
 
 function insc(id: string, nomeEquipe: string | null, ...nomes: string[]) {
   return { id, nomeEquipe, integrantes: nomes.map((nomeCompleto, i) => ({ nomeCompleto, ordem: i + 1 })) };
@@ -43,11 +43,31 @@ describe('ligarClassificacao (colocação → inscrição confirmada da categori
     expect(r[0].inscricaoId).toBe('i-2');
   });
 
-  it('preferidosDosParticipantes usa só quem tem inscrição, pela chave do nome', () => {
-    const m = preferidosDosParticipantes([
-      { nome: ' Tubarões ', inscricaoId: 'i-1' },
-      { nome: 'Convidado', inscricaoId: null },
+  it('preferido de inscrição que não está mais confirmada é ignorado (cancelada perde a ligação)', async () => {
+    findMany.mockResolvedValue([insc('i-1', 'Tubarões')]);
+    const r = await ligarClassificacao(db, 'c-1', [{ posicao: 1, nome: 'Gaivotas' }], new Map([['gaivotas', 'i-cancelada']]));
+    expect(r[0]).not.toHaveProperty('inscricaoId');
+  });
+
+  it('preferidosDaClassificacao: as ligações já gravadas, pela chave do nome', () => {
+    const m = preferidosDaClassificacao([
+      { posicao: 1, nome: ' Tubarões ', inscricaoId: 'i-1' },
+      { posicao: 2, nome: 'Convidado' },
     ]);
     expect([...m.entries()]).toEqual([['tubarões', 'i-1']]);
+  });
+
+  it('preferidosDaChave: homônimos pelo nome único da chave ("Lucas Silva (2)"); quem saiu da chave não entra', () => {
+    const estrutura = { grupos: [{ participantes: ['pA', 'pB'] }], mataMata: null } as never;
+    const m = preferidosDaChave(estrutura, [
+      { id: 'pA', nome: 'Lucas Silva', inscricaoId: 'iA' },
+      { id: 'pB', nome: 'Lucas Silva', inscricaoId: 'iB' },
+      { id: 'pC', nome: 'Desistente', inscricaoId: 'iC' },
+      { id: 'pD', nome: 'Convidado', inscricaoId: null },
+    ]);
+    expect([...m.entries()]).toEqual([
+      ['lucas silva', 'iA'],
+      ['lucas silva (2)', 'iB'],
+    ]);
   });
 });

@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import type { Resultado } from "@festival-de-verao/shared-types";
-import { corpoDoResultado, marcaDoNome } from "./resultado-envio";
+import { corpoDoResultado, marcaDoNome, resultadoParaEditar } from "./resultado-envio";
 
 const resultado: Resultado = {
   eventoSlug: "copa",
@@ -41,5 +41,25 @@ describe("marcaDoNome (sinal ao lado de cada colocado)", () => {
   });
   test("campo vazio não mostra nada", () => {
     expect(marcaDoNome("  ", ["Bacaxá FC"])).toBeNull();
+  });
+});
+
+describe("resultadoParaEditar", () => {
+  const base = { eventoSlug: "copa", modalidadeSlug: "futsal", categoriaId: "c-2", categoria: "Sub-17" };
+
+  test("categoria sem resultado gravado já vem com os inscritos (sugestões e marca Inscrito)", () => {
+    const r = resultadoParaEditar(undefined, base, { "c-2": ["Bacaxá FC", "Itaúna"] });
+    expect(r).toMatchObject({ ...base, publicado: false, classificacao: [], grupos: null, mataMata: null });
+    expect(r.inscritos).toEqual(["Bacaxá FC", "Itaúna"]);
+  });
+
+  test("resultado gravado mantém o que veio e usa os inscritos da categoria", () => {
+    const r = resultadoParaEditar(resultado, { ...base, categoriaId: "c-1" }, { "c-1": ["Tubarões"] });
+    expect(r.classificacao).toBe(resultado.classificacao);
+    expect(r.inscritos).toEqual(["Tubarões"]);
+  });
+
+  test("sem inscritos da categoria fica lista vazia", () => {
+    expect(resultadoParaEditar(undefined, base, {}).inscritos).toEqual([]);
   });
 });

@@ -35,7 +35,7 @@ import {
 } from '@prisma/client';
 import type { AuthenticatedAdmin } from '../admin-auth/strategies/admin-jwt.strategy';
 import { HistoricoService } from '../historico/historico.service';
-import { ligarClassificacao, preferidosDosParticipantes } from '../resultados/ligar-classificacao';
+import { ligarClassificacao, preferidosDaChave } from '../resultados/ligar-classificacao';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   AgendaPartidaDto,
@@ -428,7 +428,7 @@ export class ChaveamentosService {
     };
     // Liga cada colocado à inscrição (histórico do atleta): o participante da chave já sabe a dele.
     const ligada = r.classificacao
-      ? await ligarClassificacao(tx, categoria.id, r.classificacao, preferidosDosParticipantes(row.participantes))
+      ? await ligarClassificacao(tx, categoria.id, r.classificacao, preferidosDaChave(estrutura, row.participantes))
       : null;
     const classificacao = ligada ? { classificacao: ligada as unknown as Prisma.InputJsonValue } : {};
     await tx.resultado.upsert({

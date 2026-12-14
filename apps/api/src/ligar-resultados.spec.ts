@@ -28,6 +28,15 @@ describe('ligarResultados (script para os resultados lançados antes do históri
     expect(prisma.resultado.update).not.toHaveBeenCalled();
   });
 
+  it('mantém a ligação já gravada (equipe renomeada) em vez de refazer só pelo nome', async () => {
+    const prisma = prismaFalso();
+    prisma.resultado.findMany.mockResolvedValue([
+      { categoriaId: 'c-1', categoria: { nome: 'Adulto', modalidade: { nome: 'Futsal' }, chaveamento: null }, classificacao: [{ posicao: 1, nome: 'Bacaxá', inscricaoId: 'i-1' }] },
+    ]);
+    await ligarResultados(prisma as never, true);
+    expect(prisma.resultado.update.mock.calls[0][0].data.classificacao).toEqual([{ posicao: 1, nome: 'Bacaxá', inscricaoId: 'i-1' }]);
+  });
+
   it('com gravar, salva a classificação ligada de cada categoria', async () => {
     const prisma = prismaFalso();
     await ligarResultados(prisma as never, true);
