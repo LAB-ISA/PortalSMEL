@@ -3,9 +3,10 @@ import Link from "next/link";
 import { OndaSaquarema } from "@/components/site/inicio/OndaSaquarema";
 import { Icone } from "@/components/ui/Icone";
 import { TopoPagina } from "@/components/ui/Topo";
-import { botao, cx } from "@/lib/estilos";
-import { horaInicio, nomesMeses, SLUG_FESTIVAL, type ItemAgenda } from "@/lib/portal";
+import { cx } from "@/lib/estilos";
+import { horaInicio, type ItemAgenda } from "@/lib/portal";
 import { ehDoFestival } from "@/lib/temaEvento";
+import type { EventoDoMes } from "./CarrosselEventosMes";
 
 /** Logo do Festival em tamanho de marca de dia (decorativa: o texto do dia já diz que é do Festival). */
 export function MiniLogoFestival({ className }: { className?: string }) {
@@ -112,29 +113,16 @@ export function PainelHoje({ provas }: { provas: ItemAgenda[] }) {
   );
 }
 
-/** Faixa do Festival no mês que tem prova dele: a logo, os dias de prova e o atalho para a página do Festival. */
-export function FaixaFestivalDoMes({ itens, mes }: { itens: ItemAgenda[]; mes: number }) {
-  const dias = [...new Set(itens.filter(ehDoFestival).map((i) => Number(i.dataISO.slice(8, 10))))].sort((a, b) => a - b);
-  if (dias.length === 0) return null;
-  const lista = dias.length > 1 ? `${dias.slice(0, -1).join(", ")} e ${dias.at(-1)}` : `${dias[0]}`;
-  return (
-    <section
-      aria-label="Festival de Verão neste mês"
-      className="tema-festival relative isolate flex flex-col gap-4 overflow-hidden rounded-md bg-roxo p-4 text-white sm:flex-row sm:items-center sm:p-5"
-    >
-      <Image src="/marca/ondas.png" alt="" fill sizes="(min-width: 1152px) 1104px, 100vw" className="-z-10 object-cover opacity-25 mix-blend-soft-light" />
-      <span className="flex size-16 shrink-0 items-center justify-center rounded-full bg-white">
-        <MiniLogoFestival className="w-12" />
-      </span>
-      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <p className="titulo text-2xl leading-tight">Festival de Verão em {nomesMeses[mes - 1]}</p>
-        <p className="text-sm text-white/90">
-          {dias.length === 1 ? "Dia" : "Dias"} de prova: {lista}. Os dias do Festival estão marcados na grade.
-        </p>
-      </div>
-      <Link href={`/eventos/${SLUG_FESTIVAL}`} className={cx(botao("festival", "sm"), "min-h-11 shrink-0 self-start px-5 sm:self-auto")}>
-        Ver o Festival
-      </Link>
-    </section>
-  );
+/** Eventos com prova no mês, para o carrossel acima da grade: o Festival primeiro, depois os outros pela primeira data. */
+export function eventosDoMes(itens: ItemAgenda[]): EventoDoMes[] {
+  const porEvento = new Map<string, EventoDoMes>();
+  for (const i of itens) {
+    const e = porEvento.get(i.eventoSlug) ?? { slug: i.eventoSlug, nome: i.evento, cor: i.cor, festival: ehDoFestival(i), dias: [] };
+    const dia = Number(i.dataISO.slice(8, 10));
+    if (!e.dias.includes(dia)) e.dias.push(dia);
+    porEvento.set(i.eventoSlug, e);
+  }
+  return [...porEvento.values()]
+    .map((e) => ({ ...e, dias: e.dias.sort((a, b) => a - b) }))
+    .sort((a, b) => Number(b.festival) - Number(a.festival) || a.dias[0] - b.dias[0]);
 }

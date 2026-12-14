@@ -3,7 +3,8 @@ import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { SeletorModalidade } from "@/components/site/calendario/FiltrosCalendario";
-import { FaixaFestivalDoMes, MiniLogoFestival, PainelHoje, TopoCalendario } from "@/components/site/calendario/IdentidadeCalendario";
+import { CarrosselEventosMes } from "@/components/site/calendario/CarrosselEventosMes";
+import { eventosDoMes, MiniLogoFestival, PainelHoje, TopoCalendario } from "@/components/site/calendario/IdentidadeCalendario";
 import { Icone } from "@/components/ui/Icone";
 import { cx } from "@/lib/estilos";
 import { fotoDaPagina } from "@/lib/api/capa";
@@ -115,7 +116,7 @@ async function Calendario({ searchParams }: Pick<PageProps<"/calendario">, "sear
         />
       </div>
 
-      <FaixaFestivalDoMes itens={doMes} mes={atual.mes} />
+      <CarrosselEventosMes key={textoMes(atual)} eventos={eventosDoMes(doMes)} mes={atual.mes} />
 
       {/* Grade do mês. Dia com prova do Festival: fundo de verão (amarelo para rosa) e a logo do Festival. */}
       <div className="overflow-hidden rounded-md border border-linha bg-white">
