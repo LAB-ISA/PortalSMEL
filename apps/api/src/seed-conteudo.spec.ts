@@ -254,6 +254,13 @@ describe('Festival 2027 no seed', () => {
     expect(porSlug['canoagem-de-velocidade']).toBeUndefined();
   });
 
+  it('vagas da organização (30/11/2026): futmesa 12 individuais e 12 duplas, altinha 12 quartetos', () => {
+    const vagas = Object.fromEntries(FESTIVAL_2027.modalidades.flatMap((m) => m.categorias).map((c) => [c.slug, c.limiteVagas]));
+    expect(vagas['futmesa-individual-masculino']).toBe(12);
+    expect(vagas['futmesa-dupla-masculino']).toBe(12);
+    expect(vagas['altinha-quarteto-unissex']).toBe(12);
+  });
+
   it('provas novas e aulões entram sem categoria: a organização cria as vagas pelo painel', () => {
     const porSlug = Object.fromEntries(FESTIVAL_2027.modalidades.map((m) => [m.slug, m]));
     for (const slug of ['natacao', 'atletas-do-futuro', 'beachboxing']) expect(porSlug[slug].categorias).toEqual([]);
