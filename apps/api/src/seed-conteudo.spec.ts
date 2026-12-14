@@ -226,23 +226,80 @@ describe('Festival 2027 no seed', () => {
       local: 'Praias de Saquarema, RJ',
       destaque: true,
       identidade: { corPrincipal: '#ec1270', corTexto: '#ffffff', logo: '/marca/logo-festival.png' },
-      dataInicio: '2027-01-10',
-      dataFim: '2027-02-08',
-      periodo: '10 de janeiro a 8 de fevereiro de 2027',
+      dataInicio: '2027-01-09',
+      dataFim: '2027-01-31',
+      periodo: '9 a 31 de janeiro de 2027',
     });
   });
 
-  it('dá a cada modalidade a data da prova, a cor em rodízio, o pictograma conhecido e o ícone bola', () => {
+  it('segue a programação de janeiro de 2027: dias e locais de cada prova', () => {
+    const porSlug = Object.fromEntries(FESTIVAL_2027.modalidades.map((m) => [m.slug, m]));
+    expect(porSlug['futevolei']).toMatchObject({ dataProva: '2027-01-09', local: 'Barrinha' });
+    expect(porSlug['altinha']).toMatchObject({ dataProva: '2027-01-10', local: 'Barrinha' });
+    expect(porSlug['futmesa']).toMatchObject({ dataProva: '2027-01-10', local: 'Barrinha' });
+    expect(porSlug['natacao']).toMatchObject({ dataProva: '2027-01-10', local: 'Vila', dataResumo: '10/01 (data reserva: 16/01)' });
+    expect(porSlug['volei-de-praia']).toMatchObject({ dataProva: '2027-01-16', local: 'Barrinha', dataResumo: '16/01 e 17/01' });
+    expect(porSlug['bodysurf']).toMatchObject({ dataProva: '2027-01-17', local: 'Vila' });
+    expect(porSlug['beach-tennis']).toMatchObject({ dataProva: '2027-01-22', local: 'Barrinha', dataResumo: '22/01, 23/01 e 24/01' });
+    expect(porSlug['bodyboard']).toMatchObject({ dataProva: '2027-01-24', local: 'Vila' });
+    expect(porSlug['surf']).toMatchObject({ dataProva: '2027-01-30', local: 'Garota de Itaúna' });
+    expect(porSlug['atletas-do-futuro']).toMatchObject({ dataProva: '2027-01-30', local: 'Barrinha' });
+    expect(porSlug['sup']).toMatchObject({ dataProva: '2027-01-31', local: 'Orla do Boqueirão' });
+    expect(porSlug['canoa-oc6']).toMatchObject({ dataProva: '2027-01-31', local: 'Orla do Boqueirão' });
+    expect(porSlug['beachboxing']).toMatchObject({ dataProva: '2027-01-31', local: 'Barrinha' });
+    // Fora da programação nova.
+    expect(porSlug['skimboard']).toBeUndefined();
+    expect(porSlug['canoagem-de-velocidade']).toBeUndefined();
+  });
+
+  it('provas novas e aulões entram sem categoria: a organização cria as vagas pelo painel', () => {
+    const porSlug = Object.fromEntries(FESTIVAL_2027.modalidades.map((m) => [m.slug, m]));
+    for (const slug of ['natacao', 'atletas-do-futuro', 'beachboxing']) expect(porSlug[slug].categorias).toEqual([]);
+    const auloes: Record<string, [string, string, string]> = {
+      'crossfit-mitra': ['2027-01-09', '07h', 'Barrinha'],
+      'fitdance-mitra': ['2027-01-09', '17h', 'Barrinha'],
+      'funcional-monstros': ['2027-01-16', '07h', 'Barrinha'],
+      welitinho: ['2027-01-16', '17h', 'Barrinha'],
+      mitra: ['2027-01-16', 'Horário a confirmar', 'Garota de Itaúna'],
+      'crossfit-saquarema': ['2027-01-23', '07h', 'Barrinha'],
+      'danca-serio-coelho': ['2027-01-23', '17h', 'Barrinha'],
+      'crosstraining-mirante': ['2027-01-30', '07h', 'Barrinha'],
+      'danca-sandro-luiz': ['2027-01-30', '17h', 'Barrinha'],
+    };
+    for (const [slug, [dataProva, horarioResumo, local]] of Object.entries(auloes)) {
+      expect(porSlug[slug]).toMatchObject({ dataProva, horarioResumo, local, categorias: [] });
+    }
+    expect(porSlug['mitra'].dataResumo).toBe('16/01, 23/01 e 30/01');
+  });
+
+  it('dá a cada modalidade a data da prova, a cor em rodízio, o pictograma conhecido e o ícone (bola ou pessoas)', () => {
     const mods = FESTIVAL_2027.modalidades;
-    expect(mods.find((m) => m.slug === 'altinha')).toMatchObject({ dataProva: '2027-01-10', pictograma: 'altinha' });
-    expect(mods.find((m) => m.slug === 'beach-tennis')).toMatchObject({ dataProva: '2027-01-17', pictograma: 'beach-tennis' });
-    expect(mods.find((m) => m.slug === 'surf')).toMatchObject({ dataProva: '2027-02-01', pictograma: 'surf' });
-    // Toda modalidade do Festival tem desenho próprio: nenhuma cai no ícone genérico.
-    expect(mods.filter((m) => m.pictograma === null).map((m) => m.slug)).toEqual([]);
+    expect(mods.find((m) => m.slug === 'altinha')).toMatchObject({ pictograma: 'altinha' });
+    expect(mods.find((m) => m.slug === 'natacao')).toMatchObject({ pictograma: 'natacao' });
+    // Atletas do Futuro é surf: usa o desenho do surf.
+    expect(mods.find((m) => m.slug === 'atletas-do-futuro')).toMatchObject({ pictograma: 'surf' });
+    // Sem desenho próprio só o BeachBoxing e os aulões, que usam o ícone de pessoas.
+    expect(mods.filter((m) => m.pictograma === null).map((m) => m.slug).sort()).toEqual(
+      [
+        'beachboxing',
+        'crossfit-mitra',
+        'crossfit-saquarema',
+        'crosstraining-mirante',
+        'danca-sandro-luiz',
+        'danca-serio-coelho',
+        'fitdance-mitra',
+        'funcional-monstros',
+        'mitra',
+        'welitinho',
+      ].sort(),
+    );
     mods.forEach((m, i) => {
       expect(m.cor).toBe(CORES_ONDA[i % CORES_ONDA.length]);
-      expect(m.icone).toBe('bola');
+      expect(m.icone).toBe(m.pictograma === null ? 'pessoas' : 'bola');
       expect(m.documentos.length).toBeGreaterThan(0);
     });
+    // Em ordem de data: a lista do Festival e o calendário seguem a programação.
+    const datas = mods.map((m) => m.dataProva!);
+    expect([...datas].sort()).toEqual(datas);
   });
 });

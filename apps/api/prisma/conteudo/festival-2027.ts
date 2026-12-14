@@ -17,6 +17,8 @@ interface ModalidadeInicial {
   horarioResumo: string;
   contatoNome: string;
   contatoWhatsapp: string;
+  /** Desenho da modalidade quando o slug não é o de um pictograma (null = sem desenho, usa o ícone de pessoas). */
+  pictograma?: IdPictograma | null;
   categorias: Array<{
     nome: string;
     slug: string;
@@ -32,7 +34,7 @@ export const MODALIDADES_INICIAIS: ModalidadeInicial[] = [
   {
     nome: 'Altinha',
     slug: 'altinha',
-    local: 'Praia de Itaúna - Casarão (Rua dos Robalos)',
+    local: 'Barrinha',
     dataResumo: '10/01',
     horarioResumo: 'Início às 08:00h',
     contatoNome: 'Organização Festival de Verão',
@@ -49,7 +51,7 @@ export const MODALIDADES_INICIAIS: ModalidadeInicial[] = [
   {
     nome: 'Futmesa',
     slug: 'futmesa',
-    local: 'Praia de Itaúna - Casarão (Rua dos Robalos)',
+    local: 'Barrinha',
     dataResumo: '10/01',
     horarioResumo: 'Início às 10:00h',
     contatoNome: 'Organização Festival de Verão',
@@ -72,8 +74,8 @@ export const MODALIDADES_INICIAIS: ModalidadeInicial[] = [
   {
     nome: 'Futevôlei',
     slug: 'futevolei',
-    local: 'Praia de Itaúna - Casarão (Rua dos Robalos)',
-    dataResumo: '11/01',
+    local: 'Barrinha',
+    dataResumo: '09/01',
     horarioResumo: '08:00h (Escolinha e Feminino) / 10:00h (Open)',
     contatoNome: 'Organização Festival de Verão',
     contatoWhatsapp: '5522999844441',
@@ -101,8 +103,8 @@ export const MODALIDADES_INICIAIS: ModalidadeInicial[] = [
   {
     nome: 'Beach Tennis',
     slug: 'beach-tennis',
-    local: 'Praia de Itaúna - Casarão (Rua dos Robalos)',
-    dataResumo: '17/01 e 18/01',
+    local: 'Barrinha',
+    dataResumo: '22/01, 23/01 e 24/01',
     horarioResumo: 'Início às 08:00h',
     contatoNome: 'Organização Festival de Verão',
     contatoWhatsapp: '5522999844441',
@@ -118,8 +120,8 @@ export const MODALIDADES_INICIAIS: ModalidadeInicial[] = [
   {
     nome: 'Vôlei de Praia',
     slug: 'volei-de-praia',
-    local: 'Praia de Itaúna - Casarão (Rua dos Robalos)',
-    dataResumo: '24/01 (Master e Intermediário) e 25/01 (Escolinha e Open)',
+    local: 'Barrinha',
+    dataResumo: '16/01 e 17/01',
     horarioResumo: '08:00h e 10:00h',
     contatoNome: 'Organização Festival de Verão',
     contatoWhatsapp: '5522999844441',
@@ -173,8 +175,8 @@ export const MODALIDADES_INICIAIS: ModalidadeInicial[] = [
   {
     nome: 'Bodyboard',
     slug: 'bodyboard',
-    local: 'Praia de Itaúna - Casarão (Rua dos Robalos)',
-    dataResumo: '31/01',
+    local: 'Vila',
+    dataResumo: '24/01',
     horarioResumo: 'Início às 08:00h',
     contatoNome: 'Adonai',
     contatoWhatsapp: '5521996858509',
@@ -190,8 +192,8 @@ export const MODALIDADES_INICIAIS: ModalidadeInicial[] = [
   {
     nome: 'Surf',
     slug: 'surf',
-    local: 'Praia de Itaúna - Casarão (Rua dos Robalos)',
-    dataResumo: '01/02',
+    local: 'Garota de Itaúna',
+    dataResumo: '30/01',
     horarioResumo: 'Início às 07:30h',
     contatoNome: 'Eduarda',
     contatoWhatsapp: '5522999795311',
@@ -209,23 +211,10 @@ export const MODALIDADES_INICIAIS: ModalidadeInicial[] = [
     ],
   },
   {
-    nome: 'Skimboard',
-    slug: 'skimboard',
-    local: 'Praia de Itaúna - Casarão (Rua dos Robalos)',
-    dataResumo: '07/02',
-    horarioResumo: 'Início às 08:00h',
-    contatoNome: 'Théo',
-    contatoWhatsapp: '5522998998222',
-    categorias: [
-      { nome: 'Iniciante', slug: 'skimboard-iniciante', atletasMin: 1, atletasMax: 1, limiteVagas: 32 },
-      { nome: 'Open', slug: 'skimboard-open', atletasMin: 1, atletasMax: 1, limiteVagas: 32 },
-    ],
-  },
-  {
     nome: 'Canoa OC6',
     slug: 'canoa-oc6',
-    local: 'Areal - Orla da Lagoa de Saquarema',
-    dataResumo: '07/02',
+    local: 'Orla do Boqueirão',
+    dataResumo: '31/01',
     horarioResumo: 'Início às 07:00h',
     contatoNome: 'Ernane',
     contatoWhatsapp: '5521980955488',
@@ -247,8 +236,8 @@ export const MODALIDADES_INICIAIS: ModalidadeInicial[] = [
   {
     nome: 'SUP',
     slug: 'sup',
-    local: 'Areal - Orla da Lagoa de Saquarema',
-    dataResumo: '07/02',
+    local: 'Orla do Boqueirão',
+    dataResumo: '31/01',
     horarioResumo: 'Início às 07:00h',
     contatoNome: 'Mauro',
     contatoWhatsapp: '5522981226492',
@@ -265,25 +254,10 @@ export const MODALIDADES_INICIAIS: ModalidadeInicial[] = [
     ],
   },
   {
-    nome: 'Canoagem de Velocidade',
-    slug: 'canoagem-de-velocidade',
-    local: 'Areal - Orla da Lagoa de Saquarema',
-    dataResumo: '07/02',
-    horarioResumo: 'Início às 07:00h',
-    contatoNome: 'Lauro',
-    contatoWhatsapp: '5522998659294',
-    categorias: [
-      { nome: 'Masculino Infantil', slug: 'canoagem-masculino-infantil', atletasMin: 1, atletasMax: 1, limiteVagas: 24 },
-      { nome: 'Masculino Menor', slug: 'canoagem-masculino-menor', atletasMin: 1, atletasMax: 1, limiteVagas: 24 },
-      { nome: 'Masculino Cadete', slug: 'canoagem-masculino-cadete', atletasMin: 1, atletasMax: 1, limiteVagas: 24 },
-      { nome: 'Feminino Open', slug: 'canoagem-feminino-open', atletasMin: 1, atletasMax: 1, limiteVagas: 24 },
-    ],
-  },
-  {
     nome: 'Bodysurf',
     slug: 'bodysurf',
-    local: 'Praia de Itaúna - Casarão (Rua dos Robalos)',
-    dataResumo: '08/02',
+    local: 'Vila',
+    dataResumo: '17/01',
     horarioResumo: 'Início às 08:00h',
     contatoNome: 'Vinícius',
     contatoWhatsapp: '5522999577535',
@@ -294,6 +268,138 @@ export const MODALIDADES_INICIAIS: ModalidadeInicial[] = [
       { nome: 'Kids Bodysurf', slug: 'bodysurf-kids', atletasMin: 1, atletasMax: 1, limiteVagas: 30 },
       { nome: 'Handsurf Masculino', slug: 'bodysurf-handsurf-masculino', atletasMin: 1, atletasMax: 1, limiteVagas: 30 },
     ],
+  },
+  // Provas novas da programação de janeiro: as categorias e vagas a organização cria pelo painel.
+  {
+    nome: 'Natação',
+    slug: 'natacao',
+    local: 'Vila',
+    dataResumo: '10/01 (data reserva: 16/01)',
+    horarioResumo: 'Horário a confirmar',
+    contatoNome: 'Organização Festival de Verão',
+    contatoWhatsapp: '5522999844441',
+    categorias: [],
+  },
+  {
+    nome: 'Atletas do Futuro',
+    slug: 'atletas-do-futuro',
+    local: 'Barrinha',
+    dataResumo: '30/01',
+    horarioResumo: 'Horário a confirmar',
+    contatoNome: 'Organização Festival de Verão',
+    contatoWhatsapp: '5522999844441',
+    pictograma: 'surf',
+    categorias: [],
+  },
+  {
+    nome: 'BeachBoxing',
+    slug: 'beachboxing',
+    local: 'Barrinha',
+    dataResumo: '31/01',
+    horarioResumo: 'Horário a confirmar',
+    contatoNome: 'Organização Festival de Verão',
+    contatoWhatsapp: '5522999844441',
+    categorias: [],
+  },
+  // Aulões das academias parceiras: por enquanto só na programação, sem inscrição (sem categoria = "Em breve").
+  {
+    nome: 'Crossfit Mitra',
+    slug: 'crossfit-mitra',
+    local: 'Barrinha',
+    dataResumo: '09/01',
+    horarioResumo: '07h',
+    contatoNome: 'Organização Festival de Verão',
+    contatoWhatsapp: '5522999844441',
+    pictograma: null,
+    categorias: [],
+  },
+  {
+    nome: 'Fitdance Mitra',
+    slug: 'fitdance-mitra',
+    local: 'Barrinha',
+    dataResumo: '09/01',
+    horarioResumo: '17h',
+    contatoNome: 'Organização Festival de Verão',
+    contatoWhatsapp: '5522999844441',
+    pictograma: null,
+    categorias: [],
+  },
+  {
+    nome: 'Funcional Monstros',
+    slug: 'funcional-monstros',
+    local: 'Barrinha',
+    dataResumo: '16/01',
+    horarioResumo: '07h',
+    contatoNome: 'Organização Festival de Verão',
+    contatoWhatsapp: '5522999844441',
+    pictograma: null,
+    categorias: [],
+  },
+  {
+    nome: 'Welitinho',
+    slug: 'welitinho',
+    local: 'Barrinha',
+    dataResumo: '16/01',
+    horarioResumo: '17h',
+    contatoNome: 'Organização Festival de Verão',
+    contatoWhatsapp: '5522999844441',
+    pictograma: null,
+    categorias: [],
+  },
+  {
+    nome: 'Mitra',
+    slug: 'mitra',
+    local: 'Garota de Itaúna',
+    dataResumo: '16/01, 23/01 e 30/01',
+    horarioResumo: 'Horário a confirmar',
+    contatoNome: 'Organização Festival de Verão',
+    contatoWhatsapp: '5522999844441',
+    pictograma: null,
+    categorias: [],
+  },
+  {
+    nome: 'Crossfit Saquarema',
+    slug: 'crossfit-saquarema',
+    local: 'Barrinha',
+    dataResumo: '23/01',
+    horarioResumo: '07h',
+    contatoNome: 'Organização Festival de Verão',
+    contatoWhatsapp: '5522999844441',
+    pictograma: null,
+    categorias: [],
+  },
+  {
+    nome: 'Dança Serio Coelho',
+    slug: 'danca-serio-coelho',
+    local: 'Barrinha',
+    dataResumo: '23/01',
+    horarioResumo: '17h',
+    contatoNome: 'Organização Festival de Verão',
+    contatoWhatsapp: '5522999844441',
+    pictograma: null,
+    categorias: [],
+  },
+  {
+    nome: 'Crosstraining Mirante',
+    slug: 'crosstraining-mirante',
+    local: 'Barrinha',
+    dataResumo: '30/01',
+    horarioResumo: '07h',
+    contatoNome: 'Organização Festival de Verão',
+    contatoWhatsapp: '5522999844441',
+    pictograma: null,
+    categorias: [],
+  },
+  {
+    nome: 'Dança Sandro Luiz',
+    slug: 'danca-sandro-luiz',
+    local: 'Barrinha',
+    dataResumo: '30/01',
+    horarioResumo: '17h',
+    contatoNome: 'Organização Festival de Verão',
+    contatoWhatsapp: '5522999844441',
+    pictograma: null,
+    categorias: [],
   },
 ];
 
@@ -329,7 +435,17 @@ export function periodoPorExtenso(inicio: string, fim: string): string {
   return `${di} de ${MESES[mi - 1]} de ${ai} a ${ateFim}`;
 }
 
-const modalidades: DadosModalidade[] = MODALIDADES_INICIAIS.map((m, i) => ({
+function pictogramaDe(m: ModalidadeInicial): IdPictograma | null {
+  if (m.pictograma !== undefined) return m.pictograma;
+  return (PICTOGRAMAS as readonly string[]).includes(m.slug) ? (m.slug as IdPictograma) : null;
+}
+
+// Em ordem de data (a mesma da programação); no mesmo dia, a ordem da lista acima.
+const emOrdem = [...MODALIDADES_INICIAIS].sort((a, b) =>
+  (dataProvaDoResumo(a.dataResumo) ?? '').localeCompare(dataProvaDoResumo(b.dataResumo) ?? ''),
+);
+
+const modalidades: DadosModalidade[] = emOrdem.map((m, i) => ({
   slug: m.slug,
   nome: m.nome,
   descricao: null,
@@ -340,8 +456,8 @@ const modalidades: DadosModalidade[] = MODALIDADES_INICIAIS.map((m, i) => ({
   contatoNome: m.contatoNome,
   contatoWhatsapp: m.contatoWhatsapp,
   cor: CORES_ONDA[i % CORES_ONDA.length],
-  icone: 'bola',
-  pictograma: (PICTOGRAMAS as readonly string[]).includes(m.slug) ? (m.slug as IdPictograma) : null,
+  icone: pictogramaDe(m) === null ? 'pessoas' : 'bola',
+  pictograma: pictogramaDe(m),
   documentos: DOCUMENTOS_FESTIVAL,
   categorias: m.categorias.map((c) => ({
     slug: c.slug,
@@ -368,7 +484,7 @@ export const FESTIVAL_2027: DadosEvento = {
   slug: 'festival-de-verao-2027',
   nome: 'Festival de Verão Saquarema',
   edicao: String(ANO),
-  resumo: 'Provas de praia e de lagoa em janeiro e fevereiro, com inscrição gratuita em todas as modalidades.',
+  resumo: 'Provas e aulões na praia e na lagoa durante todo o mês de janeiro, com inscrição gratuita.',
   periodo: periodoPorExtenso(dataInicio, dataFim),
   local: 'Praias de Saquarema, RJ',
   dataInicio,

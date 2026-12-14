@@ -26,7 +26,7 @@ test.afterEach(async ({ request }) => {
 
 test("gaveta da inscrição: botão do WhatsApp com a mensagem pronta; sem telefone, sem botão", async ({ page, request }) => {
   atleta = await criarContaConfirmada(request, "Atleta Whats");
-  const { id, protocolo } = await inscricaoConfirmada(request, atleta, tokenAdmin(), "skimboard", "skimboard-open");
+  const { id, protocolo } = await inscricaoConfirmada(request, atleta, tokenAdmin(), "bodysurf", "bodysurf-masculino");
 
   // Sem telefone no cadastro: a gaveta não oferece o botão.
   await page.goto(`/admin/eventos/${EVENTO}/inscricoes?inscricao=${id}`);

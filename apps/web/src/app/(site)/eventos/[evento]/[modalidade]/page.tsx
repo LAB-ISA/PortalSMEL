@@ -60,6 +60,8 @@ export default async function PaginaModalidade({ params }: PageProps<"/eventos/[
   const t = totaisModalidade(m);
   const cor = corOnda[m.cor];
   const emBreve = m.situacao === "em_breve";
+  // Sem categoria (prova nova ou aulão só na programação): a página mostra dia, hora e local, sem o que é de inscrição.
+  const semCategorias = m.categorias.length === 0;
   const doFestival = evento.slug === SLUG_FESTIVAL;
   // A inscrição pelo site existe só para o Festival, e só com a modalidade aberta.
   const inscreve = doFestival && m.situacao === "aberta";
@@ -128,10 +130,12 @@ export default async function PaginaModalidade({ params }: PageProps<"/eventos/[
             <span className={cx("flex size-11 items-center justify-center rounded-full ring-2 ring-white", circuloSobreRoxo(m.cor))}>
               <PictogramaModalidade modalidade={m} tamanho={26} />
             </span>
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1 text-xs font-bold text-tinta">
-              <Icone nome={m.formato === "individual" ? "cracha" : "pessoas"} tamanho={13} traco={2.2} />
-              {rotuloFormato(m)} · {atletas} atleta{m.atletasMax > 1 ? "s" : ""} por inscrição
-            </span>
+            {!semCategorias && (
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1 text-xs font-bold text-tinta">
+                <Icone nome={m.formato === "individual" ? "cracha" : "pessoas"} tamanho={13} traco={2.2} />
+                {rotuloFormato(m)} · {atletas} atleta{m.atletasMax > 1 ? "s" : ""} por inscrição
+              </span>
+            )}
           </div>
         </TopoFestival>
       ) : (
@@ -153,15 +157,17 @@ export default async function PaginaModalidade({ params }: PageProps<"/eventos/[
             </nav>
             <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
               <div className="flex flex-col gap-3">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="inline-flex items-center gap-1 rounded-sm bg-white/10 px-2 py-0.5 text-xs font-bold text-white ring-1 ring-inset ring-white/25">
-                    <Icone nome={m.formato === "individual" ? "cracha" : "pessoas"} tamanho={13} traco={2.2} />
-                    {rotuloFormato(m)}
-                  </span>
-                  <span className="rounded-sm bg-white/10 px-2 py-0.5 text-xs font-bold text-white ring-1 ring-inset ring-white/25">
-                    {atletas} atleta{m.atletasMax > 1 ? "s" : ""} por inscrição
-                  </span>
-                </div>
+                {!semCategorias && (
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="inline-flex items-center gap-1 rounded-sm bg-white/10 px-2 py-0.5 text-xs font-bold text-white ring-1 ring-inset ring-white/25">
+                      <Icone nome={m.formato === "individual" ? "cracha" : "pessoas"} tamanho={13} traco={2.2} />
+                      {rotuloFormato(m)}
+                    </span>
+                    <span className="rounded-sm bg-white/10 px-2 py-0.5 text-xs font-bold text-white ring-1 ring-inset ring-white/25">
+                      {atletas} atleta{m.atletasMax > 1 ? "s" : ""} por inscrição
+                    </span>
+                  </div>
+                )}
                 <h1 className="text-6xl font-bold leading-[0.9] sm:text-7xl">{m.nome}</h1>
                 <p className="max-w-2xl text-lg text-white/80">{m.descricao}</p>
               </div>
@@ -181,7 +187,9 @@ export default async function PaginaModalidade({ params }: PageProps<"/eventos/[
               { icone: "calendario" as const, rotulo: "Data", valor: m.data },
               { icone: "relogio" as const, rotulo: "Horário", valor: m.horario },
               { icone: "pino" as const, rotulo: "Local", valor: m.local },
-              { icone: "cracha" as const, rotulo: "Idade mínima", valor: m.idadeMinima > 0 ? `${m.idadeMinima} anos` : "Idade livre" },
+              ...(semCategorias
+                ? []
+                : [{ icone: "cracha" as const, rotulo: "Idade mínima", valor: m.idadeMinima > 0 ? `${m.idadeMinima} anos` : "Idade livre" }]),
             ].map((d) => (
               <div key={d.rotulo} className="flex flex-col gap-1 rounded-md bg-nevoa p-4">
                 <dt className="flex items-center gap-1.5 text-xs font-semibold text-tinta-3">
@@ -193,85 +201,102 @@ export default async function PaginaModalidade({ params }: PageProps<"/eventos/[
           </dl>
           {m.dataISO && <AdicionarAgenda prova={provaParaAgenda(evento, m, await origemDoSite())} eventoSlug={evento.slug} modalidadeSlug={m.slug} className="-mt-4" />}
 
-          <section aria-labelledby="titulo-categorias" className="flex flex-col gap-4">
-            <div className="flex flex-wrap items-end justify-between gap-2">
-              <h2 id="titulo-categorias" className="text-4xl font-bold text-marinho">
-                Categorias
+          {semCategorias ? (
+            <section aria-labelledby="titulo-inscricoes" className="flex flex-col gap-3">
+              <h2 id="titulo-inscricoes" className="text-4xl font-bold text-marinho">
+                Inscrições
               </h2>
-              {!emBreve && (
-                <span className="text-sm text-tinta-3">
-                  {t.restantes} {unidadeVaga(m, t.restantes)} livres de {t.vagas}
-                </span>
-              )}
-            </div>
-            {destaque && destaque.minhas.length > 0 ? (
-              <>
-                <p className="text-sm text-tinta-2">Em destaque, as categorias que servem para você e seus dependentes, pela idade e pelo gênero do cadastro.</p>
-                <div className="grid gap-4 md:grid-cols-2">{destaque.minhas.map((d) => cartao(porId.get(d.id)!, d.nomes))}</div>
-                {destaque.outras.length > 0 && (
-                  <details className="group flex flex-col gap-4">
-                    <summary className={cx(btn("secundario"), "cursor-pointer list-none self-start [&::-webkit-details-marker]:hidden")}>
-                      <span className="group-open:hidden">Ver as outras categorias ({destaque.outras.length})</span>
-                      <span className="hidden group-open:inline">Esconder as outras categorias</span>
-                    </summary>
-                    <div className="mt-4 grid gap-4 md:grid-cols-2">{destaque.outras.map((id) => cartao(porId.get(id)!))}</div>
-                  </details>
+              <p className="text-tinta-2">
+                As inscrições e as vagas desta atividade ainda vão ser divulgadas. Por enquanto, confira acima o dia, o horário e o local.
+              </p>
+            </section>
+          ) : (
+            <>
+              <section aria-labelledby="titulo-categorias" className="flex flex-col gap-4">
+                <div className="flex flex-wrap items-end justify-between gap-2">
+                  <h2 id="titulo-categorias" className="text-4xl font-bold text-marinho">
+                    Categorias
+                  </h2>
+                  {!emBreve && (
+                    <span className="text-sm text-tinta-3">
+                      {t.restantes} {unidadeVaga(m, t.restantes)} livres de {t.vagas}
+                    </span>
+                  )}
+                </div>
+                {destaque && destaque.minhas.length > 0 ? (
+                  <>
+                    <p className="text-sm text-tinta-2">Em destaque, as categorias que servem para você e seus dependentes, pela idade e pelo gênero do cadastro.</p>
+                    <div className="grid gap-4 md:grid-cols-2">{destaque.minhas.map((d) => cartao(porId.get(d.id)!, d.nomes))}</div>
+                    {destaque.outras.length > 0 && (
+                      <details className="group flex flex-col gap-4">
+                        <summary className={cx(btn("secundario"), "cursor-pointer list-none self-start [&::-webkit-details-marker]:hidden")}>
+                          <span className="group-open:hidden">Ver as outras categorias ({destaque.outras.length})</span>
+                          <span className="hidden group-open:inline">Esconder as outras categorias</span>
+                        </summary>
+                        <div className="mt-4 grid gap-4 md:grid-cols-2">{destaque.outras.map((id) => cartao(porId.get(id)!))}</div>
+                      </details>
+                    )}
+                  </>
+                ) : (
+                  <>
+                    {!pessoas && m.categorias.length > 2 && (
+                      <p className="text-sm text-tinta-2">
+                        <Link href={`/entrar?volta=${encodeURIComponent(`/eventos/${evento.slug}/${m.slug}`)}`} className="font-bold text-azul hover:underline">
+                          Entre
+                        </Link>{" "}
+                        para ver em destaque as categorias da sua idade.
+                      </p>
+                    )}
+                    <div className="grid gap-4 md:grid-cols-2">{m.categorias.map((c) => cartao(c))}</div>
+                  </>
                 )}
-              </>
-            ) : (
-              <>
-                {!pessoas && m.categorias.length > 2 && (
-                  <p className="text-sm text-tinta-2">
-                    <Link href={`/entrar?volta=${encodeURIComponent(`/eventos/${evento.slug}/${m.slug}`)}`} className="font-bold text-azul hover:underline">
-                      Entre
-                    </Link>{" "}
-                    para ver em destaque as categorias da sua idade.
-                  </p>
-                )}
-                <div className="grid gap-4 md:grid-cols-2">{m.categorias.map((c) => cartao(c))}</div>
-              </>
-            )}
-          </section>
+              </section>
 
-          <section className="flex flex-col gap-3">
-            <h2 className="text-4xl font-bold text-marinho">Regulamento</h2>
-            <p className="text-tinta-2">
-              Horários de chegada, equipamentos obrigatórios, critérios de desempate e conduta são passados pela coordenação da
-              modalidade. O regulamento vale como parte do termo de responsabilidade.
-            </p>
-          </section>
+              <section className="flex flex-col gap-3">
+                <h2 className="text-4xl font-bold text-marinho">Regulamento</h2>
+                <p className="text-tinta-2">
+                  Horários de chegada, equipamentos obrigatórios, critérios de desempate e conduta são passados pela coordenação da
+                  modalidade. O regulamento vale como parte do termo de responsabilidade.
+                </p>
+              </section>
+            </>
+          )}
         </div>
 
         <aside className="flex flex-col gap-4 lg:sticky lg:top-24 lg:self-start">
-          <div className="flex flex-col gap-3 rounded-md bg-nevoa p-5">
-            <h2 className="text-lg font-bold">Documentos exigidos</h2>
-            <ul className="flex flex-col gap-2 text-sm">
-              {m.documentos.map((d) => (
-                <li key={d} className="flex items-start gap-2">
-                  <Icone nome="documento" tamanho={18} className="mt-0.5 shrink-0 text-azul" />
-                  {d}
-                </li>
-              ))}
-            </ul>
-            <p className="ajuda">Você pode enviar agora ou depois, pela página Documentos.</p>
-          </div>
-          {m.formato !== "individual" && (
-            <div className="flex flex-col gap-2 rounded-md bg-amarelo-claro p-5 text-amarelo-profundo">
-              <h2 className="flex items-center gap-2 text-lg font-bold">
-                <Icone nome="pessoas" /> {m.formato === "dupla" ? "Inscrição em dupla" : "Inscrição em equipe"}
-              </h2>
-              <p className="text-sm">
-                Quem inscreve vira {m.formato === "dupla" ? "o responsável pela dupla" : "capitão"} e convida os colegas por e-mail. A
-                inscrição é confirmada quando todos aceitarem.
-              </p>
-            </div>
+          {!semCategorias && (
+            <>
+              <div className="flex flex-col gap-3 rounded-md bg-nevoa p-5">
+                <h2 className="text-lg font-bold">Documentos exigidos</h2>
+                <ul className="flex flex-col gap-2 text-sm">
+                  {m.documentos.map((d) => (
+                    <li key={d} className="flex items-start gap-2">
+                      <Icone nome="documento" tamanho={18} className="mt-0.5 shrink-0 text-azul" />
+                      {d}
+                    </li>
+                  ))}
+                </ul>
+                <p className="ajuda">Você pode enviar agora ou depois, pela página Documentos.</p>
+              </div>
+              {m.formato !== "individual" && (
+                <div className="flex flex-col gap-2 rounded-md bg-amarelo-claro p-5 text-amarelo-profundo">
+                  <h2 className="flex items-center gap-2 text-lg font-bold">
+                    <Icone nome="pessoas" /> {m.formato === "dupla" ? "Inscrição em dupla" : "Inscrição em equipe"}
+                  </h2>
+                  <p className="text-sm">
+                    Quem inscreve vira {m.formato === "dupla" ? "o responsável pela dupla" : "capitão"} e convida os colegas por e-mail. A
+                    inscrição é confirmada quando todos aceitarem.
+                  </p>
+                </div>
+              )}
+              <div className="flex flex-col gap-2 rounded-md border border-laranja bg-laranja-claro p-5 text-laranja-profundo">
+                <h2 className="flex items-center gap-2 text-lg font-bold">
+                  <Icone nome="escudo" /> Menores de idade
+                </h2>
+                <p className="text-sm">O responsável recebe um link por e-mail e precisa autorizar antes da confirmação.</p>
+              </div>
+            </>
           )}
-          <div className="flex flex-col gap-2 rounded-md border border-laranja bg-laranja-claro p-5 text-laranja-profundo">
-            <h2 className="flex items-center gap-2 text-lg font-bold">
-              <Icone nome="escudo" /> Menores de idade
-            </h2>
-            <p className="text-sm">O responsável recebe um link por e-mail e precisa autorizar antes da confirmação.</p>
-          </div>
           <p className="text-sm text-tinta-3">Dúvidas: {m.responsavel}, coordenação da modalidade.</p>
           {doFestival && (
             <Link href={`/eventos/${evento.slug}#modalidades`} className={btn("secundario")}>

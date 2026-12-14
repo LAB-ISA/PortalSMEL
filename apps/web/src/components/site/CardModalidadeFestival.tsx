@@ -23,6 +23,8 @@ export function CardModalidadeFestival({ modalidade: m }: { modalidade: Modalida
   const t = totaisModalidade(m);
   const ocupacao = t.vagas ? Math.round((t.inscritos / t.vagas) * 100) : 0;
   const emBreve = m.situacao === "em_breve";
+  // Sem categoria (prova nova ou aulão só na programação): sem formato, contagem nem vagas.
+  const semCategorias = m.categorias.length === 0;
   const esgotada = !emBreve && t.restantes === 0;
   const atletas = m.atletasMin === m.atletasMax ? `${m.atletasMin} atleta${m.atletasMin > 1 ? "s" : ""}` : `${m.atletasMin} a ${m.atletasMax} atletas`;
   const situacao = emBreve
@@ -41,6 +43,7 @@ export function CardModalidadeFestival({ modalidade: m }: { modalidade: Modalida
     >
       <CapaModalidadeFestival modalidade={m} sizes="(min-width: 1024px) 380px, (min-width: 640px) 50vw, 100vw">
         <span className={cx("absolute right-3 top-3 rounded-full px-3 py-1 text-xs font-bold shadow-sm", situacao.classe)}>{situacao.rotulo}</span>
+        {!semCategorias && (
         <ul className="absolute bottom-4 right-3 flex flex-wrap justify-end gap-1.5" aria-label="Formato">
           <li className="inline-flex items-center gap-1 rounded-full bg-white/95 px-2.5 py-0.5 text-xs font-semibold text-tinta">
             <Icone nome={m.formato === "individual" ? "cracha" : "pessoas"} tamanho={13} traco={2.2} />
@@ -48,6 +51,7 @@ export function CardModalidadeFestival({ modalidade: m }: { modalidade: Modalida
           </li>
           <li className="rounded-full bg-white/95 px-2.5 py-0.5 text-xs font-semibold text-tinta">{atletas}</li>
         </ul>
+        )}
       </CapaModalidadeFestival>
 
       <div className="flex flex-1 flex-col gap-3 p-5 pt-9">
@@ -67,9 +71,11 @@ export function CardModalidadeFestival({ modalidade: m }: { modalidade: Modalida
           <li className="flex items-center gap-2">
             <Icone nome="pino" tamanho={16} className="shrink-0 text-pink-escuro" /> {m.local}
           </li>
-          <li className="flex items-center gap-2">
-            <Icone nome="bola" tamanho={16} className="shrink-0 text-pink-escuro" /> {m.categorias.length} categorias
-          </li>
+          {!semCategorias && (
+            <li className="flex items-center gap-2">
+              <Icone nome="bola" tamanho={16} className="shrink-0 text-pink-escuro" /> {m.categorias.length} categorias
+            </li>
+          )}
         </ul>
         <div className="mt-auto flex flex-col gap-1.5 pt-1">
           {emBreve ? (
@@ -89,7 +95,7 @@ export function CardModalidadeFestival({ modalidade: m }: { modalidade: Modalida
           )}
         </div>
         <span className="flex items-center gap-1 text-sm font-bold text-pink-escuro group-hover:underline">
-          Ver categorias <Icone nome="seta" tamanho={16} />
+          {semCategorias ? "Ver detalhes" : "Ver categorias"} <Icone nome="seta" tamanho={16} />
         </span>
       </div>
     </Link>
