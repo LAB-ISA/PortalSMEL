@@ -4,7 +4,7 @@ export function cx(...classes: (string | false | null | undefined)[]) {
   return classes.filter(Boolean).join(" ");
 }
 
-type VarianteBotao = "principal" | "chamada" | "secundario" | "fantasma" | "perigo" | "sucesso";
+type VarianteBotao = "principal" | "chamada" | "secundario" | "fantasma" | "perigo" | "sucesso" | "festival";
 
 export function botao(variante: VarianteBotao = "principal", tamanho: "md" | "lg" | "sm" = "md") {
   const base =
@@ -21,6 +21,8 @@ export function botao(variante: VarianteBotao = "principal", tamanho: "md" | "lg
     fantasma: "text-marinho hover:bg-nevoa",
     perigo: "border border-pink-escuro bg-white text-pink-profundo hover:bg-pink-claro",
     sucesso: "bg-verde-escuro text-white hover:brightness-95",
+    // Ação principal no Festival: o formato padrão na cor do Festival (contraste de 5,8:1 com o branco).
+    festival: "bg-pink-escuro text-white hover:bg-pink-profundo",
   };
   return cx(base, tamanhos[tamanho], variantes[variante]);
 }

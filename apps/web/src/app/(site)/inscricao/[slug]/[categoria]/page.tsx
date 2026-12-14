@@ -47,7 +47,7 @@ export default async function PaginaInscricao({ params }: PageProps<"/inscricao/
         <div className="mx-auto flex max-w-xl flex-col items-center gap-4 px-4 py-16 text-center">
           <h2 className="titulo text-3xl text-roxo">Inscrições {modalidade.situacao === "em_breve" ? "ainda não abriram" : "encerradas"}</h2>
           <p className="text-tinta-2">Acompanhe a página da modalidade para saber das datas.</p>
-          <Link href={hrefModalidade(modalidade)} className={botao("principal")}>
+          <Link href={hrefModalidade(modalidade)} className={botao("festival")}>
             Ver {modalidade.nome}
           </Link>
         </div>

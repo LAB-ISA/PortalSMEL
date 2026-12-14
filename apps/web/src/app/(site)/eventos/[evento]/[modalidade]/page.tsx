@@ -66,8 +66,9 @@ export default async function PaginaModalidade({ params }: PageProps<"/eventos/[
   // A inscrição pelo site existe só para o Festival, e só com a modalidade aberta.
   const inscreve = doFestival && m.situacao === "aberta";
   const btn = (v: "principal" | "secundario") => (doFestival ? botaoFestival(v) : botao(v));
-  // Botão do cartão de categoria: o mesmo dos cartões de documento e do formulário de inscrição.
-  const btnCartao = (v: "principal" | "secundario") => cx(botao(v, "sm"), "min-h-11 px-5");
+  // Botão do cartão de categoria: o formato dos cartões de documento e do formulário de inscrição; no Festival, rosa.
+  const btnCartao = (v: "principal" | "secundario") =>
+    cx(botao(doFestival && v === "principal" ? "festival" : v, "sm"), "min-h-11 px-5");
   const atletas = m.atletasMin === m.atletasMax ? `${m.atletasMin}` : `${m.atletasMin} a ${m.atletasMax}`;
   const pessoas = await pessoasDaConta();
   const destaque = pessoas ? categoriasParaPessoas(m.categorias, pessoas, Number((m.dataISO || evento.dataInicio).slice(0, 4))) : null;
