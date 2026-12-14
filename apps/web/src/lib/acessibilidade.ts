@@ -172,6 +172,28 @@ export function escalaDaFonte(
 }
 
 /**
+ * Chama `fn` só depois de a página terminar de carregar (evento load) e o navegador ficar ocioso. O Sienna, ao
+ * iniciar, reescreve o style de todo span, título e link; se isso passar na frente da hidratação do React (partes
+ * que chegam por streaming, dentro de Suspense), o React acusa "attributes didn't match" no cabeçalho e no topo.
+ * Devolve uma função que cancela.
+ */
+export function depoisDaPaginaPronta(fn: () => void): () => void {
+  let ocioso = 0;
+  let temporizador = 0;
+  const agendar = () => {
+    if (typeof window.requestIdleCallback === "function") ocioso = window.requestIdleCallback(fn, { timeout: 3000 });
+    else temporizador = window.setTimeout(fn, 200);
+  };
+  if (document.readyState === "complete") agendar();
+  else window.addEventListener("load", agendar, { once: true });
+  return () => {
+    window.removeEventListener("load", agendar);
+    if (ocioso) window.cancelIdleCallback(ocioso);
+    window.clearTimeout(temporizador);
+  };
+}
+
+/**
  * O Sienna, ao iniciar e a cada ajuste de fonte, grava o tamanho de todo título,
  * parágrafo, link e span em pixels no elemento, mesmo em 100%. Em 100% (ninguém
  * pediu fonte maior) os tamanhos voltam a ser os do CSS, para textos fluidos

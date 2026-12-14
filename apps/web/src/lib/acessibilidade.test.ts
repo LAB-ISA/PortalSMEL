@@ -1,7 +1,8 @@
 ﻿// @vitest-environment jsdom
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   TAMANHO_TRECHO,
+  depoisDaPaginaPronta,
   dividirEmTrechos,
   escalaDaFonte,
   extrairTrechosDaPagina,
@@ -284,3 +285,43 @@ describe("instalarProtetorListenerSienna", () => {
   });
 });
 
+
+describe("depoisDaPaginaPronta", () => {
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+
+  it("com a página ainda carregando, espera o load e depois o navegador ficar ocioso", () => {
+    const estado = vi.spyOn(document, "readyState", "get").mockReturnValue("interactive");
+    const fn = vi.fn();
+    depoisDaPaginaPronta(fn);
+    vi.advanceTimersByTime(5000);
+    expect(fn).not.toHaveBeenCalled();
+
+    window.dispatchEvent(new Event("load"));
+    expect(fn).not.toHaveBeenCalled();
+    vi.runAllTimers();
+    expect(fn).toHaveBeenCalledTimes(1);
+    estado.mockRestore();
+  });
+
+  it("com a página já carregada, só espera o navegador ficar ocioso", () => {
+    const estado = vi.spyOn(document, "readyState", "get").mockReturnValue("complete");
+    const fn = vi.fn();
+    depoisDaPaginaPronta(fn);
+    expect(fn).not.toHaveBeenCalled();
+    vi.runAllTimers();
+    expect(fn).toHaveBeenCalledTimes(1);
+    estado.mockRestore();
+  });
+
+  it("cancelar antes da hora: não chama", () => {
+    const estado = vi.spyOn(document, "readyState", "get").mockReturnValue("interactive");
+    const fn = vi.fn();
+    const cancelar = depoisDaPaginaPronta(fn);
+    cancelar();
+    window.dispatchEvent(new Event("load"));
+    vi.runAllTimers();
+    expect(fn).not.toHaveBeenCalled();
+    estado.mockRestore();
+  });
+});

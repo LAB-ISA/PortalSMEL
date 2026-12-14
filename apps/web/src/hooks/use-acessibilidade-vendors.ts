@@ -9,6 +9,7 @@ import {
   MENSAGEM_LIBRAS_INDISPONIVEL,
   VLIBRAS_ROOT_PATH,
   VLIBRAS_SCRIPT_URL,
+  depoisDaPaginaPronta,
   garantirMenuSiennaNoDom,
   instalarProtetorListenerSienna,
   liberarTamanhosSienna,
@@ -103,15 +104,18 @@ export function useAcessibilidadeVendors(
       return true;
     };
 
-    import("sienna-accessibility")
-      .then(() => {
-        if (cancelado || verificarBotaoSienna()) return;
-        observadorBotao = new MutationObserver(() => {
-          if (verificarBotaoSienna()) observadorBotao?.disconnect();
-        });
-        observadorBotao.observe(document.body, { childList: true });
-      })
-      .catch((erro) => console.error("Falha ao carregar o widget Sienna:", erro));
+    // Só depois da página pronta: o Sienna reescreve o style dos elementos e não pode passar na frente da hidratação.
+    const cancelarSienna = depoisDaPaginaPronta(() => {
+      import("sienna-accessibility")
+        .then(() => {
+          if (cancelado || verificarBotaoSienna()) return;
+          observadorBotao = new MutationObserver(() => {
+            if (verificarBotaoSienna()) observadorBotao?.disconnect();
+          });
+          observadorBotao.observe(document.body, { childList: true });
+        })
+        .catch((erro) => console.error("Falha ao carregar o widget Sienna:", erro));
+    });
 
     // VLibras: o botão do menu aparece sempre; sem o script, abrirLibras() avisa.
     const iniciarVLibras = () => {
@@ -148,6 +152,7 @@ export function useAcessibilidadeVendors(
 
     return () => {
       cancelado = true;
+      cancelarSienna();
       observadorHtml.disconnect();
       observadorCor.disconnect();
       observadorBotao?.disconnect();
