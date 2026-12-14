@@ -14,6 +14,8 @@ export interface EventoDoMes {
   cor: string;
   festival: boolean;
   dias: number[];
+  /** "Faltam 12 dias", "Em andamento · próxima prova amanhã"...; sem texto depois do fim do evento. */
+  contagem?: string | null;
 }
 
 const listaDias = (dias: number[]) => (dias.length > 1 ? `${dias.slice(0, -1).join(", ")} e ${dias.at(-1)}` : `${dias[0]}`);
@@ -120,6 +122,16 @@ export function CarrosselEventosMes({ eventos, mes }: { eventos: EventoDoMes[]; 
                   </>
                 )}
                 <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                  {ev.contagem && (
+                    <p
+                      className={cx(
+                        "mb-1 inline-flex items-center gap-1.5 self-start rounded-full px-2.5 py-0.5 text-xs font-bold",
+                        ev.festival ? "bg-amarelo text-marinho" : "bg-white text-marinho",
+                      )}
+                    >
+                      <Icone nome="relogio" tamanho={13} /> {ev.contagem}
+                    </p>
+                  )}
                   <p className={cx("text-2xl leading-tight", ev.festival ? "titulo" : "font-bold")}>
                     {ev.festival ? "Festival de Verão" : ev.nome} em {nomeMes}
                   </p>

@@ -6,6 +6,7 @@ import { TopoPagina } from "@/components/ui/Topo";
 import { cx } from "@/lib/estilos";
 import { horaInicio, type ItemAgenda } from "@/lib/portal";
 import { inscricaoDaProva, type MinhaInscricaoNaProva } from "@/lib/minhasProvas";
+import { proximaDepoisDeHoje } from "@/lib/contagem";
 import { ehDoFestival } from "@/lib/temaEvento";
 import type { EventoDoMes } from "./CarrosselEventosMes";
 
@@ -72,7 +73,18 @@ export function TopoCalendario({ foto, provasDeHoje }: { foto?: string; provasDe
 }
 
 /** "Hoje" no alto do calendário, quando há prova hoje: no visual do Festival se alguma prova for dele. */
-export function PainelHoje({ provas, minhas }: { provas: ItemAgenda[]; minhas?: Map<string, MinhaInscricaoNaProva> }) {
+export function PainelHoje({
+  provas,
+  minhas,
+  hoje,
+  datasPorEvento,
+}: {
+  provas: ItemAgenda[];
+  minhas?: Map<string, MinhaInscricaoNaProva>;
+  hoje?: string;
+  /** Todas as datas de prova de cada evento, para dizer quando é a próxima. */
+  datasPorEvento?: Map<string, string[]>;
+}) {
   if (provas.length === 0) return null;
   const festival = provas.some(ehDoFestival);
   return (
@@ -127,6 +139,16 @@ export function PainelHoje({ provas, minhas }: { provas: ItemAgenda[]; minhas?: 
             </li>
           ))}
         </ul>
+        {hoje && datasPorEvento && (
+          <p className={cx("flex flex-wrap items-center gap-x-3 gap-y-1 text-sm font-semibold", festival ? "text-white" : "text-tinta-2")}>
+            {[...new Map(provas.map((p) => [p.eventoSlug, p])).values()].map((p) => (
+              <span key={p.eventoSlug} className="inline-flex items-center gap-1.5">
+                <Icone nome="relogio" tamanho={15} />
+                {ehDoFestival(p) ? "Festival de Verão" : p.evento}: {proximaDepoisDeHoje(datasPorEvento.get(p.eventoSlug) ?? [], hoje).toLowerCase()}
+              </span>
+            ))}
+          </p>
+        )}
       </div>
     </section>
   );

@@ -12,6 +12,7 @@ import { fotoDaPagina } from "@/lib/api/capa";
 import { buscarEventos } from "@/lib/api/conteudo";
 import { listarMinhasInscricoes } from "@/lib/api/inscricoes";
 import { lerToken } from "@/lib/api/sessao";
+import { contagemDoEvento, hojeEmSaquarema } from "@/lib/contagem";
 import { filtrarAgenda, hrefCalendario, lerFiltrosCalendario, temFiltro, type FiltrosCalendario } from "@/lib/filtrosCalendario";
 import { inscricaoDaProva, minhasPorProva, soAsMinhas, type MinhaInscricaoNaProva } from "@/lib/minhasProvas";
 import type { Evento } from "@/lib/tipos";
@@ -44,11 +45,6 @@ function opcoesDeModalidade(eventos: Evento[]) {
 
 const MAX_POR_DIA = 3;
 
-/** Data de hoje em Saquarema (AAAA-MM-DD), calculada no servidor a cada pedido (chamar depois de `connection()`). */
-function hojeEmSaquarema() {
-  return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(new Date());
-}
-
 /** Como no Google Agenda: só o horário de início antes do nome (ex.: "7h Surf"). */
 /** Texto completo da prova para o `title` e leitores de tela: "Surf, às 08:00, Festival de Verão, Praia de Itaúna". */
 function descricaoProva(item: ItemAgenda) {
@@ -80,6 +76,9 @@ async function Calendario({ searchParams }: Pick<PageProps<"/calendario">, "sear
   const todas = filtrarAgenda(semEvento, filtros);
   const atual = lerMes(busca.mes) ?? mesInicial(todas, hoje);
   const prefixo = `${textoMes(atual)}-`;
+  // Datas de todas as provas de cada evento (sem filtro), para a contagem regressiva.
+  const datasPorEvento = new Map<string, string[]>();
+  for (const i of agenda(eventos, {})) datasPorEvento.set(i.eventoSlug, [...(datasPorEvento.get(i.eventoSlug) ?? []), i.dataISO]);
   const ir = (mes: MesAno, f: FiltrosCalendario = filtros) => hrefCalendario(textoMes(mes), f);
 
   // Provas por dia (inclui os dias dos meses vizinhos que aparecem na grade).
@@ -98,7 +97,7 @@ async function Calendario({ searchParams }: Pick<PageProps<"/calendario">, "sear
 
   return (
     <div className="flex flex-col gap-4">
-      <PainelHoje provas={porDia.get(hoje) ?? []} minhas={mapaMinhas} />
+      <PainelHoje provas={porDia.get(hoje) ?? []} minhas={mapaMinhas} hoje={hoje} datasPorEvento={datasPorEvento} />
       {/* Barra de navegação, como no Google Agenda, com a linha marinho embaixo (igual aos títulos de Eventos). */}
       <div className="mb-4 flex flex-wrap items-center gap-3 border-b-2 border-marinho pb-3">
         <Link
@@ -183,7 +182,7 @@ async function Calendario({ searchParams }: Pick<PageProps<"/calendario">, "sear
         </nav>
       )}
 
-      <CarrosselEventosMes key={textoMes(atual)} eventos={eventosDoMes(doMes)} mes={atual.mes} />
+      <CarrosselEventosMes key={textoMes(atual)} eventos={eventosDoMes(doMes).map((e) => ({ ...e, contagem: contagemDoEvento(datasPorEvento.get(e.slug) ?? [], hoje) }))} mes={atual.mes} />
 
       {/* Grade do mês. Dia com prova do Festival: fundo de verão (amarelo para rosa) e a logo do Festival. */}
       <div className="overflow-hidden rounded-md border border-linha bg-white">
