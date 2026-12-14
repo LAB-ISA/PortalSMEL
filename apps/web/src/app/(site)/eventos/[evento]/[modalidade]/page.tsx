@@ -66,6 +66,9 @@ export default async function PaginaModalidade({ params }: PageProps<"/eventos/[
   // A inscrição pelo site existe só para o Festival, e só com a modalidade aberta.
   const inscreve = doFestival && m.situacao === "aberta";
   const btn = (v: "principal" | "secundario") => (doFestival ? botaoFestival(v) : botao(v));
+  // Botão do cartão de categoria: o formato dos cartões de documento e do formulário de inscrição; no Festival, rosa.
+  const btnCartao = (v: "principal" | "secundario") =>
+    cx(botao(doFestival && v === "principal" ? "festival" : v, "sm"), "min-h-11 px-5");
   const atletas = m.atletasMin === m.atletasMax ? `${m.atletasMin}` : `${m.atletasMin} a ${m.atletasMax}`;
   const pessoas = await pessoasDaConta();
   const destaque = pessoas ? categoriasParaPessoas(m.categorias, pessoas, Number((m.dataISO || evento.dataInicio).slice(0, 4))) : null;
@@ -74,39 +77,51 @@ export default async function PaginaModalidade({ params }: PageProps<"/eventos/[
   const cartao = (c: Categoria, servePara?: string[]) => {
     const lotada = vagasRestantes(c) === 0;
     return (
-      <article key={c.id} className={cx("flex flex-col gap-4 rounded-md border bg-white p-5", servePara ? "border-2 border-azul" : "border-linha")}>
-        <div className="flex items-start justify-between gap-3">
-          <div className="flex flex-col gap-1">
-            <h3 className="titulo text-3xl leading-none text-marinho">{c.nome}</h3>
-            <p className="text-sm text-tinta-2">{c.descricao}</p>
+      // Mesmo formato dos cartões de Meus documentos: borda clara, ícone num quadrado, selos neutros e a ação à direita.
+      <article key={c.id} className={cx("flex flex-col gap-4 rounded-md bg-white p-5", doFestival ? "border border-pink-escuro/35" : "border-2 border-linha")}>
+        <div className="flex items-start gap-3">
+          <span aria-hidden className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md bg-nevoa text-tinta-2">
+            <PictogramaModalidade modalidade={m} tamanho={24} />
+          </span>
+          <div className="flex min-w-0 flex-1 flex-col">
+            <h3 className="font-bold text-tinta">{c.nome}</h3>
+            <p className="text-sm text-tinta-3">{[textoIdade(c.faixaEtaria), c.descricao].filter(Boolean).join(" · ")}</p>
           </div>
-          <span className={cx("shrink-0 rounded-full px-2.5 py-1 text-xs font-bold", cor.claro, cor.texto)}>{textoIdade(c.faixaEtaria)}</span>
+          {(emBreve || lotada) && (
+            <span className="inline-flex shrink-0 items-center whitespace-nowrap rounded-sm bg-nevoa px-2 py-0.5 text-xs font-bold text-tinta-2 ring-1 ring-inset ring-linha">
+              {emBreve ? "Em breve" : "Lotada"}
+            </span>
+          )}
         </div>
         {servePara && (
-          <p className="inline-flex items-center gap-1.5 self-start rounded-full bg-azul-claro px-3 py-1 text-xs font-bold text-azul-escuro">
-            <Icone nome="check" tamanho={14} traco={2.4} /> Serve para: {servePara.join(", ")}
+          <p className="inline-flex items-center gap-1 self-start rounded-sm bg-azul-claro px-2 py-0.5 text-xs font-bold text-azul-escuro">
+            <Icone nome="check" tamanho={13} traco={2.4} /> Serve para: {servePara.join(", ")}
           </p>
         )}
-        {emBreve ? (
-          <p className="text-sm font-bold text-marinho">
-            {c.vagas} {unidadeVaga(m, c.vagas)} · inscrições ainda não abriram
-          </p>
-        ) : (
-          <IndicadorVagas categoria={c} modalidade={m} />
-        )}
-        {!inscreve ? (
-          <button type="button" disabled className={btn("secundario")}>
-            {emBreve ? "Em breve" : doFestival ? "Inscrições encerradas" : "Inscrições pelo site indisponíveis"}
-          </button>
-        ) : lotada ? (
-          <Link href={`/inscricao/${m.slug}/${c.id}`} className={btn("secundario")}>
-            <Icone nome="fila" tamanho={18} /> Entrar na lista de espera
-          </Link>
-        ) : (
-          <Link href={`/inscricao/${m.slug}/${c.id}`} className={btn("principal")}>
-            {m.formato === "individual" ? "Inscrever-me" : m.formato === "dupla" ? "Inscrever minha dupla" : "Inscrever minha equipe"}
-          </Link>
-        )}
+        <div className="mt-auto flex flex-col gap-4 border-t border-linha pt-4">
+          {emBreve ? (
+            <p className="text-sm font-bold text-tinta-2">
+              {c.vagas} {unidadeVaga(m, c.vagas)} · inscrições ainda não abriram
+            </p>
+          ) : (
+            <IndicadorVagas categoria={c} modalidade={m} />
+          )}
+          <div className="flex justify-end">
+            {!inscreve ? (
+              <button type="button" disabled className={btnCartao("secundario")}>
+                {emBreve ? "Em breve" : doFestival ? "Inscrições encerradas" : "Inscrições pelo site indisponíveis"}
+              </button>
+            ) : lotada ? (
+              <Link href={`/inscricao/${m.slug}/${c.id}`} className={btnCartao("secundario")}>
+                <Icone nome="fila" tamanho={17} /> Entrar na lista de espera
+              </Link>
+            ) : (
+              <Link href={`/inscricao/${m.slug}/${c.id}`} className={btnCartao("principal")}>
+                {m.formato === "individual" ? "Inscrever-me" : m.formato === "dupla" ? "Inscrever minha dupla" : "Inscrever minha equipe"}
+              </Link>
+            )}
+          </div>
+        </div>
       </article>
     );
   };
@@ -182,7 +197,8 @@ export default async function PaginaModalidade({ params }: PageProps<"/eventos/[
 
       <div className="mx-auto grid max-w-6xl gap-8 px-4 py-8 sm:px-6 lg:grid-cols-[1fr_320px]">
         <div className="flex flex-col gap-8">
-          <dl className="grid grid-cols-2 gap-3 md:grid-cols-4">
+          {/* Informações principais em quadrados iguais lado a lado: ícone, rótulo curto e o valor em destaque. */}
+          <dl className="grid auto-rows-fr grid-cols-2 gap-3 xl:grid-cols-4">
             {[
               { icone: "calendario" as const, rotulo: "Data", valor: m.data },
               { icone: "relogio" as const, rotulo: "Horário", valor: m.horario },
@@ -190,14 +206,37 @@ export default async function PaginaModalidade({ params }: PageProps<"/eventos/[
               ...(semCategorias
                 ? []
                 : [{ icone: "cracha" as const, rotulo: "Idade mínima", valor: m.idadeMinima > 0 ? `${m.idadeMinima} anos` : "Idade livre" }]),
-            ].map((d) => (
-              <div key={d.rotulo} className="flex flex-col gap-1 rounded-md bg-nevoa p-4">
-                <dt className="flex items-center gap-1.5 text-xs font-semibold text-tinta-3">
-                  <Icone nome={d.icone} tamanho={15} /> {d.rotulo}
-                </dt>
-                <dd className="font-bold">{d.valor}</dd>
-              </div>
-            ))}
+            ].map((d) => {
+              // "Praia de Itaúna - Casarão (Rua dos Robalos)": o lugar em destaque e o endereço menor embaixo.
+              const partes = d.icone === "pino" ? /^([^()]+?)\s*\(([^()]+)\)$/.exec(d.valor) : null;
+              return (
+                <div
+                  key={d.rotulo}
+                  className={cx(
+                    "flex flex-col gap-2 rounded-md border bg-white p-3.5",
+                    doFestival ? "border-pink-escuro/35 shadow-[0_2px_8px_rgb(199_13_94/0.08)]" : "border-linha shadow-[0_2px_8px_rgb(15_47_87/0.08)]",
+                  )}
+                >
+                  <span
+                    aria-hidden
+                    className={cx("flex h-9 w-9 items-center justify-center rounded-md", doFestival ? "bg-pink-claro text-pink-escuro" : "bg-nevoa text-marinho")}
+                  >
+                    <Icone nome={d.icone} tamanho={20} />
+                  </span>
+                  <dt className={cx("text-xs font-bold uppercase tracking-wide", doFestival ? "text-pink-profundo" : "text-tinta-2")}>{d.rotulo}</dt>
+                  <dd className="-mt-1.5 text-base font-bold leading-snug text-marinho">
+                    {partes ? (
+                      <>
+                        {partes[1]}
+                        <span className="block text-sm font-semibold text-tinta-2">{partes[2]}</span>
+                      </>
+                    ) : (
+                      d.valor
+                    )}
+                  </dd>
+                </div>
+              );
+            })}
           </dl>
           {m.dataISO && <AdicionarAgenda prova={provaParaAgenda(evento, m, await origemDoSite())} eventoSlug={evento.slug} modalidadeSlug={m.slug} className="-mt-4" />}
 

@@ -35,7 +35,7 @@ export function TopoPagina({
   children?: React.ReactNode;
 }) {
   return (
-    <section className="relative isolate overflow-hidden bg-marinho text-white">
+    <section className={`relative isolate bg-marinho text-white ${onda ? "corte-onda" : "overflow-hidden"}`}>
       {imagem && onda ? (
         <>
           {/* Com a onda, a foto aparece mais (véu mais leve), como no topo da home. */}

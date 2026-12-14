@@ -135,7 +135,7 @@ export function FormularioInscricao({ modalidade: m, categoria: c, conta, depend
             </li>
           </ul>
         </div>
-        <Link href={`/minha-conta/inscricoes/${criada.id}`} className={botao("principal")}>
+        <Link href={`/minha-conta/inscricoes/${criada.id}`} className={botao("festival")}>
           Acompanhar inscrição
         </Link>
       </div>
@@ -447,11 +447,11 @@ export function FormularioInscricao({ modalidade: m, categoria: c, conta, depend
             {etapa === "revisao" ? (
               // key diferente: o React monta outro botão. Reaproveitando o "Continuar", ele viraria submit no meio do clique
               // e a inscrição seria enviada sem passar pela revisão.
-              <button key="enviar" type="submit" disabled={enviando} className={botao("principal", "lg")}>
+              <button key="enviar" type="submit" disabled={enviando} className={botao("festival", "lg")}>
                 {enviando ? "Enviando…" : lotada ? "Entrar na lista de espera" : "Enviar inscrição"}
               </button>
             ) : (
-              <button key="continuar" type="button" onClick={avancar} className={botao("principal", "lg")}>
+              <button key="continuar" type="button" onClick={avancar} className={botao("festival", "lg")}>
                 Continuar
               </button>
             )}

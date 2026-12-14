@@ -33,7 +33,7 @@ export function TopoFestival({
   const foto = fotoModalidade(modalidade);
 
   return (
-    <section className="relative isolate overflow-hidden bg-roxo text-white">
+    <section className="relative isolate corte-onda bg-roxo text-white">
       {foto ? (
         <>
           <Image src={foto.src} alt="" fill sizes="100vw" priority style={{ objectPosition: foto.posicao }} className="-z-20 object-cover" />

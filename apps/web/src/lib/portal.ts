@@ -162,6 +162,9 @@ export interface ItemAgenda {
   dataISO: string;
   titulo: string;
   evento: string;
+  /** Slug do evento: decide o tema do dia no calendário (lib/temaEvento). */
+  eventoSlug: string;
+  modalidadeSlug: string;
   local: string;
   href: string;
   chave: string;
@@ -180,6 +183,8 @@ export function agenda(eventos: Evento[], filtro: FiltroAgenda): ItemAgenda[] {
         dataISO: m.dataISO,
         titulo: m.nome,
         evento: e.nome,
+        eventoSlug: e.slug,
+        modalidadeSlug: m.slug,
         local: m.local,
         href: hrefModalidade(m),
         chave: chaveModalidade(m.nome),

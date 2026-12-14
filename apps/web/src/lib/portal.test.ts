@@ -233,6 +233,8 @@ describe("agenda", () => {
       dataISO: "2027-01-16",
       titulo: "Vôlei de Praia",
       evento: "festival",
+      eventoSlug: "festival",
+      modalidadeSlug: "volei",
       local: "Praia da Vila",
       href: "/eventos/festival/volei",
       chave: "volei-de-praia",

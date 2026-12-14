@@ -67,6 +67,12 @@
 @layer base {
   html {
     -webkit-text-size-adjust: 100%;
+    /* Sem a barra de rolagem da página (visual mais limpo). A rolagem continua pelo mouse, toque, teclado e trackpad. */
+    scrollbar-width: none;
+  }
+
+  html::-webkit-scrollbar {
+    display: none;
   }
 
   body {
@@ -226,6 +232,21 @@
 
 .onda-borda-reversa {
   animation-direction: reverse;
+}
+
+/*
+ * Topo com onda no pé: corta o que passa das bordas, mas deixa a onda (que desce 2 px) cobrir a última linha.
+ * Com zoom ou escala de tela fracionada (90%, 110%, 125%), o corte exato no pé deixava um fio da cor do topo
+ * entre a onda e a página. Navegador sem overflow-clip-margin fica com o corte normal.
+ */
+.corte-onda {
+  overflow: hidden;
+}
+@supports (overflow-clip-margin: 1px) {
+  .corte-onda {
+    overflow: clip;
+    overflow-clip-margin: 3px;
+  }
 }
 
 @keyframes onda-borda {

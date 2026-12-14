@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { gerarIcs, linkGoogleAgenda, type ProvaAgenda } from "./agenda";
+import { dobrarLinha, gerarIcs, gerarIcsVarias, linkGoogleAgenda, type ProvaAgenda } from "./agenda";
 
 const comHora: ProvaAgenda = {
   id: "mod-1",
@@ -21,7 +21,7 @@ describe("gerarIcs", () => {
     expect(ics).toContain("UID:mod-1@esporte.saquarema.rj.gov.br\r\n");
     expect(ics).toContain("LOCATION:Praia de Itaúna\\, Saquarema - RJ\r\n");
     // Vírgula e ponto e vírgula escapados, como pede o formato.
-    expect(ics).toContain("Leve documento com foto\; prova\\, regulamento");
+    expect(ics).toContain("Leve documento com foto\\; prova\\, regulamento");
     expect(ics.trimEnd().endsWith("END:VCALENDAR")).toBe(true);
   });
 
@@ -46,5 +46,34 @@ describe("linkGoogleAgenda", () => {
   it("dia inteiro usa só as datas", () => {
     const url = new URL(linkGoogleAgenda({ ...comHora, horario: "" }));
     expect(url.searchParams.get("dates")).toBe("20270118/20270119");
+  });
+});
+
+describe("evento inteiro e formato do arquivo", () => {
+  const agora = new Date("2027-01-01T10:00:00Z");
+
+  it("um VEVENT por prova, cada um com o seu UID", () => {
+    const ics = gerarIcsVarias([comHora, { ...comHora, id: "mod-2", dataISO: "2027-01-25", horario: "" }], agora);
+    expect(ics.match(/BEGIN:VEVENT/g)).toHaveLength(2);
+    expect(ics).toContain("UID:mod-1@esporte.saquarema.rj.gov.br\r\n");
+    expect(ics).toContain("UID:mod-2@esporte.saquarema.rj.gov.br\r\n");
+    expect(ics).toContain("DTSTART;VALUE=DATE:20270125\r\n");
+  });
+
+  it("nenhuma linha passa de 75 bytes, e desdobrar devolve o texto original", () => {
+    const longa = { ...comHora, descricao: "Concentração na areia às 7h; leve protetor solar, água, boné e o documento com foto. ".repeat(3) };
+    const ics = gerarIcsVarias([longa], agora);
+    for (const linha of ics.split("\r\n")) expect(new TextEncoder().encode(linha).length).toBeLessThanOrEqual(75);
+    const desdobrado = ics.replace(/\r\n /g, "");
+    expect(desdobrado).toContain("Concentração na areia às 7h\\; leve protetor solar\\, água");
+  });
+
+  it("dobrar não parte letra acentuada", () => {
+    const linha = "DESCRIPTION:" + "ã".repeat(60);
+    for (const parte of dobrarLinha(linha).split("\r\n")) {
+      expect(new TextEncoder().encode(parte).length).toBeLessThanOrEqual(75);
+      expect(parte).not.toContain("\uFFFD");
+    }
+    expect(dobrarLinha(linha).replace(/\r\n /g, "")).toBe(linha);
   });
 });
