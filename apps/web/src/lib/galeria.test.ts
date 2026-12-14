@@ -1,0 +1,34 @@
+import { describe, expect, test } from "vitest";
+import type { FotoGaleria } from "@festival-de-verao/shared-types";
+import { amostra, fotosDaModalidade, modalidadesDaGaleria } from "./galeria";
+
+const foto = (id: string, modalidadeSlug: string | null, modalidadeNome: string | null = modalidadeSlug): FotoGaleria => ({
+  id,
+  url: `/arquivos/publicos/${id}.webp`,
+  miniatura: `/arquivos/publicos/${id}-m.webp`,
+  legenda: null,
+  alt: "Foto",
+  modalidadeSlug,
+  modalidadeNome,
+});
+
+const fotos = [foto("1", "surf", "Surf"), foto("2", null), foto("3", "volei", "Vôlei de praia"), foto("4", "surf", "Surf")];
+
+describe("galeria", () => {
+  test("modalidadesDaGaleria conta por modalidade, em ordem de nome, e ignora as gerais", () => {
+    expect(modalidadesDaGaleria(fotos)).toEqual([
+      { slug: "surf", nome: "Surf", total: 2 },
+      { slug: "volei", nome: "Vôlei de praia", total: 1 },
+    ]);
+  });
+
+  test("fotosDaModalidade(null) devolve todas; com slug, só as dela", () => {
+    expect(fotosDaModalidade(fotos, null)).toBe(fotos);
+    expect(fotosDaModalidade(fotos, "surf").map((f) => f.id)).toEqual(["1", "4"]);
+  });
+
+  test("amostra corta em n sem mudar a ordem", () => {
+    expect(amostra(fotos, 2).map((f) => f.id)).toEqual(["1", "2"]);
+    expect(amostra(fotos, 10)).toHaveLength(4);
+  });
+});

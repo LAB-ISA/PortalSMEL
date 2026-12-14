@@ -6,6 +6,7 @@ import {
   Matches,
   MaxLength,
   MinLength,
+  ValidateIf,
 } from 'class-validator';
 
 const DIA = /^\d{4}-\d{2}-\d{2}$/;
@@ -58,4 +59,12 @@ export class EditarEventoDto {
   @Matches(DIA, { message: 'dataFim deve estar no formato AAAA-MM-DD.' })
   @IsISO8601({ strict: true }, { message: 'dataFim deve ser uma data válida.' })
   dataFim?: string;
+
+  @ApiPropertyOptional({ example: 'https://photos.app.goo.gl/abc', nullable: true, description: 'Álbum completo; vazio tira' })
+  @IsOptional()
+  @ValidateIf((o: EditarEventoDto) => Boolean(o.albumUrl))
+  @IsString({ message: 'Informe o link em formato de texto.' })
+  @MaxLength(300, { message: 'O link deve ter no máximo 300 caracteres.' })
+  @Matches(/^\s*https:\/\/\S+\s*$/, { message: 'Use um link que comece com https://' })
+  albumUrl?: string | null;
 }

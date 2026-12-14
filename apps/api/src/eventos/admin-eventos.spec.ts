@@ -75,6 +75,15 @@ describe('EditarEventoDto (whitelist)', () => {
     ).rejects.toThrow(BadRequestException);
   });
 
+  it('albumUrl: aceita https, vazio e null; recusa http, javascript: e mais de 300 caracteres', async () => {
+    for (const ok of ['https://photos.app.goo.gl/abc', '', null]) {
+      await expect(validar(EditarEventoDto, { albumUrl: ok })).resolves.toBeInstanceOf(EditarEventoDto);
+    }
+    for (const ruim of ['http://flickr.com/x', 'javascript:alert(1)', 'https://x.com/' + 'a'.repeat(300)]) {
+      await expect(validar(EditarEventoDto, { albumUrl: ruim })).rejects.toThrow(BadRequestException);
+    }
+  });
+
   it('descrição da imagem tem de 1 a 160 caracteres', async () => {
     await expect(validar(TrocarImagemEventoDto, { descricao: '' })).rejects.toThrow(
       BadRequestException,
@@ -148,6 +157,15 @@ describe('EventosService (painel)', () => {
     await expect(service.editar('x', { nome: 'Novo' })).rejects.toThrow(
       new NotFoundException('Evento não encontrado.'),
     );
+  });
+
+  it('editar grava o albumUrl sem espaços e o vazio como null', async () => {
+    evento.findUnique.mockResolvedValue(eventoRow);
+    evento.update.mockResolvedValue(eventoRow);
+    await service.editar('ev-1', { albumUrl: '  https://flickr.com/x  ' });
+    expect(evento.update.mock.calls[0][0].data).toEqual({ albumUrl: 'https://flickr.com/x' });
+    await service.editar('ev-1', { albumUrl: '' });
+    expect(evento.update.mock.calls[1][0].data).toEqual({ albumUrl: null });
   });
 
   it('editar grava só os campos enviados, sem mexer no slug', async () => {
