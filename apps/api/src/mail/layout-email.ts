@@ -60,6 +60,8 @@ export interface ConteudoEmail {
   codigo?: string;
   /** Linha menor depois do botão (ex.: "Se não foi você, ignore"). */
   nota?: string;
+  /** E-mail da Secretaria para dúvidas (SMTP_REPLY_TO). Sem ele, o rodapé diz que não precisa responder. */
+  contato?: string;
 }
 
 export function layoutEmail(c: ConteudoEmail): string {
@@ -83,6 +85,10 @@ export function layoutEmail(c: ConteudoEmail): string {
   const nota = c.nota
     ? `<p style="margin:16px 0 0;padding-top:16px;border-top:1px solid ${COR.linha};${FONTE}font-size:13px;line-height:20px;color:${COR.tinta2};">${escaparHtml(c.nota)}</p>`
     : '';
+  const contato = c.contato ? escaparHtml(c.contato) : '';
+  const rodapeContato = contato
+    ? `Dúvidas? Responda este e-mail ou escreva para <a href="mailto:${contato}" style="color:${COR.azul};">${contato}</a>.`
+    : 'Este é um e-mail automático; não precisa responder.';
   // Uma faixa por cor da Prefeitura, como no site.
   const faixa = [COR.azul, COR.verde, COR.amarelo]
     .map((cor) => `<td style="height:6px;line-height:6px;font-size:0;background:${cor};">&nbsp;</td>`)
@@ -115,7 +121,7 @@ export function layoutEmail(c: ConteudoEmail): string {
     `<tr><td style="background:#ffffff;border-top:1px solid ${COR.linha};padding:20px 32px;border-radius:0 0 12px 12px;">`,
     `<p style="margin:0 0 4px;${FONTE}font-size:13px;line-height:20px;font-weight:bold;color:${COR.marinho};">Secretaria Municipal de Esporte e Lazer · Prefeitura de Saquarema</p>`,
     `<p style="margin:0 0 4px;${FONTE}font-size:12px;line-height:18px;color:${COR.tinta2};">${ENDERECO}</p>`,
-    `<p style="margin:0;${FONTE}font-size:12px;line-height:18px;color:${COR.tinta2};"><a href="${base}" target="_blank" style="color:${COR.azul};">Portal de Esporte e Lazer</a> · Este é um e-mail automático; não precisa responder.</p>`,
+    `<p style="margin:0;${FONTE}font-size:12px;line-height:18px;color:${COR.tinta2};"><a href="${base}" target="_blank" style="color:${COR.azul};">Portal de Esporte e Lazer</a> · ${rodapeContato}</p>`,
     `<p style="margin:16px 0 0;text-align:center;${FONTE}font-size:11px;line-height:16px;color:${COR.tinta2};">Desenvolvido por<br>` +
       `<img src="${base}/marca/email-labisa.png" width="140" height="40" alt="LAB-ISA - Laboratório de Inovação e Sustentabilidade Aplicada" style="display:inline-block;margin-top:6px;border:0;width:140px;height:auto;${FONTE}font-size:12px;color:${COR.marinho};"></p>`,
     `</td></tr>`,

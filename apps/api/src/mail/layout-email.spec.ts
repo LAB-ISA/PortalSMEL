@@ -53,6 +53,13 @@ describe('layoutEmail (identidade do portal da Secretaria)', () => {
     expect(comLink).not.toContain('<script>');
   });
 
+  it('com contato, o rodapé convida a responder e mostra o e-mail da Secretaria (escapado)', () => {
+    const comContato = layoutEmail({ base: BASE, previa: 'x', nome: 'Ana', paragrafos: [], contato: 'sm.esporte"lazer@saquarema.rj.gov.br' });
+    expect(comContato).toContain('Dúvidas? Responda este e-mail ou escreva para');
+    expect(comContato).toContain('href="mailto:sm.esporte&quot;lazer@saquarema.rj.gov.br"');
+    expect(comContato).not.toContain('não precisa responder');
+  });
+
   it('código em destaque (painel) e rodapé com o endereço da Secretaria e o link do portal', () => {
     const comCodigo = layoutEmail({ base: BASE, previa: 'Código', nome: 'Carla', paragrafos: [], codigo: '123456' });
     expect(comCodigo).toMatch(/letter-spacing:[^"]*">123456</);

@@ -64,6 +64,7 @@ export class MailService {
         text: [`Olá, ${nomeCompleto}!`, '', ...paragrafos, resetLink, '', nota].join('\n'),
         html: layoutEmail({
           base: this.baseFrontend(),
+          contato: this.contato(),
           previa: 'Crie uma senha nova nos próximos 30 minutos.',
           titulo: 'Redefinir sua senha',
           nome: nomeCompleto,
@@ -95,6 +96,7 @@ export class MailService {
         text: [`Olá, ${nomeCompleto}!`, '', ...paragrafos, link, '', nota].join('\n'),
         html: layoutEmail({
           base: this.baseFrontend(),
+          contato: this.contato(),
           previa: 'Falta só confirmar seu e-mail para ativar a conta.',
           titulo: 'Confirme seu e-mail',
           nome: nomeCompleto,
@@ -146,6 +148,7 @@ export class MailService {
       text: [`Olá, ${aviso.nome}!`, '', ...aviso.paragrafos, ...(link ? ['', `${rotulo}: ${link}`] : [])].join('\n'),
       html: layoutEmail({
         base: this.baseFrontend(),
+        contato: this.contato(),
         previa: aviso.paragrafos[0] ?? aviso.assunto,
         titulo: aviso.assunto,
         nome: aviso.nome,
@@ -168,6 +171,7 @@ export class MailService {
       text: `Olá, ${nome}!\n\n${texto}`,
       html: layoutEmail({
         base: this.baseFrontend(),
+        contato: this.contato(),
         previa: `Código ${codigo}: vale por 10 minutos.`,
         titulo: 'Seu código para entrar no painel',
         nome,
@@ -198,6 +202,12 @@ export class MailService {
     const temSmtp = Boolean((this.configService.get<string>('SMTP_HOST') || '').trim());
     if (!temCaptura && !temSmtp) throw new Error('SMTP_HOST não configurado');
     await this.enviar(mensagem, '');
+  }
+
+  /** E-mail da Secretaria que recebe as respostas (SMTP_REPLY_TO). Valor que não parece e-mail é ignorado. */
+  private contato(): string | undefined {
+    const valor = (this.configService.get<string>('SMTP_REPLY_TO') || '').trim();
+    return /^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>"]+$/.test(valor) ? valor : undefined;
   }
 
   private baseFrontend(): string {
@@ -248,6 +258,7 @@ export class MailService {
           : undefined,
     });
 
-    await transporter.sendMail({ from: smtpFrom, ...mensagem });
+    const replyTo = this.contato();
+    await transporter.sendMail({ from: smtpFrom, ...(replyTo ? { replyTo } : {}), ...mensagem });
   }
 }
