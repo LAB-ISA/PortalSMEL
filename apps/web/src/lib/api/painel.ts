@@ -38,6 +38,11 @@ export function listarResultadosAdmin(token: string, eventoSlug: string): Promis
   return api<Resultado[]>(`/admin/resultados?evento=${encodeURIComponent(eventoSlug)}`, { token });
 }
 
+/** Inscritos confirmados por categoria do evento (id da categoria → nomes), também das categorias sem resultado. */
+export function listarInscritosResultadosAdmin(token: string, eventoSlug: string): Promise<Record<string, string[]>> {
+  return api<Record<string, string[]>>(`/admin/resultados/inscritos?evento=${encodeURIComponent(eventoSlug)}`, { token });
+}
+
 /** O que o painel precisa da modalidade além do que vem no evento (documentos por slug, data da prova, contato). */
 export interface ModalidadeAdmin {
   id: string;

@@ -300,8 +300,11 @@ presença, a colocação e o certificado. A colocação só aparece quando o res
 
 Ao lançar a classificação final no painel, o campo sugere os inscritos. Cada nome mostra **Inscrito** (entra no
 histórico) ou **Fora da lista** (aceito no resultado, mas não entra no histórico de ninguém). Se dois inscritos têm o
-mesmo nome na categoria, nenhum dos dois é ligado: troque o nome da equipe de um deles e salve de novo. Na categoria
-com chaveamento, a ligação vem da chave.
+mesmo nome na categoria e a categoria não tem chaveamento, nenhum dos dois é ligado pelo nome: numa categoria de
+equipes, troque o nome da equipe de um deles e salve de novo; numa individual, os dois ficam de fora do histórico. Na
+categoria com chaveamento, a ligação vem da chave, que sabe quem é cada um mesmo com nomes iguais ("Lucas Silva" e
+"Lucas Silva (2)"). Depois de ligado, o colocado continua ligado ao salvar e publicar de novo, mesmo se a equipe mudar
+de nome, enquanto a inscrição seguir confirmada (cancelada perde a ligação).
 
 Resultados lançados antes dessa mudança só se ligam quando forem salvos de novo. Para ligar todos de uma vez no
 servidor (depois do deploy):

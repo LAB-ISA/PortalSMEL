@@ -4,7 +4,7 @@
 //   pnpm --filter festival-verao-back db:ligar-resultados
 //   pnpm --filter festival-verao-back db:ligar-resultados -- --gravar
 import { Prisma, PrismaClient } from '@prisma/client';
-import { ligarClassificacao } from '../src/resultados/ligar-classificacao';
+import { ligarClassificacao, preferidosDoResultado } from '../src/resultados/ligar-classificacao';
 
 export interface ResumoLigacao {
   categoria: string;
@@ -20,13 +20,25 @@ export async function ligarResultados(
     select: {
       categoriaId: true,
       classificacao: true,
-      categoria: { select: { nome: true, modalidade: { select: { nome: true } } } },
+      categoria: {
+        select: {
+          nome: true,
+          modalidade: { select: { nome: true } },
+          chaveamento: { select: { estrutura: true, participantes: { select: { id: true, nome: true, inscricaoId: true } } } },
+        },
+      },
     },
   });
   const resumo: ResumoLigacao[] = [];
   for (const r of resultados) {
     const atual = (r.classificacao as { posicao: number; nome: string }[] | null) ?? [];
-    const ligada = await ligarClassificacao(prisma, r.categoriaId, atual.map(({ posicao, nome }) => ({ posicao, nome })));
+    // Mantém o que já estava ligado (e o que a chave sabe); o resto liga pelo nome.
+    const ligada = await ligarClassificacao(
+      prisma,
+      r.categoriaId,
+      atual.map(({ posicao, nome }) => ({ posicao, nome })),
+      preferidosDoResultado(r.classificacao, r.categoria.chaveamento ?? null),
+    );
     resumo.push({
       categoria: `${r.categoria.modalidade.nome} · ${r.categoria.nome}`,
       colocados: ligada.length,
