@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PictogramaModalidade } from "@/components/site/PictogramaModalidade";
-import { sombraCartaoFestival } from "@/components/site/CardModalidadeFestival";
 import { TopoFestival } from "@/components/site/eventos/TopoFestival";
 import { AberturaInicio } from "@/components/site/inicio/AberturaInicio";
 import { AdicionarAgenda } from "@/components/ui/AdicionarAgenda";
@@ -67,8 +66,8 @@ export default async function PaginaModalidade({ params }: PageProps<"/eventos/[
   // A inscrição pelo site existe só para o Festival, e só com a modalidade aberta.
   const inscreve = doFestival && m.situacao === "aberta";
   const btn = (v: "principal" | "secundario") => (doFestival ? botaoFestival(v) : botao(v));
-  // Botão do cartão de categoria: o padrão do site em tamanho de cartão (no Festival, na cor do Festival).
-  const btnCartao = (v: "principal" | "secundario") => cx(doFestival ? botaoFestival(v, "sm") : botao(v, "sm"), "w-full");
+  // Botão do cartão de categoria: o mesmo dos cartões de documento e do formulário de inscrição.
+  const btnCartao = (v: "principal" | "secundario") => cx(botao(v, "sm"), "min-h-11 px-5");
   const atletas = m.atletasMin === m.atletasMax ? `${m.atletasMin}` : `${m.atletasMin} a ${m.atletasMax}`;
   const pessoas = await pessoasDaConta();
   const destaque = pessoas ? categoriasParaPessoas(m.categorias, pessoas, Number((m.dataISO || evento.dataInicio).slice(0, 4))) : null;
@@ -77,36 +76,36 @@ export default async function PaginaModalidade({ params }: PageProps<"/eventos/[
   const cartao = (c: Categoria, servePara?: string[]) => {
     const lotada = vagasRestantes(c) === 0;
     return (
-      <article
-        key={c.id}
-        className={cx(
-          "flex flex-col overflow-hidden bg-white",
-          doFestival ? cx("rounded-2xl border border-marinho/5", sombraCartaoFestival) : "rounded-md border border-linha",
-          servePara && "ring-2 ring-azul",
-        )}
-      >
-        <span aria-hidden className={cx("h-1.5", cor.faixa)} />
-        <div className="flex flex-1 flex-col gap-3 p-5">
-          <div className="flex items-start justify-between gap-3">
-            <div className="flex min-w-0 flex-col gap-1">
-              <h3 className="text-xl font-bold leading-tight text-marinho">{c.nome}</h3>
-              {c.descricao && <p className="text-sm text-tinta-2">{c.descricao}</p>}
-            </div>
-            <span className={cx("shrink-0 rounded-full px-2.5 py-1 text-xs font-bold", cor.claro, cor.texto)}>{textoIdade(c.faixaEtaria)}</span>
+      // Mesmo formato dos cartões de Meus documentos: borda clara, ícone num quadrado, selos neutros e a ação à direita.
+      <article key={c.id} className={cx("flex flex-col gap-4 rounded-md border-2 bg-white p-5", servePara ? "border-azul/40" : "border-linha")}>
+        <div className="flex items-start gap-3">
+          <span aria-hidden className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md bg-nevoa text-tinta-2">
+            <PictogramaModalidade modalidade={m} tamanho={24} />
+          </span>
+          <div className="flex min-w-0 flex-1 flex-col">
+            <h3 className="font-bold text-tinta">{c.nome}</h3>
+            <p className="text-sm text-tinta-3">{[textoIdade(c.faixaEtaria), c.descricao].filter(Boolean).join(" · ")}</p>
           </div>
-          {servePara && (
-            <p className="inline-flex items-center gap-1.5 self-start rounded-full bg-azul-claro px-3 py-1 text-xs font-bold text-azul-escuro">
-              <Icone nome="check" tamanho={14} traco={2.4} /> Serve para: {servePara.join(", ")}
-            </p>
+          {(emBreve || lotada) && (
+            <span className="inline-flex shrink-0 items-center whitespace-nowrap rounded-sm bg-nevoa px-2 py-0.5 text-xs font-bold text-tinta-2 ring-1 ring-inset ring-linha">
+              {emBreve ? "Em breve" : "Lotada"}
+            </span>
           )}
-          <div className="mt-auto flex flex-col gap-4 border-t border-linha pt-4">
-            {emBreve ? (
-              <p className="text-sm font-bold text-marinho">
-                {c.vagas} {unidadeVaga(m, c.vagas)} · inscrições ainda não abriram
-              </p>
-            ) : (
-              <IndicadorVagas categoria={c} modalidade={m} />
-            )}
+        </div>
+        {servePara && (
+          <p className="inline-flex items-center gap-1 self-start rounded-sm bg-azul-claro px-2 py-0.5 text-xs font-bold text-azul-escuro">
+            <Icone nome="check" tamanho={13} traco={2.4} /> Serve para: {servePara.join(", ")}
+          </p>
+        )}
+        <div className="mt-auto flex flex-col gap-4 border-t border-linha pt-4">
+          {emBreve ? (
+            <p className="text-sm font-bold text-tinta-2">
+              {c.vagas} {unidadeVaga(m, c.vagas)} · inscrições ainda não abriram
+            </p>
+          ) : (
+            <IndicadorVagas categoria={c} modalidade={m} />
+          )}
+          <div className="flex justify-end">
             {!inscreve ? (
               <button type="button" disabled className={btnCartao("secundario")}>
                 {emBreve ? "Em breve" : doFestival ? "Inscrições encerradas" : "Inscrições pelo site indisponíveis"}
