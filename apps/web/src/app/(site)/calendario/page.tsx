@@ -215,18 +215,25 @@ async function Calendario({ searchParams }: Pick<PageProps<"/calendario">, "sear
                           <li key={p.href}>
                             <Link
                               href={p.href}
-                              title={descricaoProva(p)}
+                              title={inscricaoDaProva(mapaMinhas, p) ? `${descricaoProva(p)}. Você está inscrito` : descricaoProva(p)}
                               className="flex flex-col rounded px-1.5 py-0.5 text-xs leading-tight text-white hover:brightness-110"
                               // Festival no rosa escuro dele (5,8:1 com o branco); os outros na cor do evento, escurecida.
                               style={{ backgroundColor: ehDoFestival(p) ? "var(--color-pink-escuro)" : `color-mix(in srgb, ${p.cor} 85%, black)` }}
                             >
-                              <span className="truncate font-semibold">{p.titulo}</span>
+                              {/* Inscrito: só um sinal de certo no fim da linha do nome; o nome é que corta com reticências. */}
+                              <span className="flex min-w-0 items-center gap-1">
+                                <span className="truncate font-semibold">{p.titulo}</span>
+                                {inscricaoDaProva(mapaMinhas, p) && (
+                                  <span
+                                    aria-hidden
+                                    className="ml-auto flex size-3.5 shrink-0 items-center justify-center rounded-full bg-white"
+                                    style={{ color: ehDoFestival(p) ? "var(--color-pink-escuro)" : `color-mix(in srgb, ${p.cor} 85%, black)` }}
+                                  >
+                                    <Icone nome="check" tamanho={10} traco={3.4} />
+                                  </span>
+                                )}
+                              </span>
                               {horaInicio(p.horario) && <span className="truncate text-[0.7rem] text-white">{horaInicio(p.horario)}</span>}
-                              {inscricaoDaProva(mapaMinhas, p) && (
-                                <span className="mt-0.5 inline-flex items-center gap-0.5 self-start rounded-sm bg-white px-1 text-[0.65rem] font-bold text-marinho">
-                                  <Icone nome="check" tamanho={10} traco={3} /> Inscrito
-                                </span>
-                              )}
                               <span className="sr-only">
                                 , {p.evento}, {p.local}
                                 {inscricaoDaProva(mapaMinhas, p) && `, você está inscrito, ${inscricaoDaProva(mapaMinhas, p)!.situacao}`}
@@ -283,14 +290,14 @@ async function Calendario({ searchParams }: Pick<PageProps<"/calendario">, "sear
   );
 }
 
-/** "Você está inscrito · confirmada", com link para a inscrição. Ícone e texto, não só cor. */
+/** "Inscrito · confirmada", com link para a inscrição. Ícone e texto, não só cor. */
 function SeloInscrito({ inscricao, className }: { inscricao: MinhaInscricaoNaProva; className?: string }) {
   return (
     <Link
       href={inscricao.href}
       className={cx("inline-flex items-center gap-1.5 rounded-sm bg-verde-claro px-2 py-1 text-xs font-bold text-verde-escuro hover:underline", className)}
     >
-      <Icone nome="check" tamanho={13} traco={2.6} /> Você está inscrito · {inscricao.situacao}
+      <Icone nome="check" tamanho={13} traco={2.6} /> Inscrito · {inscricao.situacao}
     </Link>
   );
 }

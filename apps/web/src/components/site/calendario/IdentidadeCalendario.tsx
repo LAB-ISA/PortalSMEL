@@ -133,7 +133,7 @@ export function PainelHoje({
                     festival ? "bg-white text-pink-profundo" : "bg-verde-claro text-verde-escuro",
                   )}
                 >
-                  <Icone nome="check" tamanho={12} traco={2.6} /> Você está inscrito · {inscricaoDaProva(minhas, p)!.situacao}
+                  <Icone nome="check" tamanho={12} traco={2.6} /> Inscrito · {inscricaoDaProva(minhas, p)!.situacao}<span className="sr-only"> (você está inscrito)</span>
                 </Link>
               )}
             </li>
