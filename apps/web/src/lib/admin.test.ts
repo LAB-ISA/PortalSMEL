@@ -53,6 +53,7 @@ describe("área administrativa por evento", () => {
     const caminhos = secoesEvento.flatMap((g) => g.itens.map((i) => i.caminho));
     expect(new Set(caminhos).size).toBe(caminhos.length);
     expect(rotuloSecao("/modalidades")).toBe("Modalidades");
+    expect(rotuloSecao("/satisfacao")).toBe("Satisfação");
     // Categorias e vagas ficam dentro de cada modalidade, não no menu do evento.
     expect(rotuloSecao("/categorias")).toBeUndefined();
     expect(rotuloSecao("/nada")).toBeUndefined();

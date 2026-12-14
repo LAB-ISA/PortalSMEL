@@ -211,6 +211,8 @@ export class LgpdService {
       where: { userId: id },
       data: { emergenciaNome: null, emergenciaTelefone: null, conviteToken: null },
     });
+    // O comentário da pesquisa de satisfação pode ter dado pessoal; a nota fica para o resumo do evento.
+    await tx.avaliacaoInscricao.updateMany({ where: { inscricao: { userId: id } }, data: { comentario: null } });
     for (const m of matriculas) {
       await tx.matricula.update({
         where: { id: m.id },

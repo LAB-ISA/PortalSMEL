@@ -26,6 +26,9 @@ const detalhe = (r: InscricaoResumo, docs: { tipo: string; status: "pendente" | 
     atletasMin: 1,
     atletasMax: 1,
     linhaDoTempo: [],
+    evento: "Festival de Verão 2027",
+    presente: false,
+    avaliacao: null,
     integrantes: [
       {
         id: "g1",

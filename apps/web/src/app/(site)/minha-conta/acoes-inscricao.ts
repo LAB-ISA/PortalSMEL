@@ -7,6 +7,7 @@ import { lerToken } from "@/lib/api/sessao";
 import { formatarMb } from "@/lib/documentos";
 import type { EstadoFormulario } from "@/lib/formulario";
 import { montarIntegrante, type AtletaRascunho } from "@/lib/inscricao";
+import { lerAvaliacao } from "@/lib/satisfacao";
 import { urlSessaoExpirada } from "@/lib/rota-protegida";
 
 const texto = (dados: FormData, campo: string) => String(dados.get(campo) ?? "").trim();
@@ -108,4 +109,18 @@ export async function incluirAtleta(_estado: EstadoFormulario, dados: FormData):
   }
   refresh();
   return { ok: true, mensagem: atleta.tipo === "menor" ? "Atleta incluído. Mandamos o pedido de autorização ao responsável." : "Atleta incluído." };
+}
+
+/** Pesquisa de satisfação (responsável, depois da prova com presença marcada). A API confere tudo. */
+export async function avaliarInscricao(_estado: EstadoFormulario, dados: FormData): Promise<EstadoFormulario> {
+  const id = texto(dados, "id");
+  const lido = lerAvaliacao({ nota: texto(dados, "nota"), comentario: texto(dados, "comentario") });
+  if ("erro" in lido) return { erro: lido.erro, valores: { comentario: texto(dados, "comentario") } };
+  try {
+    await api(`/inscricoes/${seg(id)}/avaliacao`, { metodo: "POST", token: await token(id), corpo: lido });
+  } catch (e) {
+    return { erro: mensagemDeErro(e, id), valores: { comentario: texto(dados, "comentario") } };
+  }
+  refresh();
+  return { ok: true, mensagem: "Obrigado! Sua resposta ajuda a Secretaria a melhorar os próximos eventos." };
 }

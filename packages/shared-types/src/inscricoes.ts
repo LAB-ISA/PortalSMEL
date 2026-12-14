@@ -1,5 +1,7 @@
 // Inscrição no Festival (etapa 3): o que a API devolve para o cidadão.
 
+import type { AvaliacaoInscricao } from './avaliacoes';
+
 export type StatusInscricao =
   | 'aguardando_equipe'
   | 'aguardando_autorizacao'
@@ -73,6 +75,12 @@ export interface InscricaoDetalhe extends InscricaoResumo {
   conviteToken?: string;
   integrantes: IntegranteResumo[];
   linhaDoTempo: EventoLinhaDoTempo[];
+  /** Nome do evento (para o certificado). */
+  evento: string;
+  /** Confirmada e com presença marcada no check-in: libera o certificado e a pesquisa de satisfação. */
+  presente: boolean;
+  /** Resposta da pesquisa de satisfação (uma por inscrição, dada pelo responsável). */
+  avaliacao: AvaliacaoInscricao | null;
 }
 
 export interface InscricaoCriada {

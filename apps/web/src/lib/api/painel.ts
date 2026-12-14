@@ -4,6 +4,7 @@ import type {
   GestorAdmin,
   Noticia,
   PessoaAtendimento,
+  ResumoAvaliacoes,
   Projeto,
   Resultado,
   TipoDocumentoAdmin,
@@ -81,6 +82,11 @@ export function listarGestores(token: string): Promise<GestorAdmin[]> {
 /** Atendimento (só a administração geral): contas por nome, CPF ou e-mail. */
 export function buscarPessoasAtendimento(token: string, busca: string): Promise<PessoaAtendimento[]> {
   return api<PessoaAtendimento[]>(`/admin/atendimento/pessoas?busca=${encodeURIComponent(busca)}`, { token });
+}
+
+/** Pesquisa de satisfação do evento (gestor recebe só as modalidades dele). */
+export function buscarResumoAvaliacoes(token: string, eventoSlug: string): Promise<ResumoAvaliacoes> {
+  return api<ResumoAvaliacoes>(`/admin/avaliacoes?evento=${encodeURIComponent(eventoSlug)}`, { token });
 }
 
 /** O Instagram é público; o painel lê o mesmo valor do site. */

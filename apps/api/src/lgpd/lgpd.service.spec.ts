@@ -35,6 +35,7 @@ describe('LgpdService.excluirConta', () => {
         updateMany: jest.fn(),
       },
       matricula: { findMany: jest.fn().mockResolvedValue([]), update: jest.fn() },
+      avaliacaoInscricao: { updateMany: jest.fn() },
       integranteInscricao: { findMany: jest.fn().mockResolvedValue([]), update: jest.fn() },
       dependente: { findMany: jest.fn().mockResolvedValue([]), deleteMany: jest.fn() },
       documentoPessoa: { findMany: jest.fn().mockResolvedValue([]), deleteMany: jest.fn() },
@@ -211,6 +212,14 @@ describe('LgpdService.excluirConta', () => {
     expect(prisma.matriculaHistorico.update).toHaveBeenCalledWith({
       where: { id: 'h3' },
       data: { descricao: 'Matrícula de Participante removido criada por Participante removido' },
+    });
+  });
+
+  it('apaga o comentário da pesquisa de satisfação das inscrições da pessoa (a nota fica, anônima)', async () => {
+    await service.excluirConta(usuario.id, SENHA);
+    expect(prisma.avaliacaoInscricao.updateMany).toHaveBeenCalledWith({
+      where: { inscricao: { userId: usuario.id } },
+      data: { comentario: null },
     });
   });
 
