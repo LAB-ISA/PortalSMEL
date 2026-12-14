@@ -1,5 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
+  IsIn,
   ArrayMaxSize,
   ArrayUnique,
   IsArray,
@@ -13,6 +14,7 @@ import {
   MinLength,
   ValidateIf,
 } from 'class-validator';
+import { TIPOS_MODALIDADE, type TipoModalidade } from '@festival-de-verao/shared-types';
 
 const DIA = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -119,4 +121,13 @@ export class CreateModalidadeDto {
   @IsString({ each: true, message: 'Cada documento deve ser o identificador do tipo.' })
   @MaxLength(60, { each: true, message: 'Identificador de documento muito longo.' })
   documentos?: string[];
+
+  @ApiPropertyOptional({
+    enum: TIPOS_MODALIDADE,
+    example: 'aulao',
+    description: 'Competição (padrão) ou aulão. O site filtra os aulões num botão próprio.',
+  })
+  @IsOptional()
+  @IsIn(TIPOS_MODALIDADE, { message: 'Tipo deve ser competição ou aulão.' })
+  tipo?: TipoModalidade;
 }

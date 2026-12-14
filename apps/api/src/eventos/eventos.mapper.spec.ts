@@ -46,6 +46,7 @@ function mod(p: Partial<ModalidadeRow> = {}): ModalidadeRow {
     cor: 'turquesa',
     icone: 'ondas',
     pictograma: 'surf',
+    tipo: 'competicao',
     categorias: [cat()],
     documentos: [],
     ...p,
@@ -176,6 +177,12 @@ describe('mapModalidade', () => {
   it('formato individual e dupla', () => {
     expect(mapModalidade(mod(), ev, ctx).formato).toBe('individual');
     expect(mapModalidade(mod({ categorias: [cat({ atletasMax: 2 })] }), ev, ctx).formato).toBe('dupla');
+  });
+
+  it('tipo: aulão ou competição (valor desconhecido vira competição)', () => {
+    expect(mapModalidade(mod(), ev, ctx).tipo).toBe('competicao');
+    expect(mapModalidade(mod({ tipo: 'aulao' }), ev, ctx).tipo).toBe('aulao');
+    expect(mapModalidade(mod({ tipo: 'outro' }), ev, ctx).tipo).toBe('competicao');
   });
 
   it('sem idade mínima nas categorias, idadeMinima é 0 e responsável vazio', () => {

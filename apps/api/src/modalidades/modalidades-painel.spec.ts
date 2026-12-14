@@ -72,6 +72,7 @@ function linhaModalidade(extra: Record<string, unknown> = {}) {
     dataResumo: '18/01',
     horarioResumo: '07:00h',
     dataProva: null,
+    tipo: 'competicao',
     ativa: true,
     contatoNome: null,
     contatoWhatsapp: null,
@@ -130,6 +131,15 @@ describe('DTOs de modalidade e categoria (whitelist)', () => {
     await expect(
       validar(CreateModalidadeDto, { ...modalidadeValida, dataProva: '18/01/2027' }),
     ).rejects.toThrow(BadRequestException);
+  });
+
+  it('tipo: aceita competicao e aulao, recusa outro valor, na criação e na edição', async () => {
+    for (const tipo of ['competicao', 'aulao']) {
+      await expect(validar(CreateModalidadeDto, { ...modalidadeValida, tipo })).resolves.toBeInstanceOf(CreateModalidadeDto);
+      await expect(validar(UpdateModalidadeDto, { tipo })).resolves.toBeInstanceOf(UpdateModalidadeDto);
+    }
+    await expect(validar(CreateModalidadeDto, { ...modalidadeValida, tipo: 'oficina' })).rejects.toThrow(BadRequestException);
+    await expect(validar(UpdateModalidadeDto, { tipo: 'oficina' })).rejects.toThrow(BadRequestException);
   });
 
   it.each(['eventoId', 'cor', 'icone', 'pictograma', 'slug', 'ativa'])(
@@ -218,6 +228,17 @@ describe('ModalidadesService (painel)', () => {
       mockPrisma.evento.findUnique.mockResolvedValue({ id: EVENTO_ID });
       mockPrisma.modalidade.findUnique.mockResolvedValue(null);
       mockPrisma.tipoDocumento.findMany.mockResolvedValue([]);
+    });
+
+    it('nasce competição; aulão só quando o painel pede', async () => {
+      mockPrisma.modalidade.count.mockResolvedValue(0);
+      mockPrisma.modalidade.create.mockResolvedValue(linhaModalidade());
+      await service.criarModalidade({ ...modalidadeValida });
+      expect(mockPrisma.modalidade.create.mock.calls[0][0].data.tipo).toBe('competicao');
+
+      mockPrisma.modalidade.create.mockResolvedValue(linhaModalidade({ tipo: 'aulao' }));
+      await service.criarModalidade({ ...modalidadeValida, tipo: 'aulao' });
+      expect(mockPrisma.modalidade.create.mock.calls[1][0].data.tipo).toBe('aulao');
     });
 
     it('nasce com a cor do rodízio, ícone bola e sem pictograma', async () => {
@@ -322,6 +343,16 @@ describe('ModalidadesService (painel)', () => {
   });
 
   describe('atualizarModalidade', () => {
+    it('troca entre competição e aulão', async () => {
+      mockPrisma.modalidade.findUnique.mockResolvedValue({ id: 'mod-1', coordenadorId: gestor.id });
+      mockPrisma.modalidade.update.mockResolvedValue(linhaModalidade({ id: 'mod-1', tipo: 'aulao' }));
+
+      const res = await service.atualizarModalidade('mod-1', { tipo: 'aulao' }, gestor);
+
+      expect(mockPrisma.modalidade.update.mock.calls[0][0].data).toEqual({ tipo: 'aulao' });
+      expect(res.tipo).toBe('aulao');
+    });
+
     it('gestor que coordena edita, sem mexer em slug nem aparência', async () => {
       mockPrisma.modalidade.findUnique.mockResolvedValue({
         id: 'mod-1',

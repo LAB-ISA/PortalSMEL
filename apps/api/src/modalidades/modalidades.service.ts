@@ -6,7 +6,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { CORES_ONDA } from '@festival-de-verao/shared-types';
-import type { GeneroCategoria } from '@festival-de-verao/shared-types';
+import type { GeneroCategoria, TipoModalidade } from '@festival-de-verao/shared-types';
 import {
   AdminRole,
   GeneroCategoria as GeneroCategoriaDb,
@@ -71,6 +71,7 @@ export interface ModalidadePublicaDto {
   local: string;
   dataResumo: string;
   horarioResumo: string;
+  tipo: TipoModalidade;
   categorias: CategoriaDisponibilidadeDto[];
 }
 
@@ -128,6 +129,7 @@ const MODALIDADE_PUBLICA_SELECT = {
   local: true,
   dataResumo: true,
   horarioResumo: true,
+  tipo: true,
   categorias: {
     orderBy: { nome: 'asc' as const },
     select: CATEGORIA_SELECT,
@@ -183,6 +185,7 @@ type ModalidadePublicaPrismaRow = {
   local: string;
   dataResumo: string;
   horarioResumo: string;
+  tipo: string;
   categorias: CategoriaPrismaRow[];
 };
 
@@ -358,6 +361,7 @@ export class ModalidadesService {
           cor: CORES_ONDA[quantidade % CORES_ONDA.length],
           icone: 'bola',
           pictograma: null,
+          tipo: dto.tipo ?? 'competicao',
           nome,
           slug,
           descricao: normalizarTextoOpcional(dto.descricao) ?? null,
@@ -430,6 +434,9 @@ export class ModalidadesService {
     }
     if (dto.dataProva !== undefined) {
       data.dataProva = dto.dataProva === null ? null : parseDia(dto.dataProva);
+    }
+    if (dto.tipo !== undefined) {
+      data.tipo = dto.tipo;
     }
     let documentosNovos: Array<{ tipoId: string; ordem: number }> | null = null;
     if (dto.documentos !== undefined) {
@@ -1021,6 +1028,7 @@ export class ModalidadesService {
       local: modalidade.local,
       dataResumo: modalidade.dataResumo,
       horarioResumo: modalidade.horarioResumo,
+      tipo: modalidade.tipo as TipoModalidade,
       categorias: modalidade.categorias.map((cat) =>
         this.mapearCategoria(cat, agora),
       ),

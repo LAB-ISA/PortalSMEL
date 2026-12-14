@@ -1,6 +1,6 @@
 "use client";
 
-import type { TipoDocumentoResumo } from "@festival-de-verao/shared-types";
+import type { TipoDocumentoResumo, TipoModalidade } from "@festival-de-verao/shared-types";
 import Link from "next/link";
 import { startTransition, useActionState, useState } from "react";
 import { CardModalidade } from "@/components/site/CardModalidade";
@@ -53,6 +53,7 @@ export function FormularioModalidade({
     local: inicial?.local ?? "",
     data: inicial?.data ?? "",
   });
+  const [tipo, setTipo] = useState<TipoModalidade>(inicial?.tipo ?? "competicao");
   const [docs, setDocs] = useState<string[]>(admin?.documentos ?? tipos.slice(0, 1).map((t) => t.slug));
 
   const muda = <K extends keyof typeof f>(k: K, valor: (typeof f)[K]) => setF((x) => ({ ...x, [k]: valor }));
@@ -65,6 +66,7 @@ export function FormularioModalidade({
     slug: inicial?.slug ?? "nova",
     nome: f.nome || "Nome da modalidade",
     formato: inicial?.formato ?? "individual",
+    tipo,
     atletasMin: inicial?.atletasMin ?? 1,
     atletasMax: inicial?.atletasMax ?? 1,
     descricao: f.descricao,
@@ -160,6 +162,32 @@ export function FormularioModalidade({
               </p>
             </div>
           </div>
+        </fieldset>
+
+        <fieldset className={cartao} aria-describedby="m-tipo-ajuda">
+          <legend className="float-left mb-1 w-full text-lg font-bold">Tipo</legend>
+          <div className="grid gap-2 sm:grid-cols-2">
+            {(
+              [
+                ["competicao", "Competição", "Prova com categorias, vagas e resultados."],
+                ["aulao", "Aulão", "Aula aberta. Aparece no filtro Aulões do site."],
+              ] as const
+            ).map(([valor, rotulo, explicacao]) => (
+              <label
+                key={valor}
+                className={cx("flex min-h-12 cursor-pointer items-start gap-3 rounded-2xl border-2 px-4 py-3 text-sm", tipo === valor ? "border-turquesa bg-turquesa-claro" : "border-linha")}
+              >
+                <input type="radio" name="tipo" value={valor} checked={tipo === valor} onChange={() => setTipo(valor)} className="mt-0.5 h-5 w-5 accent-turquesa-escuro" />
+                <span className="flex flex-col">
+                  <span className="font-semibold">{rotulo}</span>
+                  <span className="text-tinta-2">{explicacao}</span>
+                </span>
+              </label>
+            ))}
+          </div>
+          <p id="m-tipo-ajuda" className="ajuda">
+            Na página do evento, o botão Aulões mostra só os aulões; Individual, Dupla e Equipe mostram só as competições.
+          </p>
         </fieldset>
 
         <section aria-labelledby="titulo-formato" className={cartao}>

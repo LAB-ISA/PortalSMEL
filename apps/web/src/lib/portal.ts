@@ -390,3 +390,29 @@ export function horaInicio(horario: string): string {
   if (hora > 23) return "";
   return `${String(hora).padStart(2, "0")}:${achou[2] ?? "00"}`;
 }
+
+/** Filtros da lista de modalidades do Festival: todas, um formato (só competições) ou os aulões. */
+export type FiltroModalidade = "todas" | Formato | "aulao";
+
+/**
+ * Lista do Festival filtrada. Individual, dupla e equipe mostram só as competições (o aulão, sem categoria, contaria
+ * como individual); "aulao" mostra só os aulões. A busca olha nome e local; "só com vagas" pede categoria com vaga.
+ */
+export function filtrarModalidades(
+  modalidades: Modalidade[],
+  { filtro, busca, soComVagas }: { filtro: FiltroModalidade; busca: string; soComVagas: boolean },
+): Modalidade[] {
+  const termo = busca.trim().toLowerCase();
+  return modalidades.filter((m) => {
+    if (filtro === "aulao" && m.tipo !== "aulao") return false;
+    if (filtro !== "todas" && filtro !== "aulao" && (m.tipo === "aulao" || m.formato !== filtro)) return false;
+    if (termo && !m.nome.toLowerCase().includes(termo) && !m.local.toLowerCase().includes(termo)) return false;
+    if (soComVagas && !m.categorias.some((c) => c.inscritos < c.vagas)) return false;
+    return true;
+  });
+}
+
+/** O botão "Aulões" só aparece quando o evento tem algum. */
+export function temAuloes(modalidades: Modalidade[]): boolean {
+  return modalidades.some((m) => m.tipo === "aulao");
+}

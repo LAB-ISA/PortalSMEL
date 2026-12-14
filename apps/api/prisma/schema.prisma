@@ -203,6 +203,8 @@ model Modalidade {
   icone           String    @db.VarChar(30)
   /// Ícone esportivo (PICTOGRAMAS de shared-types); quando existe, substitui o ícone.
   pictograma      String?   @db.VarChar(30)
+  /// Competição ou aulão (TIPOS_MODALIDADE de shared-types); escolhido no painel.
+  tipo            String    @default("competicao") @db.VarChar(20)
   ativa           Boolean   @default(true)
   coordenadorId   String?   @map("coordenador_id")
   createdAt       DateTime  @default(now()) @map("created_at")
