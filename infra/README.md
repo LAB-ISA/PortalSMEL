@@ -44,8 +44,9 @@ pnpm db:seed                                   # só se a versão trouxer evento
 pm2 restart ecosystem.config.cjs --update-env
 ```
 
-O `db:seed` pode rodar de novo sem medo: ele cria o que falta e só atualiza a aparência e as flags que são do código.
-Textos, datas, modalidades, categorias e vagas editados pelo painel ficam como estão.
+O `db:seed` pode rodar de novo sem medo: ele cria o que falta e só atualiza a aparência do evento e as flags que são do
+código. Textos, datas, modalidades (inclusive a cor e o ícone delas), categorias e vagas editados pelo painel ficam
+como estão.
 
 Depois confira `pm2 logs` por alguns segundos e abra o site.
 
