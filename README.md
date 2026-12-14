@@ -35,7 +35,7 @@ pnpm dev
 - Site: http://localhost:3000
 - API: http://localhost:3333/api (Swagger em http://localhost:3333/api/docs)
 
-`pnpm dev` sobe o MySQL do `docker-compose.yml` sozinho se nada estiver respondendo na porta 3306.
+`pnpm dev` sobe o MySQL do `docker-compose.yml` sozinho se nada estiver respondendo na porta 3306, e o site só sobe depois que a API responde.
 
 ## Comandos
 
@@ -81,6 +81,8 @@ pnpm dev
 
 - Site: http://localhost:3000
 - API: http://localhost:3333/api (Swagger at http://localhost:3333/api/docs)
+
+`pnpm dev` starts MySQL from `docker-compose.yml` if nothing answers on port 3306, and the site only starts once the API answers.
 
 Main scripts: `pnpm dev`, `pnpm build`, `pnpm lint`, `pnpm test`, `pnpm db:migrate`, `pnpm db:seed`, `pnpm db:studio`.
 Deployment: see [infra/README.md](infra/README.md).
