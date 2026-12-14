@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Icone } from "@/components/ui/Icone";
 import { botao, cx } from "@/lib/estilos";
-import { agendarAvanco, modoCarrossel } from "@/lib/carrossel";
+import { agendarAvanco, modoCarrossel, trocarSlide } from "@/lib/carrossel";
 import { nomesMeses } from "@/lib/portal";
 
 export interface EventoDoMes {
@@ -23,14 +23,13 @@ const listaDias = (dias: number[]) => (dias.length > 1 ? `${dias.slice(0, -1).jo
 /**
  * Eventos do mês acima da grade do calendário, um por vez, deslizando para o lado. O Festival de Verão no visual dele
  * (roxo e logo); os outros no do portal, com a cor do evento. Com mais de um evento, troca sozinho a cada 30 segundos;
- * as bolinhas escolhem o evento, o botão pausa, e as setas do teclado trocam com o foco no carrossel. Para com o mouse
- * em cima, com o foco dentro e com a aba escondida; com "reduzir movimento" não troca sozinho e não anima.
+ * as bolinhas (dentro da faixa) e as setas do teclado escolhem o evento, e aí a troca automática para de vez nessa visita.
+ * Também para com o mouse em cima, com o foco dentro e com a aba escondida; com "reduzir movimento" não troca sozinho e não anima.
  * Com um evento só, fica parado e sem controles. Sem evento no mês, não aparece.
  */
 export function CarrosselEventosMes({ eventos, mes }: { eventos: EventoDoMes[]; mes: number }) {
-  const [atual, setAtual] = useState(0);
-  const [pausado, setPausado] = useState(false);
-  const [manual, setManual] = useState(false);
+  const [estado, setEstado] = useState({ atual: 0, interagiu: false });
+  const { atual, interagiu } = estado;
   const [mouseDentro, setMouseDentro] = useState(false);
   const [focoDentro, setFocoDentro] = useState(false);
   const [abaEscondida, setAbaEscondida] = useState(false);
@@ -54,25 +53,21 @@ export function CarrosselEventosMes({ eventos, mes }: { eventos: EventoDoMes[]; 
 
   useEffect(
     () =>
-      agendarAvanco({ total: eventos.length, menosMovimento, pausadoPeloUsuario: pausado, mouseDentro, focoDentro, abaEscondida }, () =>
-        setAtual((a) => (a + 1) % eventos.length),
+      agendarAvanco({ total: eventos.length, menosMovimento, interagiu, mouseDentro, focoDentro, abaEscondida }, () =>
+        setEstado((e) => trocarSlide(e, eventos.length, { tipo: "auto" })),
       ),
-    [eventos.length, menosMovimento, pausado, mouseDentro, focoDentro, abaEscondida, atual],
+    [eventos.length, menosMovimento, interagiu, mouseDentro, focoDentro, abaEscondida, atual],
   );
 
   if (modo === "nada") return null;
-  const ir = (i: number) => {
-    setManual(true);
-    setAtual((i + eventos.length) % eventos.length);
-  };
+  const ir = (i: number) => setEstado((e) => trocarSlide(e, eventos.length, { tipo: "ir", para: i }));
   const nomeMes = nomesMeses[mes - 1];
-  const rodando = varios && !menosMovimento && !pausado;
 
   return (
     <section
       aria-roledescription={varios ? "carrossel" : undefined}
       aria-label={`Eventos de ${nomeMes}`}
-      className="flex flex-col gap-2"
+      className="relative overflow-hidden rounded-md"
       onMouseEnter={() => setMouseDentro(true)}
       onMouseLeave={() => setMouseDentro(false)}
       onFocus={() => setFocoDentro(true)}
@@ -85,9 +80,9 @@ export function CarrosselEventosMes({ eventos, mes }: { eventos: EventoDoMes[]; 
         else if (e.key === "ArrowLeft") ir(atual - 1);
       }}
     >
-      <div className="overflow-hidden rounded-md">
+      <div>
         <div
-          aria-live={varios && manual ? "polite" : "off"}
+          aria-live={varios && interagiu ? "polite" : "off"}
           className="flex transition-transform duration-700 ease-out motion-reduce:transition-none"
           style={{ transform: `translateX(-${atual * 100}%)` }}
         >
@@ -103,6 +98,7 @@ export function CarrosselEventosMes({ eventos, mes }: { eventos: EventoDoMes[]; 
                 inert={!visivel}
                 className={cx(
                   "relative isolate flex w-full shrink-0 flex-col gap-4 overflow-hidden p-4 text-white sm:flex-row sm:items-center sm:p-5",
+                  varios && "pb-9 sm:pb-9",
                   ev.festival ? "tema-festival bg-roxo" : "bg-marinho",
                 )}
               >
@@ -162,18 +158,8 @@ export function CarrosselEventosMes({ eventos, mes }: { eventos: EventoDoMes[]; 
       </div>
 
       {varios && (
-        <div className="flex items-center gap-1 sm:pl-[6.25rem]">
-          <button
-            type="button"
-            onClick={() => {
-              setManual(true);
-              setPausado((p) => !p);
-            }}
-            aria-label={rodando ? "Pausar a troca automática" : "Retomar a troca automática"}
-            className="flex size-11 items-center justify-center rounded-full text-tinta-2 hover:bg-nevoa"
-          >
-            <Icone nome={rodando ? "pausar" : "tocar"} tamanho={18} />
-          </button>
+        // Bolinhas dentro da faixa, embaixo, alinhadas com a coluna do texto. Alvo de 24 px (WCAG 2.5.8).
+        <div className="absolute bottom-2 left-4 flex items-center sm:left-[5.75rem]">
           {eventos.map((ev, i) => (
             <button
               key={ev.slug}
@@ -181,9 +167,14 @@ export function CarrosselEventosMes({ eventos, mes }: { eventos: EventoDoMes[]; 
               onClick={() => ir(i)}
               aria-label={`Slide ${i + 1} de ${eventos.length}: ${ev.nome}`}
               aria-current={i === atual || undefined}
-              className="flex size-11 items-center justify-center rounded-full hover:bg-nevoa"
+              className="group flex h-6 min-w-6 items-center justify-center rounded-full"
             >
-              <span className={cx("block rounded-full transition-all motion-reduce:transition-none", i === atual ? "h-2.5 w-6 bg-marinho" : "size-2.5 bg-tinta-3/50")} />
+              <span
+                className={cx(
+                  "block h-2 rounded-full transition-all motion-reduce:transition-none",
+                  i === atual ? "w-5 bg-white" : "w-2 bg-white/55 group-hover:bg-white/80",
+                )}
+              />
             </button>
           ))}
         </div>
