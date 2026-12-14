@@ -704,15 +704,21 @@
   }
 }
 
-/* Página do Festival de Verão: identidade própria (letra Lilita e sombras duras), isolada do resto do portal. */
+/* Páginas do Festival de Verão: sombras duras da identidade dele. A letra continua a Gilroy do portal. */
 .tema-festival {
   --shadow-solida: 0 4px 0 #231f20;
   --shadow-solida-sm: 0 3px 0 #231f20;
 }
 
-.tema-festival .titulo {
+/*
+ * Letra de vitrine do Festival (Lilita One), só nos destaques dele e em texto grande.
+ * Use pela constante `fonteVitrine` (components/ui/fonteVitrine.ts), que também carrega a fonte; fora das camadas
+ * para valer sobre .titulo e o peso dos utilitários.
+ */
+.fonte-vitrine {
   font-family: var(--font-lilita), var(--font-gilroy), sans-serif;
   font-weight: 400;
+  letter-spacing: 0;
 }
 
 /*

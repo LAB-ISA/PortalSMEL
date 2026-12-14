@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { OndaSaquarema } from "@/components/site/inicio/OndaSaquarema";
 import { PictogramaModalidade } from "@/components/site/PictogramaModalidade";
+import { fonteVitrine } from "@/components/ui/fonteVitrine";
 import { Icone } from "@/components/ui/Icone";
 import type { Modalidade } from "@/lib/tipos";
 import { fotoModalidade } from "@/lib/visualModalidade";
@@ -68,7 +69,7 @@ export function TopoFestival({
           ))}
         </nav>
         {children}
-        <h1 className="titulo text-5xl leading-[1.02] [text-shadow:0_2px_14px_rgb(60_8_72/0.45)] sm:text-6xl">{titulo}</h1>
+        <h1 className={`${fonteVitrine} text-5xl leading-[1.02] [text-shadow:0_2px_14px_rgb(60_8_72/0.45)] sm:text-6xl`}>{titulo}</h1>
         {subtitulo && <div className="max-w-xl text-base text-white sm:text-lg">{subtitulo}</div>}
       </div>
       <OndaSaquarema corFundo="fa2a65" />

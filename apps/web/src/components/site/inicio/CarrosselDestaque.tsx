@@ -5,8 +5,10 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { OndaSaquarema } from "@/components/site/inicio/OndaSaquarema";
 import { ParallaxInicio } from "@/components/site/inicio/ParallaxInicio";
+import { fonteVitrine } from "@/components/ui/fonteVitrine";
 import { Icone } from "@/components/ui/Icone";
 import { cx } from "@/lib/estilos";
+import { SLUG_FESTIVAL } from "@/lib/portal";
 import type { Evento } from "@/lib/tipos";
 
 /** O que cada lâmina precisa do evento. A foto pode vir trocada (a da home, no primeiro). */
@@ -182,7 +184,11 @@ export function CarrosselDestaque({ laminas, temProvas }: { laminas: LaminaDesta
                 </p>
                 <Titulo
                   id={ativa ? "titulo-destaque" : undefined}
-                  className="[text-shadow:0_2px_18px_rgb(15_47_87/0.55)] text-[2.15rem] font-extrabold uppercase leading-[0.98] tracking-[-0.02em] sm:text-6xl lg:text-[4.5rem]"
+                  className={cx(
+                    "[text-shadow:0_2px_18px_rgb(15_47_87/0.55)] text-[2.15rem] uppercase leading-[0.98] sm:text-6xl lg:text-[4.5rem]",
+                    // O slide do Festival na letra de vitrine dele; os outros eventos na Gilroy do portal.
+                    l.slug === SLUG_FESTIVAL ? fonteVitrine : "font-extrabold tracking-[-0.02em]",
+                  )}
                 >
                   {l.nome} <span className="text-amarelo">{l.edicao}</span>
                 </Titulo>
