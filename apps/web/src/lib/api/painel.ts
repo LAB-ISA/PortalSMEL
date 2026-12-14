@@ -1,6 +1,7 @@
 import "server-only";
 import type {
   Evento,
+  GaleriaEventoAdmin,
   GestorAdmin,
   Noticia,
   PessoaAtendimento,
@@ -96,3 +97,8 @@ export function buscarResumoAvaliacoes(token: string, eventoSlug: string): Promi
 
 /** O Instagram é público; o painel lê o mesmo valor do site. */
 export const buscarRedesAdmin = buscarRedes;
+
+/** Fotos da galeria do evento no painel (o gestor recebe só as das modalidades dele) e o link do álbum completo. */
+export function listarFotosAdmin(token: string, eventoId: string): Promise<GaleriaEventoAdmin> {
+  return api<GaleriaEventoAdmin>(`/admin/eventos/${encodeURIComponent(eventoId)}/fotos`, { token });
+}
