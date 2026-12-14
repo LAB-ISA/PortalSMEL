@@ -75,6 +75,10 @@
 - Histórico do atleta (`feat/historico-atleta`): aba Meu histórico na Minha conta (participações por ano, presença,
   colocação e certificado, filtro por dependente) e a colocação ligada à inscrição ao salvar o resultado. Design:
   `docs/superpowers/specs/2026-12-14-historico-atleta-design.md`.
+- Galeria de fotos por evento (`feat/galeria-fotos`): seção Fotos nas páginas dos eventos (inclusive o Festival), página
+  `/eventos/[evento]/fotos` com filtro por modalidade e visor em tela cheia, fotos de cada modalidade nos resultados,
+  aba Fotos no painel (envio em lote, legenda, modalidade, remover) e o link do álbum completo. Até 200 fotos por
+  evento. Design: `docs/superpowers/specs/2026-12-14-galeria-fotos-design.md`.
 
 ## Próximos passos
 

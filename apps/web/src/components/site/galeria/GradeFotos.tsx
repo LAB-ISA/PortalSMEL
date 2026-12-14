@@ -48,7 +48,7 @@ export function GradeFotos({ fotos, className }: { fotos: FotoGaleria[]; classNa
           if (e.key === "ArrowRight") ir(1);
           if (e.key === "ArrowLeft") ir(-1);
         }}
-        className="m-0 h-dvh max-h-none w-screen max-w-none bg-tinta/95 p-0 text-white backdrop:bg-tinta/80"
+        className="m-0 h-dvh max-h-none w-screen max-w-none bg-tinta p-0 text-white backdrop:bg-tinta/80"
       >
         {foto && (
           <div className="flex h-full flex-col">

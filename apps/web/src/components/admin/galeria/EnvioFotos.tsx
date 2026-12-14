@@ -41,10 +41,10 @@ export function EnvioFotos({ eventoId, modalidades, podeGeral }: {
       const r = await enviarFotoGaleria(dados).catch(() => ({ erro: "Falha de conexão." }));
       resultados.push({ nome: foto.name, ...r });
     }
-    setProgresso(null);
-    setResumo({ texto: resumoEnvio(resultados), falhou: resultados.some((r) => "erro" in r) });
     if (arquivos.current) arquivos.current.value = "";
     await concluirEnvioGaleria();
+    setProgresso(null);
+    setResumo({ texto: resumoEnvio(resultados), falhou: resultados.some((r) => "erro" in r) });
   }
 
   return (

@@ -314,6 +314,23 @@ pnpm --filter festival-verao-back db:ligar-resultados             # prévia: qua
 pnpm --filter festival-verao-back db:ligar-resultados -- --gravar  # grava
 ```
 
+## Galeria de fotos do evento
+
+As fotos ficam na aba **Fotos** da área do evento no painel. Escolha a modalidade (ou "Geral", só a administração
+geral), a legenda se quiser (vale para o lote todo) e selecione várias fotos: o navegador reduz cada uma e envia uma por
+vez. Se alguma falhar, as outras seguem e o aviso no fim diz qual não foi e por quê. O gestor de modalidade envia,
+edita e remove só as fotos das modalidades dele.
+
+- O site mostra as fotos na página do evento (até 12, com "Ver todas"), em `/eventos/<evento>/fotos` (filtro por
+  modalidade) e, na página de resultados, as de cada modalidade.
+- Limite de **200 fotos por evento**, para não pesar o disco e o backup. A cobertura completa do fotógrafo vai num
+  álbum externo (Google Fotos, Flickr, Drive): cole o link em **Álbum completo** (só https) e o site mostra o botão.
+- Cada foto vira dois arquivos WebP em `PUBLIC_STORAGE_PATH` (1920 px e a miniatura de 640 px), servidos pelo nginx
+  como as capas e incluídos no backup.
+- **Pediram para tirar uma foto do ar** (a pessoa aparece e não quer, foto de criança, etc.): ache a foto na aba Fotos
+  do evento e clique em **Remover** → **Confirmar remoção**. Os dois arquivos são apagados e o site deixa de mostrar
+  a foto na hora. Envio e remoção ficam no histórico do painel.
+
 ## Certificado e pesquisa de satisfação
 
 Quando o check-in marca a presença de uma inscrição confirmada, o detalhe da inscrição (Minha conta) ganha o bloco
