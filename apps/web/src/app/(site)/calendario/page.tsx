@@ -3,8 +3,8 @@ import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { SeletorModalidade } from "@/components/site/calendario/FiltrosCalendario";
+import { FaixaFestivalDoMes, MiniLogoFestival, PainelHoje, TopoCalendario } from "@/components/site/calendario/IdentidadeCalendario";
 import { Icone } from "@/components/ui/Icone";
-import { TopoPagina } from "@/components/ui/Topo";
 import { cx } from "@/lib/estilos";
 import { fotoDaPagina } from "@/lib/api/capa";
 import { buscarEventos } from "@/lib/api/conteudo";
@@ -26,6 +26,7 @@ import {
   semanasDoMes,
   textoMes,
 } from "@/lib/portal";
+import { ehDoFestival, resumoDoDia, textoDoDia } from "@/lib/temaEvento";
 
 export const metadata: Metadata = { title: "Calendário" };
 
@@ -71,11 +72,14 @@ async function Calendario({ searchParams }: Pick<PageProps<"/calendario">, "sear
   const porDia = new Map<string, ItemAgenda[]>();
   for (const item of todas) porDia.set(item.dataISO, [...(porDia.get(item.dataISO) ?? []), item]);
   const doMes = todas.filter((i) => i.dataISO.startsWith(prefixo));
-  const legenda = [...new Map(doMes.map((i) => [i.evento, i.cor])).entries()];
+  // Legenda: o Festival com a logo dele; os outros eventos com a cor de cada um.
+  const festivalNoMes = doMes.some(ehDoFestival);
+  const legenda = [...new Map(doMes.filter((i) => !ehDoFestival(i)).map((i) => [i.evento, i.cor])).entries()];
   const mesDeHoje = { ano: Number(hoje.slice(0, 4)), mes: Number(hoje.slice(5, 7)) };
 
   return (
     <div className="flex flex-col gap-4">
+      <PainelHoje provas={porDia.get(hoje) ?? []} />
       {/* Barra de navegação, como no Google Agenda, com a linha marinho embaixo (igual aos títulos de Eventos). */}
       <div className="mb-4 flex flex-wrap items-center gap-3 border-b-2 border-marinho pb-3">
         <Link
@@ -111,7 +115,9 @@ async function Calendario({ searchParams }: Pick<PageProps<"/calendario">, "sear
         />
       </div>
 
-      {/* Grade do mês */}
+      <FaixaFestivalDoMes itens={doMes} mes={atual.mes} />
+
+      {/* Grade do mês. Dia com prova do Festival: fundo de verão (amarelo para rosa) e a logo do Festival. */}
       <div className="overflow-hidden rounded-md border border-linha bg-white">
         <table className="w-full table-fixed border-collapse">
           <caption className="sr-only">
@@ -132,20 +138,23 @@ async function Calendario({ searchParams }: Pick<PageProps<"/calendario">, "sear
                 {semana.map((d, i) => {
                   const provas = porDia.get(d.iso) ?? [];
                   const ehHoje = d.iso === hoje;
+                  const diaFestival = resumoDoDia(provas).tema === "festival";
                   return (
                     <td
                       key={d.iso}
                       className={cx(
-                        "h-16 border-b border-linha p-1 align-top sm:h-28 sm:p-1.5",
+                        "relative h-16 border-b border-linha p-1 align-top sm:h-28 sm:p-1.5",
                         i > 0 && "border-l",
-                        !d.doMes && "bg-nevoa/50",
+                        diaFestival ? "bg-linear-to-br from-amarelo-claro to-pink-claro" : !d.doMes && "bg-nevoa/50",
                       )}
                     >
-                      <div className="flex justify-center">
+                      {provas.length > 0 && <span className="sr-only">{textoDoDia(d.iso, provas)}</span>}
+                      {diaFestival && <MiniLogoFestival className="absolute left-1 top-1 hidden w-7 sm:block" />}
+                      <div className="flex justify-center" aria-hidden={provas.length > 0 || undefined}>
                         <span
                           className={cx(
                             "flex h-7 w-7 items-center justify-center rounded-full text-xs font-semibold",
-                            ehHoje ? "bg-azul text-white" : d.doMes ? "text-tinta" : "text-tinta-3",
+                            ehHoje ? "bg-azul text-white" : diaFestival ? "bg-white font-bold text-pink-profundo" : d.doMes ? "text-tinta" : "text-tinta-3",
                           )}
                           aria-current={ehHoje ? "date" : undefined}
                         >
@@ -168,7 +177,8 @@ async function Calendario({ searchParams }: Pick<PageProps<"/calendario">, "sear
                               href={p.href}
                               title={descricaoProva(p)}
                               className="flex flex-col rounded px-1.5 py-0.5 text-xs leading-tight text-white hover:brightness-110"
-                              style={{ backgroundColor: `color-mix(in srgb, ${p.cor} 85%, black)` }}
+                              // Festival no rosa escuro dele (5,8:1 com o branco); os outros na cor do evento, escurecida.
+                              style={{ backgroundColor: ehDoFestival(p) ? "var(--color-pink-escuro)" : `color-mix(in srgb, ${p.cor} 85%, black)` }}
                             >
                               <span className="truncate font-semibold">{p.titulo}</span>
                               {horaInicio(p.horario) && <span className="truncate text-[0.7rem] text-white">{horaInicio(p.horario)}</span>}
@@ -191,8 +201,16 @@ async function Calendario({ searchParams }: Pick<PageProps<"/calendario">, "sear
         </table>
       </div>
 
-      {legenda.length > 0 && (
+      {(festivalNoMes || legenda.length > 0) && (
         <ul className="flex flex-wrap gap-x-5 gap-y-2 text-sm text-tinta-2" aria-label="Legenda">
+          {festivalNoMes && (
+            <li className="flex items-center gap-2">
+              <span className="flex h-5 w-7 items-center justify-center rounded-sm bg-linear-to-br from-amarelo-claro to-pink-claro" aria-hidden>
+                <MiniLogoFestival className="w-5" />
+              </span>
+              Festival de Verão
+            </li>
+          )}
           {legenda.map(([evento, cor]) => (
             <li key={evento} className="flex items-center gap-2">
               <span className="h-3 w-3 rounded-sm" style={{ backgroundColor: cor }} aria-hidden />
@@ -215,12 +233,16 @@ async function Calendario({ searchParams }: Pick<PageProps<"/calendario">, "sear
                     <span className="font-placar text-2xl font-bold text-marinho">{Number(item.dataISO.slice(8))}</span>
                     <span className="text-xs text-tinta-3">{diasDaSemanaCurtos[diaDaSemana(item.dataISO)]}</span>
                   </span>
-                  <span className="h-8 w-1 shrink-0 rounded-full" style={{ backgroundColor: item.cor }} aria-hidden />
+                  {ehDoFestival(item) ? (
+                    <MiniLogoFestival className="w-8" />
+                  ) : (
+                    <span className="mx-3.5 h-8 w-1 shrink-0 rounded-full" style={{ backgroundColor: item.cor }} aria-hidden />
+                  )}
                   <span className="flex min-w-0 flex-col">
                     <span className="font-semibold text-tinta">{item.titulo}</span>
                     {horaInicio(item.horario) && <span className="text-sm text-tinta-2">Às {horaInicio(item.horario)}</span>}
                     <span className="truncate text-sm text-tinta-3">
-                      {item.evento}, {item.local}
+                      {ehDoFestival(item) ? "Festival de Verão" : item.evento}, {item.local}
                     </span>
                   </span>
                 </Link>
@@ -235,16 +257,11 @@ async function Calendario({ searchParams }: Pick<PageProps<"/calendario">, "sear
 
 export default async function PaginaCalendario(props: PageProps<"/calendario">) {
   await connection();
-  const foto = await fotoDaPagina("calendario");
+  const [foto, eventos] = await Promise.all([fotoDaPagina("calendario"), buscarEventos()]);
+  const hoje = hojeEmSaquarema();
   return (
     <>
-      <TopoPagina
-        titulo="Calendário"
-        subtitulo="Todas as provas e eventos da Secretaria."
-        trilha={[{ href: "/", rotulo: "Início" }]}
-        imagem={foto}
-        onda
-      />
+      <TopoCalendario foto={foto} provasDeHoje={agenda(eventos, {}).filter((i) => i.dataISO === hoje)} />
       <div className="mx-auto w-full max-w-6xl px-4 pb-16 pt-4 sm:px-6">
         <Suspense fallback={<p className="text-tinta-3">Carregando o calendário…</p>}>
           <Calendario searchParams={props.searchParams} />
