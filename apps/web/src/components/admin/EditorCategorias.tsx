@@ -105,7 +105,20 @@ function CartaoCategoria({ categoria: c, modalidade: m, aoDuplicar }: { categori
         )}
       </div>
 
-      <form action={salvar} className="flex flex-col gap-1.5">
+      <form
+        action={salvar}
+        onSubmit={(e) => {
+          if (
+            promovidos > 0 &&
+            !window.confirm(
+              `Aumentar as vagas de ${c.nome} vai promover ${promovidos} ${promovidos === 1 ? "inscrição" : "inscrições"} da lista de espera e enviar e-mail de convocação automaticamente. Deseja continuar?`,
+            )
+          ) {
+            e.preventDefault();
+          }
+        }}
+        className="flex flex-col gap-1.5"
+      >
         <input type="hidden" name="id" value={c.id} />
         {promovidos > 0 && <input type="hidden" name="confirmarPromocaoFila" value="sim" />}
         <label htmlFor={`vagas-${c.id}`} className="rotulo">
