@@ -1,5 +1,5 @@
 import "server-only";
-import type { ChaveFotoCapa, Evento, FotoCapa, Modalidade, Noticia, Projeto, Redes, Resultado } from "@festival-de-verao/shared-types";
+import type { ChaveFotoCapa, Evento, FotoCapa, GaleriaEvento, Modalidade, Noticia, Projeto, Redes, Resultado } from "@festival-de-verao/shared-types";
 import { cacheLife, cacheTag } from "next/cache";
 import { api, ErroApi } from "./cliente";
 
@@ -88,4 +88,13 @@ export async function buscarRedes(): Promise<Redes> {
   cacheLife("minutes");
   cacheTag("redes");
   return api<Redes>("/redes", { emCache: true });
+}
+
+/** Fotos da galeria do evento (mais recentes primeiro) e o link do álbum completo; `null` se o evento não existe. */
+export async function buscarGaleria(slug: string, modalidade?: string): Promise<GaleriaEvento | null> {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag("galeria");
+  const filtro = modalidade ? `?modalidade=${encodeURIComponent(modalidade)}` : "";
+  return ouNulo(api<GaleriaEvento>(`/eventos/${encodeURIComponent(slug)}/fotos${filtro}`, { emCache: true }));
 }

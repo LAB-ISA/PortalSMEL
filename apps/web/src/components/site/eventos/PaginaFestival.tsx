@@ -1,3 +1,4 @@
+import { SecaoFotos } from "@/components/site/galeria/SecaoFotos";
 import Image from "next/image";
 import { Suspense } from "react";
 import Link from "next/link";
@@ -128,6 +129,10 @@ export function PaginaFestival({ evento: festival }: { evento: Evento }) {
         </div>
         <ListaModalidadesFestival modalidades={modalidades} />
       </section>
+
+      <Suspense fallback={null}>
+        <SecaoFotos eventoSlug={festival.slug} tema="festival" />
+      </Suspense>
 
       {/* Mesmas ondas do topo do Início, nas cores do Festival; a da frente é a cor da seção de baixo. */}
       <div className="relative h-16 md:h-24">
