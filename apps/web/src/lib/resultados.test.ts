@@ -84,7 +84,7 @@ describe("nomeNaClassificacao (nome da inscrição na classificação final)", (
     expect(nomeNaClassificacao({ nomeEquipe: " Bacaxá FC ", integrantes: [{ nomeCompleto: "Ana Souza", ordem: 1 }] })).toBe("Bacaxá FC");
   });
 
-  test("sem nome de equipe, junta os integrantes na ordem com ' / '", () => {
+  test("sem nome de equipe, junta os integrantes na ordem com ' e ' (como a chave)", () => {
     expect(
       nomeNaClassificacao({
         nomeEquipe: null,
@@ -93,7 +93,7 @@ describe("nomeNaClassificacao (nome da inscrição na classificação final)", (
           { nomeCompleto: "Ana Souza", ordem: 1 },
         ],
       }),
-    ).toBe("Ana Souza / Bia Lima");
+    ).toBe("Ana Souza e Bia Lima");
   });
 
   test("nome de equipe em branco vale como sem nome (individual: o nome do atleta)", () => {

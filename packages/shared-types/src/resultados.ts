@@ -8,7 +8,7 @@ const chave = chaveNome;
 
 /**
  * Nome com que a inscrição aparece na classificação final: o nome da equipe, ou, sem ele, os integrantes na ordem
- * ("Ana Souza / Bia Lima"; individual: o nome do atleta). O painel sugere este texto e o servidor compara com ele.
+ * ("Ana Souza e Bia Lima", como na chave; individual: o nome do atleta). O painel sugere este texto e o servidor compara com ele.
  */
 export function nomeNaClassificacao(i: {
   nomeEquipe: string | null;
@@ -19,7 +19,7 @@ export function nomeNaClassificacao(i: {
   return [...i.integrantes]
     .sort((a, b) => a.ordem - b.ordem)
     .map((x) => x.nomeCompleto.trim())
-    .join(" / ");
+    .join(" e ");
 }
 
 function repetidos(nomes: string[]): string[] {

@@ -4,15 +4,19 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import {
+  chaveNome,
+  nomeNaClassificacao,
   validarResultado,
+  type Colocacao,
   type FaseMataMata,
   type Grupo,
   type Resultado,
 } from '@festival-de-verao/shared-types';
-import { AdminRole, Prisma } from '@prisma/client';
+import { AdminRole, InscricaoStatus, Prisma } from '@prisma/client';
 import type { AuthenticatedAdmin } from '../admin-auth/strategies/admin-jwt.strategy';
 import { PrismaService } from '../prisma/prisma.service';
 import { SalvarResultadoDto } from './dtos/salvar-resultado.dto';
+import { ligarClassificacao } from './ligar-classificacao';
 
 const CATEGORIA = {
   select: {
@@ -55,7 +59,12 @@ function mapResultado(r: ResultadoRow): Resultado {
     categoriaId: r.categoriaId,
     categoria: r.categoria.nome,
     publicado: r.publicado,
-    classificacao: r.classificacao as Resultado['classificacao'],
+    // O id da inscrição nunca sai da API: o painel vê só se o colocado está ligado a um inscrito.
+    classificacao: ((r.classificacao as Colocacao[] | null) ?? []).map((c) => ({
+      posicao: c.posicao,
+      nome: c.nome,
+      ligado: Boolean(c.inscricaoId),
+    })),
     grupos: (r.grupos as Grupo[] | null) ?? null,
     mataMata: (r.mataMata as FaseMataMata[] | null) ?? null,
     doChaveamento: temChave(r.categoria),
@@ -79,7 +88,7 @@ export class ResultadosService {
     });
     return resultados.map((r) => {
       const { doChaveamento: _, ...publico } = mapResultado(r);
-      return publico;
+      return { ...publico, classificacao: publico.classificacao.map(({ posicao, nome }) => ({ posicao, nome })) };
     });
   }
 
@@ -91,7 +100,26 @@ export class ResultadosService {
       orderBy: ORDEM,
       include: { categoria: CATEGORIA },
     });
-    return resultados.map(mapResultado);
+    const inscritos = await this.inscritosPorCategoria(resultados.map((r) => r.categoriaId));
+    return resultados.map((r) => ({ ...mapResultado(r), inscritos: inscritos.get(r.categoriaId) ?? [] }));
+  }
+
+  /** Nomes de exibição das inscrições confirmadas de cada categoria (sugestões da classificação final no painel). */
+  private async inscritosPorCategoria(categoriaIds: string[]): Promise<Map<string, string[]>> {
+    const mapa = new Map<string, string[]>();
+    if (categoriaIds.length === 0) return mapa;
+    const inscricoes = await this.prisma.inscricao.findMany({
+      where: { categoriaId: { in: categoriaIds }, status: InscricaoStatus.CONFIRMADA },
+      select: { categoriaId: true, nomeEquipe: true, integrantes: { select: { nomeCompleto: true, ordem: true } } },
+    });
+    for (const i of inscricoes) {
+      const nomes = mapa.get(i.categoriaId) ?? [];
+      const nome = nomeNaClassificacao(i);
+      if (nome && !nomes.some((n) => chaveNome(n) === chaveNome(nome))) nomes.push(nome);
+      mapa.set(i.categoriaId, nomes);
+    }
+    for (const nomes of mapa.values()) nomes.sort((a, b) => a.localeCompare(b, 'pt-BR'));
+    return mapa;
   }
 
   async salvar(
@@ -128,8 +156,9 @@ export class ResultadosService {
     const erros = validarResultado(resultado);
     if (erros.length > 0) throw new BadRequestException(erros);
 
+    const classificacao = await ligarClassificacao(this.prisma, categoriaId, resultado.classificacao);
     const dados = {
-      classificacao: resultado.classificacao as unknown as Prisma.InputJsonValue,
+      classificacao: classificacao as unknown as Prisma.InputJsonValue,
       grupos: (resultado.grupos as unknown as Prisma.InputJsonValue) ?? Prisma.JsonNull,
       mataMata: (resultado.mataMata as unknown as Prisma.InputJsonValue) ?? Prisma.JsonNull,
       publicado: resultado.publicado,

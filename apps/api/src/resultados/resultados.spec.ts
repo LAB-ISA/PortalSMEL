@@ -62,11 +62,60 @@ const categoriaRow = {
 describe('ResultadosService', () => {
   const resultado = { findMany: jest.fn(), upsert: jest.fn() };
   const categoria = { findUnique: jest.fn() };
+  const inscricao = { findMany: jest.fn() };
   let service: ResultadosService;
 
   beforeEach(() => {
     jest.resetAllMocks();
-    service = new ResultadosService({ resultado, categoria } as unknown as PrismaService);
+    inscricao.findMany.mockResolvedValue([]);
+    service = new ResultadosService({ resultado, categoria, inscricao } as unknown as PrismaService);
+  });
+
+  const linha = (classificacao: unknown) => ({
+    categoriaId: 'c-1',
+    classificacao,
+    grupos: null,
+    mataMata: null,
+    publicado: true,
+    categoria: { ...categoriaRow, chaveamento: null },
+  });
+
+  it('salvar grava o inscricaoId de quem está entre os inscritos confirmados', async () => {
+    categoria.findUnique.mockResolvedValue(categoriaRow);
+    inscricao.findMany.mockResolvedValue([{ id: 'i-1', nomeEquipe: 'Tubarões', integrantes: [] }]);
+    resultado.upsert.mockResolvedValue(linha([]));
+    await service.salvar('c-1', corpoValido as SalvarResultadoDto, adminGeral);
+    expect(resultado.upsert.mock.calls[0][0].update.classificacao).toEqual([
+      { posicao: 1, nome: 'Tubarões', inscricaoId: 'i-1' },
+      { posicao: 2, nome: 'Gaivotas' },
+    ]);
+  });
+
+  it('o GET público nunca mostra inscricaoId nem ligado', async () => {
+    resultado.findMany.mockResolvedValue([linha([{ posicao: 1, nome: 'Tubarões', inscricaoId: 'i-1' }])]);
+    const [r] = await service.listar('copa-de-futsal-2026');
+    expect(r.classificacao).toEqual([{ posicao: 1, nome: 'Tubarões' }]);
+    expect(r).not.toHaveProperty('inscritos');
+  });
+
+  it('o GET do painel mostra ligado (sem o id) e os inscritos confirmados da categoria', async () => {
+    resultado.findMany.mockResolvedValue([
+      linha([
+        { posicao: 1, nome: 'Tubarões', inscricaoId: 'i-1' },
+        { posicao: 2, nome: 'Gaivotas' },
+      ]),
+    ]);
+    inscricao.findMany.mockResolvedValue([
+      { id: 'i-2', categoriaId: 'c-1', nomeEquipe: 'Tubarões', integrantes: [] },
+      { id: 'i-1', categoriaId: 'c-1', nomeEquipe: null, integrantes: [{ nomeCompleto: 'Ana Souza', ordem: 1 }] },
+    ]);
+    const [r] = await service.listarAdmin('copa-de-futsal-2026', adminGeral);
+    expect(r.classificacao).toEqual([
+      { posicao: 1, nome: 'Tubarões', ligado: true },
+      { posicao: 2, nome: 'Gaivotas', ligado: false },
+    ]);
+    expect(r.inscritos).toEqual(['Ana Souza', 'Tubarões']);
+    expect(inscricao.findMany.mock.calls[0][0].where).toEqual({ categoriaId: { in: ['c-1'] }, status: 'CONFIRMADA' });
   });
 
   it('o GET público só traz resultados publicados de evento publicado e modalidade ativa', async () => {
