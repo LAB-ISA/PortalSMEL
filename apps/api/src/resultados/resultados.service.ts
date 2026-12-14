@@ -16,7 +16,7 @@ import { AdminRole, InscricaoStatus, Prisma } from '@prisma/client';
 import type { AuthenticatedAdmin } from '../admin-auth/strategies/admin-jwt.strategy';
 import { PrismaService } from '../prisma/prisma.service';
 import { SalvarResultadoDto } from './dtos/salvar-resultado.dto';
-import { ligarClassificacao } from './ligar-classificacao';
+import { ligarClassificacao, preferidosDoResultado } from './ligar-classificacao';
 
 const CATEGORIA = {
   select: {
@@ -26,6 +26,14 @@ const CATEGORIA = {
     modalidade: {
       select: { slug: true, coordenadorId: true, evento: { select: { slug: true } } },
     },
+  },
+} as const;
+
+/** Ao salvar também vêm os participantes da chave, para manter a ligação de cada um à inscrição. */
+const CATEGORIA_SALVAR = {
+  select: {
+    ...CATEGORIA.select,
+    chaveamento: { select: { estrutura: true, participantes: { select: { id: true, nome: true, inscricaoId: true } } } },
   },
 } as const;
 
@@ -104,6 +112,14 @@ export class ResultadosService {
     return resultados.map((r) => ({ ...mapResultado(r), inscritos: inscritos.get(r.categoriaId) ?? [] }));
   }
 
+  /** Inscritos confirmados de todas as categorias do evento, também das que ainda não têm resultado gravado. */
+  async inscritosDoEvento(eventoSlug: string, admin: AuthenticatedAdmin): Promise<Record<string, string[]>> {
+    const modalidade: Prisma.ModalidadeWhereInput = { evento: { slug: eventoSlug } };
+    if (admin.role !== AdminRole.ADMIN) modalidade.coordenadorId = admin.id;
+    const categorias = await this.prisma.categoria.findMany({ where: { modalidade }, select: { id: true } });
+    return Object.fromEntries(await this.inscritosPorCategoria(categorias.map((c) => c.id)));
+  }
+
   /** Nomes de exibição das inscrições confirmadas de cada categoria (sugestões da classificação final no painel). */
   private async inscritosPorCategoria(categoriaIds: string[]): Promise<Map<string, string[]>> {
     const mapa = new Map<string, string[]>();
@@ -129,7 +145,7 @@ export class ResultadosService {
   ): Promise<Resultado> {
     const categoria = await this.prisma.categoria.findUnique({
       where: { id: categoriaId },
-      ...CATEGORIA,
+      ...CATEGORIA_SALVAR,
     });
     // Fora do alcance do gestor responde como inexistente.
     if (
@@ -140,9 +156,11 @@ export class ResultadosService {
     }
 
     // Com chave sorteada, grupos e mata-mata são os do chaveamento (o que veio no pedido é ignorado).
-    const daChave = temChave(categoria)
-      ? await this.prisma.resultado.findUnique({ where: { categoriaId }, select: { grupos: true, mataMata: true } })
-      : null;
+    const gravado = await this.prisma.resultado.findUnique({
+      where: { categoriaId },
+      select: { classificacao: true, grupos: true, mataMata: true },
+    });
+    const daChave = temChave(categoria) ? gravado : null;
     const resultado: Resultado = {
       eventoSlug: categoria.modalidade.evento.slug,
       modalidadeSlug: categoria.modalidade.slug,
@@ -156,7 +174,13 @@ export class ResultadosService {
     const erros = validarResultado(resultado);
     if (erros.length > 0) throw new BadRequestException(erros);
 
-    const classificacao = await ligarClassificacao(this.prisma, categoriaId, resultado.classificacao);
+    // Mantém as ligações já feitas (equipe renomeada depois, chave com homônimos); o resto liga pelo nome.
+    const classificacao = await ligarClassificacao(
+      this.prisma,
+      categoriaId,
+      resultado.classificacao,
+      preferidosDoResultado(gravado?.classificacao, categoria.chaveamento),
+    );
     const dados = {
       classificacao: classificacao as unknown as Prisma.InputJsonValue,
       grupos: (resultado.grupos as unknown as Prisma.InputJsonValue) ?? Prisma.JsonNull,

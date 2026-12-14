@@ -60,8 +60,8 @@ const categoriaRow = {
 };
 
 describe('ResultadosService', () => {
-  const resultado = { findMany: jest.fn(), upsert: jest.fn() };
-  const categoria = { findUnique: jest.fn() };
+  const resultado = { findMany: jest.fn(), upsert: jest.fn(), findUnique: jest.fn() };
+  const categoria = { findUnique: jest.fn(), findMany: jest.fn() };
   const inscricao = { findMany: jest.fn() };
   let service: ResultadosService;
 
@@ -89,6 +89,51 @@ describe('ResultadosService', () => {
       { posicao: 1, nome: 'Tubarões', inscricaoId: 'i-1' },
       { posicao: 2, nome: 'Gaivotas' },
     ]);
+  });
+
+  it('salvar de novo mantém a ligação já gravada mesmo com a equipe renomeada depois', async () => {
+    categoria.findUnique.mockResolvedValue(categoriaRow);
+    resultado.findUnique.mockResolvedValue({ classificacao: [{ posicao: 1, nome: 'Tubarões', inscricaoId: 'i-1' }], grupos: null, mataMata: null });
+    inscricao.findMany.mockResolvedValue([{ id: 'i-1', nomeEquipe: 'Tubarões FC', integrantes: [] }]);
+    resultado.upsert.mockResolvedValue(linha([]));
+    await service.salvar('c-1', corpoValido as SalvarResultadoDto, adminGeral);
+    expect(resultado.upsert.mock.calls[0][0].update.classificacao[0]).toEqual({ posicao: 1, nome: 'Tubarões', inscricaoId: 'i-1' });
+  });
+
+  it('publicar o resultado da chave usa a ligação da chave (homônimos pelo nome único)', async () => {
+    const estrutura = { grupos: [{ nome: 'A', participantes: ['pA', 'pB'], classificados: 0 }], mataMata: null };
+    categoria.findUnique.mockResolvedValue({
+      ...categoriaRow,
+      chaveamento: {
+        estrutura,
+        participantes: [
+          { id: 'pA', nome: 'Lucas Silva', inscricaoId: 'iA' },
+          { id: 'pB', nome: 'Lucas Silva', inscricaoId: 'iB' },
+        ],
+      },
+    });
+    resultado.findUnique.mockResolvedValue({ classificacao: [], grupos: null, mataMata: null });
+    inscricao.findMany.mockResolvedValue([
+      { id: 'iA', nomeEquipe: null, integrantes: [{ nomeCompleto: 'Lucas Silva', ordem: 1 }] },
+      { id: 'iB', nomeEquipe: null, integrantes: [{ nomeCompleto: 'Lucas Silva', ordem: 1 }] },
+    ]);
+    resultado.upsert.mockResolvedValue(linha([]));
+    const corpo = { ...corpoValido, classificacao: [{ posicao: 1, nome: 'Lucas Silva (2)' }, { posicao: 2, nome: 'Lucas Silva' }] };
+    await service.salvar('c-1', corpo as SalvarResultadoDto, adminGeral);
+    expect(resultado.upsert.mock.calls[0][0].update.classificacao).toEqual([
+      { posicao: 1, nome: 'Lucas Silva (2)', inscricaoId: 'iB' },
+      { posicao: 2, nome: 'Lucas Silva', inscricaoId: 'iA' },
+    ]);
+  });
+
+  it('inscritos do evento vêm de todas as categorias do alcance, mesmo sem resultado lançado', async () => {
+    categoria.findMany.mockResolvedValue([{ id: 'c-1' }, { id: 'c-2' }]);
+    inscricao.findMany.mockResolvedValue([{ categoriaId: 'c-2', nomeEquipe: 'Bacaxá FC', integrantes: [] }]);
+    const r = await service.inscritosDoEvento('copa-de-futsal-2026', gestor);
+    expect(categoria.findMany.mock.calls[0][0].where).toEqual({
+      modalidade: { evento: { slug: 'copa-de-futsal-2026' }, coordenadorId: 'g-1' },
+    });
+    expect(r).toEqual({ 'c-2': ['Bacaxá FC'] });
   });
 
   it('o GET público nunca mostra inscricaoId nem ligado', async () => {
