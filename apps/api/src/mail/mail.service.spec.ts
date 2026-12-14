@@ -148,6 +148,34 @@ describe('MailService', () => {
     warnSpy.mockRestore();
   });
 
+  describe('SMTP_REPLY_TO (e-mail da Secretaria para as respostas)', () => {
+    it('quem responde o e-mail escreve para a Secretaria, e o rodapé mostra o endereço', async () => {
+      service = await createService({
+        SMTP_HOST: 'smtp.exemplo.com',
+        SMTP_FROM: 'Portal <no-reply@saquarema.rj.gov.br>',
+        SMTP_REPLY_TO: ' sm.esportelazer@saquarema.rj.gov.br ',
+        FRONTEND_URL: 'https://esporte.saquarema.rj.gov.br',
+      });
+      await service.avisar({ para: 'a@b.com', nome: 'Ana', assunto: 'Vaga liberada', paragrafos: ['Abriu.'] });
+      const msg = mockSendMail.mock.calls[0][0];
+      expect(msg.from).toBe('Portal <no-reply@saquarema.rj.gov.br>');
+      expect(msg.replyTo).toBe('sm.esportelazer@saquarema.rj.gov.br');
+      expect(msg.html).toContain('href="mailto:sm.esportelazer@saquarema.rj.gov.br"');
+      expect(msg.html).not.toContain('não precisa responder');
+    });
+
+    it('sem SMTP_REPLY_TO (ou com valor que não é e-mail) não manda Reply-To e o rodapé segue igual', async () => {
+      for (const valor of [undefined, 'não é e-mail']) {
+        mockSendMail.mockClear();
+        service = await createService({ SMTP_HOST: 'smtp.exemplo.com', SMTP_REPLY_TO: valor });
+        await service.avisar({ para: 'a@b.com', nome: 'Ana', assunto: 'Vaga liberada', paragrafos: ['Abriu.'] });
+        const msg = mockSendMail.mock.calls[0][0];
+        expect(msg).not.toHaveProperty('replyTo');
+        expect(msg.html).toContain('não precisa responder');
+      }
+    });
+  });
+
   describe('avisar (avisos da inscrição)', () => {
     it('falha do SMTP não derruba quem chamou', async () => {
       service = await createService({ SMTP_HOST: 'smtp.exemplo.com' });
