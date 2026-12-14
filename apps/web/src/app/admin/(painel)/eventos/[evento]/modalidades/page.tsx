@@ -97,8 +97,8 @@ export default async function PaginaAdminModalidades({ params }: PageProps<"/adm
                   <Link href={`${base}/modalidades/${m.slug}`} className={botao("secundario", "sm")}>
                     <Icone nome="editar" tamanho={16} /> Editar
                   </Link>
-                  <Link href={`${base}/categorias/${m.slug}`} className={botao("fantasma", "sm")}>
-                    <Icone nome="camadas" tamanho={16} /> Categorias
+                  <Link href={`${base}/modalidades/${m.slug}/categorias`} className={botao("fantasma", "sm")}>
+                    <Icone nome="camadas" tamanho={16} /> Categorias e vagas
                   </Link>
                   <Link href={hrefModalidade(m)} className={cx(botao("fantasma", "sm"), "ml-auto")} aria-label={`Ver ${m.nome} no site`}>
                     <Icone nome="olho" tamanho={16} />

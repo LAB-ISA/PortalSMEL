@@ -3,6 +3,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { AdminRole, InscricaoStatus, Prisma } from '@prisma/client';
 import { FilaEsperaService } from '../inscricoes/fila-espera.service';
 import { MudancaDocumentosService } from '../inscricoes/mudanca-documentos.service';
+import { ImagensPublicasService } from '../common/storage/imagens-publicas.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { ModalidadesService } from './modalidades.service';
 import { STATUS_QUE_OCUPAM_VAGA } from '../common/constants/inscricao-vagas.constants';
@@ -73,6 +74,10 @@ describe('ModalidadesService', () => {
         {
           provide: FilaEsperaService,
           useValue: mockFilaEsperaService,
+        },
+        {
+          provide: ImagensPublicasService,
+          useValue: { salvar: jest.fn(), excluir: jest.fn(), url: jest.fn() },
         },
         {
           provide: MudancaDocumentosService,

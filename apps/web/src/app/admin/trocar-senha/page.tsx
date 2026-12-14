@@ -27,6 +27,8 @@ async function ConteudoTrocarSenha() {
   await connection();
   const admin = await adminAtual();
   if (!admin) redirect(urlSessaoExpirada("admin", "/admin/trocar-senha"));
+  // A senha do admin geral é a do .env do servidor: esta tela é só para gestor.
+  if (admin.role === "ADMIN") redirect("/admin");
   const obrigatoria = Boolean(admin.deveTrocarSenha);
   return (
     <main id="conteudo" className="flex min-h-dvh items-start justify-center bg-nevoa px-4 py-10 sm:items-center">

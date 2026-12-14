@@ -45,6 +45,8 @@ export interface ModalidadeRow {
   icone: string;
   pictograma: string | null;
   tipo: string;
+  imagem: string | null;
+  imagemDescricao: string | null;
   categorias: CategoriaRow[];
   documentos: Array<{ ordem: number; tipo: { nome: string } }>;
 }
@@ -164,6 +166,8 @@ export function mapModalidade(
     nome: m.nome,
     formato: formatoDe(atletasMax),
     tipo: m.tipo === 'aulao' ? 'aulao' : 'competicao',
+    imagem: ctx.urlImagem(m.imagem),
+    imagemDescricao: m.imagem ? m.imagemDescricao : null,
     atletasMin: minimos.length ? Math.min(...minimos) : 1,
     atletasMax,
     descricao: m.descricao ?? '',

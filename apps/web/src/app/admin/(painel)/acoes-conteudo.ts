@@ -126,7 +126,7 @@ export async function salvarModalidade(_estado: EstadoFormulario, form: FormData
   }
   if (!id) {
     updateTag("eventos");
-    redirect(`/admin/eventos/${eventoSlug}/categorias/${slug}`);
+    redirect(`/admin/eventos/${eventoSlug}/modalidades/${slug}/categorias`);
   }
   const mensagem = corpo.confirmarDocumentos
     ? "Modalidade salva. Avisamos por e-mail quem precisa enviar o documento novo."
@@ -201,6 +201,7 @@ const ALVOS_FOTO = {
   evento: { caminho: "/admin/eventos", tag: "eventos" },
   projeto: { caminho: "/admin/projetos", tag: "projetos" },
   noticia: { caminho: "/admin/noticias", tag: "noticias" },
+  modalidade: { caminho: "/admin/modalidades", tag: "eventos" },
 } as const;
 
 /** Foto de capa de um evento, projeto, notícia (`alvo` + `id`) ou de uma página do site (`alvo=pagina`, `id` = chave). */
@@ -236,9 +237,18 @@ export async function salvarFoto(_estado: EstadoFormulario, form: FormData): Pro
   return concluir([tag], "Foto trocada. O site já mostra a nova.");
 }
 
-/** Volta a foto de uma página do site para a padrão. */
+/** Volta a foto de uma página do site (ou de uma modalidade, com `alvo=modalidade`) para a padrão. */
 export async function removerFotoCapa(_estado: EstadoFormulario, form: FormData): Promise<EstadoFormulario> {
   const chave = texto(form, "id");
+  if (texto(form, "alvo") === "modalidade") {
+    if (!UUID.test(chave)) return { erro: "Modalidade inválida." };
+    try {
+      await api(`/admin/modalidades/${chave}/imagem`, { metodo: "DELETE", token: await token() });
+    } catch (e) {
+      return { erro: mensagemDeErro(e) };
+    }
+    return concluir(["eventos"], "A modalidade voltou para a foto padrão.");
+  }
   if (!(CHAVES_FOTO_CAPA as readonly string[]).includes(chave)) return { erro: "Página inválida." };
   try {
     await api(`/admin/fotos/${chave}`, { metodo: "DELETE", token: await token() });

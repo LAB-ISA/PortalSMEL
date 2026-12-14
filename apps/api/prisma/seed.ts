@@ -62,6 +62,7 @@ async function main() {
         passwordHash,
         role: AdminRole.ADMIN,
         ativo: true,
+        deveTrocarSenha: false,
       },
       create: {
         nome: adminName,
@@ -69,6 +70,7 @@ async function main() {
         passwordHash,
         role: AdminRole.ADMIN,
         ativo: true,
+        deveTrocarSenha: false,
       },
     });
   }

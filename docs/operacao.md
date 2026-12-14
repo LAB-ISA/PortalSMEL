@@ -13,6 +13,11 @@ confirmado, e o dependente **Theo Costa**. Também cria no surf do Festival a ca
 sem vagas, para ver a fila funcionando (toda inscrição nela entra na lista de espera). O acesso do painel é o admin inicial do `db:seed`
 (`ADMIN_INITIAL_EMAIL` / `ADMIN_INITIAL_PASSWORD` do `apps/api/.env`).
 
+**Senha do admin geral:** é sempre a do `ADMIN_INITIAL_PASSWORD`. A API, ao subir, e o `db:seed` gravam essa senha e
+nunca pedem troca. O painel não deixa o admin geral trocar a senha: o atalho "Trocar senha" só aparece para gestor, e a
+API recusa com 403. Para trocar, mude o `.env` do servidor e reinicie a API. A troca encerra as sessões abertas com a
+senha antiga.
+
 ## Dados de exemplo: só em desenvolvimento e nos testes
 
 O seed de exemplo também cria conteúdo fictício: a **Corrida de Saquarema 2027**, a **Copa Saquarema de Futsal 2026**
@@ -318,6 +323,12 @@ painel (Eventos › Categorias), a página passa a mostrar as vagas e a aceitar 
 **Competição ou aulão:** na tela da modalidade (Eventos › Modalidades › editar), o campo **Tipo** diz se ela é uma
 competição ou um aulão. Na página do evento, o botão **Aulões** mostra só os aulões, e Individual, Dupla e Equipe
 mostram só as competições (o botão Aulões só aparece se o evento tiver algum). Modalidade nova nasce como competição.
+
+**Perfil da modalidade:** em Eventos › Modalidades, cada modalidade abre um perfil com duas abas. **Dados e foto**
+tem os textos, os documentos, quem coordena e a **foto de capa**: a foto enviada ali aparece no cartão e no topo da
+página da modalidade, e "Voltar à foto padrão" volta para a foto que já vinha no site (ou para a cor da modalidade,
+quando ela não tem foto). **Categorias e vagas** cria e remove categorias e muda as vagas. O gestor só mexe nas
+modalidades que coordena.
 
 **Fotos** de capa enviadas pelo painel ficam em `PUBLIC_STORAGE_PATH` (convertidas para WebP) e entram no backup
 (`infra/backup.example.sh`).

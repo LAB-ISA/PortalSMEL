@@ -96,6 +96,8 @@ test("painel pede o código do e-mail, lembra o aparelho e volta a pedir depois 
 
   // 5. "Sair de todos os aparelhos" esquece este navegador também: o código volta.
   await page.locator('button[aria-controls="menu-usuario-painel"]').click();
+  // Gestor troca a própria senha pelo painel (o admin geral, não).
+  await expect(page.getByRole("link", { name: "Trocar senha" })).toBeVisible();
   await page.getByRole("button", { name: "Sair de todos os aparelhos" }).click();
   await expect(page).toHaveURL("/entrar");
   await entrarComSenha(page, gestor.email, gestor.senha);

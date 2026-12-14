@@ -31,7 +31,7 @@ test("marcar como aulão no painel leva a modalidade para o filtro Aulões do si
   await expect(tipo.getByRole("radio", { name: /Competição/ })).toBeChecked();
   await tipo.getByRole("radio", { name: /Aulão/ }).check();
   await page.getByRole("button", { name: "Salvar alterações" }).click();
-  await expect(page.getByRole("status")).toContainText("Modalidade salva");
+  await expect(page.getByRole("status").filter({ hasText: "Modalidade salva" })).toBeVisible();
 
   await page.goto(`/admin/eventos/${FESTIVAL}/modalidades`);
   await expect(page.getByRole("article").filter({ hasText: "Altinha" }).getByText("Aulão", { exact: true })).toBeVisible();

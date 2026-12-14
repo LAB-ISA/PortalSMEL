@@ -274,7 +274,7 @@ export function PainelFestival({
               <h2 className="text-lg font-bold">Ocupação por modalidade</h2>
               <p className="text-sm text-tinta-3">Vagas preenchidas somando todas as categorias</p>
             </div>
-            <Link href={`${base}/categorias`} className="inline-flex min-h-11 items-center gap-1 text-sm font-bold text-azul hover:underline">
+            <Link href={`${base}/modalidades`} className="inline-flex min-h-11 items-center gap-1 text-sm font-bold text-azul hover:underline">
               Ajustar vagas <Icone nome="seta" tamanho={16} />
             </Link>
           </div>

@@ -14,6 +14,7 @@ import {
   Prisma,
 } from '@prisma/client';
 import { AuthenticatedAdmin } from '../admin-auth/strategies/admin-jwt.strategy';
+import { ImagensPublicasService } from '../common/storage/imagens-publicas.service';
 import { STATUS_QUE_OCUPAM_VAGA } from '../common/constants/inscricao-vagas.constants';
 import {
   categoriaExigeModoMenorPadrao,
@@ -287,7 +288,55 @@ export class ModalidadesService {
     private readonly prisma: PrismaService,
     private readonly filaEsperaService: FilaEsperaService,
     private readonly mudancaDocumentos: MudancaDocumentosService,
+    private readonly imagens: ImagensPublicasService,
   ) {}
+
+  /**
+   * Troca a foto de capa (admin ou o gestor que coordena a modalidade). Salva a nova antes de gravar e só apaga a
+   * antiga depois; se o banco falhar, apaga a nova e a antiga continua valendo.
+   */
+  async trocarImagem(
+    id: string,
+    arquivo: { buffer: Buffer } | undefined,
+    descricao: string,
+    admin: AuthenticatedAdmin,
+  ): Promise<{ imagem: string | null; imagemDescricao: string }> {
+    const atual = await this.prisma.modalidade.findUnique({
+      where: { id },
+      select: { id: true, imagem: true, coordenadorId: true },
+    });
+    if (!atual || !this.podeGerir(admin, atual.coordenadorId)) {
+      throw new NotFoundException('Modalidade não encontrada.');
+    }
+    if (!arquivo?.buffer?.length) {
+      throw new BadRequestException('Envie a foto no campo "arquivo".');
+    }
+    const imagemDescricao = (descricao ?? '').trim();
+    if (!imagemDescricao) throw new BadRequestException('Descreva a foto (texto alternativo).');
+
+    const nova = await this.imagens.salvar(arquivo.buffer);
+    try {
+      await this.prisma.modalidade.update({ where: { id }, data: { imagem: nova, imagemDescricao } });
+    } catch (erro) {
+      await this.imagens.excluir(nova);
+      throw erro;
+    }
+    await this.imagens.excluir(atual.imagem);
+    return { imagem: this.imagens.url(nova), imagemDescricao };
+  }
+
+  /** Tira a foto enviada pelo painel: o site volta para a foto do código (ou a cor da modalidade). */
+  async removerImagem(id: string, admin: AuthenticatedAdmin): Promise<void> {
+    const atual = await this.prisma.modalidade.findUnique({
+      where: { id },
+      select: { id: true, imagem: true, coordenadorId: true },
+    });
+    if (!atual || !this.podeGerir(admin, atual.coordenadorId)) {
+      throw new NotFoundException('Modalidade não encontrada.');
+    }
+    await this.prisma.modalidade.update({ where: { id }, data: { imagem: null, imagemDescricao: null } });
+    await this.imagens.excluir(atual.imagem);
+  }
 
   async listarAdmin(
     admin: AuthenticatedAdmin,

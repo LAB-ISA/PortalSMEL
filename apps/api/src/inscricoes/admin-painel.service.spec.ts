@@ -166,6 +166,7 @@ describe('AdminPainelService', () => {
         modalidades: [
           {
             nome: 'Surf',
+            slug: 'surf',
             categorias: [
               {
                 id: 'cat-quase',
@@ -203,7 +204,7 @@ describe('AdminPainelService', () => {
       expect(res).toMatchObject({
         prazosVencendo: 1,
         filaVencendo: 1,
-        categoriasQuaseLotadas: [{ categoriaId: 'cat-quase', modalidade: 'Surf', categoria: 'Open', vagas: 11, ocupadas: 10 }],
+        categoriasQuaseLotadas: [{ categoriaId: 'cat-quase', modalidade: 'Surf', modalidadeSlug: 'surf', categoria: 'Open', vagas: 11, ocupadas: 10 }],
       });
     } finally {
       jest.useRealTimers();

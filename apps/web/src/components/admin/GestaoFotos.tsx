@@ -8,21 +8,21 @@ import { LIMITE_DESCRICAO_FOTO, TIPOS_FOTO, validarDescricaoFoto, validarFoto } 
 import { estadoInicial, type EstadoFormulario } from "@/lib/formulario";
 import { removerFotoCapa, salvarFoto } from "@/app/admin/(painel)/acoes-conteudo";
 
-export type TipoItemFoto = "Evento" | "Projeto" | "Notícia" | "Página";
+export type TipoItemFoto = "Evento" | "Projeto" | "Notícia" | "Página" | "Modalidade";
 
 export interface ItemFoto {
   /** Chave única na lista. */
   id: string;
   tipo: TipoItemFoto;
   /** Para onde a foto vai: capa de evento, projeto, notícia ou de uma página do site. */
-  alvo: "evento" | "projeto" | "noticia" | "pagina";
+  alvo: "evento" | "projeto" | "noticia" | "pagina" | "modalidade";
   /** Id do evento, projeto ou notícia; nas páginas, a chave (eventos, projetos…). */
   alvoId: string;
   nome: string;
   imagem: string | null;
   /** Onde a foto aparece no site. */
   href: string;
-  /** Só nas páginas: a organização já trocou a foto padrão. */
+  /** Páginas e modalidades: a organização já trocou a foto padrão (aparece "Voltar à foto padrão"). */
   personalizada?: boolean;
 }
 
@@ -33,6 +33,7 @@ const rotuloFiltro: Record<(typeof filtros)[number], string> = {
   Projeto: "Projetos",
   Notícia: "Notícias",
   Página: "Páginas",
+  Modalidade: "Modalidades",
 };
 
 /** Troca das fotos de capa do site pela organização. A foto é conferida aqui e enviada à API, que a converte em WebP. */
@@ -157,16 +158,19 @@ export function FotoCapa({ item }: { item: ItemFoto }) {
             }}
           />
         ) : (
-          <button
-            type="button"
-            onClick={() => {
-              setAviso("");
-              setEditando(true);
-            }}
-            className={cx(botao("secundario", "sm"), "self-start")}
-          >
-            <Icone nome="upload" tamanho={16} /> Trocar foto
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                setAviso("");
+                setEditando(true);
+              }}
+              className={botao("secundario", "sm")}
+            >
+              <Icone nome="upload" tamanho={16} /> Trocar foto
+            </button>
+            {item.personalizada && <VoltarPadrao item={item} aoConcluir={setAviso} />}
+          </div>
         )}
       </div>
     </section>
@@ -181,6 +185,7 @@ function VoltarPadrao({ item, aoConcluir }: { item: ItemFoto; aoConcluir: (mensa
   }, estadoInicial);
   return (
     <form action={enviar}>
+      <input type="hidden" name="alvo" value={item.alvo} />
       <input type="hidden" name="id" value={item.alvoId} />
       <button type="submit" disabled={enviando} className={botao("fantasma", "sm")}>
         Voltar à foto padrão

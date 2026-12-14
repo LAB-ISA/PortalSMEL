@@ -301,6 +301,14 @@ describe('AdminAuthService', () => {
       expect(mockPrisma.adminUser.update).not.toHaveBeenCalled();
     });
 
+    it('admin geral não troca pelo painel: a senha dele é a do .env (403, sem mudar nada)', async () => {
+      mockPrisma.adminUser.findUnique.mockResolvedValueOnce(await conta({ role: AdminRole.ADMIN, deveTrocarSenha: false }));
+      await expect(
+        service.trocarSenha('gestor-1', { senhaAtual: 'Provisoria123', novaSenha: 'MinhaSenhaNova9' }),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockPrisma.adminUser.update).not.toHaveBeenCalled();
+    });
+
     it('conta desativada não troca', async () => {
       mockPrisma.adminUser.findUnique.mockResolvedValueOnce(await conta({ ativo: false }));
       await expect(
