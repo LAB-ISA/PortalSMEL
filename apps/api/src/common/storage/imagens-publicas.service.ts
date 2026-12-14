@@ -13,6 +13,7 @@ import sharp from 'sharp';
 
 const LIMITE_FOTO_BYTES = 5 * 1024 * 1024;
 const LARGURA_MAXIMA = 1920;
+const LARGURA_MINIATURA = 640;
 const NOME_VALIDO = /^[0-9a-f-]{36}\.webp$/;
 const PNG_SIGNATURE = Buffer.from([
   0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a,
@@ -51,6 +52,25 @@ export class ImagensPublicasService {
   }
 
   async salvar(buffer: Buffer): Promise<string> {
+    return this.gravar(await this.converter(buffer, LARGURA_MAXIMA));
+  }
+
+  /** Foto da galeria: a grande (1920 px) e a miniatura da grade (640 px), cada uma com o seu nome. */
+  async salvarComMiniatura(buffer: Buffer): Promise<{ arquivo: string; miniatura: string }> {
+    const [grande, pequena] = [
+      await this.converter(buffer, LARGURA_MAXIMA),
+      await this.converter(buffer, LARGURA_MINIATURA),
+    ];
+    const arquivo = await this.gravar(grande);
+    try {
+      return { arquivo, miniatura: await this.gravar(pequena) };
+    } catch (erro) {
+      await this.excluir(arquivo);
+      throw erro;
+    }
+  }
+
+  private async converter(buffer: Buffer, largura: number): Promise<Buffer> {
     if (!buffer || buffer.length === 0) {
       throw new BadRequestException('O arquivo está vazio.');
     }
@@ -62,18 +82,18 @@ export class ImagensPublicasService {
     if (!ehImagemReal(buffer)) {
       throw new BadRequestException('Envie uma foto em JPG, PNG ou WebP.');
     }
-
-    let saida: Buffer;
     try {
-      saida = await sharp(buffer)
+      return await sharp(buffer)
         .rotate()
-        .resize({ width: LARGURA_MAXIMA, withoutEnlargement: true })
+        .resize({ width: largura, withoutEnlargement: true })
         .webp({ quality: 82 })
         .toBuffer();
     } catch {
       throw new BadRequestException('Envie uma foto em JPG, PNG ou WebP.');
     }
+  }
 
+  private async gravar(saida: Buffer): Promise<string> {
     await fs.promises.mkdir(this.baseDir, { recursive: true });
     const nome = `${crypto.randomUUID()}.webp`;
     await fs.promises.writeFile(path.join(this.baseDir, nome), saida);
