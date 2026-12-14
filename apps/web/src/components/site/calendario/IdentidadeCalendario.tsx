@@ -5,6 +5,7 @@ import { Icone } from "@/components/ui/Icone";
 import { TopoPagina } from "@/components/ui/Topo";
 import { cx } from "@/lib/estilos";
 import { horaInicio, type ItemAgenda } from "@/lib/portal";
+import { inscricaoDaProva, type MinhaInscricaoNaProva } from "@/lib/minhasProvas";
 import { ehDoFestival } from "@/lib/temaEvento";
 import type { EventoDoMes } from "./CarrosselEventosMes";
 
@@ -71,7 +72,7 @@ export function TopoCalendario({ foto, provasDeHoje }: { foto?: string; provasDe
 }
 
 /** "Hoje" no alto do calendário, quando há prova hoje: no visual do Festival se alguma prova for dele. */
-export function PainelHoje({ provas }: { provas: ItemAgenda[] }) {
+export function PainelHoje({ provas, minhas }: { provas: ItemAgenda[]; minhas?: Map<string, MinhaInscricaoNaProva> }) {
   if (provas.length === 0) return null;
   const festival = provas.some(ehDoFestival);
   return (
@@ -105,6 +106,17 @@ export function PainelHoje({ provas }: { provas: ItemAgenda[] }) {
                 {" "}
                 {[linhaProva(p), !ehDoFestival(p) && p.evento].filter(Boolean).join(" · ")}
               </span>
+              {minhas && inscricaoDaProva(minhas, p) && (
+                <Link
+                  href={inscricaoDaProva(minhas, p)!.href}
+                  className={cx(
+                    "ml-2 inline-flex items-center gap-1 rounded-sm px-1.5 py-0.5 text-xs font-bold hover:underline",
+                    festival ? "bg-white text-pink-profundo" : "bg-verde-claro text-verde-escuro",
+                  )}
+                >
+                  <Icone nome="check" tamanho={12} traco={2.6} /> Você está inscrito · {inscricaoDaProva(minhas, p)!.situacao}
+                </Link>
+              )}
             </li>
           ))}
         </ul>

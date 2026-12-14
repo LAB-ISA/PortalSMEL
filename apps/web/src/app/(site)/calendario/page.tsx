@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
+import { BotaoSoMinhas } from "@/components/site/calendario/BotaoSoMinhas";
 import { SeletorModalidade } from "@/components/site/calendario/FiltrosCalendario";
 import { CarrosselEventosMes } from "@/components/site/calendario/CarrosselEventosMes";
 import { eventosDoMes, MiniLogoFestival, PainelHoje, TopoCalendario } from "@/components/site/calendario/IdentidadeCalendario";
@@ -9,6 +10,9 @@ import { Icone } from "@/components/ui/Icone";
 import { cx } from "@/lib/estilos";
 import { fotoDaPagina } from "@/lib/api/capa";
 import { buscarEventos } from "@/lib/api/conteudo";
+import { listarMinhasInscricoes } from "@/lib/api/inscricoes";
+import { lerToken } from "@/lib/api/sessao";
+import { inscricaoDaProva, minhasPorProva, soAsMinhas, type MinhaInscricaoNaProva } from "@/lib/minhasProvas";
 import type { Evento } from "@/lib/tipos";
 import {
   agenda,
@@ -45,9 +49,10 @@ function hojeEmSaquarema() {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(new Date());
 }
 
-function hrefCalendario(mes: MesAno, modalidade?: string) {
+function hrefCalendario(mes: MesAno, modalidade?: string, minhas?: boolean) {
   const busca = new URLSearchParams({ mes: textoMes(mes) });
   if (modalidade) busca.set("modalidade", modalidade);
+  if (minhas) busca.set("minhas", "1");
   return `/calendario?${busca}`;
 }
 
@@ -65,7 +70,13 @@ async function Calendario({ searchParams }: Pick<PageProps<"/calendario">, "sear
   const opcoesModalidade = opcoesDeModalidade(eventos);
   const { modalidade } = lerFiltroAgenda(busca, opcoesModalidade.map(([chave]) => chave));
   const hoje = hojeEmSaquarema();
-  const todas = agenda(eventos, { modalidade });
+  // Quem está logado vê as próprias inscrições (e as dos dependentes) marcadas, e pode filtrar só por elas.
+  const token = await lerToken("usuario");
+  const minhasInscricoes = token ? await listarMinhasInscricoes(token).catch(() => null) : null;
+  const logado = minhasInscricoes !== null;
+  const mapaMinhas = minhasPorProva(minhasInscricoes ?? []);
+  const minhas = logado && busca.minhas === "1";
+  const todas = minhas ? soAsMinhas(agenda(eventos, { modalidade }), mapaMinhas) : agenda(eventos, { modalidade });
   const atual = lerMes(busca.mes) ?? mesInicial(todas, hoje);
   const prefixo = `${textoMes(atual)}-`;
 
@@ -80,25 +91,25 @@ async function Calendario({ searchParams }: Pick<PageProps<"/calendario">, "sear
 
   return (
     <div className="flex flex-col gap-4">
-      <PainelHoje provas={porDia.get(hoje) ?? []} />
+      <PainelHoje provas={porDia.get(hoje) ?? []} minhas={mapaMinhas} />
       {/* Barra de navegação, como no Google Agenda, com a linha marinho embaixo (igual aos títulos de Eventos). */}
       <div className="mb-4 flex flex-wrap items-center gap-3 border-b-2 border-marinho pb-3">
         <Link
-          href={hrefCalendario(mesDeHoje, modalidade)}
+          href={hrefCalendario(mesDeHoje, modalidade, minhas)}
           className="inline-flex min-h-10 items-center rounded-md border border-linha bg-white px-4 text-sm font-semibold text-tinta hover:bg-nevoa"
         >
           Hoje
         </Link>
         <div className="flex items-center">
           <Link
-            href={hrefCalendario(deslocarMes(atual, -1), modalidade)}
+            href={hrefCalendario(deslocarMes(atual, -1), modalidade, minhas)}
             aria-label="Mês anterior"
             className="flex h-10 w-10 items-center justify-center rounded-full text-tinta-2 hover:bg-nevoa"
           >
             <Icone nome="seta" tamanho={20} className="rotate-180" />
           </Link>
           <Link
-            href={hrefCalendario(deslocarMes(atual, 1), modalidade)}
+            href={hrefCalendario(deslocarMes(atual, 1), modalidade, minhas)}
             aria-label="Próximo mês"
             className="flex h-10 w-10 items-center justify-center rounded-full text-tinta-2 hover:bg-nevoa"
           >
@@ -108,10 +119,12 @@ async function Calendario({ searchParams }: Pick<PageProps<"/calendario">, "sear
         <h2 className="mr-auto text-3xl font-bold text-marinho" aria-live="polite">
           {tituloMes(atual)}
         </h2>
+        {logado && <BotaoSoMinhas ligado={minhas} />}
         <SeletorModalidade
           key={`${textoMes(atual)}-${modalidade ?? ""}`}
           mes={textoMes(atual)}
           modalidade={modalidade}
+          minhas={minhas}
           opcoes={opcoesModalidade.map(([valor, rotulo]) => ({ valor, rotulo }))}
         />
       </div>
@@ -183,8 +196,14 @@ async function Calendario({ searchParams }: Pick<PageProps<"/calendario">, "sear
                             >
                               <span className="truncate font-semibold">{p.titulo}</span>
                               {horaInicio(p.horario) && <span className="truncate text-[0.7rem] text-white">{horaInicio(p.horario)}</span>}
+                              {inscricaoDaProva(mapaMinhas, p) && (
+                                <span className="mt-0.5 inline-flex items-center gap-0.5 self-start rounded-sm bg-white px-1 text-[0.65rem] font-bold text-marinho">
+                                  <Icone nome="check" tamanho={10} traco={3} /> Inscrito
+                                </span>
+                              )}
                               <span className="sr-only">
                                 , {p.evento}, {p.local}
+                                {inscricaoDaProva(mapaMinhas, p) && `, você está inscrito, ${inscricaoDaProva(mapaMinhas, p)!.situacao}`}
                               </span>
                             </Link>
                           </li>
@@ -247,12 +266,25 @@ async function Calendario({ searchParams }: Pick<PageProps<"/calendario">, "sear
                     </span>
                   </span>
                 </Link>
+                {inscricaoDaProva(mapaMinhas, item) && <SeloInscrito inscricao={inscricaoDaProva(mapaMinhas, item)!} className="mb-3 ml-14" />}
               </li>
             ))}
           </ol>
         )}
       </section>
     </div>
+  );
+}
+
+/** "Você está inscrito · confirmada", com link para a inscrição. Ícone e texto, não só cor. */
+function SeloInscrito({ inscricao, className }: { inscricao: MinhaInscricaoNaProva; className?: string }) {
+  return (
+    <Link
+      href={inscricao.href}
+      className={cx("inline-flex items-center gap-1.5 rounded-sm bg-verde-claro px-2 py-1 text-xs font-bold text-verde-escuro hover:underline", className)}
+    >
+      <Icone nome="check" tamanho={13} traco={2.6} /> Você está inscrito · {inscricao.situacao}
+    </Link>
   );
 }
 
