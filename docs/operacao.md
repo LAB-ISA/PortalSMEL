@@ -40,6 +40,10 @@ faltarem (`prisma migrate deploy`). Ele só aplica migrations versionadas, nunca
 (banco fora do ar, por exemplo), avisa e sobe mesmo assim. Para rodar à mão, use os scripts do backend
 (`pnpm --filter festival-verao-back db:deploy`), nunca `npx prisma` na raiz: o `npx` baixa outra versão do Prisma.
 
+Depois, o site (Next) só sobe quando a API responde em `/api/health` (`scripts/esperar-api.mjs`). Sem isso, a aba
+aberta no navegador recarregava antes da API e mostrava "Não foi possível falar com o servidor". Se a API não subir em
+90 s, o site sobe assim mesmo e o terminal avisa. Quando o `API_URL` aponta para outro servidor, o site não espera.
+
 ## O que fazer hoje (entrada do painel)
 
 No topo de `/admin`, a lista **O que fazer hoje** junta o que espera por alguém, com o link para a tela que resolve.
