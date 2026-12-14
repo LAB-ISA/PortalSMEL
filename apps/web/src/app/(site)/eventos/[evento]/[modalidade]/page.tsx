@@ -78,7 +78,7 @@ export default async function PaginaModalidade({ params }: PageProps<"/eventos/[
     const lotada = vagasRestantes(c) === 0;
     return (
       // Mesmo formato dos cartões de Meus documentos: borda clara, ícone num quadrado, selos neutros e a ação à direita.
-      <article key={c.id} className={cx("flex flex-col gap-4 rounded-md border-2 bg-white p-5", servePara ? "border-azul/40" : "border-linha")}>
+      <article key={c.id} className={cx("flex flex-col gap-4 rounded-md bg-white p-5", doFestival ? "border border-pink-escuro/35" : "border-2 border-linha")}>
         <div className="flex items-start gap-3">
           <span aria-hidden className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md bg-nevoa text-tinta-2">
             <PictogramaModalidade modalidade={m} tamanho={24} />
@@ -197,44 +197,43 @@ export default async function PaginaModalidade({ params }: PageProps<"/eventos/[
 
       <div className="mx-auto grid max-w-6xl gap-8 px-4 py-8 sm:px-6 lg:grid-cols-[1fr_320px]">
         <div className="flex flex-col gap-8">
-          {/* Informações principais num painel único com divisores: ícone em destaque, rótulo curto e o valor grande. */}
-          <dl
-            className={cx(
-              "grid gap-px overflow-hidden rounded-md border-2 sm:grid-cols-2",
-              doFestival ? "border-pink-escuro/25 bg-pink-escuro/25" : "border-linha bg-linha",
-            )}
-          >
+          {/* Informações principais em quadrados iguais lado a lado: ícone, rótulo curto e o valor em destaque. */}
+          <dl className="grid auto-rows-fr grid-cols-2 gap-3 xl:grid-cols-4">
             {[
               { icone: "calendario" as const, rotulo: "Data", valor: m.data },
               { icone: "relogio" as const, rotulo: "Horário", valor: m.horario },
-              { icone: "pino" as const, rotulo: "Local", valor: m.local, largo: true },
+              { icone: "pino" as const, rotulo: "Local", valor: m.local },
               ...(semCategorias
                 ? []
                 : [{ icone: "cracha" as const, rotulo: "Idade mínima", valor: m.idadeMinima > 0 ? `${m.idadeMinima} anos` : "Idade livre" }]),
             ].map((d) => {
               // "Praia de Itaúna - Casarão (Rua dos Robalos)": o lugar em destaque e o endereço menor embaixo.
-              const partes = /^(.+?)\s*\((.+)\)$/.exec(d.valor);
+              const partes = d.icone === "pino" ? /^([^()]+?)\s*\(([^()]+)\)$/.exec(d.valor) : null;
               return (
-                <div key={d.rotulo} className={cx("flex items-start gap-3 bg-white p-4", "largo" in d && semCategorias && "sm:col-span-2")}>
+                <div
+                  key={d.rotulo}
+                  className={cx(
+                    "flex flex-col gap-2 rounded-md border bg-white p-3.5",
+                    doFestival ? "border-pink-escuro/35 shadow-[0_2px_8px_rgb(199_13_94/0.08)]" : "border-linha shadow-[0_2px_8px_rgb(15_47_87/0.08)]",
+                  )}
+                >
                   <span
                     aria-hidden
-                    className={cx("flex h-11 w-11 shrink-0 items-center justify-center rounded-md", doFestival ? "bg-pink-claro text-pink-escuro" : "bg-nevoa text-marinho")}
+                    className={cx("flex h-9 w-9 items-center justify-center rounded-md", doFestival ? "bg-pink-claro text-pink-escuro" : "bg-nevoa text-marinho")}
                   >
-                    <Icone nome={d.icone} tamanho={24} />
+                    <Icone nome={d.icone} tamanho={20} />
                   </span>
-                  <div className="flex min-w-0 flex-col gap-0.5">
-                    <dt className={cx("text-xs font-bold uppercase tracking-wide", doFestival ? "text-pink-profundo" : "text-tinta-2")}>{d.rotulo}</dt>
-                    <dd className="text-lg font-bold leading-snug text-marinho">
-                      {partes ? (
-                        <>
-                          {partes[1]}
-                          <span className="block text-sm font-semibold text-tinta-2">{partes[2]}</span>
-                        </>
-                      ) : (
-                        d.valor
-                      )}
-                    </dd>
-                  </div>
+                  <dt className={cx("text-xs font-bold uppercase tracking-wide", doFestival ? "text-pink-profundo" : "text-tinta-2")}>{d.rotulo}</dt>
+                  <dd className="-mt-1.5 text-base font-bold leading-snug text-marinho">
+                    {partes ? (
+                      <>
+                        {partes[1]}
+                        <span className="block text-sm font-semibold text-tinta-2">{partes[2]}</span>
+                      </>
+                    ) : (
+                      d.valor
+                    )}
+                  </dd>
                 </div>
               );
             })}
