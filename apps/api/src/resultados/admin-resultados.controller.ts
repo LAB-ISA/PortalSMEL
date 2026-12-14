@@ -40,6 +40,17 @@ export class AdminResultadosController {
     return this.resultados.listarAdmin(evento, admin);
   }
 
+  @Get('resultados/inscritos')
+  @ApiQuery({ name: 'evento', required: true })
+  @ApiOperation({ summary: 'Inscritos confirmados por categoria (sugestões da classificação final)' })
+  inscritos(
+    @CurrentAdmin() admin: AuthenticatedAdmin,
+    @Query('evento') evento?: string,
+  ): Promise<Record<string, string[]>> {
+    if (!evento) throw new BadRequestException('Informe o evento.');
+    return this.resultados.inscritosDoEvento(evento, admin);
+  }
+
   @Put('categorias/:id/resultado')
   @ApiOperation({ summary: 'Lança ou corrige o resultado de uma categoria' })
   salvar(
