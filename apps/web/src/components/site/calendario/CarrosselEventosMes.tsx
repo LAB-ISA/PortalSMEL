@@ -127,6 +127,13 @@ export function CarrosselEventosMes({ eventos, mes }: { eventos: EventoDoMes[]; 
                     {ev.dias.length === 1 ? "Dia" : "Dias"} de prova: {listaDias(ev.dias)}.{ev.festival && " Os dias do Festival estão marcados na grade."}
                   </p>
                 </div>
+                <a
+                  href={`/agenda/${ev.slug}`}
+                  download
+                  className="inline-flex min-h-11 shrink-0 items-center gap-2 self-start rounded-md px-3 text-sm font-semibold text-white underline decoration-white/50 underline-offset-4 hover:decoration-white sm:self-auto"
+                >
+                  <Icone nome="calendario" tamanho={17} /> Adicionar ao meu calendário<span className="sr-only">: todas as provas de {ev.nome} (.ics)</span>
+                </a>
                 <Link
                   href={`/eventos/${ev.slug}`}
                   className={cx(

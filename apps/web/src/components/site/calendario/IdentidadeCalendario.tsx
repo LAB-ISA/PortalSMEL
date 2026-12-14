@@ -106,6 +106,13 @@ export function PainelHoje({ provas, minhas }: { provas: ItemAgenda[]; minhas?: 
                 {" "}
                 {[linhaProva(p), !ehDoFestival(p) && p.evento].filter(Boolean).join(" · ")}
               </span>
+              <a
+                href={`/agenda/${p.eventoSlug}/${p.modalidadeSlug}`}
+                download
+                className={cx("ml-2 inline-flex items-center gap-1 text-xs font-semibold underline underline-offset-4", festival ? "decoration-white/50" : "text-azul-escuro")}
+              >
+                <Icone nome="calendario" tamanho={13} /> Adicionar ao calendário<span className="sr-only">: {p.titulo} (.ics)</span>
+              </a>
               {minhas && inscricaoDaProva(minhas, p) && (
                 <Link
                   href={inscricaoDaProva(minhas, p)!.href}

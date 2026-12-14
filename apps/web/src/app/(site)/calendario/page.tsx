@@ -266,7 +266,16 @@ async function Calendario({ searchParams }: Pick<PageProps<"/calendario">, "sear
                     </span>
                   </span>
                 </Link>
-                {inscricaoDaProva(mapaMinhas, item) && <SeloInscrito inscricao={inscricaoDaProva(mapaMinhas, item)!} className="mb-3 ml-14" />}
+                <div className="-mt-1 mb-3 ml-[6.5rem] flex flex-wrap items-center gap-2">
+                  {inscricaoDaProva(mapaMinhas, item) && <SeloInscrito inscricao={inscricaoDaProva(mapaMinhas, item)!} />}
+                  <a
+                    href={`/agenda/${item.eventoSlug}/${item.modalidadeSlug}`}
+                    download
+                    className="inline-flex min-h-8 items-center gap-1 text-xs font-semibold text-azul-escuro underline underline-offset-4"
+                  >
+                    <Icone nome="calendario" tamanho={13} /> Adicionar ao calendário<span className="sr-only">: {item.titulo} (.ics)</span>
+                  </a>
+                </div>
               </li>
             ))}
           </ol>

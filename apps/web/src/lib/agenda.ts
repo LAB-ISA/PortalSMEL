@@ -42,31 +42,63 @@ const localCompleto = (p: ProvaAgenda) => `${p.local}, Saquarema - RJ`;
 const descricaoCompleta = (p: ProvaAgenda) => `${p.descricao}\n\n${p.url}`;
 
 /** Texto escapado como pede o formato iCalendar (barra, ponto e vírgula, vírgula e quebra de linha). */
-const escapar = (s: string) => s.replace(/\\/g, "\\\\").replace(/;/g, "\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n");
+const escapar = (s: string) => s.replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n");
 
-export function gerarIcs(p: ProvaAgenda, agora = new Date()): string {
+/** Dobra a linha em pedaços de até 75 bytes (UTF-8), sem partir letra acentuada; a continuação começa com espaço. */
+export function dobrarLinha(linha: string): string {
+  const codificador = new TextEncoder();
+  const partes: string[] = [];
+  let atual = "";
+  let bytes = 0;
+  for (const letra of linha) {
+    const tamanho = codificador.encode(letra).length;
+    const limite = partes.length === 0 ? 75 : 74; // a continuação já gasta 1 byte com o espaço
+    if (bytes + tamanho > limite) {
+      partes.push(atual);
+      atual = "";
+      bytes = 0;
+    }
+    atual += letra;
+    bytes += tamanho;
+  }
+  partes.push(atual);
+  return partes.join("\r\n ");
+}
+
+function vevent(p: ProvaAgenda, agora: Date): string[] {
   const d = datas(p);
-  const inicio = d.diaInteiro ? `DTSTART;VALUE=DATE:${d.inicio}` : `DTSTART:${d.inicio}`;
-  const fim = d.diaInteiro ? `DTEND;VALUE=DATE:${d.fim}` : `DTEND:${d.fim}`;
+  return [
+    "BEGIN:VEVENT",
+    `UID:${p.id}@esporte.saquarema.rj.gov.br`,
+    `DTSTAMP:${carimbo(agora)}`,
+    d.diaInteiro ? `DTSTART;VALUE=DATE:${d.inicio}` : `DTSTART:${d.inicio}`,
+    d.diaInteiro ? `DTEND;VALUE=DATE:${d.fim}` : `DTEND:${d.fim}`,
+    `SUMMARY:${escapar(p.titulo)}`,
+    `LOCATION:${escapar(localCompleto(p))}`,
+    `DESCRIPTION:${escapar(descricaoCompleta(p))}`,
+    `URL:${p.url}`,
+    "END:VEVENT",
+  ];
+}
+
+/** Um arquivo .ics com várias provas (um VEVENT por prova), como o evento inteiro no Calendário. */
+export function gerarIcsVarias(provas: ProvaAgenda[], agora = new Date()): string {
   return [
     "BEGIN:VCALENDAR",
     "VERSION:2.0",
     "PRODID:-//Prefeitura de Saquarema//Esporte e Lazer//PT-BR",
     "CALSCALE:GREGORIAN",
     "METHOD:PUBLISH",
-    "BEGIN:VEVENT",
-    `UID:${p.id}@esporte.saquarema.rj.gov.br`,
-    `DTSTAMP:${carimbo(agora)}`,
-    inicio,
-    fim,
-    `SUMMARY:${escapar(p.titulo)}`,
-    `LOCATION:${escapar(localCompleto(p))}`,
-    `DESCRIPTION:${escapar(descricaoCompleta(p))}`,
-    `URL:${p.url}`,
-    "END:VEVENT",
+    ...provas.flatMap((p) => vevent(p, agora)),
     "END:VCALENDAR",
-    "",
-  ].join("\r\n");
+  ]
+    .map(dobrarLinha)
+    .join("\r\n")
+    .concat("\r\n");
+}
+
+export function gerarIcs(p: ProvaAgenda, agora = new Date()): string {
+  return gerarIcsVarias([p], agora);
 }
 
 export function linkGoogleAgenda(p: ProvaAgenda): string {
