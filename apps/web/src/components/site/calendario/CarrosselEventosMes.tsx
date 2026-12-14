@@ -18,6 +18,7 @@ export interface EventoDoMes {
   contagem?: string | null;
 }
 
+const minuscula = (t: string) => t.charAt(0).toLowerCase() + t.slice(1);
 const listaDias = (dias: number[]) => (dias.length > 1 ? `${dias.slice(0, -1).join(", ")} e ${dias.at(-1)}` : `${dias[0]}`);
 
 /**
@@ -97,7 +98,7 @@ export function CarrosselEventosMes({ eventos, mes }: { eventos: EventoDoMes[]; 
                 aria-hidden={!visivel}
                 inert={!visivel}
                 className={cx(
-                  "relative isolate flex w-full shrink-0 flex-col gap-4 overflow-hidden p-4 text-white sm:flex-row sm:items-center sm:p-5",
+                  "relative isolate flex w-full shrink-0 flex-col gap-3 overflow-hidden p-4 text-white sm:flex-row sm:items-center sm:gap-4",
                   varios && "pb-9 sm:pb-9",
                   ev.festival ? "tema-festival bg-roxo" : "bg-marinho",
                 )}
@@ -105,43 +106,27 @@ export function CarrosselEventosMes({ eventos, mes }: { eventos: EventoDoMes[]; 
                 {ev.festival ? (
                   <>
                     <Image src="/marca/ondas.png" alt="" fill sizes="(min-width: 1152px) 1104px, 100vw" className="-z-10 object-cover opacity-25 mix-blend-soft-light" />
-                    <span className="flex size-16 shrink-0 items-center justify-center rounded-full bg-white">
-                      <Image src="/marca/logo-festival.png" alt="" width={900} height={740} className="h-auto w-12" />
+                    <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-white sm:size-14">
+                      <Image src="/marca/logo-festival.png" alt="" width={900} height={740} className="h-auto w-9 sm:w-11" />
                     </span>
                   </>
                 ) : (
                   <>
                     <span aria-hidden className="absolute inset-y-0 left-0 w-1.5" style={{ backgroundColor: ev.cor }} />
-                    <span className="flex size-16 shrink-0 items-center justify-center rounded-full bg-white/10 text-white" aria-hidden>
-                      <Icone nome="calendario" tamanho={28} />
+                    <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-white/10 text-white sm:size-14" aria-hidden>
+                      <Icone nome="calendario" tamanho={24} />
                     </span>
                   </>
                 )}
                 <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-                  {ev.contagem && (
-                    <p
-                      className={cx(
-                        "mb-1 inline-flex items-center gap-1.5 self-start rounded-full px-2.5 py-0.5 text-xs font-bold",
-                        ev.festival ? "bg-amarelo text-marinho" : "bg-white text-marinho",
-                      )}
-                    >
-                      <Icone nome="relogio" tamanho={13} /> {ev.contagem}
-                    </p>
-                  )}
-                  <p className={cx("text-2xl leading-tight", ev.festival ? "titulo" : "font-bold")}>
+                  <p className={cx("text-xl leading-tight sm:text-2xl", ev.festival ? "titulo" : "font-bold")}>
                     {ev.festival ? "Festival de Verão" : ev.nome} em {nomeMes}
                   </p>
                   <p className="text-sm text-white/90">
-                    {ev.dias.length === 1 ? "Dia" : "Dias"} de prova: {listaDias(ev.dias)}.{ev.festival && " Os dias do Festival estão marcados na grade."}
+                    {ev.dias.length === 1 ? "Prova no dia" : "Provas nos dias"} {listaDias(ev.dias)}
+                    {ev.contagem && <span className="font-semibold text-white"> · {minuscula(ev.contagem)}</span>}
                   </p>
                 </div>
-                <a
-                  href={`/agenda/${ev.slug}`}
-                  download
-                  className="inline-flex min-h-11 shrink-0 items-center gap-2 self-start rounded-md px-3 text-sm font-semibold text-white underline decoration-white/50 underline-offset-4 hover:decoration-white sm:self-auto"
-                >
-                  <Icone nome="calendario" tamanho={17} /> Adicionar ao meu calendário<span className="sr-only">: todas as provas de {ev.nome} (.ics)</span>
-                </a>
                 <Link
                   href={`/eventos/${ev.slug}`}
                   className={cx(
@@ -159,7 +144,7 @@ export function CarrosselEventosMes({ eventos, mes }: { eventos: EventoDoMes[]; 
 
       {varios && (
         // Bolinhas dentro da faixa, embaixo, alinhadas com a coluna do texto. Alvo de 24 px (WCAG 2.5.8).
-        <div className="absolute bottom-2 left-4 flex items-center sm:left-[5.75rem]">
+        <div className="absolute bottom-2 left-4 flex items-center sm:left-[5.5rem]">
           {eventos.map((ev, i) => (
             <button
               key={ev.slug}
