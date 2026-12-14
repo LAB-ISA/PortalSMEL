@@ -2,8 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
-import { BotaoSoMinhas } from "@/components/site/calendario/BotaoSoMinhas";
-import { SeletorModalidade } from "@/components/site/calendario/FiltrosCalendario";
+import { PainelFiltros, type OpcaoEvento } from "@/components/site/calendario/PainelFiltros";
 import { CarrosselEventosMes } from "@/components/site/calendario/CarrosselEventosMes";
 import { eventosDoMes, MiniLogoFestival, PainelHoje, TopoCalendario } from "@/components/site/calendario/IdentidadeCalendario";
 import { Icone } from "@/components/ui/Icone";
@@ -13,7 +12,7 @@ import { buscarEventos } from "@/lib/api/conteudo";
 import { listarMinhasInscricoes } from "@/lib/api/inscricoes";
 import { lerToken } from "@/lib/api/sessao";
 import { contagemDoEvento, hojeEmSaquarema } from "@/lib/contagem";
-import { filtrarAgenda, hrefCalendario, lerFiltrosCalendario, temFiltro, type FiltrosCalendario } from "@/lib/filtrosCalendario";
+import { filtrarAgenda, hrefCalendario, lerFiltrosCalendario, tirarFiltro, type FiltrosCalendario } from "@/lib/filtrosCalendario";
 import { inscricaoDaProva, minhasPorProva, soAsMinhas, type MinhaInscricaoNaProva } from "@/lib/minhasProvas";
 import type { Evento } from "@/lib/tipos";
 import {
@@ -67,13 +66,25 @@ async function Calendario({ searchParams }: Pick<PageProps<"/calendario">, "sear
     modalidades: opcoesDeModalidade(eventos).map(([chave]) => chave),
     logado,
   });
-  const { modalidade, minhas = false } = filtros;
-  // Com um evento escolhido, o seletor de modalidade mostra só as dele.
-  const opcoesModalidade = opcoesDeModalidade(filtros.evento ? eventos.filter((e) => e.slug === filtros.evento) : eventos);
-  const base = minhas ? soAsMinhas(agenda(eventos, {}), mapaMinhas) : agenda(eventos, {});
-  // Os chips de evento contam sem o filtro de evento, para dar para trocar de um para outro.
-  const semEvento = filtrarAgenda(base, { modalidade });
-  const todas = filtrarAgenda(semEvento, filtros);
+  const base = filtros.minhas ? soAsMinhas(agenda(eventos, {}), mapaMinhas) : agenda(eventos, {});
+  const todas = filtrarAgenda(base, filtros);
+  // Opções do painel de filtros: os eventos com prova marcada, cada um com as modalidades dele.
+  const opcoesEvento: OpcaoEvento[] = eventos.flatMap((e) => {
+    const amostra = agenda([e], {})[0];
+    if (!amostra) return [];
+    const modalidades = opcoesDeModalidade([e]).map(([valor, rotulo]) => ({ valor, rotulo }));
+    return [{ slug: e.slug, nome: e.nome, cor: amostra.cor, festival: ehDoFestival(amostra), modalidades }];
+  });
+  const eventoEscolhido = opcoesEvento.find((e) => e.slug === filtros.evento);
+  // Filtros ligados, como chips pequenos que tiram o filtro.
+  const ativos = [
+    eventoEscolhido && { chave: "evento" as const, rotulo: eventoEscolhido.festival ? "Festival de Verão" : eventoEscolhido.nome },
+    filtros.modalidade && {
+      chave: "modalidade" as const,
+      rotulo: opcoesDeModalidade(eventos).find(([v]) => v === filtros.modalidade)?.[1] ?? filtros.modalidade,
+    },
+    filtros.minhas && { chave: "minhas" as const, rotulo: "Só as minhas inscrições" },
+  ].filter((a) => !!a);
   const atual = lerMes(busca.mes) ?? mesInicial(todas, hoje);
   const prefixo = `${textoMes(atual)}-`;
   // Datas de todas as provas de cada evento (sem filtro), para a contagem regressiva.
@@ -85,21 +96,13 @@ async function Calendario({ searchParams }: Pick<PageProps<"/calendario">, "sear
   const porDia = new Map<string, ItemAgenda[]>();
   for (const item of todas) porDia.set(item.dataISO, [...(porDia.get(item.dataISO) ?? []), item]);
   const doMes = todas.filter((i) => i.dataISO.startsWith(prefixo));
-  // Chips de evento (fazem o papel da legenda): cada evento com prova no mês, com a cor ou a logo e os dias.
-  const chips = eventosDoMes(semEvento.filter((i) => i.dataISO.startsWith(prefixo)));
-  // O evento escolhido continua com o chip, mesmo sem prova neste mês (para dar para desmarcar).
-  const escolhido = eventos.find((e) => e.slug === filtros.evento);
-  if (escolhido && !chips.some((c) => c.slug === escolhido.slug)) {
-    const amostra = agenda([escolhido], {})[0];
-    chips.unshift({ slug: escolhido.slug, nome: escolhido.nome, cor: amostra?.cor ?? "#0f2f57", festival: amostra ? ehDoFestival(amostra) : false, dias: [] });
-  }
   const mesDeHoje = { ano: Number(hoje.slice(0, 4)), mes: Number(hoje.slice(5, 7)) };
 
   return (
     <div className="flex flex-col gap-4">
       <PainelHoje provas={porDia.get(hoje) ?? []} minhas={mapaMinhas} hoje={hoje} datasPorEvento={datasPorEvento} />
       {/* Barra de navegação, como no Google Agenda, com a linha marinho embaixo (igual aos títulos de Eventos). */}
-      <div className="mb-4 flex flex-wrap items-center gap-3 border-b-2 border-marinho pb-3">
+      <div className="flex flex-wrap items-center gap-3">
         <Link
           href={ir(mesDeHoje)}
           className="inline-flex min-h-10 items-center rounded-md border border-linha bg-white px-4 text-sm font-semibold text-tinta hover:bg-nevoa"
@@ -125,61 +128,31 @@ async function Calendario({ searchParams }: Pick<PageProps<"/calendario">, "sear
         <h2 className="mr-auto text-3xl font-bold text-marinho" aria-live="polite">
           {tituloMes(atual)}
         </h2>
-        {logado && <BotaoSoMinhas ligado={minhas} />}
-        <SeletorModalidade
-          key={`${textoMes(atual)}-${filtros.evento ?? ""}-${modalidade ?? ""}`}
-          mes={textoMes(atual)}
-          evento={filtros.evento}
-          modalidade={modalidade}
-          minhas={minhas}
-          opcoes={opcoesModalidade.map(([valor, rotulo]) => ({ valor, rotulo }))}
-        />
+        <PainelFiltros mes={textoMes(atual)} filtros={filtros} eventos={opcoesEvento} logado={logado} />
       </div>
 
-      {(chips.length > 0 || temFiltro(filtros)) && (
-        <nav aria-label="Filtrar por evento" className="-mx-4 flex items-center gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0">
-          <Link
-            href={ir(atual, { ...filtros, evento: undefined, modalidade: filtros.evento ? undefined : modalidade })}
-            aria-current={!filtros.evento || undefined}
-            className={cx(
-              "inline-flex min-h-10 shrink-0 items-center rounded-full border px-4 text-sm font-semibold",
-              !filtros.evento ? "border-marinho bg-marinho text-white" : "border-linha bg-white text-tinta hover:bg-nevoa",
-            )}
-          >
-            Todos os eventos
-          </Link>
-          {chips.map((c) => {
-            const ativo = filtros.evento === c.slug;
-            return (
+      {ativos.length > 0 && (
+        <ul aria-label="Filtros ligados" className="-mt-2 flex flex-wrap items-center gap-2">
+          {ativos.map((a) => (
+            <li key={a.chave}>
               <Link
-                key={c.slug}
-                href={ir(atual, { ...filtros, evento: ativo ? undefined : c.slug, modalidade: undefined })}
-                aria-current={ativo || undefined}
-                className={cx(
-                  "inline-flex min-h-10 shrink-0 items-center gap-2 rounded-full border px-3 text-sm font-semibold",
-                  ativo ? (c.festival ? "border-pink-escuro bg-pink-escuro text-white" : "border-marinho bg-marinho text-white") : "border-linha bg-white text-tinta hover:bg-nevoa",
-                )}
+                href={ir(atual, tirarFiltro(filtros, a.chave))}
+                aria-label={`Tirar o filtro ${a.rotulo}`}
+                className="inline-flex min-h-8 items-center gap-1.5 rounded-full bg-nevoa py-1 pl-3 pr-2 text-sm font-semibold text-marinho hover:bg-linha"
               >
-                {c.festival ? (
-                  <span className="flex size-6 items-center justify-center rounded-full bg-white">
-                    <MiniLogoFestival className="w-5" />
-                  </span>
-                ) : (
-                  <span className="size-3 rounded-full ring-2 ring-white" style={{ backgroundColor: c.cor }} aria-hidden />
-                )}
-                {c.festival ? "Festival de Verão" : c.nome}
-                <span className={ativo ? "text-white/90" : "text-tinta-3"}>
-                  · {c.dias.length} {c.dias.length === 1 ? "dia" : "dias"}
-                </span>
+                {a.rotulo}
+                <Icone nome="fechar" tamanho={13} />
               </Link>
-            );
-          })}
-          {temFiltro(filtros) && (
-            <Link href={ir(atual, {})} className="inline-flex min-h-10 shrink-0 items-center gap-1 px-2 text-sm font-semibold text-azul-escuro underline underline-offset-4">
-              <Icone nome="fechar" tamanho={14} /> Limpar filtros
-            </Link>
+            </li>
+          ))}
+          {ativos.length > 1 && (
+            <li>
+              <Link href={ir(atual, {})} className="inline-flex min-h-8 items-center px-1 text-sm font-semibold text-azul-escuro underline underline-offset-4">
+                Limpar tudo
+              </Link>
+            </li>
           )}
-        </nav>
+        </ul>
       )}
 
       <CarrosselEventosMes key={textoMes(atual)} eventos={eventosDoMes(doMes).map((e) => ({ ...e, contagem: contagemDoEvento(datasPorEvento.get(e.slug) ?? [], hoje) }))} mes={atual.mes} />

@@ -39,3 +39,19 @@ export const temFiltro = (f: FiltrosCalendario) => Boolean(f.evento || f.modalid
 export function filtrarAgenda<T extends Pick<ItemAgenda, "eventoSlug" | "chave">>(itens: T[], f: Pick<FiltrosCalendario, "evento" | "modalidade">) {
   return itens.filter((i) => (!f.evento || i.eventoSlug === f.evento) && (!f.modalidade || i.chave === f.modalidade));
 }
+
+/** Quantos filtros estão ligados (o número no botão "Filtros"). */
+export const contarFiltros = (f: FiltrosCalendario) => [f.evento, f.modalidade, f.minhas].filter(Boolean).length;
+
+/** Muda um filtro pelo painel. Trocar de evento limpa a modalidade (as modalidades são de cada evento). */
+export function mudarFiltro(f: FiltrosCalendario, mudanca: Partial<FiltrosCalendario>): FiltrosCalendario {
+  const novo = { ...f, ...mudanca };
+  if ("evento" in mudanca && mudanca.evento !== f.evento) delete novo.modalidade;
+  for (const k of Object.keys(novo) as (keyof FiltrosCalendario)[]) if (!novo[k]) delete novo[k];
+  return novo;
+}
+
+/** Tira um filtro pelo chip "×". Tirar o evento tira junto a modalidade dele. */
+export function tirarFiltro(f: FiltrosCalendario, chave: keyof FiltrosCalendario): FiltrosCalendario {
+  return chave === "evento" ? mudarFiltro(f, { evento: undefined }) : mudarFiltro(f, { [chave]: undefined });
+}
