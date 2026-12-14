@@ -23,6 +23,9 @@ pnpm --filter festival-verao-back db:deploy
 pnpm db:seed                               # tipos de documento, admin inicial e os eventos do código
 ```
 
+Nunca rode `db:seed:exemplo` no servidor: ele cria contas, eventos, projetos e notícias fictícios. Se rodou por engano,
+veja "Dados de exemplo" em `docs/operacao.md` (`pnpm db:limpar-exemplo`).
+
 Em produção: `NODE_ENV=production`, segredos JWT novos (`openssl rand -hex 32`), `FRONTEND_URL` com o domínio real e
 `PRIVATE_STORAGE_PATH` numa pasta fora da web pública. No `apps/web/.env`, `API_URL=http://127.0.0.1:3333/api`
 (direto na API, sem passar pelo nginx): o Next repassa à API o IP de quem abriu o site, e o limite de tentativas da API
