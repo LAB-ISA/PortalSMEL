@@ -26,10 +26,10 @@ export function botao(variante: VarianteBotao = "principal", tamanho: "md" | "lg
 }
 
 /** Botões no visual do Festival de Verão (arredondados, sombra dura, letra Lilita). Só na página do Festival. */
-export function botaoFestival(variante: "principal" | "chamada" | "secundario" = "principal", tamanho: "md" | "lg" = "md") {
+export function botaoFestival(variante: "principal" | "chamada" | "secundario" = "principal", tamanho: "sm" | "md" | "lg" = "md") {
   const base =
     "inline-flex items-center justify-center gap-2 rounded-full font-semibold transition-transform active:translate-y-0.5 select-none";
-  const tamanhos = { md: "min-h-12 px-5 text-[0.95rem]", lg: "min-h-14 px-7 text-lg titulo" };
+  const tamanhos = { sm: "min-h-11 px-4 text-sm", md: "min-h-12 px-5 text-[0.95rem]", lg: "min-h-14 px-7 text-lg titulo" };
   const variantes = {
     principal: "bg-pink-escuro text-white shadow-solida hover:bg-pink-profundo",
     chamada: "bg-amarelo text-tinta shadow-solida hover:brightness-95",

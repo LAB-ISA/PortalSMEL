@@ -7,7 +7,8 @@ import { Icone } from "@/components/ui/Icone";
 import { cx } from "@/lib/estilos";
 import type { UsuarioBarra } from "@/lib/painel-usuario";
 
-const item = "flex min-h-11 w-full items-center gap-3 rounded-lg px-3 text-sm font-semibold text-tinta hover:bg-nevoa";
+/** Itens do menu: ícone e texto alinhados à esquerda, numa linha só, com 44 px de altura. */
+const item = "flex min-h-11 w-full items-center gap-3 whitespace-nowrap rounded-lg px-3 text-left text-sm font-semibold text-tinta hover:bg-nevoa [&>svg]:shrink-0";
 
 /**
  * Pessoa logada no pé da barra lateral. O botão (avatar, nome e papel) abre, para cima, os atalhos que antes
@@ -40,10 +41,16 @@ export function MenuUsuarioPainel({ usuario: u }: { usuario: UsuarioBarra }) {
   return (
     <div ref={caixa} className="relative">
       {aberto && (
-        <nav id="menu-usuario-painel" aria-label="Sua conta no painel" className="absolute inset-x-0 bottom-full mb-2 rounded-2xl bg-white p-2 shadow-xl">
-          <p className="px-3 pb-2 pt-1 text-xs text-tinta-2">
-            <span className="block font-bold text-tinta">{u.nome}</span>
-            <span className="block break-all">{u.email}</span>
+        <nav
+          id="menu-usuario-painel"
+          aria-label="Sua conta no painel"
+          className="absolute bottom-full left-0 z-50 mb-2 flex w-max min-w-full max-w-[min(20rem,calc(100vw-1.5rem))] flex-col rounded-2xl bg-white p-2 shadow-xl"
+        >
+          <p className="mb-1 flex min-w-0 flex-col border-b border-linha px-3 pb-2.5 pt-1 text-xs text-tinta-2">
+            <span className="truncate font-bold text-tinta">{u.nome}</span>
+            <span className="truncate" title={u.email}>
+              {u.email}
+            </span>
           </p>
           <Link href="/" onClick={() => setAberto(false)} className={item}>
             <Icone nome="olho" tamanho={18} /> Ver site do participante
@@ -53,6 +60,7 @@ export function MenuUsuarioPainel({ usuario: u }: { usuario: UsuarioBarra }) {
               <Icone nome="escudo" tamanho={18} /> Trocar senha
             </Link>
           )}
+          <span aria-hidden className="mx-3 my-1 border-t border-linha" />
           <form action={sairDeTodosAdmin}>
             <button type="submit" className={item} title="Encerra o painel em todos os computadores e celulares, inclusive este">
               <Icone nome="sair" tamanho={18} /> Sair de todos os aparelhos

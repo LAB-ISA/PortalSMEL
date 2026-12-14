@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PictogramaModalidade } from "@/components/site/PictogramaModalidade";
+import { sombraCartaoFestival } from "@/components/site/CardModalidadeFestival";
 import { TopoFestival } from "@/components/site/eventos/TopoFestival";
 import { AberturaInicio } from "@/components/site/inicio/AberturaInicio";
 import { AdicionarAgenda } from "@/components/ui/AdicionarAgenda";
@@ -66,6 +67,8 @@ export default async function PaginaModalidade({ params }: PageProps<"/eventos/[
   // A inscrição pelo site existe só para o Festival, e só com a modalidade aberta.
   const inscreve = doFestival && m.situacao === "aberta";
   const btn = (v: "principal" | "secundario") => (doFestival ? botaoFestival(v) : botao(v));
+  // Botão do cartão de categoria: o padrão do site em tamanho de cartão (no Festival, na cor do Festival).
+  const btnCartao = (v: "principal" | "secundario") => cx(doFestival ? botaoFestival(v, "sm") : botao(v, "sm"), "w-full");
   const atletas = m.atletasMin === m.atletasMax ? `${m.atletasMin}` : `${m.atletasMin} a ${m.atletasMax}`;
   const pessoas = await pessoasDaConta();
   const destaque = pessoas ? categoriasParaPessoas(m.categorias, pessoas, Number((m.dataISO || evento.dataInicio).slice(0, 4))) : null;
@@ -74,39 +77,51 @@ export default async function PaginaModalidade({ params }: PageProps<"/eventos/[
   const cartao = (c: Categoria, servePara?: string[]) => {
     const lotada = vagasRestantes(c) === 0;
     return (
-      <article key={c.id} className={cx("flex flex-col gap-4 rounded-md border bg-white p-5", servePara ? "border-2 border-azul" : "border-linha")}>
-        <div className="flex items-start justify-between gap-3">
-          <div className="flex flex-col gap-1">
-            <h3 className="titulo text-3xl leading-none text-marinho">{c.nome}</h3>
-            <p className="text-sm text-tinta-2">{c.descricao}</p>
+      <article
+        key={c.id}
+        className={cx(
+          "flex flex-col overflow-hidden bg-white",
+          doFestival ? cx("rounded-2xl border border-marinho/5", sombraCartaoFestival) : "rounded-md border border-linha",
+          servePara && "ring-2 ring-azul",
+        )}
+      >
+        <span aria-hidden className={cx("h-1.5", cor.faixa)} />
+        <div className="flex flex-1 flex-col gap-3 p-5">
+          <div className="flex items-start justify-between gap-3">
+            <div className="flex min-w-0 flex-col gap-1">
+              <h3 className="text-xl font-bold leading-tight text-marinho">{c.nome}</h3>
+              {c.descricao && <p className="text-sm text-tinta-2">{c.descricao}</p>}
+            </div>
+            <span className={cx("shrink-0 rounded-full px-2.5 py-1 text-xs font-bold", cor.claro, cor.texto)}>{textoIdade(c.faixaEtaria)}</span>
           </div>
-          <span className={cx("shrink-0 rounded-full px-2.5 py-1 text-xs font-bold", cor.claro, cor.texto)}>{textoIdade(c.faixaEtaria)}</span>
+          {servePara && (
+            <p className="inline-flex items-center gap-1.5 self-start rounded-full bg-azul-claro px-3 py-1 text-xs font-bold text-azul-escuro">
+              <Icone nome="check" tamanho={14} traco={2.4} /> Serve para: {servePara.join(", ")}
+            </p>
+          )}
+          <div className="mt-auto flex flex-col gap-4 border-t border-linha pt-4">
+            {emBreve ? (
+              <p className="text-sm font-bold text-marinho">
+                {c.vagas} {unidadeVaga(m, c.vagas)} · inscrições ainda não abriram
+              </p>
+            ) : (
+              <IndicadorVagas categoria={c} modalidade={m} />
+            )}
+            {!inscreve ? (
+              <button type="button" disabled className={btnCartao("secundario")}>
+                {emBreve ? "Em breve" : doFestival ? "Inscrições encerradas" : "Inscrições pelo site indisponíveis"}
+              </button>
+            ) : lotada ? (
+              <Link href={`/inscricao/${m.slug}/${c.id}`} className={btnCartao("secundario")}>
+                <Icone nome="fila" tamanho={17} /> Entrar na lista de espera
+              </Link>
+            ) : (
+              <Link href={`/inscricao/${m.slug}/${c.id}`} className={btnCartao("principal")}>
+                {m.formato === "individual" ? "Inscrever-me" : m.formato === "dupla" ? "Inscrever minha dupla" : "Inscrever minha equipe"}
+              </Link>
+            )}
+          </div>
         </div>
-        {servePara && (
-          <p className="inline-flex items-center gap-1.5 self-start rounded-full bg-azul-claro px-3 py-1 text-xs font-bold text-azul-escuro">
-            <Icone nome="check" tamanho={14} traco={2.4} /> Serve para: {servePara.join(", ")}
-          </p>
-        )}
-        {emBreve ? (
-          <p className="text-sm font-bold text-marinho">
-            {c.vagas} {unidadeVaga(m, c.vagas)} · inscrições ainda não abriram
-          </p>
-        ) : (
-          <IndicadorVagas categoria={c} modalidade={m} />
-        )}
-        {!inscreve ? (
-          <button type="button" disabled className={btn("secundario")}>
-            {emBreve ? "Em breve" : doFestival ? "Inscrições encerradas" : "Inscrições pelo site indisponíveis"}
-          </button>
-        ) : lotada ? (
-          <Link href={`/inscricao/${m.slug}/${c.id}`} className={btn("secundario")}>
-            <Icone nome="fila" tamanho={18} /> Entrar na lista de espera
-          </Link>
-        ) : (
-          <Link href={`/inscricao/${m.slug}/${c.id}`} className={btn("principal")}>
-            {m.formato === "individual" ? "Inscrever-me" : m.formato === "dupla" ? "Inscrever minha dupla" : "Inscrever minha equipe"}
-          </Link>
-        )}
       </article>
     );
   };
