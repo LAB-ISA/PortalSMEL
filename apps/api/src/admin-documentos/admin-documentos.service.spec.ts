@@ -10,6 +10,8 @@ import {
   MatriculaStatus,
 } from '@prisma/client';
 import { StorageService } from '../common/storage/storage.service';
+import { InscricaoEstadoService } from '../inscricoes/inscricao-estado.service';
+import { FilaEsperaService } from '../inscricoes/fila-espera.service';
 import { InscricoesService } from '../inscricoes/inscricoes.service';
 import { PrazosService } from '../inscricoes/prazos.service';
 import { MailService } from '../mail/mail.service';
@@ -55,6 +57,8 @@ describe('AdminDocumentosService', () => {
   const prazos = { inscricoesAntesDaRecusa: jest.fn(), avisarRecusa: jest.fn() };
   const matriculas = { recalcularDoDono: jest.fn() };
   const mail = { avisar: jest.fn() };
+  const filaEspera = { preencherVagas: jest.fn().mockResolvedValue([]), avisarPromovidos: jest.fn() };
+  const estado = { travarCategoria: jest.fn() };
 
   beforeEach(async () => {
     jest.clearAllMocks();
@@ -69,6 +73,8 @@ describe('AdminDocumentosService', () => {
         { provide: PrazosService, useValue: prazos },
         { provide: MatriculasService, useValue: matriculas },
         { provide: MailService, useValue: mail },
+        { provide: FilaEsperaService, useValue: filaEspera },
+        { provide: InscricaoEstadoService, useValue: estado },
       ],
     }).compile();
     service = mod.get(AdminDocumentosService);
