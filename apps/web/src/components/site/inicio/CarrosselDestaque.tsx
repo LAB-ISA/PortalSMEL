@@ -91,7 +91,7 @@ export function CarrosselDestaque({ laminas, temProvas }: { laminas: LaminaDesta
 
   return (
     <ParallaxInicio
-      className="hero-inicio relative isolate flex min-h-[100svh] flex-col corte-onda bg-marinho text-white"
+      className="hero-inicio relative isolate flex min-h-[100svh] flex-col overflow-hidden bg-marinho text-white"
       rotulo={varias ? undefined : "titulo-destaque"}
       aria-label={varias ? "Eventos em destaque" : undefined}
       aria-roledescription={varias ? "carrossel" : undefined}
