@@ -12,6 +12,7 @@ export const atalhosConta: { href: string; rotulo: string; icone: NomeIcone }[] 
   { href: "/minha-conta", rotulo: "Visão geral", icone: "casa" },
   { href: "/minha-conta/notificacoes", rotulo: "Notificações", icone: "sino" },
   { href: "/minha-conta/inscricoes", rotulo: "Minhas inscrições", icone: "cracha" },
+  { href: "/minha-conta/historico", rotulo: "Meu histórico", icone: "trofeu" },
   { href: "/minha-conta/documentos", rotulo: "Meus documentos", icone: "documento" },
   { href: "/minha-conta/dependentes", rotulo: "Dependentes", icone: "pessoas" },
   { href: "/minha-conta/dados", rotulo: "Meus dados", icone: "editar" },
