@@ -24,8 +24,13 @@ import {
 } from '../documentos-pessoa/documentos-pessoa.service';
 import {
   donoChaveDoIntegrante,
+  InscricaoEstadoService,
   prova,
 } from '../inscricoes/inscricao-estado.service';
+import {
+  FilaEsperaService,
+  type InscricaoPromovidaResumo,
+} from '../inscricoes/fila-espera.service';
 import { PRAZO_DIAS } from '../inscricoes/inscricao-regras';
 import {
   filtroIntegranteDoDono,
@@ -68,7 +73,7 @@ const DOC_ADMIN_SELECT = {
   mimeType: true,
   nomeArquivo: true,
   updatedAt: true,
-  tipo: { select: { nome: true } },
+  tipo: { select: { nome: true, slug: true } },
   usuario: { select: { nomeCompleto: true } },
   dependente: {
     select: {
@@ -101,6 +106,8 @@ export class AdminDocumentosService {
     private readonly prazos: PrazosService,
     private readonly matriculas: MatriculasService,
     private readonly mail: MailService,
+    private readonly filaEspera: FilaEsperaService,
+    private readonly estado: InscricaoEstadoService,
   ) {}
 
   async listar(
@@ -253,7 +260,7 @@ export class AdminDocumentosService {
     ]);
 
     // Avaliação e recálculo das inscrições e matrículas juntos: ou tudo fica salvo, ou nada.
-    const atualizado = await this.prisma.$transaction(
+    const { doc: atualizado, promovidas } = await this.prisma.$transaction(
       async (tx) => {
         const doc = await tx.documentoPessoa.update({
           where: { id },
@@ -267,7 +274,28 @@ export class AdminDocumentosService {
         });
         await this.inscricoes.recalcularDoDono(tx, existente.donoChave, inscricaoEscopo, agora);
         await this.matriculas.recalcularDoDono(tx, existente.donoChave, agora);
-        return doc;
+
+        const promovidasNaAvaliacao: InscricaoPromovidaResumo[] = [];
+        if (doc.tipo?.slug === 'comprovante-residencia') {
+          const naFila = await tx.inscricao.findMany({
+            where: {
+              status: InscricaoStatus.LISTA_ESPERA,
+              OR: [
+                { integrantes: { some: filtroIntegranteDoDono(existente.donoChave) } },
+                ...(inscricaoEscopo ? [{ id: inscricaoEscopo }] : []),
+              ],
+            },
+            select: { categoriaId: true },
+          });
+          const categorias = [...new Set(naFila.map((i) => i.categoriaId))].sort();
+          for (const categoriaId of categorias) {
+            await this.estado.travarCategoria(tx, categoriaId);
+            const subidas = await this.filaEspera.preencherVagas(tx, categoriaId, agora);
+            promovidasNaAvaliacao.push(...subidas);
+          }
+        }
+
+        return { doc, promovidas: promovidasNaAvaliacao };
       },
       { timeout: 60_000, maxWait: 10_000 },
     );
@@ -278,6 +306,9 @@ export class AdminDocumentosService {
       await this.avisarMatriculasRecusadas(atualizado, matsAntes);
     } else {
       await this.avisarConfirmadas(inscAntes, matsAntes);
+    }
+    if (promovidas.length > 0) {
+      await this.filaEspera.avisarPromovidos(promovidas);
     }
 
     const contexto = await this.carregarContexto([atualizado]);
