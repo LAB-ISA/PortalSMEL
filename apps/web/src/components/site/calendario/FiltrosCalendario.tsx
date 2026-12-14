@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 interface Props {
   /** Mês aberto na grade (AAAA-MM), mantido ao trocar a modalidade. */
   mes: string;
+  /** Evento escolhido nos chips: continua escolhido ao trocar a modalidade. */
+  evento?: string;
   modalidade?: string;
   /** "Só as minhas" ligado: continua ligado ao trocar a modalidade. */
   minhas?: boolean;
@@ -12,7 +14,7 @@ interface Props {
 }
 
 /** Seletor de modalidade do calendário. Com JavaScript filtra na hora; sem, o botão "Filtrar" envia o formulário. */
-export function SeletorModalidade({ mes, modalidade, minhas, opcoes }: Props) {
+export function SeletorModalidade({ mes, evento, modalidade, minhas, opcoes }: Props) {
   const router = useRouter();
 
   return (
@@ -22,12 +24,14 @@ export function SeletorModalidade({ mes, modalidade, minhas, opcoes }: Props) {
       onChange={(e) => {
         const escolhida = String(new FormData(e.currentTarget).get("modalidade") || "");
         const busca = new URLSearchParams({ mes });
+        if (evento) busca.set("evento", evento);
         if (escolhida) busca.set("modalidade", escolhida);
         if (minhas) busca.set("minhas", "1");
         router.push(`/calendario?${busca}`, { scroll: false });
       }}
     >
       <input type="hidden" name="mes" value={mes} />
+      {evento && <input type="hidden" name="evento" value={evento} />}
       {minhas && <input type="hidden" name="minhas" value="1" />}
       <label htmlFor="modalidade-calendario" className="sr-only">
         Modalidade

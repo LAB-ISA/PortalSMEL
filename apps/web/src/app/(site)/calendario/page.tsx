@@ -12,6 +12,7 @@ import { fotoDaPagina } from "@/lib/api/capa";
 import { buscarEventos } from "@/lib/api/conteudo";
 import { listarMinhasInscricoes } from "@/lib/api/inscricoes";
 import { lerToken } from "@/lib/api/sessao";
+import { filtrarAgenda, hrefCalendario, lerFiltrosCalendario, temFiltro, type FiltrosCalendario } from "@/lib/filtrosCalendario";
 import { inscricaoDaProva, minhasPorProva, soAsMinhas, type MinhaInscricaoNaProva } from "@/lib/minhasProvas";
 import type { Evento } from "@/lib/tipos";
 import {
@@ -21,7 +22,6 @@ import {
   diaDaSemana,
   diasDaSemanaCurtos,
   type ItemAgenda,
-  lerFiltroAgenda,
   lerMes,
   type MesAno,
   mesInicial,
@@ -49,13 +49,6 @@ function hojeEmSaquarema() {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(new Date());
 }
 
-function hrefCalendario(mes: MesAno, modalidade?: string, minhas?: boolean) {
-  const busca = new URLSearchParams({ mes: textoMes(mes) });
-  if (modalidade) busca.set("modalidade", modalidade);
-  if (minhas) busca.set("minhas", "1");
-  return `/calendario?${busca}`;
-}
-
 /** Como no Google Agenda: só o horário de início antes do nome (ex.: "7h Surf"). */
 /** Texto completo da prova para o `title` e leitores de tela: "Surf, às 08:00, Festival de Verão, Praia de Itaúna". */
 function descricaoProva(item: ItemAgenda) {
@@ -67,26 +60,40 @@ async function Calendario({ searchParams }: Pick<PageProps<"/calendario">, "sear
   const busca = await searchParams;
   await connection();
   const eventos = await buscarEventos();
-  const opcoesModalidade = opcoesDeModalidade(eventos);
-  const { modalidade } = lerFiltroAgenda(busca, opcoesModalidade.map(([chave]) => chave));
   const hoje = hojeEmSaquarema();
   // Quem está logado vê as próprias inscrições (e as dos dependentes) marcadas, e pode filtrar só por elas.
   const token = await lerToken("usuario");
   const minhasInscricoes = token ? await listarMinhasInscricoes(token).catch(() => null) : null;
   const logado = minhasInscricoes !== null;
   const mapaMinhas = minhasPorProva(minhasInscricoes ?? []);
-  const minhas = logado && busca.minhas === "1";
-  const todas = minhas ? soAsMinhas(agenda(eventos, { modalidade }), mapaMinhas) : agenda(eventos, { modalidade });
+  const filtros = lerFiltrosCalendario(busca, {
+    eventos: eventos.map((e) => e.slug),
+    modalidades: opcoesDeModalidade(eventos).map(([chave]) => chave),
+    logado,
+  });
+  const { modalidade, minhas = false } = filtros;
+  // Com um evento escolhido, o seletor de modalidade mostra só as dele.
+  const opcoesModalidade = opcoesDeModalidade(filtros.evento ? eventos.filter((e) => e.slug === filtros.evento) : eventos);
+  const base = minhas ? soAsMinhas(agenda(eventos, {}), mapaMinhas) : agenda(eventos, {});
+  // Os chips de evento contam sem o filtro de evento, para dar para trocar de um para outro.
+  const semEvento = filtrarAgenda(base, { modalidade });
+  const todas = filtrarAgenda(semEvento, filtros);
   const atual = lerMes(busca.mes) ?? mesInicial(todas, hoje);
   const prefixo = `${textoMes(atual)}-`;
+  const ir = (mes: MesAno, f: FiltrosCalendario = filtros) => hrefCalendario(textoMes(mes), f);
 
   // Provas por dia (inclui os dias dos meses vizinhos que aparecem na grade).
   const porDia = new Map<string, ItemAgenda[]>();
   for (const item of todas) porDia.set(item.dataISO, [...(porDia.get(item.dataISO) ?? []), item]);
   const doMes = todas.filter((i) => i.dataISO.startsWith(prefixo));
-  // Legenda: o Festival com a logo dele; os outros eventos com a cor de cada um.
-  const festivalNoMes = doMes.some(ehDoFestival);
-  const legenda = [...new Map(doMes.filter((i) => !ehDoFestival(i)).map((i) => [i.evento, i.cor])).entries()];
+  // Chips de evento (fazem o papel da legenda): cada evento com prova no mês, com a cor ou a logo e os dias.
+  const chips = eventosDoMes(semEvento.filter((i) => i.dataISO.startsWith(prefixo)));
+  // O evento escolhido continua com o chip, mesmo sem prova neste mês (para dar para desmarcar).
+  const escolhido = eventos.find((e) => e.slug === filtros.evento);
+  if (escolhido && !chips.some((c) => c.slug === escolhido.slug)) {
+    const amostra = agenda([escolhido], {})[0];
+    chips.unshift({ slug: escolhido.slug, nome: escolhido.nome, cor: amostra?.cor ?? "#0f2f57", festival: amostra ? ehDoFestival(amostra) : false, dias: [] });
+  }
   const mesDeHoje = { ano: Number(hoje.slice(0, 4)), mes: Number(hoje.slice(5, 7)) };
 
   return (
@@ -95,21 +102,21 @@ async function Calendario({ searchParams }: Pick<PageProps<"/calendario">, "sear
       {/* Barra de navegação, como no Google Agenda, com a linha marinho embaixo (igual aos títulos de Eventos). */}
       <div className="mb-4 flex flex-wrap items-center gap-3 border-b-2 border-marinho pb-3">
         <Link
-          href={hrefCalendario(mesDeHoje, modalidade, minhas)}
+          href={ir(mesDeHoje)}
           className="inline-flex min-h-10 items-center rounded-md border border-linha bg-white px-4 text-sm font-semibold text-tinta hover:bg-nevoa"
         >
           Hoje
         </Link>
         <div className="flex items-center">
           <Link
-            href={hrefCalendario(deslocarMes(atual, -1), modalidade, minhas)}
+            href={ir(deslocarMes(atual, -1))}
             aria-label="Mês anterior"
             className="flex h-10 w-10 items-center justify-center rounded-full text-tinta-2 hover:bg-nevoa"
           >
             <Icone nome="seta" tamanho={20} className="rotate-180" />
           </Link>
           <Link
-            href={hrefCalendario(deslocarMes(atual, 1), modalidade, minhas)}
+            href={ir(deslocarMes(atual, 1))}
             aria-label="Próximo mês"
             className="flex h-10 w-10 items-center justify-center rounded-full text-tinta-2 hover:bg-nevoa"
           >
@@ -121,13 +128,60 @@ async function Calendario({ searchParams }: Pick<PageProps<"/calendario">, "sear
         </h2>
         {logado && <BotaoSoMinhas ligado={minhas} />}
         <SeletorModalidade
-          key={`${textoMes(atual)}-${modalidade ?? ""}`}
+          key={`${textoMes(atual)}-${filtros.evento ?? ""}-${modalidade ?? ""}`}
           mes={textoMes(atual)}
+          evento={filtros.evento}
           modalidade={modalidade}
           minhas={minhas}
           opcoes={opcoesModalidade.map(([valor, rotulo]) => ({ valor, rotulo }))}
         />
       </div>
+
+      {(chips.length > 0 || temFiltro(filtros)) && (
+        <nav aria-label="Filtrar por evento" className="-mx-4 flex items-center gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0">
+          <Link
+            href={ir(atual, { ...filtros, evento: undefined, modalidade: filtros.evento ? undefined : modalidade })}
+            aria-current={!filtros.evento || undefined}
+            className={cx(
+              "inline-flex min-h-10 shrink-0 items-center rounded-full border px-4 text-sm font-semibold",
+              !filtros.evento ? "border-marinho bg-marinho text-white" : "border-linha bg-white text-tinta hover:bg-nevoa",
+            )}
+          >
+            Todos os eventos
+          </Link>
+          {chips.map((c) => {
+            const ativo = filtros.evento === c.slug;
+            return (
+              <Link
+                key={c.slug}
+                href={ir(atual, { ...filtros, evento: ativo ? undefined : c.slug, modalidade: undefined })}
+                aria-current={ativo || undefined}
+                className={cx(
+                  "inline-flex min-h-10 shrink-0 items-center gap-2 rounded-full border px-3 text-sm font-semibold",
+                  ativo ? (c.festival ? "border-pink-escuro bg-pink-escuro text-white" : "border-marinho bg-marinho text-white") : "border-linha bg-white text-tinta hover:bg-nevoa",
+                )}
+              >
+                {c.festival ? (
+                  <span className="flex size-6 items-center justify-center rounded-full bg-white">
+                    <MiniLogoFestival className="w-5" />
+                  </span>
+                ) : (
+                  <span className="size-3 rounded-full ring-2 ring-white" style={{ backgroundColor: c.cor }} aria-hidden />
+                )}
+                {c.festival ? "Festival de Verão" : c.nome}
+                <span className={ativo ? "text-white/90" : "text-tinta-3"}>
+                  · {c.dias.length} {c.dias.length === 1 ? "dia" : "dias"}
+                </span>
+              </Link>
+            );
+          })}
+          {temFiltro(filtros) && (
+            <Link href={ir(atual, {})} className="inline-flex min-h-10 shrink-0 items-center gap-1 px-2 text-sm font-semibold text-azul-escuro underline underline-offset-4">
+              <Icone nome="fechar" tamanho={14} /> Limpar filtros
+            </Link>
+          )}
+        </nav>
+      )}
 
       <CarrosselEventosMes key={textoMes(atual)} eventos={eventosDoMes(doMes)} mes={atual.mes} />
 
@@ -220,25 +274,6 @@ async function Calendario({ searchParams }: Pick<PageProps<"/calendario">, "sear
           </tbody>
         </table>
       </div>
-
-      {(festivalNoMes || legenda.length > 0) && (
-        <ul className="flex flex-wrap gap-x-5 gap-y-2 text-sm text-tinta-2" aria-label="Legenda">
-          {festivalNoMes && (
-            <li className="flex items-center gap-2">
-              <span className="flex h-5 w-7 items-center justify-center rounded-sm bg-linear-to-br from-amarelo-claro to-pink-claro" aria-hidden>
-                <MiniLogoFestival className="w-5" />
-              </span>
-              Festival de Verão
-            </li>
-          )}
-          {legenda.map(([evento, cor]) => (
-            <li key={evento} className="flex items-center gap-2">
-              <span className="h-3 w-3 rounded-sm" style={{ backgroundColor: cor }} aria-hidden />
-              {evento}
-            </li>
-          ))}
-        </ul>
-      )}
 
       {/* Lista do mês, só no celular, onde a grade mostra apenas pontos. */}
       <section aria-label={`Provas de ${nomesMeses[atual.mes - 1]}`} className="mt-4 sm:hidden">
