@@ -214,6 +214,15 @@ describe('LgpdService.excluirConta', () => {
     });
   });
 
+  it('pelo atendimento: exclui sem pedir a senha da pessoa e o e-mail diz que foi no atendimento', async () => {
+    await service.excluirContaPeloAtendimento(usuario.id);
+    expect(users.conferirSenha).not.toHaveBeenCalled();
+    expect(ordem).toEqual(['anonimizar', 'arquivos']);
+    const aviso = mail.avisar.mock.calls[0][0] as { para: string; paragrafos: string[] };
+    expect(aviso.para).toBe(usuario.email);
+    expect(aviso.paragrafos[0]).toContain('atendimento da Secretaria');
+  });
+
   it('conta que não existe ou já foi excluída responde 404', async () => {
     prisma.user.findUnique.mockResolvedValueOnce({ ...usuario, ativo: false });
     await expect(service.excluirConta(usuario.id, SENHA)).rejects.toMatchObject({ status: 404 });

@@ -29,6 +29,7 @@ import { PrismaModule } from './prisma/prisma.module';
 import { BuscaModule } from './busca/busca.module';
 import { ChaveamentosModule } from './chaveamentos/chaveamentos.module';
 import { HistoricoModule } from './historico/historico.module';
+import { AtendimentoModule } from './atendimento/atendimento.module';
 import { PrestacaoContasModule } from './prestacao-contas/prestacao-contas.module';
 import { ProjetosModule } from './projetos/projetos.module';
 import { NoticiasModule } from './noticias/noticias.module';
@@ -86,6 +87,7 @@ import { UsersModule } from './users/users.module';
     SiteModule,
     BuscaModule,
     HistoricoModule,
+    AtendimentoModule,
     PrestacaoContasModule,
   ],
   controllers: [AppController],

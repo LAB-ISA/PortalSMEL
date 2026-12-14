@@ -61,7 +61,31 @@ export class LgpdService {
     // Mesmo bloqueio por tentativas do login: quem erra a senha demais é barrado.
     await this.users.conferirSenha(user, await bcrypt.compare(senha, user.passwordHash));
 
-    await this.encerrarParticipacoes(userId);
+    await this.excluirConfirmada(user, 'Sua conta no portal da Secretaria de Esporte e Lazer de Saquarema foi excluída, como você pediu.');
+    return { message: 'Conta excluída. Seus documentos foram apagados.' };
+  }
+
+  /**
+   * Exclusão pedida à Secretaria (telefone ou balcão): o admin geral confirma no painel, sem a senha da pessoa.
+   * Faz o mesmo que a exclusão pelo portal.
+   */
+  async excluirContaPeloAtendimento(userId: string): Promise<void> {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { id: true, nomeCompleto: true, email: true, ativo: true, dataNascimento: true },
+    });
+    if (!user || !user.ativo) throw new NotFoundException('Conta não encontrada.');
+    await this.excluirConfirmada(
+      user,
+      'Sua conta no portal da Secretaria de Esporte e Lazer de Saquarema foi excluída pelo atendimento da Secretaria, como você pediu.',
+    );
+  }
+
+  private async excluirConfirmada(
+    user: { id: string; nomeCompleto: string; email: string; dataNascimento: Date },
+    primeiroParagrafo: string,
+  ): Promise<void> {
+    await this.encerrarParticipacoes(user.id);
     // Hash de uma senha que ninguém conhece: a conta não entra mais. Calculado fora da transação (é lento).
     const passwordHash = await bcrypt.hash(randomBytes(24).toString('hex'), BCRYPT_ROUNDS);
     const arquivos = await this.prisma.$transaction((tx) => this.anonimizar(tx, user, passwordHash));
@@ -72,13 +96,12 @@ export class LgpdService {
       nome: user.nomeCompleto,
       assunto: 'Sua conta foi excluída',
       paragrafos: [
-        'Sua conta no portal da Secretaria de Esporte e Lazer de Saquarema foi excluída, como você pediu.',
+        primeiroParagrafo,
         'Suas inscrições e matrículas ativas foram canceladas e seus documentos foram apagados. Só ficaram números anônimos, sem nome nem CPF, para a prestação de contas.',
         'Se não foi você, procure a Secretaria. Você pode criar uma conta nova quando quiser.',
       ],
     });
-    this.logger.log(`Conta ${userId} excluída (anonimizada).`);
-    return { message: 'Conta excluída. Seus documentos foram apagados.' };
+    this.logger.log(`Conta ${user.id} excluída (anonimizada).`);
   }
 
   /** Cancela o que está ativo (a vaga volta para a fila) e tira a pessoa das equipes de outros responsáveis. */

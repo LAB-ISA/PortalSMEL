@@ -157,3 +157,4 @@ export * from './notificacoes';
 export * from './chaveamento';
 export * from './chave-participante';
 export * from './estrutura';
+export * from './atendimento';

@@ -13,5 +13,6 @@ import { RetencaoDocumentosService } from './retencao-documentos.service';
   imports: [UsersModule, InscricoesModule, MatriculasModule, MailModule, StorageModule],
   controllers: [LgpdController, PrivacidadeController],
   providers: [LgpdService, RetencaoDocumentosService],
+  exports: [LgpdService],
 })
 export class LgpdModule {}
