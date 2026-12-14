@@ -1,5 +1,15 @@
 import "server-only";
-import type { Evento, GestorAdmin, Noticia, Projeto, Resultado, TipoDocumentoAdmin, TipoDocumentoResumo } from "@festival-de-verao/shared-types";
+import type {
+  Evento,
+  GestorAdmin,
+  Noticia,
+  PessoaAtendimento,
+  ResumoAvaliacoes,
+  Projeto,
+  Resultado,
+  TipoDocumentoAdmin,
+  TipoDocumentoResumo,
+} from "@festival-de-verao/shared-types";
 import { api } from "./cliente";
 import { buscarRedes } from "./conteudo";
 
@@ -67,6 +77,16 @@ export function listarTiposDocumentoAdmin(token: string): Promise<TipoDocumentoA
 /** Gestores de modalidade (só a administração geral pode listar). */
 export function listarGestores(token: string): Promise<GestorAdmin[]> {
   return api<GestorAdmin[]>("/admin/gestores", { token });
+}
+
+/** Atendimento (só a administração geral): contas por nome, CPF ou e-mail. */
+export function buscarPessoasAtendimento(token: string, busca: string): Promise<PessoaAtendimento[]> {
+  return api<PessoaAtendimento[]>(`/admin/atendimento/pessoas?busca=${encodeURIComponent(busca)}`, { token });
+}
+
+/** Pesquisa de satisfação do evento (gestor recebe só as modalidades dele). */
+export function buscarResumoAvaliacoes(token: string, eventoSlug: string): Promise<ResumoAvaliacoes> {
+  return api<ResumoAvaliacoes>(`/admin/avaliacoes?evento=${encodeURIComponent(eventoSlug)}`, { token });
 }
 
 /** O Instagram é público; o painel lê o mesmo valor do site. */

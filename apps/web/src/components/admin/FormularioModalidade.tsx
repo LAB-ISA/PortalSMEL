@@ -1,6 +1,6 @@
 "use client";
 
-import type { TipoDocumentoResumo, TipoModalidade } from "@festival-de-verao/shared-types";
+import { CORES_ONDA, type CorOnda, type IconeConteudo, type IdPictograma, type TipoDocumentoResumo, type TipoModalidade } from "@festival-de-verao/shared-types";
 import Link from "next/link";
 import { startTransition, useActionState, useState } from "react";
 import { CardModalidade } from "@/components/site/CardModalidade";
@@ -8,8 +8,10 @@ import { CardModalidadeFestival } from "@/components/site/CardModalidadeFestival
 import { PictogramaModalidade } from "@/components/site/PictogramaModalidade";
 import { Icone } from "@/components/ui/Icone";
 import { botao, corOnda, cx } from "@/lib/estilos";
+import { ROTULO_COR } from "@/lib/aparencia-modalidade";
 import { estadoInicial } from "@/lib/formulario";
 import { SLUG_FESTIVAL, rotuloFormato } from "@/lib/portal";
+import { iconesGenericos, pictogramasEsporte } from "@/lib/visualModalidade";
 import type { Modalidade, SituacaoModalidade } from "@/lib/tipos";
 import { salvarModalidade } from "@/app/admin/(painel)/acoes-conteudo";
 
@@ -27,7 +29,8 @@ export interface DadosModalidadeAdmin {
 
 /**
  * Cria ou edita uma modalidade de um evento. A organização cuida dos textos, da data e dos documentos; o formato, os
- * atletas e as idades vêm das categorias, e a aparência (cor, ícone) é da equipe do site.
+ * atletas e as idades vêm das categorias. Na edição, a organização também escolhe a cor e o ícone (a modalidade nova
+ * nasce com a próxima cor do rodízio).
  * `base`: endereço da área do evento no painel (ex.: /admin/eventos/festival-de-verao-2027).
  */
 export function FormularioModalidade({
@@ -54,6 +57,11 @@ export function FormularioModalidade({
     data: inicial?.data ?? "",
   });
   const [tipo, setTipo] = useState<TipoModalidade>(inicial?.tipo ?? "competicao");
+  const [visual, setVisual] = useState<{ cor: CorOnda; icone: IconeConteudo; pictograma: IdPictograma | null }>({
+    cor: inicial?.cor ?? "turquesa",
+    icone: inicial?.icone ?? "bola",
+    pictograma: inicial?.pictograma ?? null,
+  });
   const [docs, setDocs] = useState<string[]>(admin?.documentos ?? tipos.slice(0, 1).map((t) => t.slug));
 
   const muda = <K extends keyof typeof f>(k: K, valor: (typeof f)[K]) => setF((x) => ({ ...x, [k]: valor }));
@@ -74,9 +82,7 @@ export function FormularioModalidade({
     data: f.data || "Data",
     horario: inicial?.horario ?? "",
     idadeMinima: inicial?.idadeMinima ?? 0,
-    cor: inicial?.cor ?? "turquesa",
-    icone: inicial?.icone ?? "bola",
-    pictograma: inicial?.pictograma ?? null,
+    ...visual,
     imagem: inicial?.imagem ?? null,
     imagemDescricao: inicial?.imagemDescricao ?? null,
     situacao: inicial?.situacao ?? "em_breve",
@@ -268,9 +274,79 @@ export function FormularioModalidade({
               </span>
             )}
           </div>
-          <p className="ajuda">
-            A aparência é definida pela equipe do site. A situação é calculada pelas datas de inscrição das categorias.
-          </p>
+          {inicial ? (
+            <>
+              <fieldset className="flex flex-col gap-2">
+                <legend className="rotulo mb-1">Cor</legend>
+                <div className="flex flex-wrap gap-2">
+                  {CORES_ONDA.map((c) => (
+                    <label
+                      key={c}
+                      className="flex min-h-10 cursor-pointer items-center gap-2 rounded-full border border-marinho/20 px-3 text-sm has-[:checked]:border-marinho has-[:checked]:bg-nevoa has-[:checked]:font-bold has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-azul"
+                    >
+                      <input
+                        type="radio"
+                        name="cor"
+                        value={c}
+                        checked={visual.cor === c}
+                        onChange={() => setVisual((x) => ({ ...x, cor: c }))}
+                        className="sr-only"
+                      />
+                      <span aria-hidden className={cx("size-4 rounded-full", corOnda[c].faixa)} />
+                      {ROTULO_COR[c]}
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+              <div className="flex flex-col gap-1.5">
+                <label htmlFor="m-pictograma" className="rotulo">
+                  Ícone esportivo
+                </label>
+                <select
+                  id="m-pictograma"
+                  name="pictograma"
+                  className="campo"
+                  value={visual.pictograma ?? ""}
+                  onChange={(e) => setVisual((x) => ({ ...x, pictograma: (e.target.value || null) as IdPictograma | null }))}
+                >
+                  <option value="">Nenhum (usar um ícone simples)</option>
+                  {pictogramasEsporte.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.rotulo}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              {visual.pictograma ? (
+                <input type="hidden" name="icone" value={visual.icone} />
+              ) : (
+                <div className="flex flex-col gap-1.5">
+                  <label htmlFor="m-icone" className="rotulo">
+                    Ícone simples
+                  </label>
+                  <select
+                    id="m-icone"
+                    name="icone"
+                    className="campo"
+                    value={visual.icone}
+                    onChange={(e) => setVisual((x) => ({ ...x, icone: e.target.value as IconeConteudo }))}
+                  >
+                    {iconesGenericos.map((i) => (
+                      <option key={i.id} value={i.id}>
+                        {i.rotulo}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
+              <p className="ajuda">A prévia ao lado mostra como fica. A situação é calculada pelas datas de inscrição das categorias.</p>
+            </>
+          ) : (
+            <p className="ajuda">
+              A modalidade nova nasce com a próxima cor do portal; depois de criar, você escolhe a cor e o ícone aqui. A
+              situação é calculada pelas datas de inscrição das categorias.
+            </p>
+          )}
           {inicial && (
             <p className="text-sm text-tinta-2">
               Esta modalidade tem {inicial.categorias.length} {inicial.categorias.length === 1 ? "categoria" : "categorias"}.{" "}

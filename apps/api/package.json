@@ -6,7 +6,7 @@
   "license": "UNLICENSED",
   "scripts": {
     "lint": "eslint",
-    "dev": "ts-node-dev --respawn --transpile-only src/main.ts",
+    "dev": "ts-node-dev --respawn --transpile-only --watch .env src/main.ts",
     "build": "tsc --project tsconfig.build.json",
     "start": "node dist/main.js",
     "start:prod": "node dist/main.js",

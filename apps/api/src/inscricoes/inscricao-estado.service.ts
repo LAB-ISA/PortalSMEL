@@ -1,3 +1,4 @@
+import { participacao } from '../avaliacoes/avaliacoes.service';
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { InscricaoStatus, Prisma } from '@prisma/client';
 import type {
@@ -34,6 +35,7 @@ export const INCLUIR_INSCRICAO = {
   integrantes: { orderBy: { ordem: 'asc' } },
   historico: { orderBy: { createdAt: 'asc' } },
   user: { select: { id: true, nomeCompleto: true, email: true } },
+  avaliacao: { select: { nota: true, comentario: true, createdAt: true } },
 } satisfies Prisma.InscricaoInclude;
 
 export type InscricaoCompleta = Prisma.InscricaoGetPayload<{
@@ -308,6 +310,8 @@ export class InscricaoEstadoService {
         data: h.createdAt.toISOString(),
         titulo: h.descricao,
       })),
+      evento: c.modalidade.evento.nome,
+      ...participacao(inscricao),
     };
   }
 }

@@ -302,6 +302,7 @@ model Inscricao {
   integrantes IntegranteInscricao[]
   historico   InscricaoHistorico[]
   chaves      ParticipanteChave[]
+  avaliacao   AvaliacaoInscricao?
 
   @@index([userId])
   @@index([categoriaId, status, createdAt])
@@ -790,4 +791,18 @@ model AparelhoPainel {
 
   @@index([adminId])
   @@map("aparelhos_painel")
+}
+
+/// Pesquisa de satisfação: o responsável dá uma nota (1 a 5) depois da prova, quando o check-in marcou presença.
+/// Uma por inscrição. A exclusão da conta (LGPD) apaga o comentário e mantém só a nota.
+model AvaliacaoInscricao {
+  id          String    @id @default(uuid())
+  inscricaoId String    @unique @map("inscricao_id")
+  inscricao   Inscricao @relation(fields: [inscricaoId], references: [id], onDelete: Cascade)
+  nota        Int       @db.TinyInt
+  comentario  String?   @db.VarChar(1000)
+  createdAt   DateTime  @default(now()) @map("created_at")
+
+  @@index([createdAt])
+  @@map("avaliacoes_inscricao")
 }

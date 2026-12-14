@@ -311,6 +311,29 @@ export class UsersService {
     return { message: MENSAGEM_REENVIO };
   }
 
+  /**
+   * Link novo de confirmação pedido pelo atendimento do painel (a pessoa ligou dizendo que não recebeu). Sem o
+   * intervalo de 1 minuto do reenvio público: quem chama já conferiu que a conta existe e falta confirmar.
+   */
+  async reenviarConfirmacaoPeloAtendimento(userId: string): Promise<void> {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { id: true, email: true, nomeCompleto: true },
+    });
+    if (!user) return;
+    const token = this.gerarToken();
+    const agora = new Date();
+    await this.prisma.user.update({
+      where: { id: user.id },
+      data: {
+        emailConfirmacaoTokenHash: token.hash,
+        emailConfirmacaoExpiraEm: new Date(agora.getTime() + CONFIRMACAO_TTL_MS),
+        emailConfirmacaoEnviadoEm: agora,
+      },
+    });
+    this.enviarConfirmacaoSemBloquear(user.email, user.nomeCompleto, token.cru);
+  }
+
   /** Encerra todas as sessões da conta, inclusive a atual e um token que tenha vazado. */
   async sairDeTodos(userId: string): Promise<void> {
     await this.prisma.user.update({

@@ -35,6 +35,7 @@ describe('LgpdService.excluirConta', () => {
         updateMany: jest.fn(),
       },
       matricula: { findMany: jest.fn().mockResolvedValue([]), update: jest.fn() },
+      avaliacaoInscricao: { updateMany: jest.fn() },
       integranteInscricao: { findMany: jest.fn().mockResolvedValue([]), update: jest.fn() },
       dependente: { findMany: jest.fn().mockResolvedValue([]), deleteMany: jest.fn() },
       documentoPessoa: { findMany: jest.fn().mockResolvedValue([]), deleteMany: jest.fn() },
@@ -212,6 +213,23 @@ describe('LgpdService.excluirConta', () => {
       where: { id: 'h3' },
       data: { descricao: 'Matrícula de Participante removido criada por Participante removido' },
     });
+  });
+
+  it('apaga o comentário da pesquisa de satisfação das inscrições da pessoa (a nota fica, anônima)', async () => {
+    await service.excluirConta(usuario.id, SENHA);
+    expect(prisma.avaliacaoInscricao.updateMany).toHaveBeenCalledWith({
+      where: { inscricao: { userId: usuario.id } },
+      data: { comentario: null },
+    });
+  });
+
+  it('pelo atendimento: exclui sem pedir a senha da pessoa e o e-mail diz que foi no atendimento', async () => {
+    await service.excluirContaPeloAtendimento(usuario.id);
+    expect(users.conferirSenha).not.toHaveBeenCalled();
+    expect(ordem).toEqual(['anonimizar', 'arquivos']);
+    const aviso = mail.avisar.mock.calls[0][0] as { para: string; paragrafos: string[] };
+    expect(aviso.para).toBe(usuario.email);
+    expect(aviso.paragrafos[0]).toContain('atendimento da Secretaria');
   });
 
   it('conta que não existe ou já foi excluída responde 404', async () => {

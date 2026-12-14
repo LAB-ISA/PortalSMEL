@@ -129,7 +129,7 @@ describe('semearEvento', () => {
     expect(args.update).toMatchObject({ destaque: false, publicado: true, corPrincipal: null });
   });
 
-  it('o update da modalidade só leva a aparência; os documentos entram só na criação', async () => {
+  it('a modalidade que já existe não é tocada (aparência, tipo e documentos são do painel); tudo entra na criação', async () => {
     const banco = bancoFalso();
     await semearEvento(banco as never, EVENTO);
 
@@ -138,9 +138,9 @@ describe('semearEvento', () => {
     for (const campo of ['nome', 'descricao', 'local', 'dataResumo', 'horarioResumo', 'dataProva', 'documentos']) {
       expect(args.update).not.toHaveProperty(campo);
     }
-    expect(args.update).toEqual({ cor: 'roxo', icone: 'bola', pictograma: null });
-    // O tipo (competição/aulão) só entra na criação: depois quem decide é o painel.
-    expect(args.create.tipo).toBe('competicao');
+    expect(args.update).toEqual({});
+    // Aparência e tipo (competição/aulão) só entram na criação: depois quem decide é o painel.
+    expect(args.create).toMatchObject({ cor: 'roxo', icone: 'bola', pictograma: null, tipo: 'competicao' });
     expect(args.create.documentos).toEqual({
       create: [
         { ordem: 1, tipo: { connect: { slug: 'identidade' } } },

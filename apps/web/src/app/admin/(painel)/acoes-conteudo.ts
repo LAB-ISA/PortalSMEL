@@ -5,6 +5,7 @@ import { refresh, updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { api, ErroApi } from "@/lib/api/cliente";
 import { lerToken } from "@/lib/api/sessao";
+import { lerAparencia } from "@/lib/aparencia-modalidade";
 import { nomesDaLista } from "@/lib/categorias-lote";
 import type { EstadoFormulario } from "@/lib/formulario";
 import { lerInstagram } from "@/lib/redes";
@@ -90,10 +91,13 @@ export async function salvarModalidade(_estado: EstadoFormulario, form: FormData
   const id = texto(form, "id");
   const eventoSlug = texto(form, "eventoSlug");
   const valores = Object.fromEntries(
-    ["nome", "descricao", "local", "data", "horario", "responsavel", "dataProva", "tipo"].map((c) => [c, texto(form, c)]),
+    ["nome", "descricao", "local", "data", "horario", "responsavel", "dataProva", "tipo", "cor", "icone", "pictograma"].map((c) => [c, texto(form, c)]),
   );
   const tipo = (valores.tipo || "competicao") as TipoModalidade;
   if (!TIPOS_MODALIDADE.includes(tipo)) return { erro: "Escolha se é competição ou aulão.", valores };
+  // Aparência só na edição (a modalidade nova nasce com a cor do rodízio).
+  const aparencia = id && form.has("cor") ? lerAparencia({ cor: valores.cor, icone: valores.icone, pictograma: valores.pictograma }) : undefined;
+  if (aparencia === null) return { erro: "Escolha a cor e o ícone entre as opções do portal.", valores };
   const corpo = {
     nome: valores.nome,
     descricao: valores.descricao || null,
@@ -103,6 +107,7 @@ export async function salvarModalidade(_estado: EstadoFormulario, form: FormData
     contatoNome: valores.responsavel || null,
     dataProva: valores.dataProva || null,
     tipo,
+    ...(aparencia ?? {}),
     documentos: form.getAll("documentos").map(String),
     ...(form.get("confirmarDocumentos") === "sim" ? { confirmarDocumentos: true } : {}),
   };

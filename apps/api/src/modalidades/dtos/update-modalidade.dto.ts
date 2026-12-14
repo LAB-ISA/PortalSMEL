@@ -14,11 +14,20 @@ import {
   MinLength,
   ValidateIf,
 } from 'class-validator';
-import { TIPOS_MODALIDADE, type TipoModalidade } from '@festival-de-verao/shared-types';
+import {
+  CORES_ONDA,
+  ICONES_CONTEUDO,
+  PICTOGRAMAS,
+  TIPOS_MODALIDADE,
+  type CorOnda,
+  type IconeConteudo,
+  type IdPictograma,
+  type TipoModalidade,
+} from '@festival-de-verao/shared-types';
 
 const DIA = /^\d{4}-\d{2}-\d{2}$/;
 
-/** Mesmos campos da criação, menos o evento. Slug e aparência não mudam pelo painel. */
+/** Mesmos campos da criação, menos o evento, mais a aparência (cor, ícone, pictograma). O slug não muda pelo painel. */
 export class UpdateModalidadeDto {
   @ApiPropertyOptional({ example: 'Beach Tennis' })
   @IsOptional()
@@ -124,6 +133,24 @@ export class UpdateModalidadeDto {
   @IsOptional()
   @IsIn(TIPOS_MODALIDADE, { message: 'Tipo deve ser competição ou aulão.' })
   tipo?: TipoModalidade;
+
+  @ApiPropertyOptional({ enum: CORES_ONDA, example: 'turquesa', description: 'Cor da onda no site' })
+  // Sem null: a coluna é obrigatória.
+  @ValidateIf((_, value) => value !== undefined)
+  @IsIn(CORES_ONDA, { message: 'Escolha uma das cores do portal.' })
+  cor?: CorOnda;
+
+  @ApiPropertyOptional({ enum: ICONES_CONTEUDO, example: 'ondas', description: 'Ícone de traço, usado sem pictograma' })
+  // Sem null: a coluna é obrigatória.
+  @ValidateIf((_, value) => value !== undefined)
+  @IsIn(ICONES_CONTEUDO, { message: 'Escolha um dos ícones do portal.' })
+  icone?: IconeConteudo;
+
+  @ApiPropertyOptional({ enum: PICTOGRAMAS, nullable: true, example: 'surf', description: 'Ícone esportivo; null usa o ícone' })
+  @IsOptional()
+  @ValidateIf((_, value) => value !== null)
+  @IsIn(PICTOGRAMAS, { message: 'Escolha um dos pictogramas do portal.' })
+  pictograma?: IdPictograma | null;
 
   @ApiPropertyOptional({
     example: false,

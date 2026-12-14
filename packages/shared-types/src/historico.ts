@@ -12,6 +12,9 @@ export const TIPOS_ACAO_ADMIN = [
   'turma_editada',
   'chaveamento_sorteado',
   'participante_substituido',
+  'confirmacao_reenviada',
+  'conta_desbloqueada',
+  'conta_excluida',
 ] as const;
 export type TipoAcaoAdmin = (typeof TIPOS_ACAO_ADMIN)[number];
 
@@ -27,9 +30,12 @@ export const ROTULO_ACAO_ADMIN: Record<TipoAcaoAdmin, string> = {
   turma_editada: 'Turma editada',
   chaveamento_sorteado: 'Sorteio do chaveamento',
   participante_substituido: 'Substituição no chaveamento',
+  confirmacao_reenviada: 'Confirmação de e-mail reenviada',
+  conta_desbloqueada: 'Login desbloqueado',
+  conta_excluida: 'Conta excluída a pedido',
 };
 
-export type AlvoAcaoAdmin = 'documento' | 'inscricao' | 'categoria' | 'modalidade' | 'turma' | 'matricula';
+export type AlvoAcaoAdmin = 'documento' | 'inscricao' | 'categoria' | 'modalidade' | 'turma' | 'matricula' | 'pessoa';
 
 export interface AcaoAdminItem {
   id: string;

@@ -3,7 +3,7 @@ import { Type } from 'class-transformer';
 import { IsIn, IsInt, IsOptional, IsString, IsUUID, Max, MaxLength, Min } from 'class-validator';
 import { TIPOS_ACAO_ADMIN, type AlvoAcaoAdmin, type TipoAcaoAdmin } from '@festival-de-verao/shared-types';
 
-const ALVOS: AlvoAcaoAdmin[] = ['documento', 'inscricao', 'categoria', 'modalidade', 'turma', 'matricula'];
+const ALVOS: AlvoAcaoAdmin[] = ['documento', 'inscricao', 'categoria', 'modalidade', 'turma', 'matricula', 'pessoa'];
 
 export class ListarHistoricoQuery {
   @ApiPropertyOptional({ enum: TIPOS_ACAO_ADMIN })

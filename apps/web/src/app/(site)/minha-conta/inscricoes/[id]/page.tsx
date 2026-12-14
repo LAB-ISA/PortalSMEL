@@ -4,6 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { CartaoMinhaChave } from "@/components/site/conta/MinhaChave";
+import { PesquisaSatisfacao } from "@/components/site/conta/PesquisaSatisfacao";
 import { LinkConvite } from "@/components/site/inscricao/LinkConvite";
 import { BotaoAcao, EnvioDocumento, IncluirAtleta } from "@/components/site/conta/AcoesInscricao";
 import { AdicionarAgenda } from "@/components/ui/AdicionarAgenda";
@@ -20,6 +21,7 @@ import { formatarDataIso } from "@/lib/conta";
 import { botao, cx } from "@/lib/estilos";
 import { formatarPrazo, LIMITE_ARQUIVOS_AUTORIZACAO, proximoPasso } from "@/lib/inscricao";
 import { hrefModalidade } from "@/lib/portal";
+import { ROTULO_NOTA } from "@/lib/satisfacao";
 
 export const metadata: Metadata = { title: "Inscrição" };
 
@@ -175,6 +177,29 @@ export default async function PaginaInscricaoDetalhe({ params }: PageProps<"/min
 
           {ativa && i.status !== "lista_espera" && m?.dataISO && evento && (
             <AdicionarAgenda prova={provaParaAgenda(evento, m, origem)} eventoSlug={i.eventoSlug} modalidadeSlug={i.modalidadeSlug} />
+          )}
+
+          {i.presente && (
+            <section aria-labelledby="titulo-depois-prova" className="flex flex-col gap-4 rounded-md border border-linha bg-white p-5">
+              <h2 id="titulo-depois-prova" className="text-2xl font-bold text-marinho">
+                Depois da prova
+              </h2>
+              <p className="text-sm text-tinta-2">Sua presença foi registrada no check-in. O certificado de participação já está disponível.</p>
+              <Link href={`/minha-conta/inscricoes/${i.id}/certificado`} className={cx(botao("secundario"), "self-start")}>
+                <Icone nome="imprimir" tamanho={18} /> Certificado de participação
+              </Link>
+              {i.souResponsavel &&
+                (i.avaliacao ? (
+                  <p role="status" className="text-sm text-tinta-2">
+                    Você respondeu a pesquisa de satisfação: nota <strong>{i.avaliacao.nota}</strong> ({ROTULO_NOTA[i.avaliacao.nota]}). Obrigado!
+                  </p>
+                ) : (
+                  <div className="flex flex-col gap-3 border-t border-linha pt-4">
+                    <h3 className="text-lg font-bold text-marinho">Como foi?</h3>
+                    <PesquisaSatisfacao inscricaoId={i.id} />
+                  </div>
+                ))}
+            </section>
           )}
 
           {minhaChave && <CartaoMinhaChave chave={minhaChave} />}
