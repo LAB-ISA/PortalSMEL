@@ -190,7 +190,7 @@ export default async function PaginaInscricaoDetalhe({ params }: PageProps<"/min
               </Link>
               {i.souResponsavel &&
                 (i.avaliacao ? (
-                  <p className="text-sm text-tinta-2">
+                  <p role="status" className="text-sm text-tinta-2">
                     Você respondeu a pesquisa de satisfação: nota <strong>{i.avaliacao.nota}</strong> ({ROTULO_NOTA[i.avaliacao.nota]}). Obrigado!
                   </p>
                 ) : (

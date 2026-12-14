@@ -63,9 +63,10 @@ test("presente no check-in: certificado, pesquisa de satisfação e o resultado 
   await conta.getByLabel("Quer contar mais? (opcional)").fill(comentario);
   await semProblemasDeAcessibilidade(conta);
   await conta.getByRole("button", { name: "Enviar resposta" }).click();
-  await expect(conta.getByRole("status").filter({ hasText: "Obrigado!" })).toBeVisible();
+  // A tela atualiza com a resposta gravada no lugar do formulário.
+  await expect(conta.getByRole("status").filter({ hasText: /Você respondeu a pesquisa de satisfação: nota 5/ })).toBeVisible();
   await conta.reload();
-  await expect(conta.getByText(/Você respondeu a pesquisa de satisfação: nota 5/)).toBeVisible();
+  await expect(conta.getByRole("button", { name: "Enviar resposta" })).toHaveCount(0);
   await contexto.close();
 
   await page.goto(`/admin/eventos/${EVENTO}/satisfacao`);

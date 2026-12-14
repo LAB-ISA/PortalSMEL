@@ -103,7 +103,9 @@ function ExcluirConta({ pessoa }: { pessoa: PessoaAtendimento }) {
 /** Uma conta encontrada no atendimento, com o que dá para fazer por ela. */
 export function CartaoAtendimento({ pessoa }: { pessoa: PessoaAtendimento }) {
   const situacoes = situacoesDaPessoa(pessoa);
-  const acoes = acoesDaPessoa(pessoa);
+  // As ações que existiam quando a tela abriu: depois de desbloquear, por exemplo, a tela atualiza e a conta não está
+  // mais bloqueada, mas o botão fica para a mensagem de resultado continuar à vista.
+  const [acoes] = useState(() => acoesDaPessoa(pessoa));
   return (
     <li className="flex flex-col gap-4 rounded-2xl border border-marinho/10 bg-white p-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
