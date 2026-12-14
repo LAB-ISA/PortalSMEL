@@ -5,14 +5,7 @@ import * as nodemailer from 'nodemailer';
 import { PrismaService } from '../prisma/prisma.service';
 import { ESPERAS_MINUTOS } from './fila-email.constants';
 
-function escaparHtml(texto: string): string {
-  return texto
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
-}
+import { layoutEmail } from './layout-email';
 
 function resolverBaseFrontendSegura(valorBruto?: string): string {
   const primeiraOrigem = (valorBruto || '')
@@ -58,26 +51,26 @@ export class MailService {
     rawToken: string,
   ): Promise<void> {
     const resetLink = `${this.baseFrontend()}/redefinir-senha?token=${encodeURIComponent(rawToken)}`;
-    const nomeSeguro = escaparHtml(nomeCompleto);
+    const paragrafos = [
+      'Recebemos um pedido para redefinir a senha da sua conta no portal da Secretaria de Esporte e Lazer de Saquarema.',
+      'Use o botão abaixo nos próximos 30 minutos para criar uma senha nova.',
+    ];
+    const nota = 'Se você não pediu a troca de senha, ignore este e-mail: a sua senha continua a mesma.';
 
     await this.enviar(
       {
         to: email,
-        subject: 'Recuperação de senha — Festival de Verão de Saquarema',
-        text: [
-          `Olá, ${nomeCompleto}!`,
-          '',
-          'Recebemos uma solicitação para redefinir a senha da sua conta de representante no Festival de Verão de Saquarema.',
-          `Acesse o link abaixo nos próximos 30 minutos para criar uma nova senha:\n${resetLink}`,
-          '',
-          'Se você não solicitou esta alteração, ignore este e-mail.',
-        ].join('\n'),
-        html: [
-          `<p>Olá, <strong>${nomeSeguro}</strong>!</p>`,
-          '<p>Recebemos uma solicitação para redefinir a senha da sua conta de representante no Festival de Verão de Saquarema.</p>',
-          `<p><a href="${resetLink}">Clique aqui para redefinir sua senha</a> (o link é válido por <strong>30 minutos</strong>).</p>`,
-          '<p>Se você não solicitou esta alteração, apenas ignore este e-mail.</p>',
-        ].join('\n'),
+        subject: 'Redefinir sua senha — Esporte e Lazer Saquarema',
+        text: [`Olá, ${nomeCompleto}!`, '', ...paragrafos, resetLink, '', nota].join('\n'),
+        html: layoutEmail({
+          base: this.baseFrontend(),
+          previa: 'Crie uma senha nova nos próximos 30 minutos.',
+          titulo: 'Redefinir sua senha',
+          nome: nomeCompleto,
+          paragrafos,
+          botao: { rotulo: 'Criar uma senha nova', url: resetLink },
+          nota,
+        }),
       },
       'SMTP_HOST não configurado — envio de e-mail de recuperação ignorado em ambiente local.',
     );
@@ -89,26 +82,26 @@ export class MailService {
     rawToken: string,
   ): Promise<void> {
     const link = `${this.baseFrontend()}/confirmar-email?token=${encodeURIComponent(rawToken)}`;
-    const nomeSeguro = escaparHtml(nomeCompleto);
+    const paragrafos = [
+      'Sua conta no portal da Secretaria de Esporte e Lazer de Saquarema foi criada.',
+      'Para ativá-la, confirme seu e-mail nas próximas 24 horas. Depois é só entrar e se inscrever nos eventos, projetos e escolinhas.',
+    ];
+    const nota = 'Se você não criou esta conta, ignore este e-mail.';
 
     await this.enviar(
       {
         to: email,
         subject: 'Confirme seu e-mail — Esporte e Lazer Saquarema',
-        text: [
-          `Olá, ${nomeCompleto}!`,
-          '',
-          'Sua conta no portal da Secretaria de Esporte e Lazer de Saquarema foi criada.',
-          `Para ativá-la, abra o link abaixo nas próximas 24 horas:\n${link}`,
-          '',
-          'Se você não criou esta conta, ignore este e-mail.',
-        ].join('\n'),
-        html: [
-          `<p>Olá, <strong>${nomeSeguro}</strong>!</p>`,
-          '<p>Sua conta no portal da Secretaria de Esporte e Lazer de Saquarema foi criada.</p>',
-          `<p><a href="${link}">Clique aqui para confirmar seu e-mail</a> (o link vale por <strong>24 horas</strong>).</p>`,
-          '<p>Se você não criou esta conta, apenas ignore este e-mail.</p>',
-        ].join('\n'),
+        text: [`Olá, ${nomeCompleto}!`, '', ...paragrafos, link, '', nota].join('\n'),
+        html: layoutEmail({
+          base: this.baseFrontend(),
+          previa: 'Falta só confirmar seu e-mail para ativar a conta.',
+          titulo: 'Confirme seu e-mail',
+          nome: nomeCompleto,
+          paragrafos,
+          botao: { rotulo: 'Confirmar meu e-mail', url: link },
+          nota,
+        }),
       },
       'SMTP_HOST não configurado — envio de e-mail de confirmação ignorado em ambiente local.',
     );
@@ -151,11 +144,14 @@ export class MailService {
       to: aviso.para,
       subject: `${aviso.assunto} — Esporte e Lazer Saquarema`,
       text: [`Olá, ${aviso.nome}!`, '', ...aviso.paragrafos, ...(link ? ['', `${rotulo}: ${link}`] : [])].join('\n'),
-      html: [
-        `<p>Olá, <strong>${escaparHtml(aviso.nome)}</strong>!</p>`,
-        ...aviso.paragrafos.map((p) => `<p>${escaparHtml(p)}</p>`),
-        ...(link ? [`<p><a href="${link}">${escaparHtml(rotulo)}</a></p>`] : []),
-      ].join('\n'),
+      html: layoutEmail({
+        base: this.baseFrontend(),
+        previa: aviso.paragrafos[0] ?? aviso.assunto,
+        titulo: aviso.assunto,
+        nome: aviso.nome,
+        paragrafos: aviso.paragrafos,
+        ...(link ? { botao: { rotulo, url: link } } : {}),
+      }),
     };
   }
 
@@ -170,7 +166,15 @@ export class MailService {
       to: para,
       subject: 'Seu código para entrar no painel',
       text: `Olá, ${nome}!\n\n${texto}`,
-      html: `<p>Olá, <strong>${escaparHtml(nome)}</strong>!</p><p>${escaparHtml(texto)}</p>`,
+      html: layoutEmail({
+        base: this.baseFrontend(),
+        previa: `Código ${codigo}: vale por 10 minutos.`,
+        titulo: 'Seu código para entrar no painel',
+        nome,
+        paragrafos: ['Use este código para entrar no painel da Secretaria de Esporte e Lazer. Ele vale por 10 minutos.'],
+        codigo,
+        nota: 'Se não foi você que tentou entrar, troque sua senha: alguém pode estar com ela.',
+      }),
     };
     const temCaptura = Boolean((this.configService.get<string>('MAIL_CAPTURA_ARQUIVO') || '').trim());
     const temSmtp = Boolean((this.configService.get<string>('SMTP_HOST') || '').trim());
@@ -232,7 +236,7 @@ export class MailService {
     const smtpPass = this.configService.get<string>('SMTP_PASS') || '';
     const smtpFrom =
       (this.configService.get<string>('SMTP_FROM') || '').trim() ||
-      'Festival de Verão Saquarema <no-reply@saquarema.rj.gov.br>';
+      'Esporte e Lazer Saquarema <no-reply@saquarema.rj.gov.br>';
 
     const transporter = nodemailer.createTransport({
       host: smtpHost,
