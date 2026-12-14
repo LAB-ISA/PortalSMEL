@@ -205,6 +205,9 @@ model Modalidade {
   pictograma      String?   @db.VarChar(30)
   /// Competição ou aulão (TIPOS_MODALIDADE de shared-types); escolhido no painel.
   tipo            String    @default("competicao") @db.VarChar(20)
+  /// Foto de capa enviada pelo painel (nome do arquivo WebP em PUBLIC_STORAGE_PATH); vazia usa a foto do código.
+  imagem          String?   @db.VarChar(100)
+  imagemDescricao String?   @map("imagem_descricao") @db.VarChar(160)
   ativa           Boolean   @default(true)
   coordenadorId   String?   @map("coordenador_id")
   createdAt       DateTime  @default(now()) @map("created_at")

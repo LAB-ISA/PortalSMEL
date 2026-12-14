@@ -20,7 +20,7 @@ describe("tarefasDoDia", () => {
         ...vazio,
         documentosPendentes: 3,
         filaVencendo: 1,
-        categoriasQuaseLotadas: [{ categoriaId: "c1", modalidade: "Surf", categoria: "Open", vagas: 32, ocupadas: 30 }],
+        categoriasQuaseLotadas: [{ categoriaId: "c1", modalidade: "Surf", modalidadeSlug: "surf", categoria: "Open", vagas: 32, ocupadas: 30 }],
       },
       { eventoSlug: "corrida", ...vazio, documentosPendentes: 1, prazosVencendo: 2 },
     ];
@@ -29,14 +29,14 @@ describe("tarefasDoDia", () => {
       { texto: "2 inscrições vencem nas próximas 24 h", evento: "Corrida da Lagoa 2027", href: "/admin/eventos/corrida/inscricoes", urgente: true },
       { texto: "3 documentos esperando análise", evento: "Festival de Verão 2027", href: "/admin/eventos/festival/inscricoes?filtro=analise", urgente: false },
       { texto: "1 documento esperando análise", evento: "Corrida da Lagoa 2027", href: "/admin/eventos/corrida/inscricoes?filtro=analise", urgente: false },
-      { texto: "Surf · Open quase lotada: restam 2 de 32 vagas", evento: "Festival de Verão 2027", href: "/admin/eventos/festival/categorias", urgente: false },
+      { texto: "Surf · Open quase lotada: restam 2 de 32 vagas", evento: "Festival de Verão 2027", href: "/admin/eventos/festival/modalidades/surf/categorias", urgente: false },
     ]);
   });
 
   it("usa o plural certo e ignora evento que o painel não lista", () => {
     const r = tarefasDoDia(
       [
-        { eventoSlug: "festival", ...vazio, filaVencendo: 2, prazosVencendo: 1, categoriasQuaseLotadas: [{ categoriaId: "c", modalidade: "Vôlei", categoria: "Dupla", vagas: 8, ocupadas: 7 }] },
+        { eventoSlug: "festival", ...vazio, filaVencendo: 2, prazosVencendo: 1, categoriasQuaseLotadas: [{ categoriaId: "c", modalidade: "Vôlei", modalidadeSlug: "volei", categoria: "Dupla", vagas: 8, ocupadas: 7 }] },
         { eventoSlug: "sumiu", ...vazio, documentosPendentes: 5 },
       ],
       eventos,

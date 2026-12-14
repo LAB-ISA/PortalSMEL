@@ -17,7 +17,7 @@ test("cria três categorias de uma vez, duplica uma existente e remove as de tes
   page.on("dialog", (d) => d.accept());
 
   // Corrida do seed de exemplo: nenhum outro teste lê essas categorias (os testes rodam em paralelo).
-  await page.goto("/admin/eventos/corrida-de-saquarema-2027/categorias/corrida-5k");
+  await page.goto("/admin/eventos/corrida-de-saquarema-2027/modalidades/corrida-5k/categorias");
   const formulario = page.locator("form").filter({ has: page.getByLabel("Nome", { exact: true }) });
   await page.getByLabel("Nome", { exact: true }).fill(nomes.join("\n"));
   await formulario.getByLabel(/^Vagas/).fill("5");

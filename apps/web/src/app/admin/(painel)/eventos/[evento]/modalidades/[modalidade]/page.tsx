@@ -1,14 +1,14 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
-import { CabecalhoAdmin } from "@/components/admin/CabecalhoAdmin";
 import { FormularioGestorModalidade } from "@/components/admin/FormularioGestorModalidade";
 import { FormularioModalidade } from "@/components/admin/FormularioModalidade";
+import { FotoCapa } from "@/components/admin/GestaoFotos";
+import { PerfilModalidade } from "@/components/admin/PerfilModalidade";
 import { eventoDaRota } from "@/components/admin/areaEvento";
-import { Icone } from "@/components/ui/Icone";
 import { exigirAdmin } from "@/lib/api/admin";
 import { listarGestores, listarModalidadesAdmin, listarTiposDocumento } from "@/lib/api/painel";
-import { buscarModalidadeDoEvento } from "@/lib/portal";
+import { buscarModalidadeDoEvento, hrefModalidade } from "@/lib/portal";
+import { fotoModalidade } from "@/lib/visualModalidade";
 
 async function carregar(params: PageProps<"/admin/eventos/[evento]/modalidades/[modalidade]">["params"]) {
   const { modalidade } = await params;
@@ -20,7 +20,7 @@ async function carregar(params: PageProps<"/admin/eventos/[evento]/modalidades/[
 
 export async function generateMetadata({ params }: PageProps<"/admin/eventos/[evento]/modalidades/[modalidade]">): Promise<Metadata> {
   const { m } = await carregar(params);
-  return { title: `Editar ${m.nome}` };
+  return { title: `${m.nome} · Dados e foto` };
 }
 
 export default async function PaginaEditarModalidade({ params }: PageProps<"/admin/eventos/[evento]/modalidades/[modalidade]">) {
@@ -36,10 +36,20 @@ export default async function PaginaEditarModalidade({ params }: PageProps<"/adm
   const coordenadorId = admin?.coordenadorId ?? null;
   return (
     <>
-      <Link href={`${base}/modalidades`} className="inline-flex min-h-11 items-center gap-1 self-start text-sm font-bold text-azul hover:underline">
-        <Icone nome="seta" tamanho={16} className="rotate-180" /> Modalidades
-      </Link>
-      <CabecalhoAdmin titulo={`Editar ${m.nome}`} descricao={m.responsavel ? `Coordenação: ${m.responsavel}.` : undefined} />
+      <PerfilModalidade m={m} base={base} aba="dados" descricao={m.responsavel ? `Coordenação: ${m.responsavel}.` : undefined} />
+      <FotoCapa
+        item={{
+          id: `modalidade-${m.id}`,
+          tipo: "Modalidade",
+          alvo: "modalidade",
+          alvoId: m.id,
+          nome: m.nome,
+          // Sem foto enviada pelo painel, mostra a padrão (a do código), que é a que o site exibe.
+          imagem: fotoModalidade(m)?.src ?? null,
+          href: hrefModalidade(m),
+          personalizada: Boolean(m.imagem),
+        }}
+      />
       <FormularioModalidade inicial={m} admin={admin} base={base} tipos={tipos} eventoId={evento.id} eventoSlug={evento.slug} />
       {ehAdmin && (
         <FormularioGestorModalidade

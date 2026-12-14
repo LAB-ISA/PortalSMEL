@@ -169,6 +169,7 @@ export class AdminPainelService {
           where: filtroModalidade,
           select: {
             nome: true,
+            slug: true,
             categorias: {
               select: {
                 id: true,
@@ -227,6 +228,7 @@ export class AdminPainelService {
             categoriasQuaseLotadas.push({
               categoriaId: cat.id,
               modalidade: mod.nome,
+              modalidadeSlug: mod.slug,
               categoria: cat.nome,
               vagas: cat.limiteVagas,
               ocupadas,

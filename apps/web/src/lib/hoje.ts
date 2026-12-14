@@ -54,7 +54,7 @@ export function tarefasDoDia(pendencias: ResumoPendenciasEvento[], eventos: { sl
       categorias.push({
         texto: `${c.modalidade} · ${c.categoria} quase lotada: ${restam === 1 ? "resta" : "restam"} ${restam} de ${c.vagas} vagas`,
         evento,
-        href: `${base}/categorias`,
+        href: `${base}/modalidades/${c.modalidadeSlug}/categorias`,
         urgente: false,
       });
     }

@@ -77,6 +77,8 @@ export function FormularioModalidade({
     cor: inicial?.cor ?? "turquesa",
     icone: inicial?.icone ?? "bola",
     pictograma: inicial?.pictograma ?? null,
+    imagem: inicial?.imagem ?? null,
+    imagemDescricao: inicial?.imagemDescricao ?? null,
     situacao: inicial?.situacao ?? "em_breve",
     documentos: tipos.filter((t) => docs.includes(t.slug)).map((t) => t.nome),
     responsavel: inicial?.responsavel ?? "",
@@ -272,7 +274,7 @@ export function FormularioModalidade({
           {inicial && (
             <p className="text-sm text-tinta-2">
               Esta modalidade tem {inicial.categorias.length} {inicial.categorias.length === 1 ? "categoria" : "categorias"}.{" "}
-              <Link href={`${base}/categorias/${inicial.slug}`} className="font-bold text-azul hover:underline">
+              <Link href={`${base}/modalidades/${inicial.slug}/categorias`} className="font-bold text-azul hover:underline">
                 Gerenciar categorias e vagas
               </Link>
             </p>
