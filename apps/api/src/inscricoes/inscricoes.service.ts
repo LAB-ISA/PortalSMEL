@@ -184,10 +184,15 @@ export class InscricoesService implements OnModuleInit {
       this.conferirCpfsRepetidos(integrantes);
       await this.conferirCpfsNaCategoria(tx, categoria.id, integrantes.map((i) => i.cpf));
 
-      const ocupadas = await tx.inscricao.count({
-        where: { categoriaId: categoria.id, status: { in: STATUS_QUE_OCUPAM_VAGA } },
-      });
-      const naFila = ocupadas >= categoria.limiteVagas;
+      const [ocupadas, filaAtual] = await Promise.all([
+        tx.inscricao.count({
+          where: { categoriaId: categoria.id, status: { in: STATUS_QUE_OCUPAM_VAGA } },
+        }),
+        tx.inscricao.count({
+          where: { categoriaId: categoria.id, status: 'LISTA_ESPERA' },
+        }),
+      ]);
+      const naFila = ocupadas >= categoria.limiteVagas || filaAtual > 0;
       const conviteToken = formato === 'individual' ? null : gerarToken().cru;
 
       const inscricao = await this.criarComProtocolo(tx, ano, {
