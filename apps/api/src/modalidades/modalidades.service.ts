@@ -397,8 +397,7 @@ export class ModalidadesService {
       ? await this.documentosExigidos(dto.documentos)
       : [];
 
-    // Aparência padrão: a próxima cor de onda em rodízio, ícone "bola" e sem pictograma.
-    // Outra aparência só pela equipe, no seed.
+    // Aparência padrão: a próxima cor de onda em rodízio, ícone "bola" e sem pictograma. Depois o painel troca.
     const quantidade = await this.prisma.modalidade.count({
       where: { eventoId: evento.id },
     });
@@ -487,6 +486,9 @@ export class ModalidadesService {
     if (dto.tipo !== undefined) {
       data.tipo = dto.tipo;
     }
+    if (dto.cor !== undefined) data.cor = dto.cor;
+    if (dto.icone !== undefined) data.icone = dto.icone;
+    if (dto.pictograma !== undefined) data.pictograma = dto.pictograma;
     let documentosNovos: Array<{ tipoId: string; ordem: number }> | null = null;
     if (dto.documentos !== undefined) {
       documentosNovos = await this.documentosExigidos(dto.documentos);

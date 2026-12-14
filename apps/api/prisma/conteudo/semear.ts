@@ -1,8 +1,8 @@
 // Upserts do conteúdo que a equipe mantém no código (eventos, modalidades, categorias, projetos e turmas).
 //
 // Regra "seed não desfaz o que a organização editou": o `create` leva tudo e o `update` só leva o que é do código
-// (aparência, ordem, publicado, destaque e ativo). Textos, datas, atletas, vagas, idades, prazos e documentos
-// exigidos são editados pelo painel e nunca entram no `update`.
+// (aparência do evento, ordem, publicado, destaque e ativo). Textos, datas, atletas, vagas, idades, prazos, documentos
+// exigidos e a aparência da modalidade (cor, ícone e pictograma) são editados pelo painel e nunca entram no `update`.
 //
 // Chaves: evento e projeto por `slug`; modalidade por evento + slug; categoria por modalidade + slug; turma por
 // projeto + nome. Categoria que só existe no banco (criada pelo painel) não é tocada.
@@ -184,7 +184,8 @@ export async function semearEvento(
           create: mod.documentos.map((slug, i) => ({ ordem: i + 1, tipo: { connect: { slug } } })),
         },
       },
-      update: visual,
+      // Cor, ícone e pictograma da modalidade são escolhidos no painel: o código só dá o valor inicial.
+      update: {},
     });
 
     const categorias: Record<string, string> = {};

@@ -143,8 +143,18 @@ describe('DTOs de modalidade e categoria (whitelist)', () => {
     await expect(validar(UpdateModalidadeDto, { tipo: 'oficina' })).rejects.toThrow(BadRequestException);
   });
 
+  it('aparência: o painel escolhe cor, ícone e pictograma (ou nenhum) das listas do portal', async () => {
+    await expect(
+      validar(UpdateModalidadeDto, { cor: 'magenta', icone: 'remo', pictograma: 'surf' }),
+    ).resolves.toBeInstanceOf(UpdateModalidadeDto);
+    await expect(validar(UpdateModalidadeDto, { pictograma: null })).resolves.toBeInstanceOf(UpdateModalidadeDto);
+    for (const errado of [{ cor: 'preto' }, { icone: 'foguete' }, { pictograma: 'xadrez' }, { cor: null }]) {
+      await expect(validar(UpdateModalidadeDto, errado)).rejects.toThrow(BadRequestException);
+    }
+  });
+
   it.each(['eventoId', 'cor', 'icone', 'pictograma', 'slug', 'ativa'])(
-    'PATCH /admin/modalidades/:id recusa %s',
+    'PATCH /admin/modalidades/:id recusa %s inválido',
     async (campo) => {
       await expect(
         validar(UpdateModalidadeDto, { nome: 'Canoa', [campo]: 'x' }),
@@ -358,6 +368,15 @@ describe('ModalidadesService (painel)', () => {
 
       expect(mockPrisma.modalidade.update.mock.calls[0][0].data).toEqual({ tipo: 'aulao' });
       expect(res.tipo).toBe('aulao');
+    });
+
+    it('grava a aparência escolhida no painel; sem pictograma, o site usa o ícone', async () => {
+      mockPrisma.modalidade.findUnique.mockResolvedValue({ id: 'mod-1', coordenadorId: gestor.id });
+      mockPrisma.modalidade.update.mockResolvedValue(linhaModalidade({ id: 'mod-1' }));
+
+      await service.atualizarModalidade('mod-1', { cor: 'roxo', icone: 'remo', pictograma: null }, gestor);
+
+      expect(mockPrisma.modalidade.update.mock.calls[0][0].data).toEqual({ cor: 'roxo', icone: 'remo', pictograma: null });
     });
 
     it('gestor que coordena edita, sem mexer em slug nem aparência', async () => {
