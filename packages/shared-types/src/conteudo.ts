@@ -200,6 +200,17 @@ export interface FaseMataMata {
   jogos: Jogo[];
 }
 
+/**
+ * Um colocado da classificação final. `inscricaoId` só o servidor preenche e nunca sai da API (liga a colocação ao
+ * histórico do atleta); o painel recebe só `ligado`.
+ */
+export interface Colocacao {
+  posicao: number;
+  nome: string;
+  inscricaoId?: string;
+  ligado?: boolean;
+}
+
 export interface Resultado {
   eventoSlug: string;
   modalidadeSlug: string;
@@ -207,7 +218,9 @@ export interface Resultado {
   categoria: string;
   publicado: boolean;
   /** Classificação final (pódio e demais colocados). */
-  classificacao: { posicao: number; nome: string }[];
+  classificacao: Colocacao[];
+  /** Só no painel: nomes das inscrições confirmadas da categoria (sugestões da classificação final). */
+  inscritos?: string[];
   /** Fase de grupos (só em modalidades com jogos, como o futsal). */
   grupos: Grupo[] | null;
   mataMata: FaseMataMata[] | null;
