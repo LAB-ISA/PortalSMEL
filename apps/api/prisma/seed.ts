@@ -79,6 +79,15 @@ async function main() {
   // Eventos mantidos no código. Evento novo = arquivo novo em prisma/conteudo + uma linha aqui.
   await semearEvento(prisma, FESTIVAL_2027);
 
+  // Fora da programação de janeiro de 2027: saem do Festival, a não ser que alguém já tenha se inscrito.
+  await prisma.modalidade.deleteMany({
+    where: {
+      slug: { in: ['skimboard', 'canoagem-de-velocidade'] },
+      eventoId: ID_FESTIVAL_2027,
+      categorias: { every: { inscricoes: { none: {} } } },
+    },
+  });
+
   await prisma.categoria.deleteMany({
     where: {
       slug: {

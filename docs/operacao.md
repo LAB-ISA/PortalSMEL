@@ -306,5 +306,10 @@ ordem, `publicado`, `destaque` e `ativo`.
 entrada dela (mesmo `slug`) para o arquivo de dados do evento com a cor, o ícone ou o pictograma certos e rode o seed.
 As categorias dela, criadas no painel, continuam como estão.
 
+**Modalidade sem categoria** (prova nova ainda sem vagas definidas, ou aulão que por enquanto só está na
+programação, como os do Festival 2027) aparece no site com dia, horário e local e o aviso de que as inscrições ainda
+vão ser divulgadas, sem formato, documentos nem regulamento. Quando a organização cria a primeira categoria pelo
+painel (Eventos › Categorias), a página passa a mostrar as vagas e a aceitar inscrições.
+
 **Fotos** de capa enviadas pelo painel ficam em `PUBLIC_STORAGE_PATH` (convertidas para WebP) e entram no backup
 (`infra/backup.example.sh`).

@@ -3,6 +3,29 @@ import { expect, test } from "@playwright/test";
 const FESTIVAL = "/eventos/festival-de-verao-2027";
 
 test.describe("Festival de Verão", () => {
+  test("na lista do Festival, o cartão do aulão não mostra formato, categorias nem vagas", async ({ page }) => {
+    await page.goto(FESTIVAL);
+    // O cartão da lista de modalidades (a página também tem a agenda, com outro link para o aulão).
+    const cartao = page.locator("#modalidades").getByRole("link").filter({ has: page.getByText("Crossfit Mitra", { exact: true }) });
+    await expect(cartao).toContainText("Inscrições em breve");
+    await expect(cartao).toContainText("Ver detalhes");
+    await expect(cartao).not.toContainText("categorias");
+    await expect(cartao.getByRole("list", { name: "Formato" })).toHaveCount(0);
+  });
+
+  test("aulão só na programação: dia, hora e local, sem categorias, documentos nem inscrição", async ({ page }) => {
+    await page.goto(`${FESTIVAL}/crossfit-mitra`);
+    await expect(page.getByRole("heading", { level: 1, name: "Crossfit Mitra" })).toBeVisible();
+    await expect(page.getByText("09/01").first()).toBeVisible();
+    await expect(page.getByText("07h").first()).toBeVisible();
+    await expect(page.getByRole("heading", { level: 2, name: "Inscrições" })).toBeVisible();
+    await expect(page.getByText("As inscrições e as vagas desta atividade ainda vão ser divulgadas.")).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Categorias" })).toHaveCount(0);
+    await expect(page.getByRole("heading", { name: "Documentos exigidos" })).toHaveCount(0);
+    await expect(page.getByRole("heading", { name: "Menores de idade" })).toHaveCount(0);
+    await expect(page.getByText(/por inscrição/)).toHaveCount(0);
+  });
+
   test("página dedicada tem o visual do Festival", async ({ page }) => {
     await page.goto(FESTIVAL);
     await expect(page.locator(".tema-festival")).toBeVisible();
