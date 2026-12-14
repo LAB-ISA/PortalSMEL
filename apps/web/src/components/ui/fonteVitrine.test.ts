@@ -15,7 +15,6 @@ const PERMITIDOS = [
   "components/site/eventos/TopoFestival.tsx", // título do topo da modalidade e da inscrição
   "app/(site)/eventos/[evento]/[modalidade]/page.tsx", // nome da modalidade na abertura
   "components/site/calendario/CarrosselEventosMes.tsx", // slide do Festival no carrossel do Calendário
-  "components/site/inicio/CarrosselDestaque.tsx", // slide do Festival no carrossel da home
 ];
 
 const USO = /lilita|fonte-vitrine|fonteVitrine/i;
