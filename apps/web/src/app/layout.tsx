@@ -1,5 +1,4 @@
 import type { Metadata, Viewport } from "next";
-import { Lilita_One } from "next/font/google";
 import localFont from "next/font/local";
 import { Suspense } from "react";
 import { Toaster } from "sonner";
@@ -19,12 +18,7 @@ const gilroy = localFont({
   ],
 });
 
-// Letra do Festival de Verão: só na página dele (.tema-festival).
-const lilita = Lilita_One({
-  variable: "--font-lilita",
-  weight: "400",
-  subsets: ["latin"],
-});
+// A letra de vitrine do Festival não carrega aqui: só nas páginas que a usam.
 
 export const metadata: Metadata = {
   title: {
@@ -40,7 +34,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="pt-BR" className={`${gilroy.variable} ${lilita.variable} h-full antialiased`}>
+    <html lang="pt-BR" className={`${gilroy.variable} h-full antialiased`}>
       {/* Extensões do navegador (ex.: ColorZilla) injetam atributos no <body> antes da hidratação. */}
       <body className="min-h-full flex flex-col" suppressHydrationWarning>
         {children}
