@@ -59,6 +59,9 @@ describe('AdminBootstrapService', () => {
     expect(args.create.nome).toBe('Admin Geral Saquarema');
     expect(args.update.role).toBe(AdminRole.ADMIN);
     expect(args.update.ativo).toBe(true);
+    // A senha do admin geral é a do .env: nunca fica com troca obrigatória (nem se a conta era de gestor).
+    expect(args.update.deveTrocarSenha).toBe(false);
+    expect(args.create.deveTrocarSenha).toBe(false);
     expect(
       await bcrypt.compare('SenhaAdminSuperForte123', args.update.passwordHash),
     ).toBe(true);

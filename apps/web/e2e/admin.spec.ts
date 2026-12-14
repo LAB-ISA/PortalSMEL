@@ -53,6 +53,16 @@ test.describe("painel da organização", () => {
   // dois projetos não mexerem no mesmo dado ao mesmo tempo.
   test.skip(({ isMobile }) => isMobile, "grava no banco: roda só no computador");
 
+  test("admin geral não troca a senha pelo painel: sem atalho no menu e a tela volta para /admin", async ({ page }) => {
+    await page.goto("/admin");
+    await page.locator('button[aria-controls="menu-usuario-painel"]').click();
+    const menu = page.getByRole("navigation", { name: "Sua conta no painel" });
+    await expect(menu.getByRole("link", { name: "Ver site do participante" })).toBeVisible();
+    await expect(menu.getByRole("link", { name: "Trocar senha" })).toHaveCount(0);
+    await page.goto("/admin/trocar-senha");
+    await expect(page).toHaveURL("/admin");
+  });
+
   test("já logada como organização, acessar /entrar redireciona para /admin", async ({ page }) => {
     await page.goto("/entrar");
     await expect(page).toHaveURL("/admin");

@@ -8,10 +8,12 @@ describe("usuarioDaBarra", () => {
       iniciais: "CM",
       papel: "Coordenação geral",
       email: "c@x.org",
+      podeTrocarSenha: false,
     });
     expect(usuarioDaBarra({ id: "2", nome: "joão", email: "j@x.org", role: "GESTOR_MODALIDADE" })).toMatchObject({
       iniciais: "J",
       papel: "Gestão de modalidade",
+      podeTrocarSenha: true,
     });
   });
 });
