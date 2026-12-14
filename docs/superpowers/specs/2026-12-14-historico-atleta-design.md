@@ -144,3 +144,12 @@ a mesma função de ligação em todos os resultados, para o servidor.
 - Sinal "inscrito / fora da lista" no editor como texto pequeno ao lado do nome.
 - Script para ligar resultados antigos.
 - Seed de exemplo: um resultado publicado ligado à Marina, para a tela e o e2e terem o que mostrar.
+
+## Mudanças na implementação
+
+- Dupla sem nome de equipe aparece como "Ana Souza e Bia Lima" (com " e ", igual à chave que o site já mostra), e
+  não com " / ".
+- Sem participação semeada no exemplo: o futsal adulto exige 8 atletas e documentos aprovados, e uma inscrição
+  confirmada sem isso volta para "Aguardando a equipe" no recálculo. O teste de tela faz o caminho real (inscrição
+  confirmada, presença, resultado salvo pelo painel e o histórico).
+- O filtro por pessoa são links (`?pessoa=`), sem script.
