@@ -8,11 +8,18 @@ import {
   Param,
   Patch,
   Post,
+  Put,
   Query,
+  UploadedFile,
   UseGuards,
+  UseInterceptors,
 } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
+import { memoryStorage } from 'multer';
 import {
   ApiBearerAuth,
+  ApiBody,
+  ApiConsumes,
   ApiOperation,
   ApiQuery,
   ApiTags,
@@ -24,6 +31,7 @@ import { AdminJwtGuard } from '../admin-auth/guards/admin-jwt.guard';
 import { AdminRolesGuard } from '../admin-auth/guards/admin-roles.guard';
 import { AuthenticatedAdmin } from '../admin-auth/strategies/admin-jwt.strategy';
 import { ParseUuidPtPipe } from '../common/pipes/parse-uuid-pt.pipe';
+import { TrocarImagemEventoDto } from '../eventos/dtos/trocar-imagem-evento.dto';
 import { HistoricoService } from '../historico/historico.service';
 import { CreateCategoriaDto } from './dtos/create-categoria.dto';
 import { CreateCategoriasLoteDto } from './dtos/create-categorias-lote.dto';
@@ -37,6 +45,9 @@ import {
   ModalidadeAdminDto,
   ModalidadesService,
 } from './modalidades.service';
+
+/** Mesmo teto do ImagensPublicasService (5 MB); o multer corta antes de ler tudo. */
+const LIMITE_FOTO_BYTES = 5 * 1024 * 1024;
 
 @ApiTags('Modalidades & Categorias (Admin)')
 @ApiBearerAuth('admin-jwt')
@@ -99,6 +110,49 @@ export class AdminModalidadesController {
       });
     }
     return m;
+  }
+
+  @Put('modalidades/:id/imagem')
+  @AdminRoles(AdminRole.ADMIN, AdminRole.GESTOR_MODALIDADE)
+  @ApiConsumes('multipart/form-data')
+  @ApiBody({
+    schema: {
+      type: 'object',
+      required: ['arquivo', 'descricao'],
+      properties: {
+        arquivo: { type: 'string', format: 'binary' },
+        descricao: { type: 'string', maxLength: 160 },
+      },
+    },
+  })
+  @ApiOperation({
+    summary:
+      'Troca a foto de capa da modalidade (JPG, PNG ou WebP até 5 MB; ADMIN ou o gestor que a coordena) e apaga a antiga',
+  })
+  @UseInterceptors(
+    FileInterceptor('arquivo', {
+      storage: memoryStorage(),
+      limits: { files: 1, fileSize: LIMITE_FOTO_BYTES },
+    }),
+  )
+  trocarImagem(
+    @Param('id', ParseUuidPtPipe) id: string,
+    @Body() dto: TrocarImagemEventoDto,
+    @CurrentAdmin() admin: AuthenticatedAdmin,
+    @UploadedFile() arquivo?: { buffer: Buffer },
+  ): Promise<{ imagem: string | null; imagemDescricao: string }> {
+    return this.modalidadesService.trocarImagem(id, arquivo, dto.descricao, admin);
+  }
+
+  @Delete('modalidades/:id/imagem')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @AdminRoles(AdminRole.ADMIN, AdminRole.GESTOR_MODALIDADE)
+  @ApiOperation({ summary: 'Tira a foto de capa enviada pelo painel (o site volta para a padrão)' })
+  removerImagem(
+    @Param('id', ParseUuidPtPipe) id: string,
+    @CurrentAdmin() admin: AuthenticatedAdmin,
+  ): Promise<void> {
+    return this.modalidadesService.removerImagem(id, admin);
   }
 
   @Post('modalidades/:modalidadeId/categorias')

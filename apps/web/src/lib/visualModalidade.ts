@@ -43,6 +43,8 @@ export function pictogramaModalidade(m: Pick<Modalidade, "pictograma">): string 
   return m.pictograma ? pictogramasEsporte.find((p) => p.id === m.pictograma)?.src : undefined;
 }
 
-export function fotoModalidade(m: Pick<Modalidade, "slug">) {
+/** A foto enviada pelo painel vale mais que a do código; sem nenhuma, o site usa a cor da modalidade. */
+export function fotoModalidade(m: Pick<Modalidade, "slug"> & Partial<Pick<Modalidade, "imagem">>): { src: string; posicao?: string } | undefined {
+  if (m.imagem) return { src: m.imagem };
   return fotos[m.slug];
 }

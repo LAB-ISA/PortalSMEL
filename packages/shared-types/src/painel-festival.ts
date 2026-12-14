@@ -7,6 +7,8 @@ export type PresencaDiaApi = 'PENDENTE' | 'PRESENTE' | 'FALTOU';
 export interface CategoriaQuaseLotada {
   categoriaId: string;
   modalidade: string;
+  /** Para o painel abrir as categorias e vagas da modalidade. */
+  modalidadeSlug: string;
   categoria: string;
   vagas: number;
   ocupadas: number;

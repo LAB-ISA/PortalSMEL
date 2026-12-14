@@ -88,6 +88,10 @@ export interface Modalidade {
   icone: IconeConteudo;
   /** Ícone esportivo do banco de ícones. Quando existe, substitui `icone` no site e no painel. */
   pictograma: IdPictograma | null;
+  /** Foto de capa enviada pelo painel (URL). Sem ela, o site usa a foto do código ou a cor da modalidade. */
+  imagem: string | null;
+  /** Texto alternativo da foto de capa. */
+  imagemDescricao: string | null;
   situacao: SituacaoModalidade;
   documentos: string[];
   categorias: Categoria[];

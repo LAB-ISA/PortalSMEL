@@ -49,6 +49,8 @@ function modalidade(parcial: Partial<Modalidade> & Pick<Modalidade, "slug" | "no
     id: parcial.slug,
     formato: "individual",
     tipo: "competicao",
+    imagem: null,
+    imagemDescricao: null,
     atletasMin: 1,
     atletasMax: 1,
     descricao: "",

@@ -84,6 +84,22 @@ describe('AdminModalidadesController', () => {
     ).toEqual([AdminRole.ADMIN, AdminRole.GESTOR_MODALIDADE]);
   });
 
+  it('foto de capa: trocar e remover liberados para ADMIN e GESTOR_MODALIDADE, e o serviço recebe quem pediu', async () => {
+    for (const rota of ['trocarImagem', 'removerImagem'] as const) {
+      expect(reflector.get(ADMIN_ROLES_KEY, AdminModalidadesController.prototype[rota])).toEqual([
+        AdminRole.ADMIN,
+        AdminRole.GESTOR_MODALIDADE,
+      ]);
+    }
+    const arquivo = { buffer: Buffer.from('foto') };
+    (mockModalidadesService as Record<string, jest.Mock>).trocarImagem = jest.fn().mockResolvedValue({ imagem: '/x.webp', imagemDescricao: 'd' });
+    (mockModalidadesService as Record<string, jest.Mock>).removerImagem = jest.fn().mockResolvedValue(undefined);
+    await controller.trocarImagem('mod-1', { descricao: 'd' }, adminGeral, arquivo as never);
+    expect((mockModalidadesService as Record<string, jest.Mock>).trocarImagem).toHaveBeenCalledWith('mod-1', arquivo, 'd', adminGeral);
+    await controller.removerImagem('mod-1', adminGeral);
+    expect((mockModalidadesService as Record<string, jest.Mock>).removerImagem).toHaveBeenCalledWith('mod-1', adminGeral);
+  });
+
   it('removerCategoria é liberado para ADMIN e GESTOR_MODALIDADE', () => {
     expect(
       reflector.get(

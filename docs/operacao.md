@@ -324,5 +324,11 @@ painel (Eventos › Categorias), a página passa a mostrar as vagas e a aceitar 
 competição ou um aulão. Na página do evento, o botão **Aulões** mostra só os aulões, e Individual, Dupla e Equipe
 mostram só as competições (o botão Aulões só aparece se o evento tiver algum). Modalidade nova nasce como competição.
 
+**Perfil da modalidade:** em Eventos › Modalidades, cada modalidade abre um perfil com duas abas. **Dados e foto**
+tem os textos, os documentos, quem coordena e a **foto de capa**: a foto enviada ali aparece no cartão e no topo da
+página da modalidade, e "Voltar à foto padrão" volta para a foto que já vinha no site (ou para a cor da modalidade,
+quando ela não tem foto). **Categorias e vagas** cria e remove categorias e muda as vagas. O gestor só mexe nas
+modalidades que coordena.
+
 **Fotos** de capa enviadas pelo painel ficam em `PUBLIC_STORAGE_PATH` (convertidas para WebP) e entram no backup
 (`infra/backup.example.sh`).

@@ -23,7 +23,7 @@ export function TopoFestival({
   children,
 }: {
   /** Modalidade da página: dá a foto do fundo. */
-  modalidade: Pick<Modalidade, "slug" | "icone" | "pictograma">;
+  modalidade: Pick<Modalidade, "slug" | "icone" | "pictograma"> & Partial<Pick<Modalidade, "imagem">>;
   /** Links depois do botão do Festival, como a modalidade na página de inscrição. */
   voltas?: { href: string; rotulo: string }[];
   titulo: string;

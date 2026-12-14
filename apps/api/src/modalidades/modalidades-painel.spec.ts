@@ -12,6 +12,7 @@ import { criarExcecaoValidacaoPt } from '../common/pipes/validation-exception.fa
 import { FilaEsperaService } from '../inscricoes/fila-espera.service';
 import type { InscricaoAfetada } from '../inscricoes/mudanca-documentos.service';
 import { MudancaDocumentosService } from '../inscricoes/mudanca-documentos.service';
+import { ImagensPublicasService } from '../common/storage/imagens-publicas.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateCategoriaDto } from './dtos/create-categoria.dto';
 import { CreateModalidadeDto } from './dtos/create-modalidade.dto';
@@ -210,6 +211,11 @@ describe('ModalidadesService (painel)', () => {
     adminUser: { findUnique: jest.fn() },
     $transaction: jest.fn(async (cb: (tx: typeof mockTx) => unknown) => cb(mockTx)),
   };
+  const imagens = {
+    salvar: jest.fn(),
+    excluir: jest.fn(),
+    url: jest.fn((nome: string | null) => (nome ? `/arquivos/publicos/${nome}` : null)),
+  };
   let service: ModalidadesService;
 
   beforeEach(() => {
@@ -219,6 +225,7 @@ describe('ModalidadesService (painel)', () => {
       mockPrisma as unknown as PrismaService,
       { promoverProximos: jest.fn(), avisarPromovidos: jest.fn() } as unknown as FilaEsperaService,
       mudanca as unknown as MudancaDocumentosService,
+      imagens as unknown as ImagensPublicasService,
     );
     mudanca.recalcularModalidade.mockResolvedValue([]);
   });
@@ -677,6 +684,65 @@ describe('ModalidadesService (painel)', () => {
         NotFoundException,
       );
       expect(mockPrisma.$transaction).not.toHaveBeenCalled();
+    });
+  });
+  describe('foto de capa', () => {
+    const buffer = Buffer.from('foto');
+    const daCarla = { id: 'mod-1', imagem: 'antiga.webp', coordenadorId: null };
+
+    it('troca: salva a nova, grava com a descrição, apaga a antiga e devolve a URL', async () => {
+      mockPrisma.modalidade.findUnique.mockResolvedValue(daCarla);
+      imagens.salvar.mockResolvedValue('nova.webp');
+      mockPrisma.modalidade.update.mockResolvedValue({});
+      const res = await service.trocarImagem('mod-1', { buffer }, '  Surfista na onda  ', admin);
+      expect(imagens.salvar).toHaveBeenCalledWith(buffer);
+      expect(mockPrisma.modalidade.update.mock.calls[0][0]).toEqual({
+        where: { id: 'mod-1' },
+        data: { imagem: 'nova.webp', imagemDescricao: 'Surfista na onda' },
+      });
+      expect(imagens.excluir).toHaveBeenCalledWith('antiga.webp');
+      expect(res).toEqual({ imagem: '/arquivos/publicos/nova.webp', imagemDescricao: 'Surfista na onda' });
+    });
+
+    it('gestor só troca a foto da modalidade que coordena (a dos outros é 404)', async () => {
+      mockPrisma.modalidade.findUnique.mockResolvedValue({ ...daCarla, coordenadorId: 'outro-gestor' });
+      await expect(service.trocarImagem('mod-1', { buffer }, 'x', gestor)).rejects.toThrow(NotFoundException);
+      expect(imagens.salvar).not.toHaveBeenCalled();
+
+      mockPrisma.modalidade.findUnique.mockResolvedValue({ ...daCarla, coordenadorId: gestor.id });
+      imagens.salvar.mockResolvedValue('nova.webp');
+      mockPrisma.modalidade.update.mockResolvedValue({});
+      await expect(service.trocarImagem('mod-1', { buffer }, 'x', gestor)).resolves.toMatchObject({ imagemDescricao: 'x' });
+    });
+
+    it('sem arquivo ou sem descrição dá 400, sem salvar nada', async () => {
+      mockPrisma.modalidade.findUnique.mockResolvedValue(daCarla);
+      await expect(service.trocarImagem('mod-1', undefined, 'x', admin)).rejects.toThrow(BadRequestException);
+      await expect(service.trocarImagem('mod-1', { buffer }, '   ', admin)).rejects.toThrow(BadRequestException);
+      expect(imagens.salvar).not.toHaveBeenCalled();
+    });
+
+    it('se gravar no banco falhar, apaga a nova e mantém a antiga', async () => {
+      mockPrisma.modalidade.findUnique.mockResolvedValue(daCarla);
+      imagens.salvar.mockResolvedValue('nova.webp');
+      mockPrisma.modalidade.update.mockRejectedValue(new Error('banco fora'));
+      await expect(service.trocarImagem('mod-1', { buffer }, 'x', admin)).rejects.toThrow('banco fora');
+      expect(imagens.excluir).toHaveBeenCalledWith('nova.webp');
+      expect(imagens.excluir).not.toHaveBeenCalledWith('antiga.webp');
+    });
+
+    it('remover: limpa no banco e apaga o arquivo; gestor de outra modalidade dá 404', async () => {
+      mockPrisma.modalidade.findUnique.mockResolvedValue(daCarla);
+      mockPrisma.modalidade.update.mockResolvedValue({});
+      await service.removerImagem('mod-1', admin);
+      expect(mockPrisma.modalidade.update.mock.calls[0][0]).toEqual({
+        where: { id: 'mod-1' },
+        data: { imagem: null, imagemDescricao: null },
+      });
+      expect(imagens.excluir).toHaveBeenCalledWith('antiga.webp');
+
+      mockPrisma.modalidade.findUnique.mockResolvedValue({ ...daCarla, coordenadorId: 'outro-gestor' });
+      await expect(service.removerImagem('mod-1', gestor)).rejects.toThrow(NotFoundException);
     });
   });
 });

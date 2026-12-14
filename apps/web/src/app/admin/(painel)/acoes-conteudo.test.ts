@@ -16,7 +16,7 @@ vi.mock("@/lib/api/cliente", async () => {
 });
 
 import { ErroApi } from "@/lib/api/cliente";
-import { criarGestor, criarTipoDocumento, enviarAviso, definirGestorModalidade, removerCategoria, salvarCategoria, salvarFoto, salvarGestor, salvarModalidade, salvarRedes, salvarTipoDocumento } from "./acoes-conteudo";
+import { criarGestor, criarTipoDocumento, enviarAviso, definirGestorModalidade, removerCategoria, removerFotoCapa, salvarCategoria, salvarFoto, salvarGestor, salvarModalidade, salvarRedes, salvarTipoDocumento } from "./acoes-conteudo";
 
 const ID = "3f2b8c1e-1d2a-4b3c-8d4e-5f6a7b8c9d0e";
 const form = (campos: Record<string, string | string[]>) => {
@@ -103,7 +103,7 @@ describe("ações do painel", () => {
         {},
         form({ eventoSlug: "festival-de-verao-2027", eventoId: ID, nome: "Beach Tennis", local: "Itaúna", data: "20 de janeiro", horario: "8h", documentos: ["identidade", "termo"] }),
       ),
-    ).rejects.toThrow("redirect:/admin/eventos/festival-de-verao-2027/categorias/beach-tennis");
+    ).rejects.toThrow("redirect:/admin/eventos/festival-de-verao-2027/modalidades/beach-tennis/categorias");
     expect(api.mock.calls[0][0]).toBe("/admin/modalidades");
     expect(api.mock.calls[0][1].corpo).toMatchObject({ eventoId: ID, nome: "Beach Tennis", documentos: ["identidade", "termo"], descricao: null, dataProva: null });
   });
@@ -130,6 +130,26 @@ describe("ações do painel", () => {
     expect((await salvarFoto({}, f)).ok).toBe(true);
     expect(api.mock.calls[0][0]).toBe("/admin/fotos/noticias");
     expect(updateTag).toHaveBeenCalledWith("fotos");
+  });
+
+  it("salvarFoto da modalidade manda para /admin/modalidades/:id/imagem e expira os eventos", async () => {
+    api.mockResolvedValueOnce({});
+    const f = form({ alvo: "modalidade", id: ID, descricao: "Surfista" });
+    f.set("arquivo", new File(["x"], "f.jpg", { type: "image/jpeg" }));
+    expect((await salvarFoto({}, f)).ok).toBe(true);
+    expect(api.mock.calls[0][0]).toBe(`/admin/modalidades/${ID}/imagem`);
+    expect(api.mock.calls[0][1]).toMatchObject({ metodo: "PUT", token: "tk" });
+    expect(updateTag).toHaveBeenCalledWith("eventos");
+  });
+
+  it("removerFotoCapa da modalidade apaga a foto do painel; id inválido não chama a API", async () => {
+    api.mockResolvedValueOnce(undefined);
+    expect((await removerFotoCapa({}, form({ alvo: "modalidade", id: ID }))).ok).toBe(true);
+    expect(api).toHaveBeenCalledWith(`/admin/modalidades/${ID}/imagem`, { metodo: "DELETE", token: "tk" });
+    expect(updateTag).toHaveBeenCalledWith("eventos");
+    api.mockClear();
+    expect((await removerFotoCapa({}, form({ alvo: "modalidade", id: "../x" }))).erro).toBeDefined();
+    expect(api).not.toHaveBeenCalled();
   });
 
   it("salvarRedes manda null quando o campo fica vazio", async () => {

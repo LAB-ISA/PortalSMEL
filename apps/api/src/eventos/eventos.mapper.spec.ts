@@ -47,6 +47,8 @@ function mod(p: Partial<ModalidadeRow> = {}): ModalidadeRow {
     icone: 'ondas',
     pictograma: 'surf',
     tipo: 'competicao',
+    imagem: null,
+    imagemDescricao: null,
     categorias: [cat()],
     documentos: [],
     ...p,
@@ -177,6 +179,13 @@ describe('mapModalidade', () => {
   it('formato individual e dupla', () => {
     expect(mapModalidade(mod(), ev, ctx).formato).toBe('individual');
     expect(mapModalidade(mod({ categorias: [cat({ atletasMax: 2 })] }), ev, ctx).formato).toBe('dupla');
+  });
+
+  it('foto de capa do painel vira URL com a descrição; sem foto, os dois ficam nulos', () => {
+    expect(mapModalidade(mod(), ev, ctx)).toMatchObject({ imagem: null, imagemDescricao: null });
+    const r = mapModalidade(mod({ imagem: 'abc.webp', imagemDescricao: 'Surfista' }), ev, ctx);
+    expect(r.imagem).toBe(ctx.urlImagem('abc.webp'));
+    expect(r.imagemDescricao).toBe('Surfista');
   });
 
   it('tipo: aulão ou competição (valor desconhecido vira competição)', () => {
