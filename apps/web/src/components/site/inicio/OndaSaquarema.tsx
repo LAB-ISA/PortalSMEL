@@ -18,20 +18,25 @@ const ondaFrente = (cor = "ffffff") =>
 type Cores = { corFundo?: string; corFrente?: string };
 
 const camadas = ({ corFundo, corFrente }: Cores) => [
-  { imagem: ondaFundo(corFundo), largura: 720, classe: "opacity-50 onda-borda-reversa", duracao: "38s" },
-  { imagem: ondaFrente(corFrente), largura: 480, classe: "", duracao: "26s" },
+  // A onda de trás para 3 px antes do pé: lá embaixo só a da frente aparece, e a borda meio transparente dela
+  // (zoom ou escala fracionada) não mistura o azul de trás num fio escuro.
+  { imagem: ondaFundo(corFundo), largura: 720, classe: "opacity-50 onda-borda-reversa", duracao: "38s", recuo: "3px" },
+  { imagem: ondaFrente(corFrente), largura: 480, classe: "", duracao: "26s", recuo: "0px" },
 ];
 
 export function OndaSaquarema({ className, ...cores }: { className?: string } & Cores) {
   return (
-    <div aria-hidden className={cx("pointer-events-none absolute inset-x-0 bottom-0 h-16 overflow-hidden md:h-24", className)}>
+    // -bottom-0.5: a onda passa 2 px do pé do topo (que corta o excesso). Com zoom ou escala de tela fracionada (90%, 110%,
+    // 125%), a última linha da onda sai meio transparente e deixava aparecer a cor do topo como um fio entre a onda e a página.
+    <div aria-hidden className={cx("pointer-events-none absolute inset-x-0 -bottom-0.5 h-16 overflow-hidden md:h-24", className)}>
       {camadas(cores).map((c) => (
         <span
           key={c.largura}
-          className={cx("onda-borda absolute inset-y-0 left-0", c.classe)}
+          className={cx("onda-borda absolute left-0 top-0", c.classe)}
           style={
             {
               right: `-${c.largura}px`,
+              bottom: c.recuo,
               backgroundImage: c.imagem,
               backgroundRepeat: "repeat-x",
               backgroundSize: `${c.largura}px 100%`,
