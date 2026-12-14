@@ -59,5 +59,7 @@ describe('layoutEmail (identidade do portal da Secretaria)', () => {
     expect(comCodigo).toContain(`href="${BASE}"`);
     expect(comCodigo).not.toContain('Se o botão não funcionar');
     expect(comCodigo).not.toContain('<h1');
+    expect(comCodigo).toContain(`src="${BASE}/marca/email-labisa.png"`);
+    expect(comCodigo).toContain('alt="LAB-ISA - Laboratório de Inovação e Sustentabilidade Aplicada"');
   });
 });

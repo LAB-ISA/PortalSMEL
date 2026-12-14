@@ -3,7 +3,7 @@
  * da Prefeitura numa linha fina, cartão branco com o texto e um botão, e o rodapé com o endereço.
  *
  * Feito para os leitores de e-mail (Gmail, Outlook, celular): tabelas, estilos inline e fontes do sistema. A marca vem
- * do próprio site (`/marca/email-secretaria-branca.png`, 440 px); se a imagem não carregar, o texto alternativo diz o nome.
+ * do próprio site (`/marca/email-secretaria-branca.png`, 440 px; no rodapé, `/marca/email-labisa.png`, 280 px); se a imagem não carregar, o texto alternativo diz o nome.
  * Tudo que vem de fora é escapado aqui.
  */
 
@@ -116,6 +116,8 @@ export function layoutEmail(c: ConteudoEmail): string {
     `<p style="margin:0 0 4px;${FONTE}font-size:13px;line-height:20px;font-weight:bold;color:${COR.marinho};">Secretaria Municipal de Esporte e Lazer · Prefeitura de Saquarema</p>`,
     `<p style="margin:0 0 4px;${FONTE}font-size:12px;line-height:18px;color:${COR.tinta2};">${ENDERECO}</p>`,
     `<p style="margin:0;${FONTE}font-size:12px;line-height:18px;color:${COR.tinta2};"><a href="${base}" target="_blank" style="color:${COR.azul};">Portal de Esporte e Lazer</a> · Este é um e-mail automático; não precisa responder.</p>`,
+    `<p style="margin:16px 0 0;${FONTE}font-size:11px;line-height:16px;color:${COR.tinta2};">Desenvolvido por</p>`,
+    `<img src="${base}/marca/email-labisa.png" width="140" height="40" alt="LAB-ISA - Laboratório de Inovação e Sustentabilidade Aplicada" style="display:block;margin-top:6px;border:0;width:140px;height:auto;${FONTE}font-size:12px;color:${COR.marinho};">`,
     `</td></tr>`,
     '</table>',
     '</td></tr></table>',
