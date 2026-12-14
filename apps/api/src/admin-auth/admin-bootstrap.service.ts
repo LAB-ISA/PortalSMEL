@@ -76,6 +76,7 @@ export class AdminBootstrapService implements OnModuleInit {
         passwordHash,
         role: AdminRole.ADMIN,
         ativo: true,
+        deveTrocarSenha: false,
       },
       create: {
         nome,
@@ -83,6 +84,7 @@ export class AdminBootstrapService implements OnModuleInit {
         passwordHash,
         role: AdminRole.ADMIN,
         ativo: true,
+        deveTrocarSenha: false,
       },
     });
   }

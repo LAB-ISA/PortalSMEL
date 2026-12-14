@@ -48,9 +48,11 @@ export function MenuUsuarioPainel({ usuario: u }: { usuario: UsuarioBarra }) {
           <Link href="/" onClick={() => setAberto(false)} className={item}>
             <Icone nome="olho" tamanho={18} /> Ver site do participante
           </Link>
-          <Link href="/admin/trocar-senha" onClick={() => setAberto(false)} className={item}>
-            <Icone nome="escudo" tamanho={18} /> Trocar senha
-          </Link>
+          {u.podeTrocarSenha && (
+            <Link href="/admin/trocar-senha" onClick={() => setAberto(false)} className={item}>
+              <Icone nome="escudo" tamanho={18} /> Trocar senha
+            </Link>
+          )}
           <form action={sairDeTodosAdmin}>
             <button type="submit" className={item} title="Encerra o painel em todos os computadores e celulares, inclusive este">
               <Icone nome="sair" tamanho={18} /> Sair de todos os aparelhos

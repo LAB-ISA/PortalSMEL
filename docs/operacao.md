@@ -13,6 +13,11 @@ confirmado, e o dependente **Theo Costa**. Também cria no surf do Festival a ca
 sem vagas, para ver a fila funcionando (toda inscrição nela entra na lista de espera). O acesso do painel é o admin inicial do `db:seed`
 (`ADMIN_INITIAL_EMAIL` / `ADMIN_INITIAL_PASSWORD` do `apps/api/.env`).
 
+**Senha do admin geral:** é sempre a do `ADMIN_INITIAL_PASSWORD`. A API, ao subir, e o `db:seed` gravam essa senha e
+nunca pedem troca. O painel não deixa o admin geral trocar a senha: o atalho "Trocar senha" só aparece para gestor, e a
+API recusa com 403. Para trocar, mude o `.env` do servidor e reinicie a API. A troca encerra as sessões abertas com a
+senha antiga.
+
 ## Dados de exemplo: só em desenvolvimento e nos testes
 
 O seed de exemplo também cria conteúdo fictício: a **Corrida de Saquarema 2027**, a **Copa Saquarema de Futsal 2026**

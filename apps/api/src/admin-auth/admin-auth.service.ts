@@ -163,6 +163,11 @@ export class AdminAuthService {
     if (!admin || !admin.ativo) {
       throw new UnauthorizedException('Sessão administrativa inválida.');
     }
+    if (admin.role === AdminRole.ADMIN) {
+      throw new ForbiddenException(
+        'A senha do admin geral é a do ADMIN_INITIAL_PASSWORD no .env do servidor. Para trocar, mude lá e reinicie a API.',
+      );
+    }
     if (!(await bcrypt.compare(dto.senhaAtual, admin.passwordHash))) {
       throw new BadRequestException('A senha atual não confere.');
     }
