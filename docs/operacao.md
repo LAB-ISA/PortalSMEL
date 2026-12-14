@@ -13,6 +13,26 @@ confirmado, e o dependente **Theo Costa**. Também cria no surf do Festival a ca
 sem vagas, para ver a fila funcionando (toda inscrição nela entra na lista de espera). O acesso do painel é o admin inicial do `db:seed`
 (`ADMIN_INITIAL_EMAIL` / `ADMIN_INITIAL_PASSWORD` do `apps/api/.env`).
 
+## Dados de exemplo: só em desenvolvimento e nos testes
+
+O seed de exemplo também cria conteúdo fictício: a **Corrida de Saquarema 2027**, a **Copa Saquarema de Futsal 2026**
+(com resultados), 3 projetos (Escolinha de Surf, Vôlei de Praia Infantil, Ginástica na Melhor Idade) e 4 notícias. Ele
+existe para o desenvolvimento e os testes de tela, que dependem desses dados. **Nunca rode `db:seed:exemplo` no
+servidor**: em produção só roda o `db:seed`, que cria o Festival de Verão, o admin inicial e os tipos de documento.
+
+Se o seed de exemplo rodou por engano num banco de produção ou de homologação, apague só o que ele criou (na pasta
+`apps/api`, com o `DATABASE_URL` daquele banco):
+
+```bash
+pnpm db:limpar-exemplo            # mostra quanto de cada coisa sairia; não apaga nada
+pnpm db:limpar-exemplo --apagar   # apaga numa transação e depois remove os arquivos
+```
+
+Saem os dois eventos de exemplo (modalidades, categorias, inscrições e resultados), os 3 projetos (turmas e
+matrículas), as 4 notícias, a categoria "Exemplo: lista de espera" do surf do Festival (com quem estiver nela) e a conta
+da Marina Costa (só se e-mail **e** CPF baterem), com o Theo e os documentos. O Festival e as contas reais ficam.
+Faça o backup antes.
+
 ## Banco atualizado no `pnpm dev`
 
 Antes de subir os servidores, o `pnpm dev` confere o banco (`prisma migrate status`) e aplica as migrations que
