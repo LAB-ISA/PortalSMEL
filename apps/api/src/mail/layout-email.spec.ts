@@ -36,6 +36,7 @@ describe('layoutEmail (identidade do portal da Secretaria)', () => {
 
   it('o botão também tem o link escrito, para quem não consegue clicar', () => {
     expect(html).toContain('Se o botão não funcionar, copie este endereço');
+    expect(html).toMatch(/<table role="presentation" align="center"[^>]*margin:8px auto 24px;[^>]*><tr><td[^>]*><a href="https:\/\/esporte/);
     expect(html).toContain(`${BASE}/confirmar-email?token=a&amp;b=1</a>`);
   });
 
@@ -60,6 +61,7 @@ describe('layoutEmail (identidade do portal da Secretaria)', () => {
     expect(comCodigo).not.toContain('Se o botão não funcionar');
     expect(comCodigo).not.toContain('<h1');
     expect(comCodigo).toContain(`src="${BASE}/marca/email-labisa.png"`);
+    expect(comCodigo).toMatch(/<p style="margin:16px 0 0;text-align:center;[^"]*">Desenvolvido por<br><img [^>]*email-labisa/);
     expect(comCodigo).toContain('alt="LAB-ISA - Laboratório de Inovação e Sustentabilidade Aplicada"');
   });
 });

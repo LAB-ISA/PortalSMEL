@@ -72,7 +72,7 @@ export function layoutEmail(c: ConteudoEmail): string {
     : '';
   const url = c.botao ? escaparHtml(c.botao.url) : '';
   const botao = c.botao
-    ? `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:8px 0 24px;"><tr><td style="border-radius:8px;background:${COR.azul};">` +
+    ? `<table role="presentation" align="center" cellpadding="0" cellspacing="0" border="0" style="margin:8px auto 24px;"><tr><td style="border-radius:8px;background:${COR.azul};">` +
       `<a href="${url}" target="_blank" style="display:inline-block;padding:14px 28px;${FONTE}font-size:16px;font-weight:bold;color:#ffffff;text-decoration:none;border-radius:8px;">${escaparHtml(c.botao.rotulo)}</a>` +
       `</td></tr></table>` +
       `<p style="margin:0 0 16px;${FONTE}font-size:13px;line-height:20px;color:${COR.tinta2};">Se o botão não funcionar, copie este endereço no navegador:<br><a href="${url}" style="color:${COR.azul};word-break:break-all;">${url}</a></p>`
@@ -116,8 +116,8 @@ export function layoutEmail(c: ConteudoEmail): string {
     `<p style="margin:0 0 4px;${FONTE}font-size:13px;line-height:20px;font-weight:bold;color:${COR.marinho};">Secretaria Municipal de Esporte e Lazer · Prefeitura de Saquarema</p>`,
     `<p style="margin:0 0 4px;${FONTE}font-size:12px;line-height:18px;color:${COR.tinta2};">${ENDERECO}</p>`,
     `<p style="margin:0;${FONTE}font-size:12px;line-height:18px;color:${COR.tinta2};"><a href="${base}" target="_blank" style="color:${COR.azul};">Portal de Esporte e Lazer</a> · Este é um e-mail automático; não precisa responder.</p>`,
-    `<p style="margin:16px 0 0;${FONTE}font-size:11px;line-height:16px;color:${COR.tinta2};">Desenvolvido por</p>`,
-    `<img src="${base}/marca/email-labisa.png" width="140" height="40" alt="LAB-ISA - Laboratório de Inovação e Sustentabilidade Aplicada" style="display:block;margin-top:6px;border:0;width:140px;height:auto;${FONTE}font-size:12px;color:${COR.marinho};">`,
+    `<p style="margin:16px 0 0;text-align:center;${FONTE}font-size:11px;line-height:16px;color:${COR.tinta2};">Desenvolvido por<br>` +
+      `<img src="${base}/marca/email-labisa.png" width="140" height="40" alt="LAB-ISA - Laboratório de Inovação e Sustentabilidade Aplicada" style="display:inline-block;margin-top:6px;border:0;width:140px;height:auto;${FONTE}font-size:12px;color:${COR.marinho};"></p>`,
     `</td></tr>`,
     '</table>',
     '</td></tr></table>',
