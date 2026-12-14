@@ -197,22 +197,47 @@ export default async function PaginaModalidade({ params }: PageProps<"/eventos/[
 
       <div className="mx-auto grid max-w-6xl gap-8 px-4 py-8 sm:px-6 lg:grid-cols-[1fr_320px]">
         <div className="flex flex-col gap-8">
-          <dl className="grid grid-cols-2 gap-3 md:grid-cols-4">
+          {/* Informações principais num painel único com divisores: ícone em destaque, rótulo curto e o valor grande. */}
+          <dl
+            className={cx(
+              "grid gap-px overflow-hidden rounded-md border-2 sm:grid-cols-2",
+              doFestival ? "border-pink-escuro/25 bg-pink-escuro/25" : "border-linha bg-linha",
+            )}
+          >
             {[
               { icone: "calendario" as const, rotulo: "Data", valor: m.data },
               { icone: "relogio" as const, rotulo: "Horário", valor: m.horario },
-              { icone: "pino" as const, rotulo: "Local", valor: m.local },
+              { icone: "pino" as const, rotulo: "Local", valor: m.local, largo: true },
               ...(semCategorias
                 ? []
                 : [{ icone: "cracha" as const, rotulo: "Idade mínima", valor: m.idadeMinima > 0 ? `${m.idadeMinima} anos` : "Idade livre" }]),
-            ].map((d) => (
-              <div key={d.rotulo} className="flex flex-col gap-1 rounded-md bg-nevoa p-4">
-                <dt className="flex items-center gap-1.5 text-xs font-semibold text-tinta-3">
-                  <Icone nome={d.icone} tamanho={15} /> {d.rotulo}
-                </dt>
-                <dd className="font-bold">{d.valor}</dd>
-              </div>
-            ))}
+            ].map((d) => {
+              // "Praia de Itaúna - Casarão (Rua dos Robalos)": o lugar em destaque e o endereço menor embaixo.
+              const partes = /^(.+?)\s*\((.+)\)$/.exec(d.valor);
+              return (
+                <div key={d.rotulo} className={cx("flex items-start gap-3 bg-white p-4", "largo" in d && semCategorias && "sm:col-span-2")}>
+                  <span
+                    aria-hidden
+                    className={cx("flex h-11 w-11 shrink-0 items-center justify-center rounded-md", doFestival ? "bg-pink-claro text-pink-escuro" : "bg-nevoa text-marinho")}
+                  >
+                    <Icone nome={d.icone} tamanho={24} />
+                  </span>
+                  <div className="flex min-w-0 flex-col gap-0.5">
+                    <dt className={cx("text-xs font-bold uppercase tracking-wide", doFestival ? "text-pink-profundo" : "text-tinta-2")}>{d.rotulo}</dt>
+                    <dd className="text-lg font-bold leading-snug text-marinho">
+                      {partes ? (
+                        <>
+                          {partes[1]}
+                          <span className="block text-sm font-semibold text-tinta-2">{partes[2]}</span>
+                        </>
+                      ) : (
+                        d.valor
+                      )}
+                    </dd>
+                  </div>
+                </div>
+              );
+            })}
           </dl>
           {m.dataISO && <AdicionarAgenda prova={provaParaAgenda(evento, m, await origemDoSite())} eventoSlug={evento.slug} modalidadeSlug={m.slug} className="-mt-4" />}
 
