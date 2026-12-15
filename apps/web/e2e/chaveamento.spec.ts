@@ -103,8 +103,10 @@ test("sorteio, placar que trava a chave, lista de espera, substituição e modo 
   await page.getByRole("button", { name: "Lançar placar" }).first().click();
   await page.getByLabel(/^Placar de /).first().fill("2");
   await page.getByLabel(/^Placar de /).nth(1).fill("1");
-  await page.getByRole("button", { name: "Salvar", exact: true }).click();
-  await expect(page.getByRole("status")).toContainText("Placar salvo.");
+  // Digitar grava sozinho o placar parcial (partida em andamento); só "Finalizar partida" encerra e avança na chave.
+  await expect(page.getByText("Placar atualizado ao vivo")).toBeVisible();
+  await page.getByRole("button", { name: "Finalizar partida" }).click();
+  await expect(page.getByRole("status").first()).toContainText("Partida finalizada.");
   await expect(page.getByText("A chave travou com o primeiro placar")).toBeVisible();
   await expect(page.getByRole("button", { name: "Refazer sorteio" })).toHaveCount(0);
 
