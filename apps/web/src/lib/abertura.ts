@@ -54,3 +54,13 @@ export function textoAbertura(iso: string): string {
   const minutos = p.minute === "00" ? "" : p.minute;
   return `Abre em ${p.day}/${p.month} às ${hora}h${minutos}`;
 }
+
+export type AvisoInscricoes = { tipo: "aberto" } | { tipo: "abre"; texto: string } | { tipo: "em_breve" } | { tipo: "encerrado" };
+
+/** O que o topo do evento anuncia sobre as inscrições (a capa do Festival não pode dizer "abertas" antes da hora). */
+export function avisoDeInscricoes(e: Evento, agora: Date): AvisoInscricoes {
+  if (e.situacao === "aberto") return { tipo: "aberto" };
+  if (e.situacao === "encerrado") return { tipo: "encerrado" };
+  const abreEm = proximaAbertura(e.modalidades.flatMap((m) => m.categorias), agora);
+  return abreEm ? { tipo: "abre", texto: textoAbertura(abreEm) } : { tipo: "em_breve" };
+}

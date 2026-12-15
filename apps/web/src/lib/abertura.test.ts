@@ -6,6 +6,7 @@ import {
   proximaAbertura,
   situacaoDaModalidadeAgora,
   textoAbertura,
+  avisoDeInscricoes,
 } from "./abertura";
 import type { Categoria, Evento, Modalidade } from "./tipos";
 
@@ -92,5 +93,19 @@ describe("textoAbertura", () => {
     expect(textoAbertura("2026-12-20T12:00:00.000Z")).toBe("Abre em 20/12 às 9h");
     expect(textoAbertura("2026-12-20T12:30:00.000Z")).toBe("Abre em 20/12 às 9h30");
     expect(textoAbertura("2027-01-01T02:05:00.000Z")).toBe("Abre em 31/12 às 23h05");
+  });
+});
+
+describe("avisoDeInscricoes (capa do Festival)", () => {
+  it("antes da hora marcada: diz quando abre, não que está aberto", () => {
+    const e = eventoNoMomento(ev({ abreEm: ABRE, modalidades: [mod({ categorias: [cat({ abreEm: ABRE })] })] }), AGORA);
+    expect(avisoDeInscricoes(e, AGORA)).toEqual({ tipo: "abre", texto: "Abre em 20/12 às 9h" });
+  });
+
+  it("aberto, em breve sem data e encerrado", () => {
+    const m = mod({ categorias: [cat({ abreEm: ABRE })] });
+    expect(avisoDeInscricoes(eventoNoMomento(ev({ modalidades: [m] }), new Date(ABRE)), new Date(ABRE))).toEqual({ tipo: "aberto" });
+    expect(avisoDeInscricoes(ev({ situacao: "em_breve", modalidades: [mod({ categorias: [cat({ inscricoesAbertas: false })] })] }), AGORA)).toEqual({ tipo: "em_breve" });
+    expect(avisoDeInscricoes(ev({ situacao: "encerrado" }), AGORA)).toEqual({ tipo: "encerrado" });
   });
 });
