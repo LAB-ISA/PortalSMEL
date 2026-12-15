@@ -6,6 +6,7 @@ import { HistoricoService } from '../historico/historico.service';
 import { LgpdService } from '../lgpd/lgpd.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { UsersService } from '../users/users.service';
+import { mascararCpf } from '../common/utils/cpf.util';
 
 const POR_BUSCA = 20;
 const SEM_EMAIL = '.invalid';
@@ -30,7 +31,6 @@ type LinhaPessoa = Prisma.UserGetPayload<{ select: typeof SELECT_PESSOA }>;
 type Admin = { id: string; nome: string };
 
 /** ***.456.789-** : o bastante para conferir com a pessoa no telefone, sem expor o CPF inteiro. */
-export const mascararCpf = (cpf: string) => `***.${cpf.slice(3, 6)}.${cpf.slice(6, 9)}-**`;
 
 /**
  * Atendimento no painel (só admin geral): achar a conta de quem procura a Secretaria e resolver o que a pessoa não
