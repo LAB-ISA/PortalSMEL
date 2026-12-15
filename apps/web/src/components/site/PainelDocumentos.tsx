@@ -88,14 +88,14 @@ function LinhaDocumento({
           </div>
 
           {/* Ações embaixo, alinhadas à direita; no celular, em largura total. */}
-          <div className="flex flex-col gap-2 sm:flex-row sm:justify-end">
+          <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:justify-end [&_a]:whitespace-nowrap [&_label]:whitespace-nowrap [&_button]:whitespace-nowrap">
             {doc.arquivo && (
               <a href={`/arquivos/documentos/${encodeURIComponent(doc.id)}`} target="_blank" rel="noopener" className={cx(botao("fantasma", "sm"), "max-sm:w-full")}>
                 <Icone nome="olho" tamanho={16} /> Ver arquivo
               </a>
             )}
             {doc.status !== "aprovado" && (
-              <form ref={form} action={acao} className="flex flex-col gap-2 sm:flex-row">
+              <form ref={form} action={acao} className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
                 <input type="hidden" name="tipoSlug" value={doc.tipoSlug} />
                 {dependenteId && <input type="hidden" name="dependenteId" value={dependenteId} />}
                 <input type="hidden" name="limiteBytes" value={limiteBytes} />
@@ -175,7 +175,7 @@ export function PainelDocumentos({
 
   return (
     <div className="flex flex-col gap-6">
-      <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-2">
+      <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4 xl:grid-cols-2">
         {contagem.map(({ status, total }) => {
           const s = statusDocumento[status];
           return (

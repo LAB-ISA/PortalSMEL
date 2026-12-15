@@ -17,7 +17,7 @@ export default async function PaginaDocumentos() {
         <h1 className="text-4xl font-bold text-marinho">Meus documentos</h1>
         <p className="text-tinta-2">Cada documento é enviado uma vez e vale para todas as suas inscrições.</p>
       </div>
-      <div className="grid gap-8 lg:grid-cols-[1fr_300px]">
+      <div className="grid gap-8 xl:grid-cols-[minmax(0,1fr)_300px]">
         <div className="flex flex-col gap-10">
           {secoes.map((secao) => (
             <section key={secao.dependenteId ?? "titular"} aria-labelledby={secoes.length > 1 ? `docs-${secao.dependenteId ?? "titular"}` : undefined} className="flex flex-col gap-4">
@@ -31,7 +31,7 @@ export default async function PaginaDocumentos() {
           ))}
         </div>
 
-        <aside className="flex flex-col gap-4 lg:sticky lg:top-24 lg:self-start">
+        <aside className="flex flex-col gap-4 xl:sticky xl:top-24 xl:self-start">
           <div className="flex flex-col gap-3 rounded-xl border border-linha bg-white p-5">
             <h2 className="text-lg font-bold">Antes de enviar</h2>
             <ul className="flex flex-col gap-2.5 text-sm">
