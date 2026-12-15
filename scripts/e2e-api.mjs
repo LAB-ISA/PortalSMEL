@@ -23,7 +23,7 @@ export function urlDoBancoE2e(urlDev) {
   return u.toString();
 }
 
-function lerUrlDev() {
+export function lerUrlDev() {
   if (process.env.E2E_DATABASE_URL) return null;
   try {
     const linha = readFileSync(path.join(BACK, ".env"), "utf8")
