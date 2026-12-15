@@ -18,14 +18,17 @@ export default async function PaginaDocumentos() {
         <p className="text-tinta-2">Cada documento é enviado uma vez e vale para todas as suas inscrições.</p>
       </div>
       {/* Dicas numa faixa curta acima da lista, para a lista de documentos usar a largura toda. */}
-      <div className="mb-6 flex flex-col gap-3 rounded-md border border-linha bg-white p-4 text-sm sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-6">
-        <span className="font-bold text-tinta">Antes de enviar:</span>
-        {[`PDF, JPG, PNG ou WEBP com até ${formatarMb(perfil.limiteBytes)}`, "Foto nítida, sem cortes e sem reflexo", "Frente e verso no mesmo arquivo"].map((t) => (
-          <span key={t} className="flex items-center gap-1.5 text-tinta-2">
-            <Icone nome="check" tamanho={16} className="shrink-0 text-verde-escuro" />
-            {t}
-          </span>
-        ))}
+      <div className="mb-6 flex flex-col gap-3 rounded-md border border-linha bg-white p-4 text-sm">
+        <p className="font-bold text-tinta">Antes de enviar</p>
+        {/* As três dicas em colunas iguais no computador, uma embaixo da outra no celular. */}
+        <ul className="grid gap-2 sm:grid-cols-3 sm:gap-4">
+          {[`PDF, JPG, PNG ou WEBP com até ${formatarMb(perfil.limiteBytes)}`, "Foto nítida, sem cortes e sem reflexo", "Frente e verso no mesmo arquivo"].map((t) => (
+            <li key={t} className="flex items-start gap-1.5 text-tinta-2">
+              <Icone nome="check" tamanho={16} className="mt-0.5 shrink-0 text-verde-escuro" />
+              {t}
+            </li>
+          ))}
+        </ul>
       </div>
       <div className="flex flex-col gap-10">
         {secoes.map((secao) => (
