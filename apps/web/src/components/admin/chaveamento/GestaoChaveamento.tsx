@@ -13,7 +13,7 @@ import {
   type Placar,
 } from "@festival-de-verao/shared-types";
 import Link from "next/link";
-import { useMemo, useState, useTransition } from "react";
+import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import {
   adicionarParticipanteChave,
   atualizarParticipanteChave,
@@ -77,6 +77,17 @@ export function GestaoChaveamento({ inicial, telao, checkin, resultados }: Props
       setAviso({ tipo: "ok", texto: r.mensagem ?? "Feito." });
       depois?.();
     });
+  }
+
+  async function salvarParcial(partidaId: string, placar: Placar): Promise<boolean> {
+    const r = await salvarPlacarChave(c.categoriaId, partidaId, placar);
+    if (!r.ok || !r.chave) {
+      setAviso({ tipo: "erro", texto: r.erro ?? "Não deu para atualizar o placar. Tente de novo." });
+      return false;
+    }
+    setC(r.chave);
+    setAviso((atual) => (atual?.tipo === "erro" ? null : atual));
+    return true;
   }
 
   function sortearAgora() {
@@ -366,7 +377,13 @@ export function GestaoChaveamento({ inicial, telao, checkin, resultados }: Props
                   ocupado={ocupado}
                   salvar={(ag) => executar(() => salvarAgendaChave(c.categoriaId, p.id, ag))}
                 />
-                <EditorPlacar key={`${p.id}-${JSON.stringify(p.placar)}`} p={p} ocupado={ocupado} salvar={(pl) => executar(() => salvarPlacarChave(c.categoriaId, p.id, pl))} />
+                <EditorPlacar
+                  key={p.id}
+                  p={p}
+                  ocupado={ocupado}
+                  salvar={(pl, depois) => executar(() => salvarPlacarChave(c.categoriaId, p.id, pl), depois)}
+                  salvarParcial={(pl) => salvarParcial(p.id, pl)}
+                />
               </>
             )}
           />
@@ -471,15 +488,131 @@ function EditorAgenda({
   );
 }
 
-/** Placar de uma partida no painel: permite atualizar placar ao vivo sem encerrar e finalizar a partida (com correção após finalizar). */
-function EditorPlacar({ p, ocupado, salvar }: { p: PartidaChave; ocupado: boolean; salvar: (placar: Placar | null) => void }) {
+/** Placar de uma partida no painel: auto-save com debounce (~500ms) e botões +/- ao vivo, além de finalizar/corrigir. */
+function EditorPlacar({
+  p,
+  ocupado,
+  salvar,
+  salvarParcial,
+}: {
+  p: PartidaChave;
+  ocupado: boolean;
+  salvar: (placar: Placar | null, depois?: () => void) => void;
+  salvarParcial: (placar: Placar) => Promise<boolean>;
+}) {
   const [aberto, setAberto] = useState(p.situacao === "em_andamento");
   const [a, setA] = useState(p.placar ? String(p.placar.a) : "");
   const [b, setB] = useState(p.placar ? String(p.placar.b) : "");
   const [da, setDa] = useState(p.placar?.penaltis ? String(p.placar.penaltis.a) : "");
   const [db, setDb] = useState(p.placar?.penaltis ? String(p.placar.penaltis.b) : "");
+  const [statusAutoSave, setStatusAutoSave] = useState<"ocioso" | "salvando" | "salvo" | "erro">("ocioso");
+
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const enviandoRef = useRef(false);
+  const pendenteRef = useRef<Placar | null>(null);
+  const ultimoSalvoRef = useRef<string>(p.placar ? `${p.placar.a}:${p.placar.b}` : "");
+
+  useEffect(() => {
+    return () => {
+      if (timerRef.current) clearTimeout(timerRef.current);
+    };
+  }, []);
+
   if (p.situacao === "folga" || p.situacao === "aguardando") return null;
   const encerrada = p.situacao === "encerrada";
+
+  const inteiro = (v: string) => v !== "" && Number.isInteger(Number(v)) && Number(v) >= 0 && Number(v) <= 999;
+  const valido = inteiro(a) && inteiro(b);
+  const pedeDesempate = p.eliminatoria && valido && Number(a) === Number(b);
+  const desempatePreenchido = inteiro(da) && inteiro(db) && Number(da) !== Number(db);
+  const desempateValido = !pedeDesempate || desempatePreenchido;
+
+  const cancelarAutoSave = () => {
+    if (timerRef.current) {
+      clearTimeout(timerRef.current);
+      timerRef.current = null;
+    }
+    pendenteRef.current = null;
+  };
+
+  const dispararFila = async (placar: Placar) => {
+    if (enviandoRef.current) {
+      pendenteRef.current = placar;
+      return;
+    }
+    enviandoRef.current = true;
+    setStatusAutoSave("salvando");
+    const ok = await salvarParcial(placar);
+    enviandoRef.current = false;
+    if (ok) ultimoSalvoRef.current = `${placar.a}:${placar.b}`;
+    if (pendenteRef.current) {
+      const prox = pendenteRef.current;
+      pendenteRef.current = null;
+      void dispararFila(prox);
+      return;
+    }
+    setStatusAutoSave(ok ? "salvo" : "erro");
+  };
+
+  const agendarAutoSave = (novoA: string, novoB: string) => {
+    if (encerrada || !inteiro(novoA) || !inteiro(novoB)) return;
+    if (timerRef.current) {
+      clearTimeout(timerRef.current);
+      timerRef.current = null;
+    }
+    const chavePlacar = `${Number(novoA)}:${Number(novoB)}`;
+    if (chavePlacar === ultimoSalvoRef.current) return;
+    timerRef.current = setTimeout(() => {
+      timerRef.current = null;
+      void dispararFila({
+        a: Number(novoA),
+        b: Number(novoB),
+        desempate: null,
+        penaltis: null,
+        finalizada: false,
+      });
+    }, 500);
+  };
+
+  const ajustarPonto = (lado: "a" | "b", delta: -1 | 1) => {
+    const baseA = inteiro(a) ? Number(a) : 0;
+    const baseB = inteiro(b) ? Number(b) : 0;
+    const novoA = lado === "a" ? Math.min(999, Math.max(0, baseA + delta)) : baseA;
+    const novoB = lado === "b" ? Math.min(999, Math.max(0, baseB + delta)) : baseB;
+    const strA = String(novoA);
+    const strB = String(novoB);
+    setA(strA);
+    setB(strB);
+    agendarAutoSave(strA, strB);
+  };
+
+  const enviarExplicito = (finalizada: boolean) => {
+    if (!valido) return;
+    if (finalizada && !desempateValido) return;
+    cancelarAutoSave();
+    const penaltis = pedeDesempate && desempatePreenchido ? { a: Number(da), b: Number(db) } : null;
+    const numA = Number(a);
+    const numB = Number(b);
+    salvar(
+      {
+        a: numA,
+        b: numB,
+        desempate: penaltis ? (penaltis.a > penaltis.b ? "a" : "b") : null,
+        penaltis,
+        finalizada,
+      },
+      () => {
+        ultimoSalvoRef.current = `${numA}:${numB}`;
+        if (finalizada) {
+          setAberto(false);
+          setStatusAutoSave("ocioso");
+        } else {
+          setStatusAutoSave("salvo");
+        }
+      },
+    );
+  };
+
   if (!aberto) {
     const rotulo = encerrada ? "Corrigir placar" : p.situacao === "em_andamento" ? "Atualizar / finalizar" : "Lançar placar";
     return (
@@ -488,38 +621,116 @@ function EditorPlacar({ p, ocupado, salvar }: { p: PartidaChave; ocupado: boolea
       </button>
     );
   }
-  const inteiro = (v: string) => v !== "" && Number.isInteger(Number(v)) && Number(v) >= 0;
-  const valido = inteiro(a) && inteiro(b);
-  const pedeDesempate = p.eliminatoria && valido && Number(a) === Number(b);
-  const desempatePreenchido = inteiro(da) && inteiro(db) && Number(da) !== Number(db);
-  const desempateValido = !pedeDesempate || desempatePreenchido;
-
-  const enviar = (finalizada: boolean) => {
-    if (!valido) return;
-    if (finalizada && !desempateValido) return;
-    const penaltis = pedeDesempate && desempatePreenchido ? { a: Number(da), b: Number(db) } : null;
-    salvar({
-      a: Number(a),
-      b: Number(b),
-      desempate: penaltis ? (penaltis.a > penaltis.b ? "a" : "b") : null,
-      penaltis,
-      finalizada,
-    });
-  };
 
   return (
     <form
       className="mt-2 flex flex-col gap-2 border-t border-marinho/10 pt-2"
       onSubmit={(e) => {
         e.preventDefault();
-        enviar(encerrada);
+        if (encerrada) {
+          enviarExplicito(true);
+          return;
+        }
+        if (timerRef.current) {
+          clearTimeout(timerRef.current);
+          timerRef.current = null;
+        }
+        if (valido) {
+          void dispararFila({
+            a: Number(a),
+            b: Number(b),
+            desempate: null,
+            penaltis: null,
+            finalizada: false,
+          });
+        }
       }}
     >
-      <div className="flex items-center gap-2">
-        <input aria-label={`Placar de ${p.a.nome}`} type="number" min={0} max={999} className="campo w-20" value={a} onChange={(e) => setA(e.target.value)} />
-        <span aria-hidden>×</span>
-        <input aria-label={`Placar de ${p.b.nome}`} type="number" min={0} max={999} className="campo w-20" value={b} onChange={(e) => setB(e.target.value)} />
+      <div className="flex flex-col gap-1.5">
+        <div className="flex flex-wrap items-center gap-1.5">
+          <div className="flex items-center gap-1">
+            <button
+              type="button"
+              aria-label={`Diminuir ponto de ${p.a.nome}`}
+              className={cx(botao("secundario", "sm"), "min-h-9 w-8 px-0")}
+              disabled={ocupado || (inteiro(a) && Number(a) <= 0)}
+              onClick={() => ajustarPonto("a", -1)}
+            >
+              -
+            </button>
+            <input
+              aria-label={`Placar de ${p.a.nome}`}
+              type="number"
+              min={0}
+              max={999}
+              className="campo w-14 text-center tabular-nums"
+              value={a}
+              onChange={(e) => {
+                const v = e.target.value;
+                setA(v);
+                agendarAutoSave(v, b);
+              }}
+            />
+            <button
+              type="button"
+              aria-label={`Aumentar ponto de ${p.a.nome}`}
+              className={cx(botao("secundario", "sm"), "min-h-9 w-8 px-0")}
+              disabled={ocupado || (inteiro(a) && Number(a) >= 999)}
+              onClick={() => ajustarPonto("a", 1)}
+            >
+              +
+            </button>
+          </div>
+          <span aria-hidden className="font-semibold text-tinta-3">
+            ×
+          </span>
+          <div className="flex items-center gap-1">
+            <button
+              type="button"
+              aria-label={`Diminuir ponto de ${p.b.nome}`}
+              className={cx(botao("secundario", "sm"), "min-h-9 w-8 px-0")}
+              disabled={ocupado || (inteiro(b) && Number(b) <= 0)}
+              onClick={() => ajustarPonto("b", -1)}
+            >
+              -
+            </button>
+            <input
+              aria-label={`Placar de ${p.b.nome}`}
+              type="number"
+              min={0}
+              max={999}
+              className="campo w-14 text-center tabular-nums"
+              value={b}
+              onChange={(e) => {
+                const v = e.target.value;
+                setB(v);
+                agendarAutoSave(a, v);
+              }}
+            />
+            <button
+              type="button"
+              aria-label={`Aumentar ponto de ${p.b.nome}`}
+              className={cx(botao("secundario", "sm"), "min-h-9 w-8 px-0")}
+              disabled={ocupado || (inteiro(b) && Number(b) >= 999)}
+              onClick={() => ajustarPonto("b", 1)}
+            >
+              +
+            </button>
+          </div>
+        </div>
+        {!encerrada && statusAutoSave !== "ocioso" && (
+          <span
+            role="status"
+            className={cx(
+              "text-xs font-semibold",
+              statusAutoSave === "erro" ? "text-pink-profundo" : statusAutoSave === "salvo" ? "text-turquesa-profundo" : "text-tinta-3",
+            )}
+          >
+            {statusAutoSave === "salvando" ? "Salvando placar..." : statusAutoSave === "salvo" ? "Placar atualizado ao vivo" : "Erro ao atualizar"}
+          </span>
+        )}
       </div>
+
       {pedeDesempate && (
         <fieldset className="flex flex-col gap-1">
           <legend className="text-xs font-semibold text-tinta-2">Empate: placar do desempate (obrigatório ao finalizar)</legend>
@@ -532,26 +743,42 @@ function EditorPlacar({ p, ocupado, salvar }: { p: PartidaChave; ocupado: boolea
       )}
       <div className="flex flex-wrap gap-2">
         {!encerrada ? (
-          <>
-            <button type="submit" className={botao("secundario", "sm")} disabled={ocupado || !valido}>
-              Atualizar placar
-            </button>
-            <button type="button" className={botao("principal", "sm")} disabled={ocupado || !valido || !desempateValido} onClick={() => enviar(true)}>
-              Finalizar partida
-            </button>
-          </>
+          <button
+            type="button"
+            className={botao("principal", "sm")}
+            disabled={ocupado || statusAutoSave === "salvando" || !valido || !desempateValido}
+            onClick={() => enviarExplicito(true)}
+          >
+            Finalizar partida
+          </button>
         ) : (
           <>
             <button type="submit" className={botao("principal", "sm")} disabled={ocupado || !valido || !desempateValido}>
               Salvar correção
             </button>
-            <button type="button" className={botao("secundario", "sm")} disabled={ocupado || !valido} onClick={() => enviar(false)}>
+            <button type="button" className={botao("secundario", "sm")} disabled={ocupado || !valido} onClick={() => enviarExplicito(false)}>
               Reabrir partida
             </button>
           </>
         )}
         {p.placar && (
-          <button type="button" className={botao("perigo", "sm")} disabled={ocupado} onClick={() => salvar(null)}>
+          <button
+            type="button"
+            className={botao("perigo", "sm")}
+            disabled={ocupado || statusAutoSave === "salvando"}
+            onClick={() => {
+              cancelarAutoSave();
+              salvar(null, () => {
+                ultimoSalvoRef.current = "";
+                setA("");
+                setB("");
+                setDa("");
+                setDb("");
+                setStatusAutoSave("ocioso");
+                setAberto(false);
+              });
+            }}
+          >
             Apagar placar
           </button>
         )}
