@@ -251,6 +251,13 @@ describe('InscricoesService', () => {
       expect(prisma.inscricao.create).toHaveBeenCalled();
     });
 
+    it('recusa antes da abertura das inscrições do evento, mesmo com a categoria sem datas', async () => {
+      const c = categoria();
+      Object.assign(c.modalidade.evento, { inscricoesInicio: new Date(Date.now() + 3_600_000), inscricoesFim: null });
+      prisma.categoria.findUniqueOrThrow.mockResolvedValue(c);
+      await expect(service.criar(RESPONSAVEL.id, dto())).rejects.toThrow('As inscrições desta categoria não estão abertas.');
+    });
+
     it('recusa com inscrições fechadas e evento não publicado', async () => {
       prisma.categoria.findUniqueOrThrow.mockResolvedValue(categoria({ inscricoesAbertas: false }));
       await expect(service.criar(RESPONSAVEL.id, dto())).rejects.toThrow(/não estão abertas/);

@@ -177,6 +177,9 @@ model Evento {
   logo            String?  @db.VarChar(200)
   /// Link para o álbum completo do evento (Google Fotos, Flickr...); só https.
   albumUrl        String?  @map("album_url") @db.VarChar(300)
+  /// Abertura e fechamento das inscrições do evento inteiro (somam com as datas de cada categoria).
+  inscricoesInicio DateTime? @map("inscricoes_inicio")
+  inscricoesFim    DateTime? @map("inscricoes_fim")
   createdAt       DateTime @default(now()) @map("created_at")
   updatedAt       DateTime @updatedAt @map("updated_at")
 

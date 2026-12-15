@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { ContagemAbertura } from "@/components/site/ContagemAbertura";
+import { categoriaAbertaAgora } from "@/lib/abertura";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { FormularioInscricao } from "@/components/site/FormularioInscricao";
@@ -23,7 +25,10 @@ export default async function PaginaInscricao({ params }: PageProps<"/inscricao/
   const nomeDoTipo = new Map(documentos.tipos.map((t) => [t.slug, t.nome]));
   const doTitular = documentos.pessoas.find((p) => p.pessoa.tipo === "titular")?.documentos ?? [];
   const naConta = doTitular.filter((d) => d.status !== "RECUSADO").flatMap((d) => nomeDoTipo.get(d.tipoSlug) ?? []);
-  const aberta = modalidade.situacao === "aberta";
+  // A categoria escolhida decide (a modalidade pode estar aberta em outra categoria); a API confere de novo ao enviar.
+  const agora = new Date();
+  const aberta = categoriaAbertaAgora(cat, agora);
+  const abreEm = !aberta && cat.inscricoesAbertas && cat.abreEm && new Date(cat.abreEm) > agora ? cat.abreEm : null;
 
   return (
     // A inscrição (por enquanto só do Festival) segue o visual do Festival.
@@ -45,7 +50,8 @@ export default async function PaginaInscricao({ params }: PageProps<"/inscricao/
         />
       ) : (
         <div className="mx-auto flex max-w-xl flex-col items-center gap-4 px-4 py-16 text-center">
-          <h2 className="titulo text-3xl text-roxo">Inscrições {modalidade.situacao === "em_breve" ? "ainda não abriram" : "encerradas"}</h2>
+          <h2 className="titulo text-3xl text-roxo">Inscrições {abreEm || modalidade.situacao === "em_breve" ? "ainda não abriram" : "encerradas"}</h2>
+          {abreEm && <ContagemAbertura abreEm={abreEm} className="text-lg font-bold text-tinta" />}
           <p className="text-tinta-2">Acompanhe a página da modalidade para saber das datas.</p>
           <Link href={hrefModalidade(modalidade)} className={botao("festival")}>
             Ver {modalidade.nome}

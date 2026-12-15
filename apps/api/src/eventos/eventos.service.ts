@@ -36,6 +36,11 @@ function dia(valor: string): Date {
   return new Date(`${valor}T00:00:00.000Z`);
 }
 
+/** Data e hora ISO 8601 (o DTO já validou); `null` tira o limite. */
+function instante(valor: string | null): Date | null {
+  return valor === null ? null : new Date(valor);
+}
+
 function texto(valor: string, campo: string): string {
   const limpo = valor.trim();
   if (!limpo) throw new BadRequestException(`Informe ${campo}.`);
@@ -133,7 +138,7 @@ export class EventosService {
   async editar(id: string, dto: EditarEventoDto): Promise<Evento> {
     const atual = await this.prisma.evento.findUnique({
       where: { id },
-      select: { id: true, dataInicio: true, dataFim: true },
+      select: { id: true, dataInicio: true, dataFim: true, inscricoesInicio: true, inscricoesFim: true },
     });
     if (!atual) throw new NotFoundException('Evento não encontrado.');
 
@@ -146,6 +151,13 @@ export class EventosService {
     if (dto.dataInicio !== undefined) data.dataInicio = dia(dto.dataInicio);
     if (dto.dataFim !== undefined) data.dataFim = dia(dto.dataFim);
     if (dto.albumUrl !== undefined) data.albumUrl = dto.albumUrl?.trim() || null;
+    if (dto.inscricoesInicio !== undefined) data.inscricoesInicio = instante(dto.inscricoesInicio);
+    if (dto.inscricoesFim !== undefined) data.inscricoesFim = instante(dto.inscricoesFim);
+    const abre = dto.inscricoesInicio !== undefined ? instante(dto.inscricoesInicio) : atual.inscricoesInicio;
+    const fecha = dto.inscricoesFim !== undefined ? instante(dto.inscricoesFim) : atual.inscricoesFim;
+    if (abre && fecha && abre.getTime() > fecha.getTime()) {
+      throw new BadRequestException('O início das inscrições precisa ser antes do fim.');
+    }
 
     const inicio = dto.dataInicio !== undefined ? dia(dto.dataInicio) : atual.dataInicio;
     const fim = dto.dataFim !== undefined ? dia(dto.dataFim) : atual.dataFim;

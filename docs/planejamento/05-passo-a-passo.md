@@ -39,6 +39,12 @@ Legenda: `[ ] a fazer`, `[~] em andamento`, `[x] feito`. O detalhe de cada entre
 - [x] Revisão completa de segurança (PR #96; ADR-0001 a ADR-0003)
 - [x] Pendências pequenas da revisão (`chore/pendencias-pequenas`)
 
+## Preparação para o Festival (`docs/superpowers/specs/2026-12-15-preparacao-festival-design.md`)
+
+- [x] Abertura das inscrições com hora marcada, para o evento inteiro (`feat/abertura-hora-marcada`)
+- [ ] Página de status no dia da prova
+- [ ] Teste de carga da abertura das inscrições
+
 ## Colocar no ar (`infra/README.md`)
 
 - [ ] E-mail institucional (SMTP) com SPF, DKIM e DMARC no domínio da Prefeitura
