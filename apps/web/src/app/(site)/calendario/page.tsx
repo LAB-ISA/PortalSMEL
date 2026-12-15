@@ -3,6 +3,7 @@ import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { PainelFiltros, type OpcaoEvento } from "@/components/site/calendario/PainelFiltros";
+import { DiaDaGrade } from "@/components/site/calendario/DiaDaGrade";
 import { CarrosselEventosMes } from "@/components/site/calendario/CarrosselEventosMes";
 import { eventosDoMes, MiniLogoFestival, PainelHoje, TopoCalendario } from "@/components/site/calendario/IdentidadeCalendario";
 import { Icone } from "@/components/ui/Icone";
@@ -11,6 +12,7 @@ import { fotoDaPagina } from "@/lib/api/capa";
 import { buscarEventos } from "@/lib/api/conteudo";
 import { listarMinhasInscricoes } from "@/lib/api/inscricoes";
 import { lerToken } from "@/lib/api/sessao";
+import { blocosDoDia, rotuloDoDia } from "@/lib/blocosDoDia";
 import { contagemDoEvento, hojeEmSaquarema } from "@/lib/contagem";
 import { filtrarAgenda, hrefCalendario, lerFiltrosCalendario, tirarFiltro, type FiltrosCalendario } from "@/lib/filtrosCalendario";
 import { inscricaoDaProva, minhasPorProva, soAsMinhas, type MinhaInscricaoNaProva } from "@/lib/minhasProvas";
@@ -31,7 +33,7 @@ import {
   semanasDoMes,
   textoMes,
 } from "@/lib/portal";
-import { ehDoFestival, resumoDoDia, textoDoDia } from "@/lib/temaEvento";
+import { ehDoFestival, resumoDoDia } from "@/lib/temaEvento";
 
 export const metadata: Metadata = { title: "Calendário" };
 
@@ -40,15 +42,6 @@ function opcoesDeModalidade(eventos: Evento[]) {
   return [
     ...new Map(eventos.flatMap((e) => e.modalidades).map((m) => [chaveModalidade(m.nome), m.nome])).entries(),
   ].sort((a, b) => a[1].localeCompare(b[1], "pt-BR"));
-}
-
-const MAX_POR_DIA = 3;
-
-/** Como no Google Agenda: só o horário de início antes do nome (ex.: "7h Surf"). */
-/** Texto completo da prova para o `title` e leitores de tela: "Surf, às 08:00, Festival de Verão, Praia de Itaúna". */
-function descricaoProva(item: ItemAgenda) {
-  const hora = horaInicio(item.horario);
-  return [item.titulo, hora && `às ${hora}`, item.evento, item.local].filter(Boolean).join(", ");
 }
 
 async function Calendario({ searchParams }: Pick<PageProps<"/calendario">, "searchParams">) {
@@ -179,6 +172,13 @@ async function Calendario({ searchParams }: Pick<PageProps<"/calendario">, "sear
                   const provas = porDia.get(d.iso) ?? [];
                   const ehHoje = d.iso === hoje;
                   const diaFestival = resumoDoDia(provas).tema === "festival";
+                  // Um bloco por evento no dia; cada prova leva a inscrição de quem está logado, para o painel do dia.
+                  const blocos = blocosDoDia(
+                    provas.map((p) => {
+                      const minha = inscricaoDaProva(mapaMinhas, p);
+                      return { ...p, inscricao: minha ? { situacao: minha.situacao, href: minha.href } : null };
+                    }),
+                  );
                   return (
                     <td
                       key={d.iso}
@@ -188,63 +188,15 @@ async function Calendario({ searchParams }: Pick<PageProps<"/calendario">, "sear
                         diaFestival ? "bg-linear-to-br from-amarelo-claro to-pink-claro" : !d.doMes && "bg-nevoa/50",
                       )}
                     >
-                      {provas.length > 0 && <span className="sr-only">{textoDoDia(d.iso, provas)}</span>}
-                      {diaFestival && <MiniLogoFestival className="absolute left-1 top-1 hidden w-7 sm:block" />}
-                      <div className="flex justify-center" aria-hidden={provas.length > 0 || undefined}>
-                        <span
-                          className={cx(
-                            "flex h-7 w-7 items-center justify-center rounded-full text-xs font-semibold",
-                            ehHoje ? "bg-azul text-white" : diaFestival ? "bg-white font-bold text-pink-profundo" : d.doMes ? "text-tinta" : "text-tinta-3",
-                          )}
-                          aria-current={ehHoje ? "date" : undefined}
-                        >
-                          {d.dia}
-                        </span>
-                      </div>
-                      {/* Celular: só um ponto por prova. */}
-                      {provas.length > 0 && (
-                        <div className="mt-1 flex flex-wrap justify-center gap-1 sm:hidden" aria-hidden>
-                          {provas.map((p) => (
-                            <span key={p.href} className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: p.cor }} />
-                          ))}
-                        </div>
-                      )}
-                      {/* Computador: etiquetas coloridas, como os eventos do Google Agenda. */}
-                      <ul className="mt-1 hidden flex-col gap-0.5 sm:flex">
-                        {provas.slice(0, MAX_POR_DIA).map((p) => (
-                          <li key={p.href}>
-                            <Link
-                              href={p.href}
-                              title={inscricaoDaProva(mapaMinhas, p) ? `${descricaoProva(p)}. Você está inscrito` : descricaoProva(p)}
-                              className="flex flex-col rounded px-1.5 py-0.5 text-xs leading-tight text-white hover:brightness-110"
-                              // Festival no rosa escuro dele (5,8:1 com o branco); os outros na cor do evento, escurecida.
-                              style={{ backgroundColor: ehDoFestival(p) ? "var(--color-pink-escuro)" : `color-mix(in srgb, ${p.cor} 85%, black)` }}
-                            >
-                              {/* Inscrito: só um sinal de certo no fim da linha do nome; o nome é que corta com reticências. */}
-                              <span className="flex min-w-0 items-center gap-1">
-                                <span className="truncate font-semibold">{p.titulo}</span>
-                                {inscricaoDaProva(mapaMinhas, p) && (
-                                  <span
-                                    aria-hidden
-                                    className="ml-auto flex size-3.5 shrink-0 items-center justify-center rounded-full bg-white"
-                                    style={{ color: ehDoFestival(p) ? "var(--color-pink-escuro)" : `color-mix(in srgb, ${p.cor} 85%, black)` }}
-                                  >
-                                    <Icone nome="check" tamanho={10} traco={3.4} />
-                                  </span>
-                                )}
-                              </span>
-                              {horaInicio(p.horario) && <span className="truncate text-[0.7rem] text-white">{horaInicio(p.horario)}</span>}
-                              <span className="sr-only">
-                                , {p.evento}, {p.local}
-                                {inscricaoDaProva(mapaMinhas, p) && `, você está inscrito, ${inscricaoDaProva(mapaMinhas, p)!.situacao}`}
-                              </span>
-                            </Link>
-                          </li>
-                        ))}
-                        {provas.length > MAX_POR_DIA && (
-                          <li className="px-1.5 text-xs font-semibold text-tinta-2">+{provas.length - MAX_POR_DIA} mais</li>
-                        )}
-                      </ul>
+                      {diaFestival && <MiniLogoFestival className="pointer-events-none absolute left-1 top-1 hidden w-7 sm:block" />}
+                      <DiaDaGrade
+                        dia={d.dia}
+                        rotulo={rotuloDoDia(d.iso, blocos)}
+                        blocos={blocos}
+                        classeNumero={
+                          ehHoje ? "bg-azul text-white" : diaFestival ? "bg-white font-bold text-pink-profundo" : d.doMes ? "text-tinta" : "text-tinta-3"
+                        }
+                      />
                     </td>
                   );
                 })}
