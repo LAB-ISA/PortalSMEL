@@ -1,4 +1,5 @@
-import { PrismaService } from './prisma.service';
+import { Prisma } from '@prisma/client';
+import { OPCOES_PRISMA, PrismaService } from './prisma.service';
 
 describe('PrismaService', () => {
   let service: PrismaService;
@@ -32,6 +33,14 @@ describe('PrismaService', () => {
 
     await expect(service.onModuleInit()).rejects.toThrow(
       'Falha de conexão MySQL',
+    );
+  });
+
+  it('usa READ COMMITTED nas transações: a contagem depois do FOR UPDATE enxerga o que já foi gravado', () => {
+    // Em REPEATABLE READ (padrão do MySQL) a foto da transação nasce na primeira leitura, antes da trava da categoria,
+    // e a contagem de vagas não via as inscrições gravadas no meio: o teste de carga encheu 38 de 20 vagas.
+    expect(OPCOES_PRISMA.transactionOptions?.isolationLevel).toBe(
+      Prisma.TransactionIsolationLevel.ReadCommitted,
     );
   });
 });
