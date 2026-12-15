@@ -135,6 +135,10 @@ describe('AvisosService', () => {
       expect(linkConfiavel('https://gov.br.golpe.com/login', site)).toBe(false);
       expect(linkConfiavel('https://falsogov.br/login', site)).toBe(false);
       expect(linkConfiavel('http://www.saquarema.rj.gov.br/', site)).toBe(false);
+      // Truques de endereço: usuário antes do @, porta e maiúsculas.
+      expect(linkConfiavel('https://www.gov.br@golpe.com/login', site)).toBe(false);
+      expect(linkConfiavel('https://golpe.com/?u=https://gov.br', site)).toBe(false);
+      expect(linkConfiavel('https://WWW.GOV.BR:443/servicos', site)).toBe(true);
     });
 
     it('gestor não manda link de fora do site, da Prefeitura ou do gov.br (já na prévia)', async () => {

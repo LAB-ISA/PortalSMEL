@@ -11,24 +11,27 @@ export function linksDoTexto(texto: string): string[] {
   return [...new Set(achados.map((l) => l.replace(/[.,;:!?)\]}]+$/, '')))];
 }
 
+/**
+ * Host de um endereço http(s), sem usuário (`https://gov.br@golpe.com` é golpe.com) e sem porta, em minúsculas; null se
+ * não for um endereço. Sem `URL` porque este pacote compila sem as bibliotecas do navegador e do Node.
+ */
+function partesDe(endereco: string): { https: boolean; host: string } | null {
+  const m = /^(https?):\/\/([^/?#]*)/i.exec(endereco.trim());
+  if (!m) return null;
+  const autoridade = m[2].slice(m[2].lastIndexOf('@') + 1);
+  const host = autoridade.replace(/:\d*$/, '').toLowerCase();
+  if (!/^[a-z0-9.-]+$/.test(host)) return null;
+  return { https: m[1].toLowerCase() === 'https', host };
+}
+
 /** Só https, e o host é um dos domínios (ou subdomínio dele). `outros`: o host do próprio site. */
 export function linkConfiavel(link: string, outros: string[] = []): boolean {
-  let url: URL;
-  try {
-    url = new URL(link);
-  } catch {
-    return false;
-  }
-  if (url.protocol !== 'https:') return false;
-  const host = url.hostname.toLowerCase();
-  return [...DOMINIOS_CONFIAVEIS_AVISO, ...outros].some((d) => host === d || host.endsWith(`.${d}`));
+  const partes = partesDe(link);
+  if (!partes?.https) return false;
+  return [...DOMINIOS_CONFIAVEIS_AVISO, ...outros].some((d) => partes.host === d || partes.host.endsWith(`.${d}`));
 }
 
 /** Host de um endereço (`https://portal.x.br/` → `portal.x.br`), ou null se não for um endereço. */
 export function hostDe(endereco: string | undefined): string | null {
-  try {
-    return endereco ? new URL(endereco).hostname.toLowerCase() : null;
-  } catch {
-    return null;
-  }
+  return endereco ? (partesDe(endereco)?.host ?? null) : null;
 }
