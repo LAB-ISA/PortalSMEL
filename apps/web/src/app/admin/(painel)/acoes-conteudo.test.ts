@@ -198,6 +198,20 @@ describe("documentos exigidos e tipos de documento", () => {
     expect(updateTag).toHaveBeenCalledWith("galeria");
   });
 
+  it("salvarEvento manda a abertura em horário de Brasília e o fechamento vazio como null", async () => {
+    api.mockResolvedValueOnce({});
+    const r = await salvarEvento({}, form({ id: ID, nome: "Festival de Verão", abreEm: "2026-12-20T09:00", fechaEm: "" }));
+    expect(r.ok).toBe(true);
+    expect(api.mock.calls[0][1].corpo).toMatchObject({ inscricoesInicio: "2026-12-20T09:00:00-03:00", inscricoesFim: null });
+    expect(updateTag).toHaveBeenCalledWith("eventos");
+  });
+
+  it("salvarEvento com data de abertura inválida não chama a API", async () => {
+    const r = await salvarEvento({}, form({ id: ID, nome: "Festival de Verão", abreEm: "xx", fechaEm: "" }));
+    expect(r.erro).toBe("Data e hora de abertura inválidas.");
+    expect(api).not.toHaveBeenCalled();
+  });
+
   it("criarTipoDocumento manda nome, descrição e se vale para todas as inscrições", async () => {
     api.mockResolvedValueOnce({});
     const r = await criarTipoDocumento({}, form({ nome: "Carteira da federação", descricao: "", reaproveitavel: "nao" }));

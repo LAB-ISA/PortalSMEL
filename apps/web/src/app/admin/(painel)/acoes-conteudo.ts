@@ -4,6 +4,7 @@ import { CHAVES_FOTO_CAPA, hostDe, linkConfiavel, linksDoTexto, problemaDaSenha,
 import { corpoDoResultado } from "@/lib/resultado-envio";
 import { refresh, updateTag } from "next/cache";
 import { redirect } from "next/navigation";
+import { dataHoraLocalParaISO } from "@/lib/data-hora-brasilia";
 import { api, ErroApi } from "@/lib/api/cliente";
 import { lerToken } from "@/lib/api/sessao";
 import { lerAparencia } from "@/lib/aparencia-modalidade";
@@ -62,8 +63,21 @@ export async function salvarEvento(_estado: EstadoFormulario, form: FormData): P
     ["nome", "edicao", "resumo", "periodo", "local", "dataInicio", "dataFim"].map((c) => [c, texto(form, c)]),
   );
   if (!id) return { erro: "Evento inválido.", valores };
+  // Abertura e fechamento das inscrições do evento inteiro (campos datetime-local, horário de Brasília).
+  const corpo: Record<string, string | null> = { ...valores };
+  for (const [campo, nomeApi, rotulo] of [
+    ["abreEm", "inscricoesInicio", "abertura"],
+    ["fechaEm", "inscricoesFim", "fechamento"],
+  ] as const) {
+    if (!form.has(campo)) continue;
+    const valor = texto(form, campo);
+    valores[campo] = valor;
+    const iso = dataHoraLocalParaISO(valor);
+    if (iso === "invalida") return { erro: `Data e hora de ${rotulo} inválidas.`, valores };
+    corpo[nomeApi] = iso;
+  }
   try {
-    await api(`/admin/eventos/${id}`, { metodo: "PATCH", token: await token(), corpo: valores });
+    await api(`/admin/eventos/${id}`, { metodo: "PATCH", token: await token(), corpo });
   } catch (e) {
     return { erro: mensagemDeErro(e), valores };
   }
