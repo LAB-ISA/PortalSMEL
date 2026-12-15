@@ -1,6 +1,6 @@
 "use server";
 
-import { CHAVES_FOTO_CAPA, problemaDaSenha, TIPOS_MODALIDADE, type Resultado, type TipoModalidade } from "@festival-de-verao/shared-types";
+import { CHAVES_FOTO_CAPA, hostDe, linkConfiavel, linksDoTexto, problemaDaSenha, TIPOS_MODALIDADE, type Resultado, type TipoModalidade } from "@festival-de-verao/shared-types";
 import { corpoDoResultado } from "@/lib/resultado-envio";
 import { refresh, updateTag } from "next/cache";
 import { redirect } from "next/navigation";
@@ -402,6 +402,18 @@ const pessoas = (n: number) => `${n} ${n === 1 ? "pessoa" : "pessoas"}`;
  * Aviso por e-mail aos inscritos de uma modalidade (ou categoria). Primeiro pergunta à API quantas pessoas recebem e
  * devolve a pergunta para a tela confirmar; com `confirmado=sim`, envia (a API põe na fila e começa a mandar).
  */
+/** Links da mensagem para a confirmação, com alerta para os que saem do site, da Prefeitura e do gov.br. */
+function avisoDosLinks(mensagem: string): string {
+  const links = linksDoTexto(mensagem);
+  if (!links.length) return "";
+  const site = hostDe(process.env.SITE_URL);
+  const fora = links.filter((l) => !linkConfiavel(l, site ? [site] : []));
+  const alerta = fora.length
+    ? ` Atenção: ${fora.join(", ")} ${fora.length > 1 ? "levam" : "leva"} para fora do site da Prefeitura. Confira se o endereço está certo.`
+    : "";
+  return ` Links na mensagem: ${links.join(", ")}.${alerta}`;
+}
+
 export async function enviarAviso(_estado: EstadoFormulario, form: FormData): Promise<EstadoFormulario> {
   const valores = {
     modalidadeId: texto(form, "modalidadeId"),
@@ -434,7 +446,7 @@ export async function enviarAviso(_estado: EstadoFormulario, form: FormData): Pr
     });
     if (!confirmado) {
       if (r.destinatarios === 0) return { erro: "Ninguém para avisar com essa escolha (nenhuma inscrição ativa).", valores };
-      return { confirmar: `O aviso vai para ${pessoas(r.destinatarios)} por e-mail. Confere o texto e confirma o envio?`, valores };
+      return { confirmar: `O aviso vai para ${pessoas(r.destinatarios)} por e-mail.${avisoDosLinks(valores.mensagem)} Confere o texto e confirma o envio?`, valores };
     }
     return concluir([], `Aviso enviado para ${pessoas(r.destinatarios)}. Os e-mails saem em alguns minutos; acompanhe abaixo.`);
   } catch (e) {

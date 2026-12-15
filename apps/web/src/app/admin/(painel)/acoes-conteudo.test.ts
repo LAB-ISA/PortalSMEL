@@ -227,6 +227,22 @@ describe("documentos exigidos e tipos de documento", () => {
     expect(r.valores).toMatchObject({ modalidadeId: ID, categoriaId: "", listaEspera: "nao" });
   });
 
+  it("enviarAviso mostra na confirmação os links da mensagem e avisa dos que levam para fora do site da Prefeitura", async () => {
+    api.mockResolvedValueOnce({ destinatarios: 5 });
+    const r = await enviarAviso(
+      {},
+      form({ modalidadeId: ID, assunto: "Tabela", mensagem: "Veja https://www.saquarema.rj.gov.br/tabela e responda https://forms.gle/abc." }),
+    );
+    expect(r.confirmar).toContain("Links na mensagem: https://www.saquarema.rj.gov.br/tabela, https://forms.gle/abc.");
+    expect(r.confirmar).toContain("Atenção: https://forms.gle/abc leva para fora do site da Prefeitura");
+  });
+
+  it("enviarAviso sem link não fala de links", async () => {
+    api.mockResolvedValueOnce({ destinatarios: 5 });
+    const r = await enviarAviso({}, form({ modalidadeId: ID, assunto: "Prova", mensagem: "A prova começa às 8h na Vila." }));
+    expect(r.confirmar).not.toContain("Links");
+  });
+
   it("enviarAviso confirmado manda de verdade (com categoria e lista de espera)", async () => {
     const CAT = "7a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d";
     api.mockResolvedValueOnce({ id: "a-1", destinatarios: 3 });
