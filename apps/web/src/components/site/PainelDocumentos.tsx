@@ -51,58 +51,67 @@ function LinhaDocumento({
     form.current?.requestSubmit();
   }
 
-  // Uma linha só de estado, no lugar do "Nenhum arquivo enviado" repetido: o selo ao lado já diz o status.
+  // Linha embaixo do nome: o que falta ou quando foi enviado. O selo fica numa coluna fixa à direita.
   const estado =
     doc.status === "pendente"
       ? "Falta enviar"
       : doc.status === "recusado"
-        ? "Recusado: envie um arquivo novo"
-        : doc.status === "em_analise"
-          ? `Enviado em ${doc.enviadoEm ?? "—"} · aguardando análise`
-          : `Aprovado · enviado em ${doc.enviadoEm ?? "—"}`;
+        ? "Envie um arquivo novo"
+        : doc.enviadoEm
+          ? `Enviado em ${doc.enviadoEm}`
+          : "Enviado";
   const rotuloEnvio = enviando ? "Enviando…" : doc.status === "recusado" ? "Enviar novamente" : doc.status === "pendente" ? "Enviar arquivo" : "Substituir";
+  const selo = naoExigidoPendente ? (
+    <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-sm bg-nevoa px-2 py-0.5 text-xs font-bold text-tinta-2 ring-1 ring-inset ring-linha">
+      {statusDocumento.pendente.rotulo}
+    </span>
+  ) : (
+    <DocumentoSelo status={doc.status} />
+  );
 
   return (
     <li>
-      <article className={cx("flex flex-col gap-3 rounded-md border bg-white p-4 sm:p-5", alerta ? "border-2 border-tinta" : "border-linha")}>
-        <div className="flex flex-col gap-4">
-          {/* Ícone, nome e estado; o selo fica sempre no mesmo lugar, logo depois do nome. */}
-          <div className="flex min-w-0 flex-1 items-start gap-3">
-            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md bg-nevoa text-tinta-2">
+      <article className={cx("flex flex-col gap-2 rounded-md border bg-white px-4 py-3", alerta ? "border-2 border-tinta" : "border-linha")}>
+        {/*
+          Computador (md+): uma linha em colunas fixas, iguais em todos os cartões, para tudo alinhar:
+          [ícone + nome + estado] [selo] [ações]. Celular: nome e selo, estado, e as ações em largura total.
+        */}
+        <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-3 md:grid-cols-[minmax(0,1fr)_8.5rem_17rem]">
+          <div className="flex min-w-0 items-center gap-3">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-nevoa text-tinta-2">
               <Icone nome="documento" />
             </span>
-            <div className="flex min-w-0 flex-col gap-1">
-              <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                <h3 className="font-bold">{doc.tipo}</h3>
-                {naoExigidoPendente ? (
-                  <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-sm bg-nevoa px-2 py-0.5 text-xs font-bold text-tinta-2 ring-1 ring-inset ring-linha">
-                    {statusDocumento.pendente.rotulo}
-                  </span>
-                ) : (
-                  <DocumentoSelo status={doc.status} />
+            <div className="flex min-w-0 flex-col">
+              <h3 className="font-bold leading-snug">{doc.tipo}</h3>
+              <p className="text-sm text-tinta-2">
+                {estado}
+                {doc.arquivo && (
+                  <>
+                    {" · "}
+                    <a href={`/arquivos/documentos/${encodeURIComponent(doc.id)}`} target="_blank" rel="noopener" className="font-semibold text-azul-escuro underline underline-offset-2">
+                      Ver arquivo<span className="sr-only">: {doc.tipo}</span>
+                    </a>
+                  </>
                 )}
-              </div>
-              <p className="text-sm text-tinta-2">{estado}</p>
-              {doc.arquivo && <p className="truncate text-xs text-tinta-3">{doc.arquivo}</p>}
+              </p>
+              {doc.tipoSlug === "atestado-medico" && doc.status !== "aprovado" && (
+                <p className="text-xs text-tinta-3">Com assinatura, carimbo e CRM do médico, emitido há menos de 6 meses.</p>
+              )}
             </div>
           </div>
+          <div className="justify-self-end md:justify-self-start">{selo}</div>
 
-          {/* Ações embaixo, alinhadas à direita; no celular, em largura total. */}
-          <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:justify-end [&_a]:whitespace-nowrap [&_label]:whitespace-nowrap [&_button]:whitespace-nowrap">
-            {doc.arquivo && (
-              <a href={`/arquivos/documentos/${encodeURIComponent(doc.id)}`} target="_blank" rel="noopener" className={cx(botao("fantasma", "sm"), "max-sm:w-full")}>
-                <Icone nome="olho" tamanho={16} /> Ver arquivo
-              </a>
-            )}
+          {/* Ações: coluna fixa à direita no computador; no celular, linha inteira com os botões lado a lado. */}
+          <div className="col-span-2 flex md:col-span-1 md:justify-end [&_button]:whitespace-nowrap [&_label]:whitespace-nowrap">
             {doc.status !== "aprovado" && (
-              <form ref={form} action={acao} className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+              <form ref={form} action={acao} className="grid w-full grid-cols-2 gap-2 md:flex md:w-auto md:justify-end">
                 <input type="hidden" name="tipoSlug" value={doc.tipoSlug} />
                 {dependenteId && <input type="hidden" name="dependenteId" value={dependenteId} />}
                 <input type="hidden" name="limiteBytes" value={limiteBytes} />
                 <label
                   className={cx(
                     botao(doc.status === "pendente" || doc.status === "recusado" ? "principal" : "secundario", "sm"),
-                    "cursor-pointer max-sm:w-full has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-azul",
+                    "cursor-pointer has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-azul",
                     enviando && "pointer-events-none opacity-60",
                   )}
                 >
@@ -118,7 +127,7 @@ function LinhaDocumento({
                   <Icone nome="upload" tamanho={16} />
                   {rotuloEnvio}
                 </label>
-                <BotaoCamera nome="arquivo_camera" descricao={doc.tipo} desativado={enviando} aoEscolher={escolher} className="max-sm:w-full" />
+                <BotaoCamera nome="arquivo_camera" descricao={doc.tipo} desativado={enviando} aoEscolher={escolher} />
               </form>
             )}
           </div>
@@ -133,13 +142,6 @@ function LinhaDocumento({
           </p>
         )}
 
-        {/* A regra do atestado fica junto do atestado, não na lista geral. */}
-        {doc.tipoSlug === "atestado-medico" && doc.status !== "aprovado" && (
-          <p className="flex items-start gap-2 rounded-md bg-nevoa p-3 text-sm text-tinta-2">
-            <Icone nome="alerta" tamanho={16} className="mt-0.5 shrink-0" />
-            Com assinatura, carimbo e CRM do médico, emitido há menos de 6 meses.
-          </p>
-        )}
 
         {doc.inscricoes.length > 0 && (
           <div className="flex flex-wrap items-center gap-1.5 text-xs">
@@ -175,7 +177,7 @@ export function PainelDocumentos({
 
   return (
     <div className="flex flex-col gap-6">
-      <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4 xl:grid-cols-2">
+      <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         {contagem.map(({ status, total }) => {
           const s = statusDocumento[status];
           return (
