@@ -12,6 +12,7 @@ import { JwtService } from '@nestjs/jwt';
 import { AdminRole, Prisma } from '@prisma/client';
 import {
   bloqueioPorOrigem,
+  DESBLOQUEAR_LOGIN,
   exigirLoginLiberado,
   registrarLoginCerto,
   registrarSenhaErrada,
@@ -317,12 +318,16 @@ export class AdminAuthService {
       // Senha trocada pela administração: as sessões abertas do gestor deixam de valer.
       data.senhaAlteradaEm = new Date();
       data.deveTrocarSenha = true;
+      // Quem pediu senha nova costuma ter se trancado errando a antiga: libera a conta e os IPs.
+      Object.assign(data, DESBLOQUEAR_LOGIN);
     }
 
-    return this.prisma.adminUser.update({
+    const atualizado = await this.prisma.adminUser.update({
       where: { id },
       data,
       select: GESTOR_SELECT,
     });
+    if (dto.senha !== undefined) bloqueioPorOrigem.limparConta(`admin:${id}`);
+    return atualizado;
   }
 }
