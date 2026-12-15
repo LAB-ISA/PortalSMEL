@@ -57,7 +57,7 @@ export interface IntegrantePainelItem {
   ehResponsavel: boolean;
   menor: boolean;
   dependente: boolean;
-  /** Só os dígitos; null para quem não tem CPF cadastrado. Serve à busca do check-in. */
+  /** Mascarado (`***.456.789-**`, LGPD); null para quem não tem CPF cadastrado. Serve à busca do check-in. */
   cpf: string | null;
   /** AAAA-MM-DD */
   dataNascimento: string;
@@ -66,6 +66,7 @@ export interface IntegrantePainelItem {
   telefone: string | null;
   cidade: string | null;
   responsavelNome: string | null;
+  /** Mascarado, como `cpf`. */
   responsavelCpf: string | null;
   responsavelParentesco: string | null;
   responsavelEmail: string | null;

@@ -1,5 +1,7 @@
 import { BadRequestException, ForbiddenException, NotFoundException } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { Test } from '@nestjs/testing';
+import { linkConfiavel, linksDoTexto } from '@festival-de-verao/shared-types';
 import { AdminRole } from '@prisma/client';
 import { STATUS_ATIVOS, STATUS_QUE_OCUPAM_VAGA } from '../common/constants/inscricao-vagas.constants';
 import { FilaEmailService } from '../mail/fila-email.service';
@@ -52,6 +54,7 @@ describe('AvisosService', () => {
         { provide: PrismaService, useValue: mockPrisma },
         { provide: FilaEmailService, useValue: mockFila },
         { provide: MailService, useValue: mockMail },
+        { provide: ConfigService, useValue: { get: (k: string) => (k === 'FRONTEND_URL' ? 'https://portal.exemplo.com.br' : undefined) } },
       ],
     }).compile();
     service = module.get(AvisosService);
@@ -115,6 +118,42 @@ describe('AvisosService', () => {
     await expect(service.enviar(admin, dto({ categoriaId: '33333333-3333-4333-8333-333333333333' }))).rejects.toBeInstanceOf(BadRequestException);
     mockPrisma.modalidade.findUnique.mockResolvedValueOnce(null);
     await expect(service.enviar(admin, dto())).rejects.toBeInstanceOf(NotFoundException);
+  });
+
+  describe('links na mensagem', () => {
+    const comLink = (link: string) => dto({ previa: true, mensagem: `Confira a nova tabela em ${link}. Até domingo!` });
+
+    it('acha os links do texto (sem a pontuação do fim) e diz quais são do site, da Prefeitura ou do gov.br', () => {
+      expect(linksDoTexto('Veja https://a.gov.br/x, e https://b.com/y). Fim https://a.gov.br/x')).toEqual([
+        'https://a.gov.br/x',
+        'https://b.com/y',
+      ]);
+      const site = ['portal.exemplo.com.br'];
+      expect(linkConfiavel('https://www.saquarema.rj.gov.br/noticia', site)).toBe(true);
+      expect(linkConfiavel('https://www.gov.br/esporte', site)).toBe(true);
+      expect(linkConfiavel('https://portal.exemplo.com.br/eventos', site)).toBe(true);
+      expect(linkConfiavel('https://gov.br.golpe.com/login', site)).toBe(false);
+      expect(linkConfiavel('https://falsogov.br/login', site)).toBe(false);
+      expect(linkConfiavel('http://www.saquarema.rj.gov.br/', site)).toBe(false);
+      // Truques de endereço: usuário antes do @, porta e maiúsculas.
+      expect(linkConfiavel('https://www.gov.br@golpe.com/login', site)).toBe(false);
+      expect(linkConfiavel('https://golpe.com/?u=https://gov.br', site)).toBe(false);
+      expect(linkConfiavel('https://WWW.GOV.BR:443/servicos', site)).toBe(true);
+    });
+
+    it('gestor não manda link de fora do site, da Prefeitura ou do gov.br (já na prévia)', async () => {
+      mockPrisma.modalidade.findUnique.mockResolvedValue(modalidade('gestor-1'));
+      mockPrisma.inscricao.findMany.mockResolvedValue(inscricoes);
+      await expect(service.enviar(gestor, comLink('https://bit.ly/pix-inscricao'))).rejects.toThrow(/bit\.ly/);
+      await expect(service.enviar(gestor, comLink('https://portal.exemplo.com.br/eventos'))).resolves.toEqual({ destinatarios: 2 });
+      await expect(service.enviar(gestor, comLink('https://www.saquarema.rj.gov.br/esporte'))).resolves.toEqual({ destinatarios: 2 });
+    });
+
+    it('a administração geral pode mandar qualquer link', async () => {
+      mockPrisma.modalidade.findUnique.mockResolvedValue(modalidade());
+      mockPrisma.inscricao.findMany.mockResolvedValue(inscricoes);
+      await expect(service.enviar(admin, comLink('https://forms.gle/abc123'))).resolves.toEqual({ destinatarios: 2 });
+    });
   });
 
   it('histórico do evento com quem mandou e quantos saíram, estão na fila ou falharam (gestor vê só os dele)', async () => {

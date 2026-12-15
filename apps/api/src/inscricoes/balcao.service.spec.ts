@@ -1,6 +1,7 @@
 import { BadRequestException, ConflictException, ForbiddenException, NotFoundException } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { AdminRole } from '@prisma/client';
+import { HistoricoService } from '../historico/historico.service';
 import { MailService } from '../mail/mail.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { BalcaoService } from './balcao.service';
@@ -25,6 +26,7 @@ describe('BalcaoService', () => {
   const mockInscricoes = { criar: jest.fn(), enviarDocumento: jest.fn(), buscarMinha: jest.fn() };
   const mockEstado = { registrar: jest.fn() };
   const mockMail = { avisar: jest.fn() };
+  const mockHistorico = { registrar: jest.fn() };
 
   beforeEach(async () => {
     jest.clearAllMocks();
@@ -35,6 +37,7 @@ describe('BalcaoService', () => {
         { provide: InscricoesService, useValue: mockInscricoes },
         { provide: InscricaoEstadoService, useValue: mockEstado },
         { provide: MailService, useValue: mockMail },
+        { provide: HistoricoService, useValue: mockHistorico },
       ],
     }).compile();
     service = module.get(BalcaoService);
@@ -49,7 +52,7 @@ describe('BalcaoService', () => {
         dataNascimento: new Date('1990-05-10T00:00:00Z'),
         ativo: true,
       });
-      expect(await service.buscarPessoa('529.982.247-25')).toEqual({
+      expect(await service.buscarPessoa('529.982.247-25', admin)).toEqual({
         id: USER,
         nomeCompleto: 'Maria Souza',
         dataNascimento: '1990-05-10',
@@ -64,13 +67,34 @@ describe('BalcaoService', () => {
         dataNascimento: new Date('1990-05-10T00:00:00Z'),
         ativo: true,
       });
-      expect((await service.buscarPessoa(CPF)).email).toBeNull();
+      expect((await service.buscarPessoa(CPF, admin)).email).toBeNull();
+    });
+
+    it('cada consulta achada fica no histórico com quem buscou, sem o CPF e sem o nome', async () => {
+      mockPrisma.user.findUnique.mockResolvedValueOnce({
+        id: USER,
+        nomeCompleto: 'Maria Souza',
+        email: 'maria.souza@gmail.com',
+        dataNascimento: new Date('1990-05-10T00:00:00Z'),
+        ativo: true,
+      });
+      await service.buscarPessoa(CPF, gestor);
+      expect(mockHistorico.registrar).toHaveBeenCalledWith(gestor, {
+        tipo: 'pessoa_consultada',
+        alvo: 'pessoa',
+        alvoId: USER,
+        descricao: 'Conta consultada pelo CPF no balcão.',
+      });
+      const texto = JSON.stringify(mockHistorico.registrar.mock.calls);
+      expect(texto).not.toContain(CPF);
+      expect(texto).not.toContain('Maria');
     });
 
     it('CPF inválido é 400; não achou é 404', async () => {
-      await expect(service.buscarPessoa('123')).rejects.toBeInstanceOf(BadRequestException);
+      await expect(service.buscarPessoa('123', admin)).rejects.toBeInstanceOf(BadRequestException);
       mockPrisma.user.findUnique.mockResolvedValueOnce(null);
-      await expect(service.buscarPessoa(CPF)).rejects.toBeInstanceOf(NotFoundException);
+      await expect(service.buscarPessoa(CPF, admin)).rejects.toBeInstanceOf(NotFoundException);
+      expect(mockHistorico.registrar).not.toHaveBeenCalled();
     });
 
     it('cria a conta já confirmada, com aceite registrado; sem e-mail usa o endereço técnico e não avisa', async () => {

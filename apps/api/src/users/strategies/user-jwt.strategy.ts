@@ -3,6 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import { PassportStrategy } from '@nestjs/passport';
 import { ExtractJwt, Strategy } from 'passport-jwt';
 import { sessaoEncerrada } from '../../common/utils/sessao-encerrada.util';
+import { tokenRevogado } from '../../common/utils/token-revogado.util';
 import { PrismaService } from '../../prisma/prisma.service';
 import { resolveUserJwtSecret } from '../user-jwt.config';
 
@@ -12,6 +13,8 @@ export interface UserJwtPayload {
   type: 'USER';
   /** Emitido em (segundos), posto pelo jsonwebtoken. */
   iat?: number;
+  /** Identificador da sessão (encerrada pelo "Sair" quando está em tokens_revogados). */
+  jti?: string;
 }
 
 export interface AuthenticatedUser {
@@ -59,7 +62,10 @@ export class UserJwtStrategy extends PassportStrategy(Strategy, 'user-jwt') {
     }
 
     // Sessão aberta antes da última troca de senha ou do último "sair de todos os aparelhos" não vale mais.
-    if (sessaoEncerrada(payload.iat, user.senhaAlteradaEm, user.sessoesEncerradasEm)) {
+    if (
+      sessaoEncerrada(payload.iat, user.senhaAlteradaEm, user.sessoesEncerradasEm) ||
+      (await tokenRevogado(this.prisma, payload.jti))
+    ) {
       throw new UnauthorizedException('Sessão encerrada. Entre de novo.');
     }
 

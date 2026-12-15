@@ -12,6 +12,9 @@ describe('AdminJwtStrategy', () => {
     adminUser: {
       findUnique: jest.fn(),
     },
+    tokenRevogado: {
+      findUnique: jest.fn().mockResolvedValue(null),
+    },
   };
 
   const mockConfigService = {
@@ -59,6 +62,26 @@ describe('AdminJwtStrategy', () => {
       email: 'admin@saquarema.rj.gov.br',
       role: AdminRole.ADMIN,
     });
+  });
+
+  it('recusa token de sessão do painel encerrada pelo "Sair"', async () => {
+    mockPrisma.adminUser.findUnique.mockResolvedValueOnce({
+      id: 'admin-1',
+      nome: 'Administrador Geral',
+      email: 'admin@saquarema.rj.gov.br',
+      role: AdminRole.ADMIN,
+      ativo: true,
+    });
+    mockPrisma.tokenRevogado.findUnique.mockResolvedValueOnce({ jti: 'sessao-9' });
+    await expect(
+      strategy.validate({
+        sub: 'admin-1',
+        email: 'admin@saquarema.rj.gov.br',
+        role: AdminRole.ADMIN,
+        type: 'ADMIN_USER',
+        jti: 'sessao-9',
+      }),
+    ).rejects.toThrow(UnauthorizedException);
   });
 
   it('rejeita token do contexto USER antes mesmo de consultar admin_users', async () => {

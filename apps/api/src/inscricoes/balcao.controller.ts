@@ -25,9 +25,13 @@ export class BalcaoController {
   constructor(private readonly service: BalcaoService) {}
 
   @Get('pessoa')
-  @ApiOperation({ summary: 'Busca a conta da pessoa pelo CPF (e-mail mascarado)' })
-  buscarPessoa(@Query() query: BuscarPessoaBalcaoQueryDto): Promise<PessoaBalcao> {
-    return this.service.buscarPessoa(query.cpf);
+  @Throttle({ default: { limit: 30, ttl: 60_000 } })
+  @ApiOperation({ summary: 'Busca a conta da pessoa pelo CPF (e-mail mascarado; a consulta fica no histórico)' })
+  buscarPessoa(
+    @CurrentAdmin() admin: AuthenticatedAdmin,
+    @Query() query: BuscarPessoaBalcaoQueryDto,
+  ): Promise<PessoaBalcao> {
+    return this.service.buscarPessoa(query.cpf, admin);
   }
 
   @Post('pessoa')

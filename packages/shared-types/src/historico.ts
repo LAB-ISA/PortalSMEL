@@ -17,6 +17,7 @@ export const TIPOS_ACAO_ADMIN = [
   'conta_excluida',
   'foto_enviada',
   'foto_removida',
+  'pessoa_consultada',
 ] as const;
 export type TipoAcaoAdmin = (typeof TIPOS_ACAO_ADMIN)[number];
 
@@ -37,6 +38,7 @@ export const ROTULO_ACAO_ADMIN: Record<TipoAcaoAdmin, string> = {
   conta_excluida: 'Conta excluída a pedido',
   foto_enviada: 'Foto enviada à galeria',
   foto_removida: 'Foto removida da galeria',
+  pessoa_consultada: 'Conta consultada pelo CPF no balcão',
 };
 
 export type AlvoAcaoAdmin = 'documento' | 'inscricao' | 'categoria' | 'modalidade' | 'turma' | 'matricula' | 'pessoa' | 'foto';

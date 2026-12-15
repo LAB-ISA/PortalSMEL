@@ -38,7 +38,7 @@ export class AuthService {
     private readonly codigoPainel: CodigoPainelService,
   ) {}
 
-  async login(dto: LoginUnicoDto): Promise<RespostaLoginUnico> {
+  async login(dto: LoginUnicoDto, ip?: string): Promise<RespostaLoginUnico> {
     const email = dto.email.trim().toLowerCase();
 
     const [admin, user] = await Promise.all([
@@ -90,7 +90,7 @@ export class AuthService {
       if (!admin.ativo) {
         throw new UnauthorizedException("E-mail ou senha inválidos.");
       }
-      await this.adminAuthService.conferirSenha(admin, senhaValida);
+      await this.adminAuthService.conferirSenha(admin, senhaValida, ip);
 
       const entrar = (): RespostaLoginUnico => ({
         tipo: "admin",
@@ -132,7 +132,7 @@ export class AuthService {
       if (!user.ativo) {
         throw new UnauthorizedException("E-mail ou senha inválidos.");
       }
-      await this.usersService.conferirSenha(user, senhaValida);
+      await this.usersService.conferirSenha(user, senhaValida, ip);
 
       // Só depois da senha certa: não revela a quem não sabe a senha que a conta existe
       if (!user.emailConfirmadoEm) {

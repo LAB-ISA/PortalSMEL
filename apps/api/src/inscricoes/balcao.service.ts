@@ -7,6 +7,7 @@ import { AuthenticatedAdmin } from '../admin-auth/strategies/admin-jwt.strategy'
 import { limparCpf, validarCpf } from '../common/utils/cpf.util';
 import { calcularIdadeExataEmData, parseDataNascimentoUtc } from '../common/utils/idade.util';
 import type { ArquivoRecebido } from '../documentos-pessoa/documentos-pessoa.service';
+import { HistoricoService } from '../historico/historico.service';
 import { DOMINIO_SEM_EMAIL, MailService } from '../mail/mail.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { CriarPessoaBalcaoDto, InscreverBalcaoDto } from './dtos/balcao.dto';
@@ -37,13 +38,21 @@ export class BalcaoService {
     private readonly inscricoes: InscricoesService,
     private readonly estado: InscricaoEstadoService,
     private readonly mail: MailService,
+    private readonly historico: HistoricoService,
   ) {}
 
-  async buscarPessoa(cpfInformado: string): Promise<PessoaBalcao> {
+  /** Acha a conta pelo CPF. Cada consulta achada vai para o histórico (quem buscou e quando), sem o CPF e sem o nome. */
+  async buscarPessoa(cpfInformado: string, admin: { id: string; nome: string }): Promise<PessoaBalcao> {
     const cpf = limparCpf(cpfInformado);
     if (!validarCpf(cpf)) throw new BadRequestException('Informe um CPF válido.');
     const u = await this.prisma.user.findUnique({ where: { cpf }, select: { ...SELECT_PESSOA, ativo: true } });
     if (!u || !u.ativo) throw new NotFoundException('Nenhuma conta com este CPF. Cadastre a pessoa.');
+    await this.historico.registrar(admin, {
+      tipo: 'pessoa_consultada',
+      alvo: 'pessoa',
+      alvoId: u.id,
+      descricao: 'Conta consultada pelo CPF no balcão.',
+    });
     return pessoa(u);
   }
 

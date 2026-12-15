@@ -12,6 +12,7 @@ import { MailService } from '../mail/mail.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { CODIGO_CADASTRO_RECUSADO } from '@festival-de-verao/shared-types';
 import { UsersService } from './users.service';
+import { bloqueioPorOrigem } from '../common/utils/bloqueio-login.util';
 
 jest.mock('bcryptjs', () => {
   const actual = jest.requireActual('bcryptjs');
@@ -37,10 +38,15 @@ describe('UsersService', () => {
     adminUser: {
       findUnique: jest.fn(),
     },
+    tokenRevogado: {
+      createMany: jest.fn().mockResolvedValue({ count: 1 }),
+      deleteMany: jest.fn().mockResolvedValue({ count: 0 }),
+    },
   };
 
   const mockJwtService = {
     sign: jest.fn(() => 'jwt.token.mock'),
+    decode: jest.fn(),
   };
 
   const mockMailService = {
@@ -310,11 +316,33 @@ describe('UsersService', () => {
         expect(mockPrisma.user.update).not.toHaveBeenCalled();
       });
 
-      it('a 5ª senha errada seguida bloqueia a conta por 15 minutos', async () => {
-        mockPrisma.user.findUnique.mockResolvedValueOnce(await conta({ tentativasLogin: 4 }));
-        mockPrisma.user.update.mockResolvedValueOnce({ tentativasLogin: 5 }).mockResolvedValueOnce({ tentativasLogin: 0 });
+      it('5 senhas erradas do mesmo IP bloqueiam só esse IP; a dona da conta entra de outro lugar', async () => {
+        const errada = await conta();
+        for (let i = 0; i < 5; i += 1) {
+          mockPrisma.user.findUnique.mockResolvedValueOnce(errada);
+          mockPrisma.user.update.mockResolvedValueOnce({ tentativasLogin: i + 1 });
+          await expect(
+            service.login({ email: 'carlos@email.com', senha: 'Errada123' }, '198.51.100.7'),
+          ).rejects.toBeInstanceOf(UnauthorizedException);
+        }
+        // Nem a senha certa passa por esse IP agora (429), e a conta continua sem bloqueio no banco.
+        mockPrisma.user.findUnique.mockResolvedValueOnce(await conta({ tentativasLogin: 5 }));
         await expect(
-          service.login({ email: 'carlos@email.com', senha: 'Errada123' }),
+          service.login({ email: 'carlos@email.com', senha: 'SenhaCorreta123' }, '198.51.100.7'),
+        ).rejects.toMatchObject({ status: 429 });
+        expect(mockPrisma.user.update.mock.calls.every(([arg]) => !arg.data.loginBloqueadoAte)).toBe(true);
+
+        mockPrisma.user.findUnique.mockResolvedValueOnce(await conta({ tentativasLogin: 5 }));
+        await expect(
+          service.login({ email: 'carlos@email.com', senha: 'SenhaCorreta123' }, '198.51.100.8'),
+        ).resolves.toMatchObject({ accessToken: 'jwt.token.mock' });
+      });
+
+      it('a 50ª senha errada seguida (de vários IPs) bloqueia a conta por 15 minutos', async () => {
+        mockPrisma.user.findUnique.mockResolvedValueOnce(await conta({ tentativasLogin: 49 }));
+        mockPrisma.user.update.mockResolvedValueOnce({ tentativasLogin: 50 }).mockResolvedValueOnce({ tentativasLogin: 0 });
+        await expect(
+          service.login({ email: 'carlos@email.com', senha: 'Errada123' }, '198.51.100.9'),
         ).rejects.toBeInstanceOf(UnauthorizedException);
         expect(mockPrisma.user.update.mock.calls[0][0].data).toEqual({ tentativasLogin: { increment: 1 } });
         const bloqueio = mockPrisma.user.update.mock.calls[1][0].data;
@@ -665,6 +693,8 @@ describe('UsersService', () => {
 
       mockPrisma.user.findFirst.mockResolvedValueOnce({ id: 'user-1' });
       mockPrisma.user.update.mockResolvedValueOnce({});
+      // A própria pessoa errou 5 vezes do celular: redefinir a senha libera esse IP também.
+      for (let i = 0; i < 5; i += 1) bloqueioPorOrigem.registrarErro('user:user-1', '203.0.113.88');
 
       const res = await service.redefinirSenha({
         token: rawToken,
@@ -672,6 +702,7 @@ describe('UsersService', () => {
       });
 
       expect(res.message).toBe('Senha redefinida com sucesso.');
+      expect(() => bloqueioPorOrigem.exigirLiberado('user:user-1', '203.0.113.88')).not.toThrow();
       expect(mockPrisma.user.findFirst).toHaveBeenCalledWith(
         expect.objectContaining({
           where: expect.objectContaining({
@@ -717,6 +748,38 @@ describe('UsersService', () => {
         where: { id: 'user-1' },
         data: { sessoesEncerradasEm: expect.any(Date) },
       });
+    });
+  });
+
+  describe('sair', () => {
+    it('o token de login ganha um identificador próprio de sessão', async () => {
+      mockPrisma.user.findUnique.mockResolvedValueOnce({
+        id: 'u-1', nomeCompleto: 'Carlos Eduardo', cpf: CPF_VALIDO, email: 'carlos@email.com',
+        dataNascimento: new Date('1995-05-14T00:00:00.000Z'), telefone: null, cidade: null, bairro: null, genero: null,
+        passwordHash: await bcrypt.hash('SenhaCorreta123', 4), ativo: true,
+        emailConfirmadoEm: new Date(), tentativasLogin: 0, loginBloqueadoAte: null,
+      });
+      await service.login({ email: 'carlos@email.com', senha: 'SenhaCorreta123' }, '203.0.113.50');
+      expect(mockJwtService.sign).toHaveBeenLastCalledWith(
+        expect.objectContaining({ sub: 'u-1', type: 'USER' }),
+        { jwtid: expect.stringMatching(/^[0-9a-f-]{36}$/) },
+      );
+    });
+
+    it('"Sair" encerra a sessão atual na API', async () => {
+      const exp = Math.floor(Date.now() / 1000) + 3600;
+      mockJwtService.decode.mockReturnValueOnce({ sub: 'u-1', jti: 'sessao-1', exp });
+      await service.sair('Bearer token.do.portal');
+      expect(mockJwtService.decode).toHaveBeenCalledWith('token.do.portal');
+      expect(mockPrisma.tokenRevogado.createMany).toHaveBeenCalledWith({
+        data: [{ jti: 'sessao-1', expiraEm: new Date(exp * 1000) }],
+        skipDuplicates: true,
+      });
+    });
+
+    it('cabeçalho sem token não grava nada', async () => {
+      await service.sair(undefined);
+      expect(mockPrisma.tokenRevogado.createMany).not.toHaveBeenCalled();
     });
   });
 });
