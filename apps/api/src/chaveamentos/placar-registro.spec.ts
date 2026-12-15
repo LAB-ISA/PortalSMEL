@@ -55,6 +55,10 @@ function bancoFalso(opcoes: { jogadores?: number; placares?: Placares; partidas?
     placarAlteracao: {
       create: jest.fn(async ({ data }: any) => alteracoes.push({ ...data, id: `h${alteracoes.length + 1}`, createdAt: new Date(Date.now() + alteracoes.length) })),
       findMany: jest.fn(async () => [...alteracoes].reverse()),
+      findFirst: jest.fn(async ({ where }: any) =>
+        [...alteracoes].reverse().find((a) => a.chaveamentoId === where.chaveamentoId && a.partidaId === where.partidaId) ?? null,
+      ),
+      update: jest.fn(async ({ where, data }: any) => Object.assign(alteracoes.find((a) => a.id === where.id), data)),
     },
     resultado: { upsert: jest.fn(async (args: any) => resultados.push(args)) },
     acaoAdmin: { create: jest.fn(async ({ data }: any) => acoes.push(data)) },
@@ -78,7 +82,7 @@ const ana = { id: 'admin-1', nome: 'Ana Mesa', email: 'a@x', role: 'ADMIN' } as 
 const bruno = { id: 'admin-2', nome: 'Bruno Mesa', email: 'b@x', role: 'ADMIN' } as never;
 const gestorDeOutra = { id: 'gestor-2', nome: 'Gestor', email: 'g@x', role: 'GESTOR_MODALIDADE' } as never;
 const dono = { id: 'gestor-1', nome: 'Gestor Dono', email: 'g1@x', role: 'GESTOR_MODALIDADE' } as never;
-const pl = (a: number, b: number): Placar => ({ a, b, desempate: null, penaltis: null });
+const pl = (a: number, b: number, finalizada = true): Placar => ({ a, b, desempate: null, penaltis: null, finalizada });
 
 describe('Placar: registro, versão e histórico', () => {
   it('lançar grava o bloco, o registro (versão 1, finalizada, com hora) e o histórico, tudo igual', async () => {
@@ -213,6 +217,72 @@ describe('Placar: registro, versão e histórico', () => {
     await f.service.sortear('c1', { formato: 'MATA_MATA' } as never, ana);
     expect(f.partidas).toHaveLength(0);
     expect(f.alteracoes).toHaveLength(2);
+  });
+});
+
+describe('Placar parcial (partida em andamento)', () => {
+  it('parcial grava estado em andamento, sem hora de finalização, sem avançar nem ir para os Resultados', async () => {
+    const f = bancoFalso();
+    const jogo = f.jogos().proximas[0];
+    const r = await f.service.salvarPlacar('c1', jogo.id, { a: 12, b: 10, finalizada: false }, ana, 0);
+    expect(f.partidas[0]).toMatchObject({ estado: 'em_andamento', versao: 1, finalizadaEm: null, semHorario: false });
+    expect(r.registros[jogo.id]).toMatchObject({ estado: 'em_andamento', versao: 1 });
+    const partida = partidasDaChave(f.jogos()).find((p) => p.id === jogo.id)!;
+    expect(partida.situacao).toBe('em_andamento');
+    expect(partida.vencedor).toBeNull();
+    expect(JSON.stringify(f.resultados.at(-1).update.mataMata)).not.toContain('"golsMandante":12');
+    expect(divergenciasDoPlacar(f.ch.placares, f.partidas)).toEqual([]);
+  });
+
+  it('parciais seguidos da mesma pessoa ficam numa linha só; finalizar abre outra e marca a hora', async () => {
+    const f = bancoFalso();
+    const jogo = f.jogos().proximas[0];
+    await f.service.salvarPlacar('c1', jogo.id, { a: 1, b: 0, finalizada: false }, ana, 0);
+    await f.service.salvarPlacar('c1', jogo.id, { a: 2, b: 0, finalizada: false }, ana, 1);
+    await f.service.salvarPlacar('c1', jogo.id, { a: 2, b: 1, finalizada: false }, ana, 2);
+    expect(f.alteracoes).toHaveLength(1);
+    expect(f.alteracoes[0]).toMatchObject({ tipo: 'parcial', antes: expect.anything(), depois: pl(2, 1, false), versao: 3 });
+    expect(f.partidas[0].finalizadaEm).toBeNull();
+    await f.service.salvarPlacar('c1', jogo.id, { a: 21, b: 18, finalizada: true }, ana, 3);
+    expect(f.alteracoes.map((a) => a.tipo)).toEqual(['parcial', 'finalizado']);
+    expect(f.alteracoes[1]).toMatchObject({ antes: pl(2, 1, false), depois: pl(21, 18), versao: 4 });
+    expect(f.partidas[0]).toMatchObject({ estado: 'finalizada', versao: 4 });
+    expect(f.partidas[0].finalizadaEm).toBeInstanceOf(Date);
+    // No Histórico de ações: o começo do parcial uma vez e a finalização.
+    expect(f.acoes.map((a) => a.tipo)).toEqual(['placar_parcial', 'placar_finalizado']);
+    // Cada toque apaga o cache: o público vê o parcial na hora.
+    expect(f.invalidar).toHaveBeenCalledTimes(4);
+  });
+
+  it('parcial de outra pessoa no meio abre linha nova no histórico', async () => {
+    const f = bancoFalso();
+    const jogo = f.jogos().proximas[0];
+    await f.service.salvarPlacar('c1', jogo.id, { a: 1, b: 0, finalizada: false }, ana, 0);
+    await f.service.salvarPlacar('c1', jogo.id, { a: 1, b: 1, finalizada: false }, bruno, 1);
+    await f.service.salvarPlacar('c1', jogo.id, { a: 2, b: 1, finalizada: false }, ana, 2);
+    expect(f.alteracoes.map((a) => [a.tipo, a.adminNome])).toEqual([
+      ['parcial', 'Ana Mesa'],
+      ['parcial', 'Bruno Mesa'],
+      ['parcial', 'Ana Mesa'],
+    ]);
+  });
+
+  it('dois mesários nos botões − e +: o parcial com versão velha recebe 409 e não sobrescreve', async () => {
+    const f = bancoFalso();
+    const jogo = f.jogos().proximas[0];
+    await f.service.salvarPlacar('c1', jogo.id, { a: 5, b: 3, finalizada: false }, ana, 0);
+    await expect(f.service.salvarPlacar('c1', jogo.id, { a: 4, b: 4, finalizada: false }, bruno, 0)).rejects.toBeInstanceOf(ConflictException);
+    expect(f.ch.placares[jogo.id]).toEqual(pl(5, 3, false));
+    expect(f.partidas[0].versao).toBe(1);
+  });
+
+  it('reabrir uma partida finalizada conta como correção e tira a hora de finalização', async () => {
+    const f = bancoFalso();
+    const jogo = f.jogos().proximas[0];
+    await f.service.salvarPlacar('c1', jogo.id, { a: 2, b: 1 }, ana, 0);
+    await f.service.salvarPlacar('c1', jogo.id, { a: 2, b: 1, finalizada: false }, ana, 1);
+    expect(f.alteracoes.map((a) => a.tipo)).toEqual(['lancado', 'corrigido']);
+    expect(f.partidas[0]).toMatchObject({ estado: 'em_andamento', finalizadaEm: null });
   });
 });
 

@@ -49,11 +49,15 @@ CREATE TABLE `placar_alteracoes` (
 ALTER TABLE `partidas_placar` ADD CONSTRAINT `partidas_placar_chaveamento_id_fkey` FOREIGN KEY (`chaveamento_id`) REFERENCES `chaveamentos`(`id`) ON DELETE CASCADE ON UPDATE CASCADE;
 
 
--- Backfill idempotente: cada placar que já está no bloco `chaveamentos.placares` ganha um registro finalizado.
+-- Backfill idempotente: cada placar que já está no bloco `chaveamentos.placares` ganha um registro: finalizado, ou em andamento quando é parcial.
 -- A hora real desses placares é desconhecida: `finalizada_em` fica nulo e `sem_horario` marca o caso (nada inventado).
 INSERT IGNORE INTO `partidas_placar`
     (`id`, `chaveamento_id`, `partida_id`, `estado`, `placar`, `versao`, `finalizada_em`, `sem_horario`, `created_at`, `updated_at`)
-SELECT UUID(), c.`id`, k.`pid`, 'finalizada', JSON_EXTRACT(c.`placares`, CONCAT('$."', k.`pid`, '"')), 1, NULL, true,
+SELECT UUID(), c.`id`, k.`pid`,
+       -- Placar com "finalizada": false é o parcial de uma partida em andamento; sem o campo, é placar final.
+       IF(JSON_EXTRACT(c.`placares`, CONCAT('$."', k.`pid`, '".finalizada')) = CAST('false' AS JSON), 'em_andamento', 'finalizada'),
+       JSON_EXTRACT(c.`placares`, CONCAT('$."', k.`pid`, '"')), 1, NULL,
+       IF(JSON_EXTRACT(c.`placares`, CONCAT('$."', k.`pid`, '".finalizada')) = CAST('false' AS JSON), false, true),
        CURRENT_TIMESTAMP(3), CURRENT_TIMESTAMP(3)
 FROM `chaveamentos` c,
      JSON_TABLE(JSON_KEYS(c.`placares`), '$[*]' COLUMNS (`pid` VARCHAR(40) PATH '$')) k
@@ -67,8 +71,7 @@ SELECT UUID(), c.`categoria_id`, p.`chaveamento_id`, p.`partida_id`, p.`partida_
        'Sistema (placar anterior ao histórico)', 'importacao', CURRENT_TIMESTAMP(3)
 FROM `partidas_placar` p
 JOIN `chaveamentos` c ON c.`id` = p.`chaveamento_id`
-WHERE p.`sem_horario` = true
-  AND NOT EXISTS (
+WHERE NOT EXISTS (
     SELECT 1 FROM `placar_alteracoes` a
-    WHERE a.`chaveamento_id` = p.`chaveamento_id` AND a.`partida_id` = p.`partida_id` AND a.`tipo` = 'importado'
+    WHERE a.`chaveamento_id` = p.`chaveamento_id` AND a.`partida_id` = p.`partida_id`
   );

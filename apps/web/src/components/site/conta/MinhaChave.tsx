@@ -25,14 +25,18 @@ function Quando({ chave, p }: { chave: MinhaChave; p: PartidaMinhaChave }) {
 }
 
 function ProximaPartida({ chave, p }: { chave: MinhaChave; p: PartidaMinhaChave }) {
+  const aoVivo = p.situacao === "em_andamento";
   return (
-    <div className="flex flex-col gap-1 rounded-xl border-2 border-azul bg-azul-claro p-4">
-      <span className="text-xs font-bold uppercase tracking-wide text-azul-escuro">
-        {p.situacao === "pronta" ? "Sua próxima partida" : "Você avança para"} · {p.rotulo}
+    <div className={cx("flex flex-col gap-1 rounded-xl border-2 p-4", aoVivo ? "border-pink-escuro bg-pink-claro/40" : "border-azul bg-azul-claro")}>
+      <span className={cx("text-xs font-bold uppercase tracking-wide", aoVivo ? "text-pink-profundo" : "text-azul-escuro")}>
+        {aoVivo ? "Em andamento" : p.situacao === "pronta" ? "Sua próxima partida" : "Você avança para"} · {p.rotulo}
       </span>
-      <span className="text-lg font-bold text-marinho">
-        {p.adversarioDefinido ? `Contra ${p.adversario}` : `Adversário: ${p.adversario}`}
-      </span>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span className="text-lg font-bold text-marinho">
+          {p.adversarioDefinido ? `Contra ${p.adversario}` : `Adversário: ${p.adversario}`}
+        </span>
+        {aoVivo && p.placar && <span className="text-lg font-bold tabular-nums text-pink-profundo">{placarMeuTexto(p)}</span>}
+      </div>
       <span className="text-sm">
         <Quando chave={chave} p={p} />
       </span>

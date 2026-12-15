@@ -6,7 +6,10 @@ import type { Placar, Placares } from './chaveamento';
  * usam; o registro anda junto, gravado na mesma transação.
  */
 
-/** Estados da partida. Na etapa 1 só existem `programada` e `finalizada`; os outros chegam com o controle de início. */
+/**
+ * Estados da partida. Hoje: `programada`, `em_andamento` (placar parcial lançado, sem finalizar) e `finalizada`.
+ * `pausada` e `em_revisao` chegam com o controle de início pelo mesário.
+ */
 export const ESTADOS_PARTIDA = ['programada', 'em_andamento', 'pausada', 'finalizada', 'em_revisao'] as const;
 export type EstadoPartida = (typeof ESTADOS_PARTIDA)[number];
 
@@ -18,13 +21,19 @@ export const ROTULO_ESTADO_PARTIDA: Record<EstadoPartida, string> = {
   em_revisao: 'Em revisão',
 };
 
-/** O que aconteceu com o placar. `importado` = placar lançado antes do registro existir (sem hora conhecida). */
-export const TIPOS_ALTERACAO_PLACAR = ['importado', 'lancado', 'corrigido', 'apagado'] as const;
+/**
+ * O que aconteceu com o placar. `importado` = placar lançado antes do registro existir (sem hora conhecida).
+ * `parcial` = placar da partida em andamento; cliques seguidos da mesma pessoa ficam numa linha só.
+ * `finalizado` = o parcial virou resultado (a partida acabou).
+ */
+export const TIPOS_ALTERACAO_PLACAR = ['importado', 'lancado', 'parcial', 'finalizado', 'corrigido', 'apagado'] as const;
 export type TipoAlteracaoPlacar = (typeof TIPOS_ALTERACAO_PLACAR)[number];
 
 export const ROTULO_ALTERACAO_PLACAR: Record<TipoAlteracaoPlacar, string> = {
   importado: 'Placar anterior ao histórico',
   lancado: 'Placar lançado',
+  parcial: 'Placar parcial',
+  finalizado: 'Partida finalizada',
   corrigido: 'Placar corrigido',
   apagado: 'Placar apagado',
 };
@@ -71,11 +80,17 @@ export interface ConflitoPlacar {
   };
 }
 
-/** "21 x 18", com o desempate entre parênteses; "sem placar" quando não há. */
+/** Placar que encerra a partida. `finalizada: false` é o parcial de uma partida em andamento; ausente = encerrada. */
+export function placarFinal(p: Placar | null | undefined): boolean {
+  return !!p && p.finalizada !== false;
+}
+
+/** "21 x 18", com o desempate entre parênteses e "(parcial)" na partida em andamento; "sem placar" quando não há. */
 export function textoDoPlacar(p: Placar | null | undefined): string {
   if (!p) return 'sem placar';
   const base = `${p.a} x ${p.b}`;
-  return p.penaltis ? `${base} (desempate ${p.penaltis.a} x ${p.penaltis.b})` : base;
+  const comDesempate = p.penaltis ? `${base} (desempate ${p.penaltis.a} x ${p.penaltis.b})` : base;
+  return placarFinal(p) ? comDesempate : `${comDesempate} (parcial)`;
 }
 
 export function placaresIguais(x: Placar | null | undefined, y: Placar | null | undefined): boolean {
@@ -85,6 +100,7 @@ export function placaresIguais(x: Placar | null | undefined, y: Placar | null | 
   return (
     x.a === y.a &&
     x.b === y.b &&
+    placarFinal(x) === placarFinal(y) &&
     (x.desempate ?? null) === (y.desempate ?? null) &&
     (px === null ? py === null : py !== null && px.a === py.a && px.b === py.b)
   );
@@ -94,12 +110,15 @@ export function placaresIguais(x: Placar | null | undefined, y: Placar | null | 
 export function tipoDaAlteracao(antes: Placar | null, depois: Placar | null): Exclude<TipoAlteracaoPlacar, 'importado'> | null {
   if (placaresIguais(antes, depois)) return null;
   if (!depois) return 'apagado';
-  return antes ? 'corrigido' : 'lancado';
+  if (!placarFinal(depois)) return antes && placarFinal(antes) ? 'corrigido' : 'parcial';
+  if (!antes) return 'lancado';
+  return placarFinal(antes) ? 'corrigido' : 'finalizado';
 }
 
 /**
  * Confere o bloco `placares` do chaveamento contra o registro das partidas. Devolve as partidas que não batem: com
- * placar no bloco e sem registro finalizado igual, ou registradas como finalizadas sem placar no bloco.
+ * placar no bloco e sem registro igual (finalizada para placar final, em andamento para parcial), ou registradas como
+ * finalizadas ou em andamento sem placar no bloco.
  */
 export function divergenciasDoPlacar(
   placares: Placares,
@@ -109,10 +128,11 @@ export function divergenciasDoPlacar(
   const erradas = new Set<string>();
   for (const [id, p] of Object.entries(placares)) {
     const r = porPartida.get(id);
-    if (!r || r.estado !== 'finalizada' || !placaresIguais(r.placar, p)) erradas.add(id);
+    const esperado = placarFinal(p) ? 'finalizada' : 'em_andamento';
+    if (!r || r.estado !== esperado || !placaresIguais(r.placar, p)) erradas.add(id);
   }
   for (const r of registros) {
-    if (r.estado === 'finalizada' && !placares[r.partidaId]) erradas.add(r.partidaId);
+    if ((r.estado === 'finalizada' || r.estado === 'em_andamento') && !placares[r.partidaId]) erradas.add(r.partidaId);
   }
   return [...erradas].sort();
 }

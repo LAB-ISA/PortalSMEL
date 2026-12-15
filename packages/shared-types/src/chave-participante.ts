@@ -34,7 +34,7 @@ export interface PartidaPublica {
   b: string;
   placar: Placar | null;
   vencedor: 'a' | 'b' | null;
-  situacao: 'pronta' | 'encerrada';
+  situacao: 'pronta' | 'em_andamento' | 'encerrada';
   /** Estado registrado da partida. Hora marcada não é início: só o mesário põe a partida em andamento (etapa 2). */
   estado: EstadoPartida;
   /** Hora real em que o placar foi lançado; null quando não se sabe (placar antigo) ou ainda não acabou. */
@@ -58,7 +58,7 @@ export interface AoVivoCategoria {
   modalidadeSlug: string;
   situacao: SituacaoAoVivo;
   campeao: string | null;
-  /** Partidas que o mesário marcou como em andamento ou pausadas (vazio até existir o controle de início). */
+  /** Partidas em andamento: placar parcial lançado (ainda não finalizada) ou marcada como em andamento/pausada. */
   emAndamento: PartidaPublica[];
   /** Partidas com os dois lados definidos e sem placar, na ordem em que vão acontecer. */
   proximas: PartidaPublica[];
@@ -85,6 +85,7 @@ function partidaPublica(p: PartidaChave, agenda: Agenda, registros: RegistrosPar
   const a = agenda[p.id];
   const r = registros[p.id];
   const encerrada = p.situacao === 'encerrada';
+  const parcial = p.situacao === 'em_andamento';
   return {
     id: p.id,
     rotulo: p.rotulo,
@@ -92,9 +93,15 @@ function partidaPublica(p: PartidaChave, agenda: Agenda, registros: RegistrosPar
     b: p.b.nome,
     placar: p.placar,
     vencedor: p.vencedor,
-    situacao: encerrada ? 'encerrada' : 'pronta',
-    // O placar do bloco manda: com placar é finalizada, mesmo sem registro (placar antigo).
-    estado: encerrada ? 'finalizada' : r && r.estado !== 'finalizada' ? r.estado : 'programada',
+    situacao: encerrada ? 'encerrada' : parcial ? 'em_andamento' : 'pronta',
+    // O placar do bloco manda: finalizado é finalizada (mesmo sem registro, placar antigo); parcial é em andamento.
+    estado: encerrada
+      ? 'finalizada'
+      : r && (r.estado === 'em_andamento' || r.estado === 'pausada')
+        ? r.estado
+        : parcial
+          ? 'em_andamento'
+          : 'programada',
     finalizadaEm: encerrada ? (r?.finalizadaEm ?? null) : null,
     horario: a?.horario ?? null,
     quadra: a?.quadra ?? null,
@@ -226,7 +233,11 @@ export function minhaChaveDaChave(
     };
   });
 
-  const proxima = partidas.find((p) => p.situacao === 'pronta') ?? partidas.find((p) => p.situacao === 'aguardando') ?? null;
+  const proxima =
+    partidas.find((p) => p.situacao === 'em_andamento') ??
+    partidas.find((p) => p.situacao === 'pronta') ??
+    partidas.find((p) => p.situacao === 'aguardando') ??
+    null;
 
   let situacao: SituacaoMinhaChave;
   if (chave.campeao?.participanteId === participanteId) situacao = 'campeao';

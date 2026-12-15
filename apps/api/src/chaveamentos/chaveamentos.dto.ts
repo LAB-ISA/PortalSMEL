@@ -100,6 +100,11 @@ export class PlacarDto {
   @Max(999, { message: 'O placar do desempate vai até 999.' })
   desempateB?: number | null;
 
+  @ApiPropertyOptional({ description: 'False para atualizar placar ao vivo sem encerrar a partida; true (padrão) para finalizar.' })
+  @IsOptional()
+  @IsBoolean({ message: 'Informe se a partida foi finalizada.' })
+  finalizada?: boolean;
+
   @ApiPropertyOptional({ example: 2, description: 'Versão da partida que o mesário estava vendo. Diferente da atual = 409.' })
   @IsOptional()
   @IsInt({ message: 'Versão inválida.' })

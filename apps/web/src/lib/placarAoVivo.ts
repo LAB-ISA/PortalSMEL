@@ -45,9 +45,9 @@ export function proximaEmDestaque(c: Pick<AoVivoCategoria, "proximas" | "emAndam
 export function resumoCategoriaAoVivo(c: AoVivoCategoria): string {
   if (c.situacao === "encerrado") return c.campeao ? `Campeão: ${c.campeao}` : "Encerrado";
   const rolando = c.emAndamento[0];
-  if (rolando) return `Agora: ${rolando.a} × ${rolando.b}`;
+  if (rolando) return `Ao vivo: ${rolando.a} × ${rolando.b}${rolando.placar ? ` · ${rolando.placar.a} x ${rolando.placar.b}` : ""}`;
   const prox = c.proximas[0];
   const onde = prox ? [prox.horario, prox.quadra].filter(Boolean).join(" · ") : "";
   if (prox) return `Próxima: ${prox.a} × ${prox.b}${onde ? ` · ${onde}` : ""}`;
-  return `${c.encerradas} de ${c.total} ${c.total === 1 ? "partida" : "partidas"} com placar`;
+  return `${c.encerradas} de ${c.total} ${c.total === 1 ? "partida encerrada" : "partidas encerradas"}`;
 }

@@ -15,6 +15,7 @@ import {
   validarConfigSorteio,
   validarPlacar,
   textoAgenda,
+  placarFinal,
   textoDoPlacar,
   tipoDaAlteracao,
   MAX_HORARIO_PARTIDA,
@@ -330,6 +331,8 @@ export class ChaveamentosService {
    * Lança, corrige ou (com `dto` null) apaga o placar de uma partida. Grava na mesma transação: o bloco `placares`
    * (que a chave e os Resultados usam), o registro da partida (versão, estado, hora de finalização) e uma linha no
    * histórico com o valor de antes e o novo. Com `versaoEsperada` diferente da atual, recusa (outro mesário mexeu).
+   * Placar com `finalizada: false` é o parcial da partida em andamento: não avança na chave nem vai para os
+   * Resultados, e os parciais seguidos da mesma pessoa ficam numa linha só do histórico.
    */
   async salvarPlacar(
     categoriaId: string,
@@ -369,12 +372,14 @@ export class ChaveamentosService {
 
       const versao = (registro?.versao ?? 0) + 1;
       const agora = new Date();
-      // A hora de finalização é a do primeiro lançamento: corrigir não muda quando a partida acabou. Placar antigo
-      // (sem hora conhecida) continua sem hora; apagar tira a hora.
-      const semHorario = !!placar && !!antes && (!registro || registro.semHorario);
-      const finalizadaEm = !placar ? null : antes ? (registro?.finalizadaEm ?? null) : agora;
+      const final = placarFinal(placar);
+      const jaEraFinal = placarFinal(antes);
+      // A hora de finalização é a da primeira vez que a partida foi finalizada: corrigir não muda quando ela acabou.
+      // Placar antigo (sem hora conhecida) continua sem hora; parcial e apagar não têm hora de finalização.
+      const semHorario = final && jaEraFinal && (!registro || registro.semHorario);
+      const finalizadaEm = !final ? null : jaEraFinal ? (registro?.finalizadaEm ?? null) : agora;
       const dados = {
-        estado: placar ? 'finalizada' : 'programada',
+        estado: !placar ? 'programada' : final ? 'finalizada' : 'em_andamento',
         placar: (placar as unknown as Prisma.InputJsonValue) ?? Prisma.JsonNull,
         versao,
         finalizadaEm,
@@ -387,25 +392,44 @@ export class ChaveamentosService {
         create: { chaveamentoId: row.id, partidaId, ...dados },
         update: dados,
       });
-      await tx.placarAlteracao.create({
-        data: {
-          categoriaId: categoria.id,
-          chaveamentoId: row.id,
-          partidaId,
-          partidaRotulo: rotulo.slice(0, 120),
-          tipo,
-          antes: (antes as unknown as Prisma.InputJsonValue) ?? Prisma.JsonNull,
-          depois: (placar as unknown as Prisma.InputJsonValue) ?? Prisma.JsonNull,
-          versao,
-          adminId: admin.id,
-          adminNome: admin.nome.slice(0, 150),
-          origem: 'painel',
-        },
-      });
+      // Parciais seguidos (botões − e +) da mesma pessoa: a última linha do histórico passa a mostrar o placar
+      // mais novo, com o "antes" de quando a partida começou a ser marcada. Qualquer outra operação abre linha nova.
+      const ultima =
+        tipo === 'parcial'
+          ? await tx.placarAlteracao.findFirst({
+              where: { chaveamentoId: row.id, partidaId },
+              orderBy: [{ createdAt: 'desc' }, { versao: 'desc' }],
+              select: { id: true, tipo: true, adminId: true },
+            })
+          : null;
+      const juntar = !!ultima && ultima.tipo === 'parcial' && ultima.adminId === admin.id;
+      if (juntar) {
+        await tx.placarAlteracao.update({
+          where: { id: ultima.id },
+          data: { depois: placar as unknown as Prisma.InputJsonValue, versao },
+        });
+      } else {
+        await tx.placarAlteracao.create({
+          data: {
+            categoriaId: categoria.id,
+            chaveamentoId: row.id,
+            partidaId,
+            partidaRotulo: rotulo.slice(0, 120),
+            tipo,
+            antes: (antes as unknown as Prisma.InputJsonValue) ?? Prisma.JsonNull,
+            depois: (placar as unknown as Prisma.InputJsonValue) ?? Prisma.JsonNull,
+            versao,
+            adminId: admin.id,
+            adminNome: admin.nome.slice(0, 150),
+            origem: 'painel',
+          },
+        });
+      }
 
       const atualizado = await this.recarregar(tx, row.id);
       await this.sincronizarResultado(tx, categoria, atualizado, admin);
-      return { resposta: this.mapear(categoria, atualizado), operacao: { tipo, rotulo, antes, placar } };
+      // No Histórico de ações, os parciais seguidos entram uma vez só (quando a partida começa a ser marcada).
+      return { resposta: this.mapear(categoria, atualizado), operacao: juntar ? null : { tipo, rotulo, antes, placar } };
     });
     this.aoVivo.invalidar(categoria.modalidade.evento.slug);
     if (operacao) {
@@ -725,15 +749,17 @@ export function contextoDosJogos(
 
 /** Placar do pedido: com placar do desempate, o vencedor do desempate sai dele. */
 function placarDoDto(dto: PlacarDto): Placar {
+  const finalizada = dto.finalizada ?? true;
   if (dto.desempateA != null && dto.desempateB != null) {
     return {
       a: dto.a,
       b: dto.b,
       desempate: dto.desempateA === dto.desempateB ? null : dto.desempateA > dto.desempateB ? 'a' : 'b',
       penaltis: { a: dto.desempateA, b: dto.desempateB },
+      finalizada,
     };
   }
-  return { a: dto.a, b: dto.b, desempate: dto.desempate ?? null, penaltis: null };
+  return { a: dto.a, b: dto.b, desempate: dto.desempate ?? null, penaltis: null, finalizada };
 }
 
 function rotuloFormato(e: EstruturaChave): string {

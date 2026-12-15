@@ -14,15 +14,18 @@ const SELO = {
   encerrado: "bg-nevoa text-tinta-2",
 } as const;
 
-/** Partida em andamento ou pausada: só aparece quando o mesário marca (hora marcada não é início). */
+/** Partida em andamento (o mesário já lançou placar parcial) ou pausada. Hora marcada sozinha não é início. */
 function EmAndamento({ p }: { p: PartidaPublica }) {
   const onde = quandoOnde(p);
   return (
     <li className="flex flex-col gap-1 rounded-xl border-2 border-pink-escuro bg-pink-claro px-3 py-2">
       <span className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-pink-profundo">
         {p.estado === "em_andamento" ? <span aria-hidden className="size-2 rounded-full bg-pink-escuro motion-safe:animate-pulse" /> : <Icone nome="pausar" tamanho={13} />}
-        {ROTULO_ESTADO_PARTIDA[p.estado]}
-        {onde && <span className="font-semibold normal-case tracking-normal text-tinta-2">· {onde}</span>}
+        {p.estado === "em_andamento" ? "Ao vivo" : ROTULO_ESTADO_PARTIDA[p.estado]}
+        <span className="font-semibold normal-case tracking-normal text-tinta-2">
+          · {p.rotulo}
+          {onde ? ` · ${onde}` : ""}
+        </span>
       </span>
       <span className="flex items-center justify-between gap-3 font-semibold">
         <span className="min-w-0">
@@ -134,7 +137,7 @@ function CategoriaAoVivo({ c }: { c: AoVivoCategoria }) {
           </div>
         )}
         <p className="text-xs text-tinta-3 md:col-span-2">
-          {c.encerradas} de {c.total} {c.total === 1 ? "partida" : "partidas"} com placar.
+          {c.encerradas} de {c.total} {c.total === 1 ? "partida encerrada" : "partidas encerradas"}.
         </p>
       </div>
     </details>

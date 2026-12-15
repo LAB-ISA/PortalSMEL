@@ -53,13 +53,20 @@ export function CartaoPartida({ p, escala = "painel", acao, agenda }: { p: Parti
       className={cx(
         "flex flex-col rounded-xl border bg-white",
         escala === "telao" ? "gap-1 border-2 p-4 text-2xl" : "gap-0.5 p-3 text-sm",
-        p.situacao === "pronta" ? "border-azul" : "border-marinho/15",
+        p.situacao === "em_andamento" ? "border-pink-escuro" : p.situacao === "pronta" ? "border-azul" : "border-marinho/15",
         p.situacao === "folga" && "border-dashed",
       )}
     >
-      <span className={cx("font-semibold text-tinta-3", escala === "telao" ? "text-base" : "text-xs")}>
-        {p.rotulo}
-        {p.situacao === "folga" && " · folga, avança direto"}
+      <span className={cx("flex items-center justify-between gap-2 font-semibold text-tinta-3", escala === "telao" ? "text-base" : "text-xs")}>
+        <span>
+          {p.rotulo}
+          {p.situacao === "folga" && " · folga, avança direto"}
+        </span>
+        {p.situacao === "em_andamento" && (
+          <span className="inline-flex items-center gap-1 rounded-full bg-pink-claro px-2 py-0.5 text-[11px] font-bold text-pink-profundo">
+            <span aria-hidden className="size-1.5 rounded-full bg-pink-escuro motion-safe:animate-pulse" /> Ao vivo
+          </span>
+        )}
       </span>
       {quando && <span className={cx("font-bold text-azul-escuro", escala === "telao" ? "text-lg" : "text-xs")}>{quando}</span>}
       <Lado p={p} lado="a" escala={escala} />

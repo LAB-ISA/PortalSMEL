@@ -193,6 +193,28 @@ describe('validarPlacar', () => {
     expect(validarPlacar(e, placares, nomes(4), 'm0-0', null)[0]).toMatch(/Final/);
     expect(validarPlacar(e, placares, nomes(4), 'm0-0', { a: 3, b: 0, desempate: null })).toEqual([]);
   });
+
+  it('placar parcial (finalizada=false) permite empate no mata-mata, não avança nem declara campeão', () => {
+    const parcial: Placares = {
+      'm0-0': { a: 15, b: 15, desempate: null, finalizada: false },
+    };
+    expect(validarPlacar(e, {}, nomes(4), 'm0-0', parcial['m0-0'])).toEqual([]);
+    const chave = montarChave(e, parcial, nomes(4));
+    expect(chave.temPlacar).toBe(true);
+    expect(chave.campeao).toBeNull();
+    expect(chave.mataMata[0].partidas[0].situacao).toBe('em_andamento');
+    expect(chave.mataMata[0].partidas[0].vencedor).toBeNull();
+    expect(chave.mataMata[1].partidas[0].a.participanteId).toBeNull();
+
+    // Finalizando e depois corrigindo o placar finalizada=true continua permitido
+    const encerrada: Placares = {
+      'm0-0': { a: 21, b: 18, desempate: null, finalizada: true },
+    };
+    const depois = montarChave(e, encerrada, nomes(4));
+    expect(depois.mataMata[0].partidas[0].situacao).toBe('encerrada');
+    expect(depois.mataMata[0].partidas[0].vencedor).toBe('a');
+    expect(validarPlacar(e, encerrada, nomes(4), 'm0-0', { a: 21, b: 19, desempate: null, finalizada: true })).toEqual([]);
+  });
 });
 
 describe('substituirNaEstrutura', () => {

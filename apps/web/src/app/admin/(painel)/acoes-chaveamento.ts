@@ -80,10 +80,13 @@ export async function salvarPlacarChave(
         {
           a: placar.a,
           b: placar.b,
+          finalizada: placar.finalizada ?? true,
           ...(placar.penaltis ? { desempateA: placar.penaltis.a, desempateB: placar.penaltis.b } : { desempate: placar.desempate }),
           ...(comVersao ? { versao } : {}),
         },
-        "Placar salvo. Os resultados da categoria foram atualizados.",
+        placar.finalizada === false
+          ? "Placar atualizado (partida em andamento)."
+          : "Partida finalizada. Os resultados da categoria foram atualizados.",
       )
     : await chamar(comVersao ? `${caminho}?versao=${versao}` : caminho, "DELETE", undefined, "Placar apagado. Fica registrado no histórico.");
   if (r.ok || !r.conflito) return r;

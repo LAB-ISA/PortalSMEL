@@ -41,12 +41,14 @@ describe("próxima partida e resumo", () => {
     expect(proximaEmDestaque(c)?.estado).toBe("programada");
     expect(resumoCategoriaAoVivo(c)).toBe("Próxima: Ana × Bia · 14h · Quadra 2");
   });
-  test("com partida marcada em andamento pelo mesário, o resumo diz agora", () => {
-    const c = cat("beach", "b1", "em_andamento", { emAndamento: [partida("m1", { estado: "em_andamento" })] });
-    expect(resumoCategoriaAoVivo(c)).toBe("Agora: Ana × Bia");
+  test("com placar parcial lançado, o resumo diz ao vivo e mostra o placar", () => {
+    const c = cat("beach", "b1", "em_andamento", {
+      emAndamento: [partida("m1", { estado: "em_andamento", situacao: "em_andamento", placar: { a: 12, b: 10, desempate: null, finalizada: false } })],
+    });
+    expect(resumoCategoriaAoVivo(c)).toBe("Ao vivo: Ana × Bia · 12 x 10");
   });
   test("encerrada mostra o campeão; sem próxima, mostra quantas têm placar", () => {
     expect(resumoCategoriaAoVivo(cat("beach", "b1", "encerrado", { campeao: "Ana e Bia" }))).toBe("Campeão: Ana e Bia");
-    expect(resumoCategoriaAoVivo(cat("beach", "b1", "em_andamento", { encerradas: 2, total: 3 }))).toBe("2 de 3 partidas com placar");
+    expect(resumoCategoriaAoVivo(cat("beach", "b1", "em_andamento", { encerradas: 2, total: 3 }))).toBe("2 de 3 partidas encerradas");
   });
 });

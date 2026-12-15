@@ -96,6 +96,20 @@ describe('aoVivoDaChave', () => {
     const r = aoVivoDaChave(montarChave(estrutura, {}, nomes(16)), {}, 3);
     expect(r.proximas).toHaveLength(3);
   });
+
+  it('partida com placar parcial aparece em emAndamento sem contar como encerrada', () => {
+    const estrutura = mataMata4();
+    const jogo = montarChave(estrutura, {}, nomes(4)).proximas[0];
+    const chave = montarChave(estrutura, { [jogo.id]: { a: 12, b: 10, desempate: null, finalizada: false } }, nomes(4));
+    const r = aoVivoDaChave(chave, { [jogo.id]: { horario: '14:00', quadra: 'Quadra 1' } });
+    expect(r.situacao).toBe('em_andamento');
+    expect(r.campeao).toBeNull();
+    expect(r.encerradas).toBe(0);
+    expect(r.emAndamento).toHaveLength(1);
+    expect(r.emAndamento[0]).toMatchObject({ id: jogo.id, situacao: 'em_andamento', placar: { a: 12, b: 10 }, horario: '14:00', quadra: 'Quadra 1' });
+    expect(r.proximas.some((p) => p.id === jogo.id)).toBe(false);
+    expect(r.recentes).toEqual([]);
+  });
 });
 
 describe('minhaChaveDaChave', () => {
@@ -178,5 +192,14 @@ describe('minhaChaveDaChave', () => {
     expect(fora).toHaveLength(4);
     for (const id of fora) expect(minhaChaveDaChave(chave, id, {}).situacao).toBe('eliminado');
     for (const id of classificados) expect(minhaChaveDaChave(chave, id!, {}).situacao).not.toBe('eliminado');
+  });
+
+  it('partida em andamento aparece como proxima com placar parcial e sem resultado final', () => {
+    const estrutura = mataMata4();
+    const jogo = montarChave(estrutura, {}, nomes(4)).proximas[0];
+    const chave = montarChave(estrutura, { [jogo.id]: { a: 8, b: 9, desempate: null, finalizada: false } }, nomes(4));
+    const r = minhaChaveDaChave(chave, jogo.a.participanteId!, {});
+    expect(r.situacao).toBe('em_andamento');
+    expect(r.proxima).toMatchObject({ id: jogo.id, situacao: 'em_andamento', resultado: null, placar: { meu: 8, dele: 9 } });
   });
 });
