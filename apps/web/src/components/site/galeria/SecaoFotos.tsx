@@ -3,7 +3,7 @@ import { connection } from "next/server";
 import { Icone } from "@/components/ui/Icone";
 import { buscarGaleria } from "@/lib/api/conteudo";
 import { cx } from "@/lib/estilos";
-import { amostra, semFalha } from "@/lib/galeria";
+import { amostra, semFalha, temMaisFotos } from "@/lib/galeria";
 import { GradeFotos } from "./GradeFotos";
 
 const LIMITE_NA_PAGINA = 12;
@@ -36,7 +36,7 @@ export async function SecaoFotos({ eventoSlug, tema }: { eventoSlug: string; tem
         )}
       </div>
       {galeria.fotos.length > 0 && <GradeFotos fotos={amostra(galeria.fotos, LIMITE_NA_PAGINA)} />}
-      {galeria.fotos.length > LIMITE_NA_PAGINA && (
+      {temMaisFotos(galeria.fotos.length, LIMITE_NA_PAGINA) && (
         <Link href={`/eventos/${eventoSlug}/fotos`} className="mt-6 inline-flex min-h-11 items-center gap-2 font-semibold text-azul hover:underline">
           Ver todas as {galeria.fotos.length} fotos <Icone nome="seta" tamanho={18} />
         </Link>
