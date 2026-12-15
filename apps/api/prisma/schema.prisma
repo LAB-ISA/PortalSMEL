@@ -832,3 +832,13 @@ model FotoGaleria {
   @@index([enviadaPorId])
   @@map("fotos_galeria")
 }
+
+/// Sessões encerradas pelo "Sair" antes de vencer: o identificador (jti) do token fica aqui até a hora em que ele
+/// venceria; as estratégias JWT recusam token com jti nesta lista.
+model TokenRevogado {
+  jti      String   @id @db.VarChar(36)
+  expiraEm DateTime @map("expira_em")
+
+  @@index([expiraEm])
+  @@map("tokens_revogados")
+}

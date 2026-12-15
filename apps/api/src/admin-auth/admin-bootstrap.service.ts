@@ -9,6 +9,9 @@ import {
 } from './admin-jwt.config';
 
 const BCRYPT_ROUNDS = 12;
+/** Em produção a senha do Admin Geral (a conta com mais poder) precisa ser longa e nunca a do .env.example. */
+export const MIN_SENHA_ADMIN_PRODUCAO = 16;
+const SENHA_DE_EXEMPLO = 'change-me-123456';
 
 @Injectable()
 export class AdminBootstrapService implements OnModuleInit {
@@ -27,6 +30,17 @@ export class AdminBootstrapService implements OnModuleInit {
     const rawPassword =
       this.configService.get<string>('ADMIN_INITIAL_PASSWORD') || '';
     const isProd = this.configService.get<string>('NODE_ENV') === 'production';
+
+    if (isProd && rawPassword === SENHA_DE_EXEMPLO) {
+      throw new Error(
+        'ADMIN_INITIAL_PASSWORD está com a senha de exemplo do .env.example. Troque por uma senha só sua.',
+      );
+    }
+    if (isProd && rawPassword.length < MIN_SENHA_ADMIN_PRODUCAO) {
+      throw new Error(
+        `ADMIN_INITIAL_PASSWORD obrigatório com no mínimo ${MIN_SENHA_ADMIN_PRODUCAO} caracteres em produção.`,
+      );
+    }
 
     if (rawPassword.length < 8) {
       if (isProd) {

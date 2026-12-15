@@ -50,6 +50,10 @@ import {
   limiteConfirmacaoFila,
 } from './inscricao-regras';
 import { InscricoesService } from './inscricoes.service';
+import { mascararCpf } from '../common/utils/cpf.util';
+
+/** A lista do painel (gestor incluso) só leva os 6 dígitos do meio do CPF: bastam para a busca do check-in. */
+const cpfDoPainel = (cpf: string | null | undefined) => (cpf ? mascararCpf(cpf) : null);
 
 const UM_DIA_MS = 24 * 60 * 60 * 1000;
 const TRES_DIAS_MS = 3 * UM_DIA_MS;
@@ -574,14 +578,14 @@ export class AdminPainelService {
           ehResponsavel: m.ehResponsavel,
           menor: !m.userId && !m.dependenteId,
           dependente: Boolean(m.dependenteId),
-          cpf: m.cpf ?? null,
+          cpf: cpfDoPainel(m.cpf),
           dataNascimento: m.dataNascimento.toISOString().slice(0, 10),
           camiseta: m.camiseta ?? null,
           email: m.user?.email ?? null,
           telefone: m.user?.telefone ?? null,
           cidade: m.user?.cidade ?? null,
           responsavelNome: m.responsavelNome ?? respDep?.nomeCompleto ?? null,
-          responsavelCpf: m.responsavelCpf ?? respDep?.cpf ?? null,
+          responsavelCpf: cpfDoPainel(m.responsavelCpf ?? respDep?.cpf),
           responsavelParentesco: m.responsavelParentesco ?? (respDep ? 'Responsável legal (conta)' : null),
           responsavelEmail: m.responsavelEmail ?? respDep?.email ?? null,
           autorizadoEm: m.autorizadoEm ? m.autorizadoEm.toISOString() : null,

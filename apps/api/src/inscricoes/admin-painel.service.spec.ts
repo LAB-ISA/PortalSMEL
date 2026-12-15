@@ -256,7 +256,7 @@ describe('AdminPainelService', () => {
     expect(res.status).toBe('cancelada');
   });
 
-  it('listarInscricoesAdmin devolve o CPF de cada atleta (busca do check-in) e null quando falta', async () => {
+  it('listarInscricoesAdmin devolve o CPF mascarado de cada atleta (busca do check-in) e null quando falta', async () => {
     mockPrisma.inscricao.findMany.mockResolvedValueOnce([
       {
         id: 'i-1',
@@ -289,6 +289,7 @@ describe('AdminPainelService', () => {
             userId: null,
             dependenteId: 'd-1',
             cpf: null,
+            responsavelCpf: '55566677788',
             dataNascimento: new Date('2015-05-10T00:00:00Z'),
           },
         ],
@@ -301,7 +302,9 @@ describe('AdminPainelService', () => {
     ]);
     mockPrisma.documentoPessoa.findMany.mockResolvedValueOnce([]);
     const [item] = await service.listarInscricoesAdmin(admin, { eventoSlug: 'festival' });
-    expect(item.integrantes.map((m) => m.cpf)).toEqual(['11122233344', null]);
+    // LGPD: o painel só vê os 6 dígitos do meio (bastam para a busca do check-in e para conferir o documento).
+    expect(item.integrantes.map((m) => m.cpf)).toEqual(['***.222.333-**', null]);
+    expect(item.integrantes[1].responsavelCpf).toBe('***.666.777-**');
   });
 
   it('atualizarPresenca só marca presença ou falta em inscrição confirmada', async () => {

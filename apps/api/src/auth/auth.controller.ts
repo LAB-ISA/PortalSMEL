@@ -1,4 +1,4 @@
-import { Body, Controller, HttpCode, HttpStatus, Post } from '@nestjs/common';
+import { Body, Controller, HttpCode, HttpStatus, Ip, Post } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import type { RespostaCodigoPainel, RespostaLoginUnico } from '@festival-de-verao/shared-types';
@@ -18,8 +18,8 @@ export class AuthController {
     summary:
       'Autentica cidadão ou membro da organização pelo mesmo ponto de entrada',
   })
-  login(@Body() dto: LoginUnicoDto): Promise<RespostaLoginUnico> {
-    return this.authService.login(dto);
+  login(@Body() dto: LoginUnicoDto, @Ip() ip: string): Promise<RespostaLoginUnico> {
+    return this.authService.login(dto, ip);
   }
 
   @Post('login/codigo')

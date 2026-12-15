@@ -2,10 +2,10 @@ import { ApiProperty } from '@nestjs/swagger';
 import {
   IsNotEmpty,
   IsString,
-  Matches,
   MaxLength,
   MinLength,
 } from 'class-validator';
+import { SenhaForte } from '../../common/validators/senha-forte';
 
 export class ResetPasswordDto {
   @ApiProperty({
@@ -19,15 +19,11 @@ export class ResetPasswordDto {
   token!: string;
 
   @ApiProperty({
-    example: 'senha123',
+    example: 'Praia2027',
     minLength: 8,
     maxLength: 100,
   })
   @IsString({ message: 'Informe a nova senha em formato de texto.' })
-  @MinLength(8, { message: 'A nova senha deve ter no mínimo 8 caracteres.' })
-  @MaxLength(100, { message: 'A nova senha deve ter no máximo 100 caracteres.' })
-  @Matches(/^(?=.*[A-Za-z])(?=.*\d).+$/, {
-    message: 'A senha precisa ter letras e números.',
-  })
+  @SenhaForte()
   novaSenha!: string;
 }

@@ -161,3 +161,5 @@ export * from './atendimento';
 export * from './avaliacoes';
 export * from './historico-atleta';
 export * from './galeria';
+export * from './senha';
+export * from './links-aviso';

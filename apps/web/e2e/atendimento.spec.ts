@@ -12,10 +12,13 @@ test.use({ storageState: SESSAO_ADMIN });
 
 test("atendimento: desbloqueia o login e exclui a conta a pedido", async ({ page, request }) => {
   const conta = await criarContaConfirmada(request, "Pessoa Atendimento");
-  // Cinco senhas erradas seguidas bloqueiam o login.
+  // Ataque espalhado: 50 senhas erradas seguidas, de 10 IPs (5 de cada, o limite por IP), bloqueiam a conta inteira.
   const headers = { "X-Forwarded-For": ipDeTeste() };
-  for (let i = 0; i < 5; i++) {
-    await request.post(`${API}/auth/login`, { headers, data: { email: conta.email, senha: "senha-errada-123" } });
+  for (let ip = 0; ip < 10; ip++) {
+    const deOutroIp = ip === 0 ? headers : { "X-Forwarded-For": ipDeTeste() };
+    for (let i = 0; i < 5; i++) {
+      await request.post(`${API}/auth/login`, { headers: deOutroIp, data: { email: conta.email, senha: "senha-errada-123" } });
+    }
   }
 
   await page.goto(`/admin/atendimento?busca=${encodeURIComponent(conta.email)}`);

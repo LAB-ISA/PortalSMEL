@@ -4,7 +4,9 @@ import {
   Get,
   HttpCode,
   Patch,
+  Headers,
   HttpStatus,
+  Ip,
   Post,
   UseGuards,
 } from '@nestjs/common';
@@ -49,8 +51,8 @@ export class UsersController {
   @ApiOperation({
     summary: 'Autentica o representante e retorna o JWT de acesso',
   })
-  login(@Body() dto: LoginUserDto): Promise<AuthUsuarioResposta> {
-    return this.usersService.login(dto);
+  login(@Body() dto: LoginUserDto, @Ip() ip: string): Promise<AuthUsuarioResposta> {
+    return this.usersService.login(dto, ip);
   }
 
   @Post('confirmar-email')
@@ -83,6 +85,15 @@ export class UsersController {
   })
   perfil(@CurrentUser() user: AuthenticatedUser): Promise<PerfilUsuario> {
     return this.usersService.buscarPerfil(user.id);
+  }
+
+  @Post('me/sair')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @UseGuards(UserJwtGuard)
+  @ApiBearerAuth('user-jwt')
+  @ApiOperation({ summary: 'Encerra esta sessão na API (o token deixa de valer antes de vencer)' })
+  sair(@Headers('authorization') autorizacao: string): Promise<void> {
+    return this.usersService.sair(autorizacao);
   }
 
   @Post('me/sair-de-todos')
