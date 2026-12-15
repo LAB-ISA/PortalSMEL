@@ -13,6 +13,7 @@ describe('AdminAuthController', () => {
     criarGestor: jest.fn(),
     listarGestores: jest.fn(),
     atualizarGestor: jest.fn(),
+    sair: jest.fn(),
   };
 
   const adminLogado: AuthenticatedAdmin = {
@@ -68,5 +69,11 @@ describe('AdminAuthController', () => {
     expect(mockAdminAuthService.atualizarGestor).toHaveBeenCalledWith('g1', {
       ativo: false,
     });
+  });
+
+  it('"Sair" manda o token desta sessão para ser encerrado na API', async () => {
+    mockAdminAuthService.sair.mockResolvedValueOnce(undefined);
+    await controller.sair('Bearer abc.def.ghi');
+    expect(mockAdminAuthService.sair).toHaveBeenCalledWith('Bearer abc.def.ghi');
   });
 });

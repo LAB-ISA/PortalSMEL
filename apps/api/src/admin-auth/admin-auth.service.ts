@@ -16,7 +16,9 @@ import {
   registrarLoginCerto,
   registrarSenhaErrada,
 } from '../common/utils/bloqueio-login.util';
+import { revogarToken, tokenDoCabecalho } from '../common/utils/token-revogado.util';
 import * as bcrypt from 'bcryptjs';
+import { randomUUID } from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import { CodigoPainelService } from './codigo-painel.service';
 import { resolveBootstrapAdminEmail } from './admin-jwt.config';
@@ -107,6 +109,13 @@ export class AdminAuthService {
     await registrarLoginCerto(admin, atualizar);
   }
 
+  /** "Sair" do painel: o token desta sessão deixa de valer na API. */
+  async sair(cabecalho: string | undefined): Promise<void> {
+    const token = tokenDoCabecalho(cabecalho);
+    if (!token) return;
+    await revogarToken(this.prisma, this.jwtService.decode<{ jti?: string; exp?: number } | null>(token));
+  }
+
   gerarRespostaAutenticacao(admin: AuthenticatedAdmin): AuthAdminResponse {
     const payload: AdminJwtPayload = {
       sub: admin.id,
@@ -116,7 +125,7 @@ export class AdminAuthService {
     };
 
     return {
-      accessToken: this.jwtService.sign(payload),
+      accessToken: this.jwtService.sign(payload, { jwtid: randomUUID() }),
       admin: {
         id: admin.id,
         nome: admin.nome,

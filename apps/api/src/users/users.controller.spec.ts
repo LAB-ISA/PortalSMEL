@@ -14,6 +14,7 @@ describe('UsersController', () => {
     confirmarEmail: jest.fn(),
     reenviarConfirmacao: jest.fn(),
     atualizarPerfil: jest.fn(),
+    sair: jest.fn(),
   };
 
   beforeEach(async () => {
@@ -125,5 +126,11 @@ describe('UsersController', () => {
     expect(mockUsersService.atualizarPerfil).toHaveBeenCalledWith('u1', {
       cidade: 'Saquarema',
     });
+  });
+
+  it('"Sair" manda o token desta sessão para ser encerrado na API', async () => {
+    mockUsersService.sair.mockResolvedValueOnce(undefined);
+    await controller.sair('Bearer abc.def.ghi');
+    expect(mockUsersService.sair).toHaveBeenCalledWith('Bearer abc.def.ghi');
   });
 });

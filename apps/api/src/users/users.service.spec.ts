@@ -37,10 +37,15 @@ describe('UsersService', () => {
     adminUser: {
       findUnique: jest.fn(),
     },
+    tokenRevogado: {
+      createMany: jest.fn().mockResolvedValue({ count: 1 }),
+      deleteMany: jest.fn().mockResolvedValue({ count: 0 }),
+    },
   };
 
   const mockJwtService = {
     sign: jest.fn(() => 'jwt.token.mock'),
+    decode: jest.fn(),
   };
 
   const mockMailService = {
@@ -739,6 +744,38 @@ describe('UsersService', () => {
         where: { id: 'user-1' },
         data: { sessoesEncerradasEm: expect.any(Date) },
       });
+    });
+  });
+
+  describe('sair', () => {
+    it('o token de login ganha um identificador próprio de sessão', async () => {
+      mockPrisma.user.findUnique.mockResolvedValueOnce({
+        id: 'u-1', nomeCompleto: 'Carlos Eduardo', cpf: CPF_VALIDO, email: 'carlos@email.com',
+        dataNascimento: new Date('1995-05-14T00:00:00.000Z'), telefone: null, cidade: null, bairro: null, genero: null,
+        passwordHash: await bcrypt.hash('SenhaCorreta123', 4), ativo: true,
+        emailConfirmadoEm: new Date(), tentativasLogin: 0, loginBloqueadoAte: null,
+      });
+      await service.login({ email: 'carlos@email.com', senha: 'SenhaCorreta123' }, '203.0.113.50');
+      expect(mockJwtService.sign).toHaveBeenLastCalledWith(
+        expect.objectContaining({ sub: 'u-1', type: 'USER' }),
+        { jwtid: expect.stringMatching(/^[0-9a-f-]{36}$/) },
+      );
+    });
+
+    it('"Sair" encerra a sessão atual na API', async () => {
+      const exp = Math.floor(Date.now() / 1000) + 3600;
+      mockJwtService.decode.mockReturnValueOnce({ sub: 'u-1', jti: 'sessao-1', exp });
+      await service.sair('Bearer token.do.portal');
+      expect(mockJwtService.decode).toHaveBeenCalledWith('token.do.portal');
+      expect(mockPrisma.tokenRevogado.createMany).toHaveBeenCalledWith({
+        data: [{ jti: 'sessao-1', expiraEm: new Date(exp * 1000) }],
+        skipDuplicates: true,
+      });
+    });
+
+    it('cabeçalho sem token não grava nada', async () => {
+      await service.sair(undefined);
+      expect(mockPrisma.tokenRevogado.createMany).not.toHaveBeenCalled();
     });
   });
 });

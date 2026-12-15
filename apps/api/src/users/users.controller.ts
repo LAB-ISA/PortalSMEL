@@ -4,6 +4,7 @@ import {
   Get,
   HttpCode,
   Patch,
+  Headers,
   HttpStatus,
   Ip,
   Post,
@@ -84,6 +85,15 @@ export class UsersController {
   })
   perfil(@CurrentUser() user: AuthenticatedUser): Promise<PerfilUsuario> {
     return this.usersService.buscarPerfil(user.id);
+  }
+
+  @Post('me/sair')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @UseGuards(UserJwtGuard)
+  @ApiBearerAuth('user-jwt')
+  @ApiOperation({ summary: 'Encerra esta sessão na API (o token deixa de valer antes de vencer)' })
+  sair(@Headers('authorization') autorizacao: string): Promise<void> {
+    return this.usersService.sair(autorizacao);
   }
 
   @Post('me/sair-de-todos')

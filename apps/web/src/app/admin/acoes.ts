@@ -8,7 +8,16 @@ import type { EstadoFormulario } from "@/lib/formulario";
 import { CAMINHO_TROCAR_SENHA, urlSessaoExpirada } from "@/lib/rota-protegida";
 import { validarTrocaDeSenha } from "@/lib/senha";
 
+/** Encerra esta sessão do painel na API (o token deixa de valer) e apaga o cookie. */
 export async function sairAdmin(): Promise<void> {
+  const token = await lerToken("admin");
+  if (token) {
+    try {
+      await api<void>("/admin/auth/sair", { metodo: "POST", token });
+    } catch {
+      // Sessão vencida ou API fora do ar: a pessoa sai do mesmo jeito.
+    }
+  }
   await limparSessao("admin");
   redirect("/entrar");
 }

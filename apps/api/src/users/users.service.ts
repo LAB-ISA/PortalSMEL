@@ -25,6 +25,7 @@ import {
   registrarSenhaErrada,
   SELECT_BLOQUEIO_LOGIN,
 } from '../common/utils/bloqueio-login.util';
+import { revogarToken, tokenDoCabecalho } from '../common/utils/token-revogado.util';
 import {
   calcularIdadeExataEmData,
   parseDataNascimentoUtc,
@@ -534,6 +535,13 @@ export class UsersService {
     return this.montarAuthResponse(user);
   }
 
+  /** "Sair": o token desta sessão deixa de valer na API, mesmo que alguém tenha copiado o cookie. */
+  async sair(cabecalho: string | undefined): Promise<void> {
+    const token = tokenDoCabecalho(cabecalho);
+    if (!token) return;
+    await revogarToken(this.prisma, this.jwtService.decode<{ jti?: string; exp?: number } | null>(token));
+  }
+
   private montarAuthResponse(user: UsuarioPerfil): AuthUsuarioResposta {
     const payload: UserJwtPayload = {
       sub: user.id,
@@ -542,7 +550,7 @@ export class UsersService {
     };
 
     return {
-      accessToken: this.jwtService.sign(payload),
+      accessToken: this.jwtService.sign(payload, { jwtid: crypto.randomUUID() }),
       user: this.serializarPerfil(user),
     };
   }

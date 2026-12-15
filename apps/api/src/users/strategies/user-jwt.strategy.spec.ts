@@ -11,6 +11,9 @@ describe('UserJwtStrategy', () => {
     user: {
       findUnique: jest.fn(),
     },
+    tokenRevogado: {
+      findUnique: jest.fn().mockResolvedValue(null),
+    },
   };
 
   const mockConfigService = {
@@ -34,6 +37,22 @@ describe('UserJwtStrategy', () => {
     }).compile();
 
     strategy = module.get<UserJwtStrategy>(UserJwtStrategy);
+  });
+
+  it('recusa token de sessão encerrada pelo "Sair"', async () => {
+    mockPrisma.user.findUnique.mockResolvedValueOnce({
+      id: 'user-1',
+      nomeCompleto: 'Carlos Eduardo',
+      cpf: '52998224725',
+      email: 'carlos@email.com',
+      dataNascimento: new Date('1995-05-14T00:00:00.000Z'),
+      ativo: true,
+    });
+    mockPrisma.tokenRevogado.findUnique.mockResolvedValueOnce({ jti: 'sessao-1' });
+    await expect(
+      strategy.validate({ sub: 'user-1', email: 'carlos@email.com', type: 'USER', jti: 'sessao-1' }),
+    ).rejects.toThrow(UnauthorizedException);
+    expect(mockPrisma.tokenRevogado.findUnique).toHaveBeenCalledWith({ where: { jti: 'sessao-1' }, select: { jti: true } });
   });
 
   it('deve aceitar payload válido com type USER e usuário ativo', async () => {
