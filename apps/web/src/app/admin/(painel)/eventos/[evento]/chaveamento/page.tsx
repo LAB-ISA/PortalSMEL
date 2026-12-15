@@ -34,13 +34,13 @@ export default async function PaginaChaveamentos({ params }: PageProps<"/admin/e
         <SemDados titulo="Nenhuma categoria cadastrada" texto="Cadastre as modalidades e as categorias para montar o chaveamento." />
       ) : (
         // Uma linha por modalidade; as categorias ficam fechadas dentro dela (details/summary: teclado e leitor de tela
-        // sem JavaScript). Abre sozinha a modalidade com jogo em andamento.
+        // sem JavaScript). Abre sozinha a modalidade com jogo em andamento, ou a única do evento.
         <ul className="flex flex-col gap-2">
           {modalidades.map((g) => {
             const dados = dadosModalidade.get(g.modalidadeSlug);
             return (
               <li key={g.modalidadeSlug}>
-                <details open={g.emAndamento > 0} className="group cartao overflow-hidden">
+                <details open={g.emAndamento > 0 || modalidades.length === 1} className="group cartao overflow-hidden">
                   <summary className="flex min-h-16 cursor-pointer list-none items-center gap-3 px-4 py-3 hover:bg-nevoa/60 focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-azul [&::-webkit-details-marker]:hidden">
                     <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-azul-claro text-azul-escuro">
                       {dados ? <PictogramaModalidade modalidade={dados} tamanho={22} /> : <Icone nome="trofeu" tamanho={20} />}
