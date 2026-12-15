@@ -8,6 +8,8 @@ export interface ModalidadeChaveamento {
   /** Categorias já sorteadas (sorteado, em andamento ou encerrado). */
   comSorteio: number;
   emAndamento: number;
+  /** Partidas com placar parcial agora, somando as categorias. */
+  aoVivo: number;
   /** Têm check-in e ainda não foram sorteadas: é o que a organização precisa fazer agora. */
   prontasParaSortear: number;
   presentes: number;
@@ -22,16 +24,17 @@ export function agruparChaveamentoPorModalidade(resumos: ResumoChaveamento[]): M
   for (const r of resumos) {
     const g =
       grupos.get(r.modalidadeSlug) ??
-      { modalidade: r.modalidade, modalidadeSlug: r.modalidadeSlug, categorias: [], comSorteio: 0, emAndamento: 0, prontasParaSortear: 0, presentes: 0 };
+      { modalidade: r.modalidade, modalidadeSlug: r.modalidadeSlug, categorias: [], comSorteio: 0, emAndamento: 0, aoVivo: 0, prontasParaSortear: 0, presentes: 0 };
     g.categorias.push(r);
     if (r.situacao !== "sem_sorteio") g.comSorteio++;
     if (r.situacao === "em_andamento") g.emAndamento++;
+    g.aoVivo += r.aoVivo ?? 0;
     if (r.situacao === "sem_sorteio" && r.presentes > 0) g.prontasParaSortear++;
     g.presentes += r.presentes;
     grupos.set(r.modalidadeSlug, g);
   }
   const lista = [...grupos.values()];
-  const peso = (g: ModalidadeChaveamento) => (g.emAndamento > 0 ? 0 : g.prontasParaSortear > 0 ? 1 : 2);
+  const peso = (g: ModalidadeChaveamento) => (g.aoVivo > 0 ? 0 : g.emAndamento > 0 ? 1 : g.prontasParaSortear > 0 ? 2 : 3);
   return lista.map((g, i) => ({ g, i })).sort((a, b) => peso(a.g) - peso(b.g) || a.i - b.i).map(({ g }) => g);
 }
 

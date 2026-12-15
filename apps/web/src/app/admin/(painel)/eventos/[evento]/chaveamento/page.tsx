@@ -40,7 +40,7 @@ export default async function PaginaChaveamentos({ params }: PageProps<"/admin/e
             const dados = dadosModalidade.get(g.modalidadeSlug);
             return (
               <li key={g.modalidadeSlug}>
-                <details open={g.emAndamento > 0 || modalidades.length === 1} className="group cartao overflow-hidden">
+                <details open={g.aoVivo > 0 || g.emAndamento > 0 || modalidades.length === 1} className="group cartao overflow-hidden">
                   <summary className="flex min-h-16 cursor-pointer list-none items-center gap-3 px-4 py-3 hover:bg-nevoa/60 focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-azul [&::-webkit-details-marker]:hidden">
                     <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-azul-claro text-azul-escuro">
                       {dados ? <PictogramaModalidade modalidade={dados} tamanho={22} /> : <Icone nome="trofeu" tamanho={20} />}
@@ -48,6 +48,9 @@ export default async function PaginaChaveamentos({ params }: PageProps<"/admin/e
                     <span className="flex min-w-0 flex-1 flex-col">
                       <span className="font-bold text-marinho">{g.modalidade}</span>
                       <span className="text-sm text-tinta-2">{resumoModalidade(g)}</span>
+                    </span>
+                    <span className="flex flex-wrap justify-end gap-1.5">
+                      {g.aoVivo > 0 && <AoVivo n={g.aoVivo} />}
                     </span>
                     <span className="hidden flex-wrap justify-end gap-1.5 sm:flex">
                       {g.emAndamento > 0 && <Selo situacao="em_andamento" texto={`${g.emAndamento} em andamento`} />}
@@ -64,14 +67,15 @@ export default async function PaginaChaveamentos({ params }: PageProps<"/admin/e
                       <li key={r.categoriaId}>
                         <Link
                           href={`${base}/chaveamento/${r.categoriaId}`}
-                          className="grid min-h-14 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 px-4 py-2.5 hover:bg-nevoa sm:grid-cols-[minmax(0,1fr)_9rem_10rem_auto] sm:pl-17"
+                          className="grid min-h-14 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 px-4 py-2.5 hover:bg-nevoa sm:grid-cols-[minmax(0,1fr)_13rem_10rem_auto] sm:pl-17"
                         >
                           <span className="flex min-w-0 flex-col">
                             <span className="font-semibold">{r.categoria}</span>
                             {r.formato && <span className="text-xs text-tinta-3">{ROTULO_FORMATO_CHAVEAMENTO[r.formato]}</span>}
                           </span>
-                          <span className="justify-self-end sm:justify-self-start">
+                          <span className="flex flex-wrap items-center justify-end gap-1.5 justify-self-end sm:justify-start sm:justify-self-start">
                             <Selo situacao={r.situacao} texto={ROTULO_SITUACAO_CHAVEAMENTO[r.situacao]} />
+                            {r.aoVivo > 0 && <AoVivo n={r.aoVivo} />}
                           </span>
                           <span className="col-span-2 flex flex-wrap gap-x-3 text-sm text-tinta-2 sm:col-span-1">
                             <span className="flex items-center gap-1.5">
@@ -97,6 +101,15 @@ export default async function PaginaChaveamentos({ params }: PageProps<"/admin/e
         </ul>
       )}
     </>
+  );
+}
+
+/** Partidas com placar parcial lançado agora. Só placar lançado conta: hora marcada não é partida começada. */
+function AoVivo({ n }: { n: number }) {
+  return (
+    <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-pink-escuro px-2.5 py-0.5 text-xs font-bold text-white">
+      <span aria-hidden className="size-1.5 rounded-full bg-white motion-safe:animate-pulse" /> {n} ao vivo
+    </span>
   );
 }
 

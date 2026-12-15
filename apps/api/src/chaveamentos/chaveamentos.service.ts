@@ -157,8 +157,10 @@ export class ChaveamentosService {
       const ch = c.chaveamento;
       const estrutura = ch ? estruturaDe(ch) : null;
       let situacao: SituacaoChaveamento = 'sem_sorteio';
+      let aoVivo = 0;
       if (ch && estrutura) {
         const placares = placaresDe(ch);
+        aoVivo = Object.values(placares).filter((p) => !placarFinal(p)).length;
         if (!Object.keys(placares).length) situacao = 'sorteado';
         else situacao = montarChave(estrutura, placares, {}).campeao ? 'encerrado' : 'em_andamento';
       }
@@ -171,6 +173,7 @@ export class ChaveamentosService {
         situacao,
         formato: estrutura ? estrutura.formato : null,
         espera: ch?._count.participantes ?? 0,
+        aoVivo,
       };
     });
   }

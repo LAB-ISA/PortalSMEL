@@ -573,6 +573,8 @@ export interface ResumoChaveamento {
   formato: FormatoChaveamento | null;
   /** Na lista de espera do chaveamento. */
   espera: number;
+  /** Partidas com placar parcial agora (em andamento, ainda não finalizadas). Hora marcada sozinha não conta. */
+  aoVivo: number;
 }
 
 // ---------- ligação com os resultados ----------

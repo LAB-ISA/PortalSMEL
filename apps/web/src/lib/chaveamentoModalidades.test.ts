@@ -11,6 +11,7 @@ const cat = (modalidadeSlug: string, categoria: string, extra: Partial<ResumoCha
   situacao: "sem_sorteio",
   formato: null,
   espera: 0,
+  aoVivo: 0,
   ...extra,
 });
 
@@ -40,6 +41,18 @@ describe("agruparChaveamentoPorModalidade", () => {
       cat("surf", "Open", { situacao: "em_andamento", presentes: 10 }),
     ]);
     expect(g.map((x) => x.modalidadeSlug)).toEqual(["surf", "beach", "altinha"]);
+  });
+
+  test("partida ao vivo (placar parcial) soma na modalidade e põe ela na frente de tudo", () => {
+    const g = agruparChaveamentoPorModalidade([
+      cat("surf", "Open", { situacao: "em_andamento" }),
+      cat("beach", "Dupla", { situacao: "em_andamento", aoVivo: 1 }),
+      cat("beach", "Mista", { situacao: "em_andamento", aoVivo: 2 }),
+    ]);
+    expect(g.map((x) => [x.modalidadeSlug, x.aoVivo])).toEqual([
+      ["beach", 3],
+      ["surf", 0],
+    ]);
   });
 
   test("sem categorias, lista vazia", () => {
