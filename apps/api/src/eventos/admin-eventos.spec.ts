@@ -45,10 +45,20 @@ const eventoRow = {
   corPrincipal: null,
   corTexto: null,
   logo: null,
+  inscricoesInicio: null,
+  inscricoesFim: null,
   modalidades: [],
 };
 
 describe('EditarEventoDto (whitelist)', () => {
+  it('aceita abertura e fechamento das inscrições em ISO 8601 com fuso, e null', async () => {
+    await expect(
+      validar(EditarEventoDto, { inscricoesInicio: '2026-12-20T09:00:00-03:00', inscricoesFim: null }),
+    ).resolves.toBeDefined();
+    await expect(validar(EditarEventoDto, { inscricoesInicio: '20/12/2026 9h' })).rejects.toThrow(BadRequestException);
+  });
+
+
   it.each(['slug', 'cor', 'publicado', 'destaque', 'logo', 'corPrincipal', 'imagem'])(
     'recusa o campo %s com 400',
     async (campo) => {
@@ -133,6 +143,23 @@ describe('EventosService (painel)', () => {
     expect(evento.findMany.mock.calls[0][0].where).toEqual({
       modalidades: { some: { coordenadorId: 'gestor-1' } },
     });
+  });
+
+  it('editar grava a abertura e o fechamento das inscrições (horário de Brasília vira UTC)', async () => {
+    evento.findUnique.mockResolvedValue(eventoRow);
+    evento.update.mockResolvedValue(eventoRow);
+    await service.editar('ev-1', { inscricoesInicio: '2026-12-20T09:00:00-03:00', inscricoesFim: null });
+    expect(evento.update.mock.calls[0][0].data).toEqual({
+      inscricoesInicio: new Date('2026-12-20T12:00:00.000Z'),
+      inscricoesFim: null,
+    });
+  });
+
+  it('editar recusa abertura das inscrições depois do fechamento já salvo', async () => {
+    evento.findUnique.mockResolvedValue({ ...eventoRow, inscricoesFim: new Date('2026-12-19T12:00:00.000Z') });
+    await expect(service.editar('ev-1', { inscricoesInicio: '2026-12-20T09:00:00-03:00' })).rejects.toThrow(
+      new BadRequestException('O início das inscrições precisa ser antes do fim.'),
+    );
   });
 
   it('editar recusa dataFim antes de dataInicio (as duas no corpo)', async () => {

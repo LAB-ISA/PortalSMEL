@@ -11,7 +11,11 @@ import type {
   SituacaoModalidade,
 } from '@festival-de-verao/shared-types';
 import { STATUS_QUE_OCUPAM_VAGA } from '../common/constants/inscricao-vagas.constants';
-import { estaComInscricoesEfetivamenteAbertas } from '../common/utils/janela-inscricao.util';
+import {
+  estaComInscricoesEfetivamenteAbertas,
+  janelaEfetivaDe,
+  type JanelaEventoInput,
+} from '../common/utils/janela-inscricao.util';
 import { hojeISO } from '../common/utils/hoje.util';
 
 export interface CategoriaRow {
@@ -67,6 +71,8 @@ export interface EventoRow {
   corPrincipal: string | null;
   corTexto: string | null;
   logo: string | null;
+  inscricoesInicio: Date | null;
+  inscricoesFim: Date | null;
   modalidades: ModalidadeRow[];
 }
 
@@ -94,8 +100,10 @@ export function faixaEtaria(min: number | null, max: number | null): string {
   return 'livre';
 }
 
-function categoriaAberta(c: CategoriaRow, agora: Date): boolean {
-  return estaComInscricoesEfetivamenteAbertas(c, agora);
+const SEM_JANELA_EVENTO: JanelaEventoInput = { inscricoesInicio: null, inscricoesFim: null };
+
+function categoriaAberta(c: CategoriaRow, agora: Date, evento: JanelaEventoInput): boolean {
+  return estaComInscricoesEfetivamenteAbertas(c, agora, evento);
 }
 
 export function situacaoModalidade(
@@ -103,30 +111,37 @@ export function situacaoModalidade(
   eventoDataFim: Date,
   hoje: string,
   agora: Date = new Date(),
+  janelaEvento: JanelaEventoInput = SEM_JANELA_EVENTO,
 ): SituacaoModalidade {
-  if (m.categorias.some((c) => categoriaAberta(c, agora))) return 'aberta';
+  if (m.categorias.some((c) => categoriaAberta(c, agora, janelaEvento))) return 'aberta';
   const eventoAcabou = diaISO(eventoDataFim) < hoje;
   const todasVencidas =
     m.categorias.length > 0 &&
-    m.categorias.every(
-      (c) => c.inscricoesFim !== null && c.inscricoesFim.getTime() < agora.getTime(),
-    );
+    m.categorias.every((c) => {
+      const fim = janelaEfetivaDe(c, janelaEvento).fechaEm;
+      return fim !== null && new Date(fim).getTime() < agora.getTime();
+    });
   return eventoAcabou || todasVencidas ? 'encerrada' : 'em_breve';
 }
 
 export function situacaoEvento(
-  e: Pick<EventoRow, 'dataFim' | 'modalidades'>,
+  e: Pick<EventoRow, 'dataFim' | 'modalidades'> & Partial<JanelaEventoInput>,
   hoje: string,
   agora: Date = new Date(),
 ): SituacaoEvento {
   if (diaISO(e.dataFim) < hoje) return 'encerrado';
   const aberto = e.modalidades.some((m) =>
-    m.categorias.some((c) => categoriaAberta(c, agora)),
+    m.categorias.some((c) => categoriaAberta(c, agora, janelaDoEvento(e))),
   );
   return aberto ? 'aberto' : 'em_breve';
 }
 
-export function mapCategoria(c: CategoriaRow): Categoria {
+function janelaDoEvento(e: Partial<JanelaEventoInput>): JanelaEventoInput {
+  return { inscricoesInicio: e.inscricoesInicio ?? null, inscricoesFim: e.inscricoesFim ?? null };
+}
+
+export function mapCategoria(c: CategoriaRow, janelaEvento: JanelaEventoInput = SEM_JANELA_EVENTO): Categoria {
+  const janela = janelaEfetivaDe(c, janelaEvento);
   return {
     id: c.id,
     slug: c.slug,
@@ -141,6 +156,9 @@ export function mapCategoria(c: CategoriaRow): Categoria {
     vagas: c.limiteVagas,
     inscritos: c.inscricoes.filter((i) => OCUPAM_VAGA.has(i.status)).length,
     listaEspera: c.inscricoes.filter((i) => i.status === 'LISTA_ESPERA').length,
+    abreEm: janela.abreEm,
+    fechaEm: janela.fechaEm,
+    inscricoesAbertas: c.inscricoesAbertas,
   };
 }
 
@@ -151,9 +169,10 @@ function formatoDe(atletasMax: number): Formato {
 
 export function mapModalidade(
   m: ModalidadeRow,
-  evento: Pick<EventoRow, 'slug' | 'dataInicio' | 'dataFim'>,
+  evento: Pick<EventoRow, 'slug' | 'dataInicio' | 'dataFim'> & Partial<JanelaEventoInput>,
   ctx: ContextoMapper,
 ): Modalidade {
+  const janelaEvento = janelaDoEvento(evento);
   const maximos = m.categorias.map((c) => c.atletasMax);
   const minimos = m.categorias.map((c) => c.atletasMin);
   const idades = m.categorias
@@ -178,11 +197,11 @@ export function mapModalidade(
     cor: m.cor as CorOnda,
     icone: m.icone as IconeConteudo,
     pictograma: m.pictograma as IdPictograma | null,
-    situacao: situacaoModalidade(m, evento.dataFim, ctx.hoje, ctx.agora),
+    situacao: situacaoModalidade(m, evento.dataFim, ctx.hoje, ctx.agora, janelaEvento),
     documentos: [...m.documentos]
       .sort((a, b) => a.ordem - b.ordem)
       .map((d) => d.tipo.nome),
-    categorias: m.categorias.map(mapCategoria),
+    categorias: m.categorias.map((c) => mapCategoria(c, janelaEvento)),
     responsavel: m.contatoNome ?? '',
     eventoSlug: evento.slug,
     dataISO: diaISO(m.dataProva ?? evento.dataInicio),
@@ -190,10 +209,13 @@ export function mapModalidade(
 }
 
 export function mapEvento(e: EventoRow, ctx: ContextoMapper): Evento {
+  const janelaEvento = janelaDoEvento(e);
   const fins = e.modalidades
     .flatMap((m) => m.categorias)
-    .map((c) => c.inscricoesFim)
-    .filter((d): d is Date => d !== null);
+    .map((c) => janelaEfetivaDe(c, janelaEvento).fechaEm)
+    .filter((d): d is string => d !== null)
+    .map((d) => new Date(d));
+  if (fins.length === 0 && e.inscricoesFim) fins.push(e.inscricoesFim);
   const ultimoFim = fins.length
     ? new Date(Math.max(...fins.map((d) => d.getTime())))
     : null;
@@ -206,6 +228,8 @@ export function mapEvento(e: EventoRow, ctx: ContextoMapper): Evento {
     periodo: e.periodo,
     local: e.local,
     inscricoesAte: ultimoFim ? hojeISO(ultimoFim) : null,
+    abreEm: e.inscricoesInicio ? e.inscricoesInicio.toISOString() : null,
+    fechaEm: e.inscricoesFim ? e.inscricoesFim.toISOString() : null,
     dataInicio: diaISO(e.dataInicio),
     dataFim: diaISO(e.dataFim),
     situacao: situacaoEvento(e, ctx.hoje, ctx.agora),

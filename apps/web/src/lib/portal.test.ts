@@ -41,7 +41,7 @@ import {
 import type { Categoria, Evento, Modalidade, Noticia, Projeto, Turma } from "./tipos";
 
 function categoria(vagas: number, inscritos: number): Categoria {
-  return { id: `c-${vagas}-${inscritos}`, slug: `c-${vagas}-${inscritos}`, nome: "Open", descricao: "", faixaEtaria: "18+", idadeMinima: 18, idadeMaxima: null, atletasMin: 1, atletasMax: 1, genero: "livre", vagas, inscritos, listaEspera: 0 };
+  return { id: `c-${vagas}-${inscritos}`, slug: `c-${vagas}-${inscritos}`, nome: "Open", descricao: "", faixaEtaria: "18+", idadeMinima: 18, idadeMaxima: null, atletasMin: 1, atletasMax: 1, genero: "livre", vagas, inscritos, listaEspera: 0, abreEm: null, fechaEm: null, inscricoesAbertas: true };
 }
 
 function modalidade(parcial: Partial<Modalidade> & Pick<Modalidade, "slug" | "nome" | "eventoSlug" | "dataISO">): Modalidade {
@@ -78,6 +78,8 @@ function evento(parcial: Partial<Evento> & Pick<Evento, "slug" | "situacao" | "d
     periodo: "",
     local: "Saquarema",
     inscricoesAte: null,
+    abreEm: null,
+    fechaEm: null,
     dataFim: parcial.dataInicio,
     destaque: false,
     publicado: true,

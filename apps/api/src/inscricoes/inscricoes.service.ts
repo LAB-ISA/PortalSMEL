@@ -572,7 +572,7 @@ export class InscricoesService implements OnModuleInit {
     if (!categoria.modalidade.ativa || !categoria.modalidade.evento.publicado) {
       throw new NotFoundException('Categoria não encontrada.');
     }
-    if (!estaComInscricoesEfetivamenteAbertas(categoria, agora)) {
+    if (!estaComInscricoesEfetivamenteAbertas(categoria, agora, categoria.modalidade.evento)) {
       throw new BadRequestException('As inscrições desta categoria não estão abertas.');
     }
     return categoria;
