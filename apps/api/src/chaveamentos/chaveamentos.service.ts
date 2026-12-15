@@ -15,9 +15,13 @@ import {
   validarConfigSorteio,
   validarPlacar,
   textoAgenda,
+  placarFinal,
+  textoDoPlacar,
+  tipoDaAlteracao,
   MAX_HORARIO_PARTIDA,
   MAX_QUADRA_PARTIDA,
   type Agenda,
+  type AlteracaoPlacar,
   type ChaveamentoAdmin,
   type ContextoResultado,
   type EstruturaChave,
@@ -25,6 +29,7 @@ import {
   type Placares,
   type ResumoChaveamento,
   type SituacaoChaveamento,
+  type TipoAlteracaoPlacar,
 } from '@festival-de-verao/shared-types';
 import {
   AdminRole,
@@ -37,6 +42,8 @@ import type { AuthenticatedAdmin } from '../admin-auth/strategies/admin-jwt.stra
 import { HistoricoService } from '../historico/historico.service';
 import { ligarClassificacao, preferidosDaChave } from '../resultados/ligar-classificacao';
 import { PrismaService } from '../prisma/prisma.service';
+import { AoVivoCache } from './ao-vivo.cache';
+import { conferirVersao, PARTIDA_REGISTRO, registrosDe } from './placar-registro';
 import {
   AgendaPartidaDto,
   AtualizarParticipanteChaveDto,
@@ -75,10 +82,11 @@ const PARTICIPANTE = {
   inscricao: { select: { protocolo: true, status: true, presencaDia: true } },
 } as const;
 
+/** O chaveamento como o serviço trabalha: com os participantes e o registro de cada partida (versão, hora). */
+const INCLUIR = { participantes: { select: PARTICIPANTE }, partidas: { select: PARTIDA_REGISTRO } } as const;
+
 type CategoriaRow = Prisma.CategoriaGetPayload<{ select: typeof CATEGORIA }>;
-type ChaveamentoRow = Prisma.ChaveamentoGetPayload<{
-  include: { participantes: { select: typeof PARTICIPANTE } };
-}>;
+type ChaveamentoRow = Prisma.ChaveamentoGetPayload<{ include: typeof INCLUIR }>;
 
 /** Nome que aparece na chave: o da equipe, ou os atletas ("Ana e Bia"). */
 export function nomeDaInscricao(i: { nomeEquipe: string | null; integrantes: { nomeCompleto: string }[] }): string {
@@ -109,6 +117,7 @@ export class ChaveamentosService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly historico: HistoricoService,
+    private readonly aoVivo: AoVivoCache,
   ) {}
 
   // ---------- leitura ----------
@@ -148,8 +157,10 @@ export class ChaveamentosService {
       const ch = c.chaveamento;
       const estrutura = ch ? estruturaDe(ch) : null;
       let situacao: SituacaoChaveamento = 'sem_sorteio';
+      let aoVivo = 0;
       if (ch && estrutura) {
         const placares = placaresDe(ch);
+        aoVivo = Object.values(placares).filter((p) => !placarFinal(p)).length;
         if (!Object.keys(placares).length) situacao = 'sorteado';
         else situacao = montarChave(estrutura, placares, {}).campeao ? 'encerrado' : 'em_andamento';
       }
@@ -162,6 +173,7 @@ export class ChaveamentosService {
         situacao,
         formato: estrutura ? estrutura.formato : null,
         espera: ch?._count.participantes ?? 0,
+        aoVivo,
       };
     });
   }
@@ -175,12 +187,12 @@ export class ChaveamentosService {
     const [atual, checkins] = await Promise.all([
       this.prisma.chaveamento.findUnique({
         where: { categoriaId },
-        include: { participantes: { select: PARTICIPANTE } },
+        include: INCLUIR,
       }),
       this.checkins(this.prisma, categoriaId),
     ]);
     if (atual && !this.precisaSincronizar(atual, checkins)) return this.mapear(categoria, atual);
-    return this.prisma.$transaction(async (tx) => {
+    return this.transacao(async (tx) => {
       const row = await this.travar(tx, categoriaId);
       return this.mapear(categoria, row);
     });
@@ -190,7 +202,7 @@ export class ChaveamentosService {
 
   async adicionar(categoriaId: string, dto: NovoParticipanteChaveDto, admin: AuthenticatedAdmin) {
     const categoria = await this.categoria(categoriaId, admin);
-    return this.prisma.$transaction(async (tx) => {
+    return this.transacao(async (tx) => {
       const row = await this.travar(tx, categoriaId);
       if (row.participantes.length >= 256) throw new BadRequestException('Esta chave já tem participantes demais.');
       await tx.participanteChave.create({
@@ -207,7 +219,7 @@ export class ChaveamentosService {
   async atualizarParticipante(participanteId: string, dto: AtualizarParticipanteChaveDto, admin: AuthenticatedAdmin) {
     const { categoriaId } = await this.donoDoParticipante(participanteId);
     const categoria = await this.categoria(categoriaId, admin);
-    return this.prisma.$transaction(async (tx) => {
+    return this.transacao(async (tx) => {
       const row = await this.travar(tx, categoriaId);
       const p = row.participantes.find((x) => x.id === participanteId);
       if (!p) throw new NotFoundException('Participante não encontrado.');
@@ -243,7 +255,7 @@ export class ChaveamentosService {
   async remover(participanteId: string, admin: AuthenticatedAdmin) {
     const { categoriaId } = await this.donoDoParticipante(participanteId);
     const categoria = await this.categoria(categoriaId, admin);
-    return this.prisma.$transaction(async (tx) => {
+    return this.transacao(async (tx) => {
       const row = await this.travar(tx, categoriaId);
       const p = row.participantes.find((x) => x.id === participanteId);
       if (!p) throw new NotFoundException('Participante não encontrado.');
@@ -271,7 +283,7 @@ export class ChaveamentosService {
       grupos: dto.formato === 'GRUPOS_MATA_MATA' ? (dto.grupos ?? null) : null,
       classificados: dto.formato === 'GRUPOS_MATA_MATA' ? (dto.classificados ?? null) : null,
     };
-    const { resposta, refeito, quantidade } = await this.prisma.$transaction(async (tx) => {
+    const { resposta, refeito, quantidade } = await this.transacao(async (tx) => {
       const row = await this.travar(tx, categoriaId);
       if (Object.keys(placaresDe(row)).length) {
         throw new ConflictException('A chave já tem placar e está travada: o sorteio não pode mais ser refeito.');
@@ -295,6 +307,9 @@ export class ChaveamentosService {
           sorteios: { increment: 1 },
         },
       });
+      // As partidas do sorteio anterior deixam de existir (não têm placar: a chave só é refeita antes do primeiro).
+      // O histórico delas fica.
+      await tx.partidaPlacar.deleteMany({ where: { chaveamentoId: row.id } });
       const atualizado = await this.recarregar(tx, row.id);
       await this.sincronizarResultado(tx, categoria, atualizado, admin);
       return {
@@ -303,6 +318,7 @@ export class ChaveamentosService {
         quantidade: noSorteio.length,
       };
     });
+    this.aoVivo.invalidar(categoria.modalidade.evento.slug);
     await this.historico.registrar(admin, {
       tipo: 'chaveamento_sorteado',
       alvo: 'categoria',
@@ -314,25 +330,151 @@ export class ChaveamentosService {
 
   // ---------- placares ----------
 
-  async salvarPlacar(categoriaId: string, partidaId: string, dto: PlacarDto | null, admin: AuthenticatedAdmin) {
+  /**
+   * Lança, corrige ou (com `dto` null) apaga o placar de uma partida. Grava na mesma transação: o bloco `placares`
+   * (que a chave e os Resultados usam), o registro da partida (versão, estado, hora de finalização) e uma linha no
+   * histórico com o valor de antes e o novo. Com `versaoEsperada` diferente da atual, recusa (outro mesário mexeu).
+   * Placar com `finalizada: false` é o parcial da partida em andamento: não avança na chave nem vai para os
+   * Resultados, e os parciais seguidos da mesma pessoa ficam numa linha só do histórico.
+   */
+  async salvarPlacar(
+    categoriaId: string,
+    partidaId: string,
+    dto: PlacarDto | null,
+    admin: AuthenticatedAdmin,
+    versaoEsperada?: number | null,
+  ) {
     if (!partidaIdValido(partidaId)) throw new NotFoundException('Partida não encontrada nesta chave.');
     const categoria = await this.categoria(categoriaId, admin);
-    return this.prisma.$transaction(async (tx) => {
+    const { resposta, operacao } = await this.transacao(async (tx) => {
       const row = await this.travar(tx, categoriaId);
       const estrutura = estruturaDe(row);
       if (!estrutura) throw new BadRequestException('Faça o sorteio antes de lançar placares.');
       const placares = placaresDe(row);
+      const antes: Placar | null = placares[partidaId] ?? null;
+      const registro = row.partidas.find((p) => p.partidaId === partidaId);
+      conferirVersao(partidaId, versaoEsperada, {
+        versao: registro?.versao ?? 0,
+        placar: antes,
+        por: registro?.atualizadoPor ?? null,
+        em: registro && !registro.semHorario && registro.versao > 0 ? registro.updatedAt : null,
+      });
+
       const placar: Placar | null = dto ? placarDoDto(dto) : null;
       const erros = validarPlacar(estrutura, placares, this.nomes(row), partidaId, placar);
       if (erros.length) throw new BadRequestException(erros);
+      const tipo = tipoDaAlteracao(antes, placar);
+      // Mesmo placar de novo: nada muda, nada é registrado.
+      if (!tipo) return { resposta: this.mapear(categoria, row), operacao: null };
+
+      const rotulo = partidasDaChave(montarChave(estrutura, placares, this.nomes(row))).find((p) => p.id === partidaId)?.rotulo ?? partidaId;
       const novos = { ...placares };
       if (placar) novos[partidaId] = placar;
       else delete novos[partidaId];
       await tx.chaveamento.update({ where: { id: row.id }, data: { placares: novos as unknown as Prisma.InputJsonValue } });
+
+      const versao = (registro?.versao ?? 0) + 1;
+      const agora = new Date();
+      const final = placarFinal(placar);
+      const jaEraFinal = placarFinal(antes);
+      // A hora de finalização é a da primeira vez que a partida foi finalizada: corrigir não muda quando ela acabou.
+      // Placar antigo (sem hora conhecida) continua sem hora; parcial e apagar não têm hora de finalização.
+      const semHorario = final && jaEraFinal && (!registro || registro.semHorario);
+      const finalizadaEm = !final ? null : jaEraFinal ? (registro?.finalizadaEm ?? null) : agora;
+      const dados = {
+        estado: !placar ? 'programada' : final ? 'finalizada' : 'em_andamento',
+        placar: (placar as unknown as Prisma.InputJsonValue) ?? Prisma.JsonNull,
+        versao,
+        finalizadaEm,
+        semHorario,
+        atualizadoPorId: admin.id,
+        atualizadoPor: admin.nome.slice(0, 150),
+      };
+      await tx.partidaPlacar.upsert({
+        where: { chaveamentoId_partidaId: { chaveamentoId: row.id, partidaId } },
+        create: { chaveamentoId: row.id, partidaId, ...dados },
+        update: dados,
+      });
+      // Parciais seguidos (botões − e +) da mesma pessoa: a última linha do histórico passa a mostrar o placar
+      // mais novo, com o "antes" de quando a partida começou a ser marcada. Qualquer outra operação abre linha nova.
+      const ultima =
+        tipo === 'parcial'
+          ? await tx.placarAlteracao.findFirst({
+              where: { chaveamentoId: row.id, partidaId },
+              orderBy: [{ createdAt: 'desc' }, { versao: 'desc' }],
+              select: { id: true, tipo: true, adminId: true },
+            })
+          : null;
+      const juntar = !!ultima && ultima.tipo === 'parcial' && ultima.adminId === admin.id;
+      if (juntar) {
+        await tx.placarAlteracao.update({
+          where: { id: ultima.id },
+          data: { depois: placar as unknown as Prisma.InputJsonValue, versao },
+        });
+      } else {
+        await tx.placarAlteracao.create({
+          data: {
+            categoriaId: categoria.id,
+            chaveamentoId: row.id,
+            partidaId,
+            partidaRotulo: rotulo.slice(0, 120),
+            tipo,
+            antes: (antes as unknown as Prisma.InputJsonValue) ?? Prisma.JsonNull,
+            depois: (placar as unknown as Prisma.InputJsonValue) ?? Prisma.JsonNull,
+            versao,
+            adminId: admin.id,
+            adminNome: admin.nome.slice(0, 150),
+            origem: 'painel',
+          },
+        });
+      }
+
       const atualizado = await this.recarregar(tx, row.id);
       await this.sincronizarResultado(tx, categoria, atualizado, admin);
-      return this.mapear(categoria, atualizado);
+      // No Histórico de ações, os parciais seguidos entram uma vez só (quando a partida começa a ser marcada).
+      return { resposta: this.mapear(categoria, atualizado), operacao: juntar ? null : { tipo, rotulo, antes, placar } };
     });
+    this.aoVivo.invalidar(categoria.modalidade.evento.slug);
+    if (operacao) {
+      await this.historico.registrar(admin, {
+        tipo: `placar_${operacao.tipo}`,
+        alvo: 'categoria',
+        alvoId: categoriaId,
+        descricao: `${categoria.modalidade.nome} · ${categoria.nome} · ${operacao.rotulo}: ${textoDoPlacar(operacao.antes)} → ${textoDoPlacar(operacao.placar)}.`.slice(0, 500),
+      });
+    }
+    return resposta;
+  }
+
+  /**
+   * Histórico do placar da categoria, do mais novo ao mais antigo. Inclui o de partidas apagadas ou de sorteios
+   * refeitos: nada aqui é apagado. Só administração e o gestor da modalidade chegam aqui (a rota e `categoria`).
+   */
+  async historicoPlacar(categoriaId: string, admin: AuthenticatedAdmin): Promise<AlteracaoPlacar[]> {
+    const categoria = await this.categoria(categoriaId, admin);
+    const linhas = await this.prisma.placarAlteracao.findMany({
+      where: { categoriaId: categoria.id },
+      orderBy: [{ createdAt: 'desc' }, { versao: 'desc' }],
+      take: 500,
+    });
+    // Linhas importadas guardaram só o id da partida: o nome vem da chave atual, quando a partida ainda existe.
+    const ch = await this.prisma.chaveamento.findUnique({ where: { categoriaId }, include: INCLUIR });
+    const estrutura = ch ? estruturaDe(ch) : null;
+    const rotulos = new Map(
+      ch && estrutura ? partidasDaChave(montarChave(estrutura, placaresDe(ch), this.nomes(ch))).map((p) => [p.id, p.rotulo]) : [],
+    );
+    return linhas.map((l) => ({
+      id: l.id,
+      partidaId: l.partidaId,
+      partidaRotulo: l.partidaRotulo === l.partidaId ? (rotulos.get(l.partidaId) ?? l.partidaId) : l.partidaRotulo,
+      tipo: l.tipo as TipoAlteracaoPlacar,
+      antes: (l.antes as Placar | null) ?? null,
+      depois: (l.depois as Placar | null) ?? null,
+      versao: l.versao,
+      adminNome: l.adminNome,
+      origem: l.origem,
+      em: l.createdAt.toISOString(),
+    }));
   }
 
   // ---------- hora e quadra ----------
@@ -341,7 +483,7 @@ export class ChaveamentosService {
   async salvarAgenda(categoriaId: string, partidaId: string, dto: AgendaPartidaDto, admin: AuthenticatedAdmin) {
     if (!partidaIdValido(partidaId)) throw new NotFoundException('Partida não encontrada nesta chave.');
     const categoria = await this.categoria(categoriaId, admin);
-    return this.prisma.$transaction(async (tx) => {
+    const resposta = await this.transacao(async (tx) => {
       const row = await this.travar(tx, categoriaId);
       const estrutura = estruturaDe(row);
       if (!estrutura) throw new BadRequestException('Faça o sorteio antes de marcar hora e quadra.');
@@ -359,13 +501,15 @@ export class ChaveamentosService {
       });
       return this.mapear(categoria, await this.recarregar(tx, row.id));
     });
+    this.aoVivo.invalidar(categoria.modalidade.evento.slug);
+    return resposta;
   }
 
   // ---------- desistência ----------
 
   async substituir(categoriaId: string, dto: SubstituirParticipanteDto, admin: AuthenticatedAdmin) {
     const categoria = await this.categoria(categoriaId, admin);
-    const { resposta, sai, entra } = await this.prisma.$transaction(async (tx) => {
+    const { resposta, sai, entra } = await this.transacao(async (tx) => {
       const row = await this.travar(tx, categoriaId);
       const estrutura = estruturaDe(row);
       if (!estrutura) throw new BadRequestException('Ainda não há sorteio: basta tirar o participante da lista.');
@@ -402,6 +546,7 @@ export class ChaveamentosService {
       await this.sincronizarResultado(tx, categoria, atualizado, admin);
       return { resposta: this.mapear(categoria, atualizado), sai: sai.nome, entra: entra.nome };
     });
+    this.aoVivo.invalidar(categoria.modalidade.evento.slug);
     await this.historico.registrar(admin, {
       tipo: 'participante_substituido',
       alvo: 'categoria',
@@ -439,6 +584,16 @@ export class ChaveamentosService {
   }
 
   // ---------- apoio ----------
+
+  /**
+   * Transação de escrita no chaveamento. READ COMMITTED de propósito: depois que `travar` pega a trava da categoria
+   * (SELECT ... FOR UPDATE), as leituras seguintes precisam ver o que outro mesário acabou de gravar. No REPEATABLE
+   * READ padrão do MySQL, a foto da transação pode ser tirada antes da trava, e aí a segunda gravação leria o placar
+   * e a versão antigos (e sobrescreveria a primeira sem saber).
+   */
+  private transacao<T>(fn: (tx: Tx) => Promise<T>): Promise<T> {
+    return this.prisma.$transaction(fn, { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted });
+  }
 
   private async categoria(categoriaId: string, admin: AuthenticatedAdmin): Promise<CategoriaRow> {
     const categoria = await this.prisma.categoria.findUnique({ where: { id: categoriaId }, select: CATEGORIA });
@@ -491,7 +646,7 @@ export class ChaveamentosService {
     await tx.$queryRaw`SELECT id FROM chaveamentos WHERE categoria_id = ${categoriaId} FOR UPDATE`;
     const row = await tx.chaveamento.findUniqueOrThrow({
       where: { categoriaId },
-      include: { participantes: { select: PARTICIPANTE } },
+      include: INCLUIR,
     });
     const checkins = await this.checkins(tx, categoriaId);
     if (!this.precisaSincronizar(row, checkins)) return row;
@@ -519,7 +674,7 @@ export class ChaveamentosService {
   }
 
   private recarregar(tx: Tx, id: string): Promise<ChaveamentoRow> {
-    return tx.chaveamento.findUniqueOrThrow({ where: { id }, include: { participantes: { select: PARTICIPANTE } } });
+    return tx.chaveamento.findUniqueOrThrow({ where: { id }, include: INCLUIR });
   }
 
   private nomes(row: ChaveamentoRow): Record<string, string> {
@@ -559,6 +714,7 @@ export class ChaveamentosService {
       estrutura,
       placares,
       agenda: agendaDe(row),
+      registros: registrosDe(row.partidas),
       participantes,
       travado: Object.keys(placares).length > 0,
       pendencias: estrutura

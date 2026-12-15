@@ -618,6 +618,7 @@ model Chaveamento {
 
   categoria     Categoria           @relation(fields: [categoriaId], references: [id], onDelete: Cascade)
   participantes ParticipanteChave[]
+  partidas      PartidaPlacar[]
 
   @@map("chaveamentos")
 }
@@ -844,4 +845,60 @@ model TokenRevogado {
 
   @@index([expiraEm])
   @@map("tokens_revogados")
+}
+
+/// Registro de cada partida do placar: estado, versão e hora de finalização. O placar continua no bloco
+/// `chaveamentos.placares` (que a chave e os Resultados usam); este registro é gravado junto, na mesma transação.
+/// `versao` impede que um mesário sobrescreva sem saber o que outro acabou de salvar. `sem_horario` marca placares
+/// lançados antes deste registro existir: a hora real deles é desconhecida e não é inventada.
+model PartidaPlacar {
+  id              String    @id @default(uuid())
+  chaveamentoId   String    @map("chaveamento_id")
+  /// Id da partida na estrutura da chave (g0-r1-p2, m1-0).
+  partidaId       String    @map("partida_id") @db.VarChar(40)
+  /// programada | finalizada (etapa 2: em_andamento, pausada, em_revisao). EstadoPartida de shared-types.
+  estado          String    @default("programada") @db.VarChar(20)
+  /// Cópia do placar atual (Placar de shared-types; nas próximas etapas também sets, tempo e bateria).
+  placar          Json?
+  versao          Int       @default(0)
+  iniciadaEm      DateTime? @map("iniciada_em")
+  finalizadaEm    DateTime? @map("finalizada_em")
+  semHorario      Boolean   @default(false) @map("sem_horario")
+  atualizadoPorId String?   @map("atualizado_por_id") @db.VarChar(36)
+  atualizadoPor   String?   @map("atualizado_por") @db.VarChar(150)
+  createdAt       DateTime  @default(now()) @map("created_at")
+  updatedAt       DateTime  @updatedAt @map("updated_at")
+
+  chaveamento Chaveamento @relation(fields: [chaveamentoId], references: [id], onDelete: Cascade)
+
+  @@unique([chaveamentoId, partidaId])
+  @@index([chaveamentoId, finalizadaEm])
+  @@map("partidas_placar")
+}
+
+/// Histórico do placar: uma linha por operação, nunca editada nem apagada (nem quando o placar é apagado ou o
+/// sorteio refeito). Sem chave estrangeira de propósito: o registro fica mesmo se a categoria sumir.
+model PlacarAlteracao {
+  id            String   @id @default(uuid())
+  categoriaId   String   @map("categoria_id") @db.VarChar(36)
+  chaveamentoId String   @map("chaveamento_id") @db.VarChar(36)
+  partidaId     String   @map("partida_id") @db.VarChar(40)
+  partidaRotulo String   @map("partida_rotulo") @db.VarChar(120)
+  /// importado | lancado | corrigido | apagado (TipoAlteracaoPlacar de shared-types).
+  tipo          String   @db.VarChar(20)
+  antes         Json?
+  depois        Json?
+  /// Versão da partida depois da operação.
+  versao        Int
+  adminId       String?  @map("admin_id") @db.VarChar(36)
+  adminNome     String   @map("admin_nome") @db.VarChar(150)
+  /// painel (etapa 6: offline).
+  origem        String   @default("painel") @db.VarChar(20)
+  /// Id único da operação, para a fila offline não gravar a mesma alteração duas vezes (etapa 6).
+  operacaoId    String?  @unique @map("operacao_id") @db.VarChar(36)
+  createdAt     DateTime @default(now()) @map("created_at")
+
+  @@index([categoriaId, createdAt])
+  @@index([chaveamentoId, partidaId])
+  @@map("placar_alteracoes")
 }

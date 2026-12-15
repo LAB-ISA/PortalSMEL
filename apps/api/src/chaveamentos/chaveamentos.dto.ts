@@ -1,5 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { Transform } from 'class-transformer';
+import { Transform, Type } from 'class-transformer';
 import {
   IsBoolean,
   IsIn,
@@ -104,6 +104,21 @@ export class PlacarDto {
   @IsOptional()
   @IsBoolean({ message: 'Informe se a partida foi finalizada.' })
   finalizada?: boolean;
+
+  @ApiPropertyOptional({ example: 2, description: 'Versão da partida que o mesário estava vendo. Diferente da atual = 409.' })
+  @IsOptional()
+  @IsInt({ message: 'Versão inválida.' })
+  @Min(0, { message: 'Versão inválida.' })
+  versao?: number | null;
+}
+
+export class VersaoPlacarQueryDto {
+  @ApiPropertyOptional({ example: 2, description: 'Versão da partida que o mesário estava vendo. Diferente da atual = 409.' })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt({ message: 'Versão inválida.' })
+  @Min(0, { message: 'Versão inválida.' })
+  versao?: number;
 }
 
 export class AgendaPartidaDto {

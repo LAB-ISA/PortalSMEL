@@ -1,4 +1,5 @@
 import type { Agenda } from './chave-participante';
+import type { RegistrosPartidas } from './placar';
 import type { FaseMataMata, Grupo, Jogo } from './conteudo';
 
 /**
@@ -547,6 +548,8 @@ export interface ChaveamentoAdmin {
   /** Mudanças na lista desde o sorteio (quem entra e quem sai): só valem refazendo o sorteio. */
   pendencias: { entram: number; saem: number };
   /** ISO da última mudança (o telão usa para saber se algo mudou). */
+  /** Versão, estado e hora de cada partida com registro (contra sobrescrita entre mesários). */
+  registros: RegistrosPartidas;
   atualizadoEm: string;
 }
 
@@ -570,6 +573,8 @@ export interface ResumoChaveamento {
   formato: FormatoChaveamento | null;
   /** Na lista de espera do chaveamento. */
   espera: number;
+  /** Partidas com placar parcial agora (em andamento, ainda não finalizadas). Hora marcada sozinha não conta. */
+  aoVivo: number;
 }
 
 // ---------- ligação com os resultados ----------

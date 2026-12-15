@@ -1,6 +1,6 @@
 import { Body, Controller, Delete, Get, Param, Patch, Post, Put, Query, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
-import type { ChaveamentoAdmin, ResumoChaveamento } from '@festival-de-verao/shared-types';
+import type { AlteracaoPlacar, ChaveamentoAdmin, ResumoChaveamento } from '@festival-de-verao/shared-types';
 import { AdminRole } from '@prisma/client';
 import { AdminRoles } from '../admin-auth/decorators/admin-roles.decorator';
 import { CurrentAdmin } from '../admin-auth/decorators/current-admin.decorator';
@@ -16,6 +16,7 @@ import {
   PlacarDto,
   SortearChaveamentoDto,
   SubstituirParticipanteDto,
+  VersaoPlacarQueryDto,
 } from './chaveamentos.dto';
 import { ChaveamentosService } from './chaveamentos.service';
 
@@ -84,7 +85,7 @@ export class ChaveamentosController {
     @Body() dto: PlacarDto,
     @CurrentAdmin() admin: AuthenticatedAdmin,
   ): Promise<ChaveamentoAdmin> {
-    return this.chaveamentos.salvarPlacar(id, partida, dto, admin);
+    return this.chaveamentos.salvarPlacar(id, partida, dto, admin, dto.versao);
   }
 
   @Delete('categorias/:id/chaveamento/placares/:partida')
@@ -92,9 +93,18 @@ export class ChaveamentosController {
   apagarPlacar(
     @Param('id', ParseUuidPtPipe) id: string,
     @Param('partida') partida: string,
+    @Query() q: VersaoPlacarQueryDto,
     @CurrentAdmin() admin: AuthenticatedAdmin,
   ): Promise<ChaveamentoAdmin> {
-    return this.chaveamentos.salvarPlacar(id, partida, null, admin);
+    return this.chaveamentos.salvarPlacar(id, partida, null, admin, q.versao);
+  }
+
+  @Get('categorias/:id/chaveamento/historico')
+  // Explícito: quando existir o perfil de mesário (etapa 4), ele não entra aqui.
+  @AdminRoles(AdminRole.ADMIN, AdminRole.GESTOR_MODALIDADE)
+  @ApiOperation({ summary: 'Histórico do placar da categoria: quem lançou, corrigiu ou apagou, quando, valor antes e depois' })
+  historicoPlacar(@Param('id', ParseUuidPtPipe) id: string, @CurrentAdmin() admin: AuthenticatedAdmin): Promise<AlteracaoPlacar[]> {
+    return this.chaveamentos.historicoPlacar(id, admin);
   }
 
   @Put('categorias/:id/chaveamento/agenda/:partida')

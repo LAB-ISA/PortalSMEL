@@ -1,7 +1,7 @@
-import { Controller, Get, Param, UseGuards } from '@nestjs/common';
+import { Controller, Get, Header, Param, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { SkipThrottle } from '@nestjs/throttler';
-import type { AoVivoEvento, MinhaChave } from '@festival-de-verao/shared-types';
+import type { AoVivoEvento, MinhaChave, VersaoAoVivo } from '@festival-de-verao/shared-types';
 import { ParseUuidPtPipe } from '../common/pipes/parse-uuid-pt.pipe';
 import { CurrentUser } from '../users/decorators/current-user.decorator';
 import { UserJwtGuard } from '../users/guards/user-jwt.guard';
@@ -19,6 +19,14 @@ export class AoVivoController {
   @ApiOperation({ summary: 'Placar ao vivo: por categoria, as próximas partidas e os últimos resultados do chaveamento' })
   aoVivo(@Param('slug') slug: string): Promise<AoVivoEvento> {
     return this.chaves.aoVivo(slug);
+  }
+
+  @Get(':slug/ao-vivo/versao')
+  // Curtíssimo: um proxy pode responder por alguns segundos sem chegar à API (a página pergunta a cada 10 s).
+  @Header('Cache-Control', 'public, max-age=3')
+  @ApiOperation({ summary: 'Versão do placar ao vivo: muda quando algo muda. A página só se remonta quando ela muda.' })
+  versao(@Param('slug') slug: string): Promise<VersaoAoVivo> {
+    return this.chaves.versaoAoVivo(slug);
   }
 }
 

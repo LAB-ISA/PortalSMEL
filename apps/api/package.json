@@ -22,6 +22,7 @@
     "db:seed:exemplo": "ts-node --project tsconfig.json prisma/seed-exemplo.ts",
     "db:limpar-exemplo": "ts-node --project tsconfig.json prisma/limpar-exemplo.ts",
     "db:ligar-resultados": "ts-node --project tsconfig.json prisma/ligar-resultados.ts",
+    "db:conferir-placares": "ts-node --project tsconfig.json prisma/conferir-placares.ts",
     "db:studio": "prisma studio",
     "test": "jest",
     "test:watch": "jest --watch",

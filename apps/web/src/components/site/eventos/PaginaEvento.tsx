@@ -29,7 +29,7 @@ export function PaginaEvento({ evento, totalResultados }: { evento: Evento; tota
       />
 
       <Suspense fallback={null}>
-        <PlacarAoVivo eventoSlug={evento.slug} />
+        <PlacarAoVivo eventoSlug={evento.slug} modalidades={evento.modalidades} />
       </Suspense>
 
       <section id="modalidades" aria-labelledby="titulo-modalidades" className="mx-auto w-full max-w-6xl scroll-mt-24 px-4 py-12 sm:px-6">

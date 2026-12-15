@@ -3,20 +3,25 @@
 import {
   FORMATOS_CHAVEAMENTO,
   ROTULO_FORMATO_CHAVEAMENTO,
+  ROTULO_ALTERACAO_PLACAR,
   montarChave,
   partidasDoParticipante,
+  textoDoPlacar,
   validarConfigSorteio,
   type ChaveamentoAdmin,
   type FormatoChaveamento,
   type ParticipanteChaveAdmin,
   type PartidaChave,
+  type AlteracaoPlacar,
   type Placar,
+  type RegistroPartida,
 } from "@festival-de-verao/shared-types";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import {
   adicionarParticipanteChave,
   atualizarParticipanteChave,
+  historicoPlacarChave,
   removerParticipanteChave,
   salvarAgendaChave,
   salvarPlacarChave,
@@ -56,6 +61,11 @@ export function GestaoChaveamento({ inicial, telao, checkin, resultados }: Props
   const [sai, setSai] = useState("");
   const [entra, setEntra] = useState("");
 
+  // Histórico do placar da categoria: carregado na primeira vez que alguém pede, recarregado depois de cada placar.
+  const [historico, setHistorico] = useState<{ itens: AlteracaoPlacar[] | null; erro?: string; carregando: boolean }>({ itens: null, carregando: false });
+  // Sobe quando outra mesa mexeu antes (409): os editores de placar remontam com o placar que está valendo.
+  const [geracao, setGeracao] = useState(0);
+
   const nomes = useMemo(() => Object.fromEntries(c.participantes.map((p) => [p.id, p.nome])), [c.participantes]);
   const chave = useMemo(() => (c.estrutura ? montarChave(c.estrutura, c.placares, nomes) : null), [c.estrutura, c.placares, nomes]);
   const noSorteio = c.participantes.filter((p) => p.situacao === "NO_SORTEIO");
@@ -70,6 +80,12 @@ export function GestaoChaveamento({ inicial, telao, checkin, resultados }: Props
     iniciar(async () => {
       const r = await acao();
       if (!r.ok || !r.chave) {
+        // Conflito entre mesários: a tela passa a mostrar o placar que está valendo.
+        if (r.chave) setC(r.chave);
+        if (r.conflito) {
+          setGeracao((g) => g + 1);
+          setHistorico({ itens: null, carregando: false });
+        }
         setAviso({ tipo: "erro", texto: r.erro ?? "Não deu para salvar. Tente de novo." });
         return;
       }
@@ -79,15 +95,41 @@ export function GestaoChaveamento({ inicial, telao, checkin, resultados }: Props
     });
   }
 
-  async function salvarParcial(partidaId: string, placar: Placar): Promise<boolean> {
-    const r = await salvarPlacarChave(c.categoriaId, partidaId, placar);
+  /** Lançar, finalizar, corrigir, reabrir ou (placar null) apagar, com a versão que o mesário estava vendo. */
+  function salvarPlacar(partidaId: string, placar: Placar | null, versao: number, depois?: () => void) {
+    executar(
+      () => salvarPlacarChave(c.categoriaId, partidaId, placar, versao),
+      () => {
+        setHistorico({ itens: null, carregando: false });
+        depois?.();
+      },
+    );
+  }
+
+  /** Placar parcial (botões − e +). Devolve a versão nova, ou null quando não gravou. */
+  async function salvarParcial(partidaId: string, placar: Placar, versao: number): Promise<number | null> {
+    const r = await salvarPlacarChave(c.categoriaId, partidaId, placar, versao);
     if (!r.ok || !r.chave) {
+      if (r.chave) setC(r.chave);
+      if (r.conflito) {
+        setGeracao((g) => g + 1);
+        setHistorico({ itens: null, carregando: false });
+      }
       setAviso({ tipo: "erro", texto: r.erro ?? "Não deu para atualizar o placar. Tente de novo." });
-      return false;
+      return null;
     }
     setC(r.chave);
+    setHistorico({ itens: null, carregando: false });
     setAviso((atual) => (atual?.tipo === "erro" ? null : atual));
-    return true;
+    return r.chave.registros?.[partidaId]?.versao ?? versao + 1;
+  }
+
+  function carregarHistorico() {
+    if (historico.itens || historico.carregando) return;
+    setHistorico({ itens: null, carregando: true });
+    void historicoPlacarChave(c.categoriaId).then((r) =>
+      setHistorico(r.ok ? { itens: r.itens ?? [], carregando: false } : { itens: null, erro: r.erro, carregando: false }),
+    );
   }
 
   function sortearAgora() {
@@ -378,12 +420,14 @@ export function GestaoChaveamento({ inicial, telao, checkin, resultados }: Props
                   salvar={(ag) => executar(() => salvarAgendaChave(c.categoriaId, p.id, ag))}
                 />
                 <EditorPlacar
-                  key={p.id}
+                  key={`${p.id}-${geracao}`}
                   p={p}
+                  registro={c.registros?.[p.id]}
                   ocupado={ocupado}
-                  salvar={(pl, depois) => executar(() => salvarPlacarChave(c.categoriaId, p.id, pl), depois)}
-                  salvarParcial={(pl) => salvarParcial(p.id, pl)}
+                  salvar={(pl, versao, depois) => salvarPlacar(p.id, pl, versao, depois)}
+                  salvarParcial={(pl, versao) => salvarParcial(p.id, pl, versao)}
                 />
+                <HistoricoPartida p={p} historico={historico} carregar={carregarHistorico} />
               </>
             )}
           />
@@ -488,17 +532,23 @@ function EditorAgenda({
   );
 }
 
-/** Placar de uma partida no painel: auto-save com debounce (~500ms) e botões +/- ao vivo, além de finalizar/corrigir. */
+/**
+ * Placar de uma partida no painel: botões − e + que gravam sozinhos o placar parcial (0,5 s depois do último toque),
+ * "Finalizar partida" (o único que avança na chave e vai para os resultados), corrigir, reabrir e apagar. Toda gravação
+ * leva a versão da partida: se outra mesa gravou antes, nada é salvo e o painel mostra o placar que está valendo.
+ */
 function EditorPlacar({
   p,
+  registro,
   ocupado,
   salvar,
   salvarParcial,
 }: {
   p: PartidaChave;
+  registro: RegistroPartida | undefined;
   ocupado: boolean;
-  salvar: (placar: Placar | null, depois?: () => void) => void;
-  salvarParcial: (placar: Placar) => Promise<boolean>;
+  salvar: (placar: Placar | null, versao: number, depois?: () => void) => void;
+  salvarParcial: (placar: Placar, versao: number) => Promise<number | null>;
 }) {
   const [aberto, setAberto] = useState(p.situacao === "em_andamento");
   const [a, setA] = useState(p.placar ? String(p.placar.a) : "");
@@ -511,6 +561,13 @@ function EditorPlacar({
   const enviandoRef = useRef(false);
   const pendenteRef = useRef<Placar | null>(null);
   const ultimoSalvoRef = useRef<string>(p.placar ? `${p.placar.a}:${p.placar.b}` : "");
+  // Versão da partida que esta tela viu por último; vai junto em cada gravação.
+  const versaoRef = useRef(registro?.versao ?? 0);
+  const versaoAtual = registro?.versao ?? 0;
+
+  useEffect(() => {
+    versaoRef.current = versaoAtual;
+  }, [versaoAtual]);
 
   useEffect(() => {
     return () => {
@@ -542,9 +599,16 @@ function EditorPlacar({
     }
     enviandoRef.current = true;
     setStatusAutoSave("salvando");
-    const ok = await salvarParcial(placar);
+    const nova = await salvarParcial(placar, versaoRef.current);
     enviandoRef.current = false;
-    if (ok) ultimoSalvoRef.current = `${placar.a}:${placar.b}`;
+    const ok = nova !== null;
+    if (ok) {
+      versaoRef.current = nova;
+      ultimoSalvoRef.current = `${placar.a}:${placar.b}`;
+    } else {
+      // Não gravou (outra mesa mexeu ou sem conexão): o que estava na fila não vai por cima.
+      pendenteRef.current = null;
+    }
     if (pendenteRef.current) {
       const prox = pendenteRef.current;
       pendenteRef.current = null;
@@ -601,6 +665,7 @@ function EditorPlacar({
         penaltis,
         finalizada,
       },
+      versaoRef.current,
       () => {
         ultimoSalvoRef.current = `${numA}:${numB}`;
         if (finalizada) {
@@ -613,13 +678,34 @@ function EditorPlacar({
     );
   };
 
+  const quem = registro?.atualizadoPor && registro.atualizadoEm ? `${registro.atualizadoPor} às ${hora(registro.atualizadoEm)}` : null;
   if (!aberto) {
     const rotulo = encerrada ? "Corrigir placar" : p.situacao === "em_andamento" ? "Atualizar / finalizar" : "Lançar placar";
     return (
-      <button type="button" className={cx(botao("fantasma", "sm"), "mt-1 self-start")} onClick={() => setAberto(true)}>
-        <Icone nome="editar" tamanho={16} /> {rotulo}
-      </button>
+      <>
+        {p.placar && quem && <p className="mt-1 text-xs text-tinta-3">Último registro: {quem}</p>}
+        <button type="button" className={cx(botao("fantasma", "sm"), "mt-1 self-start")} onClick={() => setAberto(true)}>
+          <Icone nome="editar" tamanho={16} /> {rotulo}
+        </button>
+      </>
     );
+  }
+
+  function apagar() {
+    const texto = `Apagar o placar ${p.a.nome} ${textoDoPlacar(p.placar)} ${p.b.nome}?
+
+A partida volta a ficar sem placar, sai do placar ao vivo e dos resultados. A exclusão fica registrada no histórico.`;
+    if (!window.confirm(texto)) return;
+    cancelarAutoSave();
+    salvar(null, versaoRef.current, () => {
+      ultimoSalvoRef.current = "";
+      setA("");
+      setB("");
+      setDa("");
+      setDb("");
+      setStatusAutoSave("ocioso");
+      setAberto(false);
+    });
   }
 
   return (
@@ -663,7 +749,7 @@ function EditorPlacar({
               type="number"
               min={0}
               max={999}
-              className="campo w-14 text-center tabular-nums"
+              className="campo w-16 px-1 text-center text-base font-bold tabular-nums [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
               value={a}
               onChange={(e) => {
                 const v = e.target.value;
@@ -699,7 +785,7 @@ function EditorPlacar({
               type="number"
               min={0}
               max={999}
-              className="campo w-14 text-center tabular-nums"
+              className="campo w-16 px-1 text-center text-base font-bold tabular-nums [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
               value={b}
               onChange={(e) => {
                 const v = e.target.value;
@@ -726,7 +812,7 @@ function EditorPlacar({
               statusAutoSave === "erro" ? "text-pink-profundo" : statusAutoSave === "salvo" ? "text-turquesa-profundo" : "text-tinta-3",
             )}
           >
-            {statusAutoSave === "salvando" ? "Salvando placar..." : statusAutoSave === "salvo" ? "Placar atualizado ao vivo" : "Erro ao atualizar"}
+            {statusAutoSave === "salvando" ? "Salvando placar…" : statusAutoSave === "salvo" ? "Placar atualizado ao vivo" : "Não foi salvo. Confira o aviso no topo."}
           </span>
         )}
       </div>
@@ -766,18 +852,7 @@ function EditorPlacar({
             type="button"
             className={botao("perigo", "sm")}
             disabled={ocupado || statusAutoSave === "salvando"}
-            onClick={() => {
-              cancelarAutoSave();
-              salvar(null, () => {
-                ultimoSalvoRef.current = "";
-                setA("");
-                setB("");
-                setDa("");
-                setDb("");
-                setStatusAutoSave("ocioso");
-                setAberto(false);
-              });
-            }}
+            onClick={apagar}
           >
             Apagar placar
           </button>
@@ -787,5 +862,54 @@ function EditorPlacar({
         </button>
       </div>
     </form>
+  );
+}
+
+const hora = (iso: string) =>
+  new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit" }).format(new Date(iso));
+const dataHora = (iso: string) =>
+  new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }).format(
+    new Date(iso),
+  );
+
+/**
+ * Histórico do placar de uma partida: quem lançou, marcou o parcial, finalizou, corrigiu ou apagou, quando, e o valor
+ * de antes e o novo. Carrega só quando alguém abre (um pedido para a categoria inteira) e mostra as linhas desta partida.
+ */
+function HistoricoPartida({
+  p,
+  historico,
+  carregar,
+}: {
+  p: PartidaChave;
+  historico: { itens: AlteracaoPlacar[] | null; erro?: string; carregando: boolean };
+  carregar: () => void;
+}) {
+  if (p.situacao === "folga") return null;
+  const linhas = historico.itens?.filter((h) => h.partidaId === p.id) ?? [];
+  return (
+    <details className="mt-1 text-sm" onToggle={(e) => (e.currentTarget as HTMLDetailsElement).open && carregar()}>
+      <summary className="cursor-pointer text-xs font-semibold text-azul-escuro hover:underline">Ver histórico</summary>
+      <div className="mt-2 border-t border-marinho/10 pt-2" aria-live="polite">
+        {historico.carregando && <p className="text-xs text-tinta-3">Carregando…</p>}
+        {historico.erro && <p className="text-xs font-semibold text-pink-profundo">{historico.erro}</p>}
+        {historico.itens && linhas.length === 0 && <p className="text-xs text-tinta-3">Nenhuma alteração de placar nesta partida.</p>}
+        {linhas.length > 0 && (
+          <ol className="flex flex-col gap-1.5">
+            {linhas.map((h) => (
+              <li key={h.id} className="flex flex-col text-xs">
+                <span className="font-semibold text-marinho">
+                  {ROTULO_ALTERACAO_PLACAR[h.tipo]}
+                  {h.tipo !== "importado" && <span className="font-normal text-tinta-2"> · {h.adminNome} · {dataHora(h.em)}</span>}
+                </span>
+                <span className="text-tinta-2">
+                  {h.tipo === "importado" ? `${textoDoPlacar(h.depois)} (lançado antes do histórico, hora desconhecida)` : `${textoDoPlacar(h.antes)} → ${textoDoPlacar(h.depois)}`}
+                </span>
+              </li>
+            ))}
+          </ol>
+        )}
+      </div>
+    </details>
   );
 }
