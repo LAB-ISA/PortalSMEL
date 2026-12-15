@@ -432,6 +432,26 @@ que inscreveram no fim. Cadastro e confirmação de e-mail têm limite por IP; p
 (`TRUST_PROXY=true`) e cada conta criada manda um `X-Forwarded-For` próprio (`e2e/contas.ts`). Fora do CI, se já houver algo nas portas 3334 ou 3200, o Playwright reaproveita: pare a API de
 desenvolvimento que estiver na 3334 antes de rodar.
 
+## Teste de carga da abertura das inscrições
+
+Simula a abertura: muita gente pedindo vaga na mesma categoria no mesmo segundo. Roda **só no banco de teste** (o nome
+precisa terminar em `_e2e`; o script recusa outro), porque cria e apaga dados.
+
+1. Suba a API de teste: `node scripts/e2e-api.mjs` (porta 3334, banco `festival_verao_e2e`).
+2. Em outro terminal: `pnpm carga:abertura` (300 contas, 20 vagas) ou `pnpm carga:abertura -- --contas 500 --vagas 50`
+   (até 500 contas).
+
+O script cria um evento de teste publicado e fechado, uma categoria com as vagas pedidas (com os mesmos documentos de
+uma modalidade do Festival) e as contas confirmadas direto no banco. Faz o login de todas antes, marca a abertura para
+dali a 3 s e, na hora, todas mandam `POST /inscricoes` juntas. No fim mostra os tempos (mediana, p95, máximo), a
+contagem por código HTTP e confere no banco: vagas ocupadas nunca passam do limite, fila só com as vagas cheias,
+ninguém inscrito duas vezes, cada resposta 201 com a inscrição gravada, nenhum erro 5xx. Apaga tudo o que criou, mesmo
+quando algo falha no meio; sai com código 1 se alguma conferência falhar.
+
+As conexões são reaproveitadas, até 100 abertas ao mesmo tempo (como o servidor do Next faz com a API). Sem isso, num
+Mac, centenas de conexões novas no mesmo instante passam da fila do sistema (`kern.ipc.somaxconn`, 128) e voltam
+`ECONNREFUSED` sem chegar na API. No servidor Linux essa fila é de 4096 e o nginx fica na frente.
+
 ## Publicar um evento ou projeto novo
 
 Eventos e projetos são criados pela equipe do site, no código, para cada página ter o visual feito à mão. O painel
