@@ -7,6 +7,7 @@ import { FioBrasao } from "@/components/ui/Topo";
 import { cx } from "@/lib/estilos";
 import type { Evento, SituacaoEvento } from "@/lib/tipos";
 import { formatarData } from "@/lib/portal";
+import { textoAbertura } from "@/lib/abertura";
 
 const etiqueta: Record<SituacaoEvento, { rotulo: string; classe: string }> = {
   aberto: { rotulo: "Inscrições abertas", classe: "bg-amarelo text-marinho" },
@@ -23,6 +24,10 @@ export function CabecalhoEvento({ evento, acoes }: { evento: Evento; acoes?: Rea
   const info = [
     { rotulo: "Quando", valor: evento.periodo },
     { rotulo: "Onde", valor: evento.local },
+    // Abertura marcada no painel (Dados do evento) e ainda por vir.
+    ...(evento.situacao === "em_breve" && evento.abreEm && new Date(evento.abreEm) > new Date()
+      ? [{ rotulo: "Inscrições", valor: textoAbertura(evento.abreEm).replace("Abre em", "abrem em") }]
+      : []),
     ...(evento.situacao !== "encerrado" && evento.inscricoesAte ? [{ rotulo: "Inscrições até", valor: formatarData(evento.inscricoesAte) }] : []),
   ];
 

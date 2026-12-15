@@ -6,6 +6,7 @@ import { corOnda, cx, textoFaixa } from "@/lib/estilos";
 import type { Modalidade } from "@/lib/tipos";
 import { hrefModalidade, totaisModalidade, unidadeVaga, rotuloFormato } from "@/lib/portal";
 import { fotoModalidade } from "@/lib/visualModalidade";
+import { proximaAbertura, textoAbertura } from "@/lib/abertura";
 
 /** Sombra suave dos cartões do Festival, parados. */
 export const sombraCartaoFestival = "shadow-[0_1px_2px_rgb(15_47_87/0.08),0_8px_24px_-6px_rgb(15_47_87/0.16)]";
@@ -27,8 +28,10 @@ export function CardModalidadeFestival({ modalidade: m }: { modalidade: Modalida
   const semCategorias = m.categorias.length === 0;
   const esgotada = !emBreve && t.restantes === 0;
   const atletas = m.atletasMin === m.atletasMax ? `${m.atletasMin} atleta${m.atletasMin > 1 ? "s" : ""}` : `${m.atletasMin} a ${m.atletasMax} atletas`;
+  // Renderizado no pedido (as páginas fazem connection() antes): a hora é a de agora.
+  const abreEm = emBreve ? proximaAbertura(m.categorias, new Date()) : null;
   const situacao = emBreve
-    ? { rotulo: "Em breve", classe: "bg-amarelo text-tinta" }
+    ? { rotulo: abreEm ? textoAbertura(abreEm) : "Em breve", classe: "bg-amarelo text-tinta" }
     : esgotada
       ? { rotulo: "Esgotada", classe: "bg-tinta text-white" }
       : { rotulo: "Inscrições abertas", classe: "bg-white text-turquesa-profundo" };
