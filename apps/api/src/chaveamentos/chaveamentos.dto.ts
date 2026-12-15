@@ -99,6 +99,11 @@ export class PlacarDto {
   @Min(0, { message: 'O placar do desempate não pode ser negativo.' })
   @Max(999, { message: 'O placar do desempate vai até 999.' })
   desempateB?: number | null;
+
+  @ApiPropertyOptional({ description: 'False para atualizar placar ao vivo sem encerrar a partida; true (padrão) para finalizar.' })
+  @IsOptional()
+  @IsBoolean({ message: 'Informe se a partida foi finalizada.' })
+  finalizada?: boolean;
 }
 
 export class AgendaPartidaDto {

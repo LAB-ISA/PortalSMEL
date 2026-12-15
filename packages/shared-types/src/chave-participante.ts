@@ -33,7 +33,7 @@ export interface PartidaPublica {
   b: string;
   placar: Placar | null;
   vencedor: 'a' | 'b' | null;
-  situacao: 'pronta' | 'encerrada';
+  situacao: 'pronta' | 'em_andamento' | 'encerrada';
   horario: string | null;
   quadra: string | null;
 }
@@ -53,6 +53,8 @@ export interface AoVivoCategoria {
   modalidadeSlug: string;
   situacao: SituacaoAoVivo;
   campeao: string | null;
+  /** Partidas com placar parcial lançado (em andamento no momento). */
+  emAndamento: PartidaPublica[];
   /** Partidas com os dois lados definidos e sem placar, na ordem em que vão acontecer. */
   proximas: PartidaPublica[];
   /** Últimos resultados (as fases mais adiantadas primeiro). */
@@ -76,7 +78,7 @@ function partidaPublica(p: PartidaChave, agenda: Agenda): PartidaPublica {
     b: p.b.nome,
     placar: p.placar,
     vencedor: p.vencedor,
-    situacao: p.situacao === 'encerrada' ? 'encerrada' : 'pronta',
+    situacao: p.situacao === 'encerrada' ? 'encerrada' : p.situacao === 'em_andamento' ? 'em_andamento' : 'pronta',
     horario: a?.horario ?? null,
     quadra: a?.quadra ?? null,
   };
@@ -87,12 +89,14 @@ export function aoVivoDaChave(
   chave: ChaveMontada,
   agenda: Agenda,
   limite = 4,
-): Pick<AoVivoCategoria, 'situacao' | 'campeao' | 'proximas' | 'recentes' | 'encerradas' | 'total'> {
+): Pick<AoVivoCategoria, 'situacao' | 'campeao' | 'emAndamento' | 'proximas' | 'recentes' | 'encerradas' | 'total'> {
   const jogos = partidasDaChave(chave).filter((p) => p.situacao !== 'folga');
+  const emAndamento = jogos.filter((p) => p.situacao === 'em_andamento');
   const encerradas = jogos.filter((p) => p.situacao === 'encerrada');
   return {
     situacao: chave.campeao ? 'encerrado' : chave.temPlacar ? 'em_andamento' : 'sorteado',
     campeao: chave.campeao?.nome ?? null,
+    emAndamento: emAndamento.slice(0, limite).map((p) => partidaPublica(p, agenda)),
     proximas: chave.proximas.slice(0, limite).map((p) => partidaPublica(p, agenda)),
     recentes: encerradas.reverse().slice(0, limite).map((p) => partidaPublica(p, agenda)),
     encerradas: encerradas.length,
@@ -189,7 +193,11 @@ export function minhaChaveDaChave(
     };
   });
 
-  const proxima = partidas.find((p) => p.situacao === 'pronta') ?? partidas.find((p) => p.situacao === 'aguardando') ?? null;
+  const proxima =
+    partidas.find((p) => p.situacao === 'em_andamento') ??
+    partidas.find((p) => p.situacao === 'pronta') ??
+    partidas.find((p) => p.situacao === 'aguardando') ??
+    null;
 
   let situacao: SituacaoMinhaChave;
   if (chave.campeao?.participanteId === participanteId) situacao = 'campeao';

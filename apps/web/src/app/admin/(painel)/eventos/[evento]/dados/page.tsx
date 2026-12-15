@@ -5,6 +5,7 @@ import { FotoCapa } from "@/components/admin/GestaoFotos";
 import { eventoDaRota } from "@/components/admin/areaEvento";
 import { rotuloSituacao } from "@/components/site/eventos/CardEvento";
 import { formatarData } from "@/lib/portal";
+import { isoParaDataHoraLocal } from "@/lib/data-hora-brasilia";
 import { salvarEvento } from "../../../acoes-conteudo";
 
 export const metadata: Metadata = { title: "Dados do evento" };
@@ -36,6 +37,22 @@ export default async function PaginaDadosEvento({ params }: PageProps<"/admin/ev
           { id: "resumo", rotulo: "Resumo", valor: evento.resumo, tipo: "longo", ajuda: "Uma ou duas frases para o cartão do evento." },
           { id: "dataInicio", rotulo: "Começa em", valor: evento.dataInicio, tipo: "data" },
           { id: "dataFim", rotulo: "Termina em", valor: evento.dataFim, tipo: "data" },
+          {
+            id: "abreEm",
+            rotulo: "Inscrições abrem em",
+            valor: isoParaDataHoraLocal(evento.abreEm),
+            tipo: "dataHora",
+            opcional: true,
+            ajuda: "Horário de Brasília. Vale para todas as modalidades e categorias do evento. Vazio = sem limite.",
+          },
+          {
+            id: "fechaEm",
+            rotulo: "Inscrições fecham em",
+            valor: isoParaDataHoraLocal(evento.fechaEm),
+            tipo: "dataHora",
+            opcional: true,
+            ajuda: "Horário de Brasília. Vazio = sem limite.",
+          },
           { id: "periodo", rotulo: "Período, como aparece no site", valor: evento.periodo },
           { id: "local", rotulo: "Local", valor: evento.local },
           {

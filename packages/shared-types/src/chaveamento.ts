@@ -54,7 +54,11 @@ export interface Placar {
   desempate: 'a' | 'b' | null;
   /** Placar do desempate (pênaltis, tie-break), quando houve. Vai para os resultados como pênaltis. */
   penaltis?: { a: number; b: number } | null;
+  /** False = partida em andamento (placar parcial). True ou ausente = partida encerrada. */
+  finalizada?: boolean;
 }
+
+const placarFinalizado = (placar: Placar | null | undefined): boolean => Boolean(placar && placar.finalizada !== false);
 
 /** Placar de cada partida, pelo id da partida. */
 export type Placares = Record<string, Placar>;
@@ -81,7 +85,7 @@ export interface LadoPartida {
   nome: string;
 }
 
-export type SituacaoPartida = 'aguardando' | 'pronta' | 'encerrada' | 'folga';
+export type SituacaoPartida = 'aguardando' | 'pronta' | 'em_andamento' | 'encerrada' | 'folga';
 
 export interface PartidaChave {
   id: string;
@@ -326,8 +330,9 @@ export function montarChave(estrutura: EstruturaChave, placares: Placares, nomes
       partidas: jogos.map(([x, y], pi): PartidaChave => {
         const id = idPartidaGrupo(gi, ri, pi);
         const placar = placares[id] ?? null;
+        const finalizada = placarFinalizado(placar);
         let vencedor: 'a' | 'b' | null = null;
-        if (placar) {
+        if (finalizada && placar) {
           const lx = linhas.get(x)!;
           const ly = linhas.get(y)!;
           lx.jogos++;
@@ -356,7 +361,7 @@ export function montarChave(estrutura: EstruturaChave, placares: Placares, nomes
           b: lado(y),
           placar,
           vencedor,
-          situacao: placar ? 'encerrada' : 'pronta',
+          situacao: finalizada ? 'encerrada' : placar ? 'em_andamento' : 'pronta',
           eliminatoria: false,
         };
       }),
@@ -405,8 +410,9 @@ export function montarChave(estrutura: EstruturaChave, placares: Placares, nomes
           vencedor = folgaA && folgaB ? null : folgaA ? 'b' : 'a';
         } else if (a.participanteId && b.participanteId) {
           placar = placares[id] ?? null;
-          vencedor = placar ? vencedorDoPlacar(placar) : null;
-          situacao = placar ? 'encerrada' : 'pronta';
+          const finalizada = placarFinalizado(placar);
+          vencedor = finalizada && placar ? vencedorDoPlacar(placar) : null;
+          situacao = finalizada ? 'encerrada' : placar ? 'em_andamento' : 'pronta';
         } else situacao = 'aguardando';
         partidas.push({ id, rotulo, a, b, placar, vencedor, situacao, eliminatoria: true });
         proximasFolgas.push(folgaA && folgaB);
@@ -475,10 +481,11 @@ export function validarPlacar(
 
   if (placar) {
     if (!pontoValido(placar.a) || !pontoValido(placar.b)) return ['O placar precisa ser um número inteiro de 0 a 999 para cada lado.'];
+    const finalizada = placar.finalizada !== false;
     const empate = placar.a === placar.b;
     const pen = placar.penaltis ?? null;
     if ((!partida.eliminatoria || !empate) && (placar.desempate || pen)) return ['Desempate só vale no mata-mata com placar empatado.'];
-    if (partida.eliminatoria && empate) {
+    if (partida.eliminatoria && empate && (finalizada || pen || placar.desempate)) {
       if (!pen) return ['No mata-mata, empate precisa do placar do desempate (pênaltis, tie-break...).'];
       if (!pontoValido(pen.a) || !pontoValido(pen.b)) return ['O placar do desempate precisa ser um número inteiro de 0 a 999 para cada lado.'];
       if (pen.a === pen.b) return ['O desempate precisa ter um vencedor.'];
@@ -600,7 +607,8 @@ export function nomesUnicos(ids: string[], nomes: Record<string, string>): Recor
 }
 
 function jogoDa(p: PartidaChave, rodada: number, ctx: ContextoResultado): Jogo {
-  const pen = p.placar?.penaltis ?? null;
+  const encerrada = p.situacao === 'encerrada' && p.placar;
+  const pen = encerrada ? (p.placar?.penaltis ?? null) : null;
   return {
     id: p.id,
     rodada,
@@ -609,9 +617,9 @@ function jogoDa(p: PartidaChave, rodada: number, ctx: ContextoResultado): Jogo {
     local: ctx.local,
     mandante: p.a.nome,
     visitante: p.b.nome,
-    golsMandante: p.placar ? p.placar.a : null,
-    golsVisitante: p.placar ? p.placar.b : null,
-    penaltis: p.placar && pen ? { mandante: pen.a, visitante: pen.b } : null,
+    golsMandante: encerrada ? p.placar!.a : null,
+    golsVisitante: encerrada ? p.placar!.b : null,
+    penaltis: encerrada && pen ? { mandante: pen.a, visitante: pen.b } : null,
   };
 }
 

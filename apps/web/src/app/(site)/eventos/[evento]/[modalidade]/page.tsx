@@ -6,6 +6,8 @@ import { PictogramaModalidade } from "@/components/site/PictogramaModalidade";
 import { TopoFestival } from "@/components/site/eventos/TopoFestival";
 import { AberturaInicio } from "@/components/site/inicio/AberturaInicio";
 import { AdicionarAgenda } from "@/components/ui/AdicionarAgenda";
+import { ContagemAbertura } from "@/components/site/ContagemAbertura";
+import { categoriaAbertaAgora, proximaAbertura } from "@/lib/abertura";
 import { Icone } from "@/components/ui/Icone";
 import { LinhasQuadra } from "@/components/ui/LinhasQuadra";
 import { IndicadorVagas } from "@/components/ui/Selos";
@@ -61,6 +63,9 @@ export default async function PaginaModalidade({ params }: PageProps<"/eventos/[
   const t = totaisModalidade(m);
   const cor = corOnda[m.cor];
   const emBreve = m.situacao === "em_breve";
+  // Já depois do connection(): a página é montada a cada pedido, então a hora é a de agora.
+  const agora = new Date();
+  const abreEm = emBreve ? proximaAbertura(m.categorias, agora) : null;
   // Sem categoria (prova nova ou aulão só na programação): a página mostra dia, hora e local, sem o que é de inscrição.
   const semCategorias = m.categorias.length === 0;
   const doFestival = evento.slug === SLUG_FESTIVAL;
@@ -77,6 +82,9 @@ export default async function PaginaModalidade({ params }: PageProps<"/eventos/[
 
   const cartao = (c: Categoria, servePara?: string[]) => {
     const lotada = vagasRestantes(c) === 0;
+    // Categoria que ainda espera a hora da abertura (a modalidade pode já estar aberta em outra categoria).
+    const aguarda = !categoriaAbertaAgora(c, agora) && c.inscricoesAbertas && c.abreEm !== null && new Date(c.abreEm) > agora;
+    const naoAbriu = emBreve || aguarda;
     return (
       // Mesmo formato dos cartões de Meus documentos: borda clara, ícone num quadrado, selos neutros e a ação à direita.
       <article key={c.id} className={cx("flex flex-col gap-4 rounded-md bg-white p-5", doFestival ? "border border-pink-escuro/35" : "border-2 border-linha")}>
@@ -88,9 +96,9 @@ export default async function PaginaModalidade({ params }: PageProps<"/eventos/[
             <h3 className="font-bold text-tinta">{c.nome}</h3>
             <p className="text-sm text-tinta-3">{[textoIdade(c.faixaEtaria), c.descricao].filter(Boolean).join(" · ")}</p>
           </div>
-          {(emBreve || lotada) && (
+          {(naoAbriu || lotada) && (
             <span className="inline-flex shrink-0 items-center whitespace-nowrap rounded-sm bg-nevoa px-2 py-0.5 text-xs font-bold text-tinta-2 ring-1 ring-inset ring-linha">
-              {emBreve ? "Em breve" : "Lotada"}
+              {aguarda && c.abreEm ? <ContagemAbertura abreEm={c.abreEm} /> : naoAbriu ? "Em breve" : "Lotada"}
             </span>
           )}
         </div>
@@ -100,7 +108,7 @@ export default async function PaginaModalidade({ params }: PageProps<"/eventos/[
           </p>
         )}
         <div className="mt-auto flex flex-col gap-4 border-t border-linha pt-4">
-          {emBreve ? (
+          {naoAbriu ? (
             <p className="text-sm font-bold text-tinta-2">
               {c.vagas} {unidadeVaga(m, c.vagas)} · inscrições ainda não abriram
             </p>
@@ -108,9 +116,9 @@ export default async function PaginaModalidade({ params }: PageProps<"/eventos/[
             <IndicadorVagas categoria={c} modalidade={m} />
           )}
           <div className="flex justify-end">
-            {!inscreve ? (
+            {!inscreve || aguarda ? (
               <button type="button" disabled className={btnCartao("secundario")}>
-                {emBreve ? "Em breve" : doFestival ? "Inscrições encerradas" : "Inscrições pelo site indisponíveis"}
+                {naoAbriu ? "Em breve" : doFestival ? "Inscrições encerradas" : "Inscrições pelo site indisponíveis"}
               </button>
             ) : lotada ? (
               <Link href={`/inscricao/${m.slug}/${c.id}`} className={btnCartao("secundario")}>
@@ -257,6 +265,7 @@ export default async function PaginaModalidade({ params }: PageProps<"/eventos/[
                   <h2 id="titulo-categorias" className="text-4xl font-bold text-marinho">
                     Categorias
                   </h2>
+                  {emBreve && abreEm && <ContagemAbertura abreEm={abreEm} className="text-sm font-bold text-tinta-2" />}
                   {!emBreve && (
                     <span className="text-sm text-tinta-3">
                       {t.restantes} {unidadeVaga(m, t.restantes)} livres de {t.vagas}

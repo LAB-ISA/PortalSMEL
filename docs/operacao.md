@@ -136,6 +136,17 @@ partir dele. Em desenvolvimento, há dois caminhos:
 O mesmo vale para a recuperação de senha (`reset_password_token_hash` e `reset_password_expires_at`, link
 `/redefinir-senha?token=`).
 
+## Abrir as inscrições num horário marcado
+
+- No painel, na área do evento › **Dados**, preencha **Inscrições abrem em** e, se quiser, **Inscrições fecham em**
+  (data e hora de Brasília). Vale para todas as modalidades e categorias do evento, inclusive as criadas depois.
+  Vazio = sem limite.
+- Antes da hora, o site mostra "Abre em 20/12 às 9h" no topo do evento, nos cartões das modalidades e em cada
+  categoria, e a API recusa a inscrição. Faltando menos de 24 horas, a página aberta se atualiza sozinha na hora e o
+  botão de inscrição aparece; quem chegar depois já vê aberto (a situação é calculada a cada pedido, não no cache).
+- Se alguma categoria tiver datas próprias (só pelo código, em `apps/api/prisma/conteudo/`), valem as duas juntas:
+  abre no horário mais tarde e fecha no mais cedo.
+
 ## Inscrições: prazos, fila e e-mails
 
 - **Prazo de 7 dias** para completar a inscrição (equipe, autorizações e documentos), contado de quando ela é criada

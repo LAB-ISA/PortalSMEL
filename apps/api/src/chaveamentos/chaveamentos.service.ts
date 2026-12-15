@@ -596,15 +596,17 @@ export function contextoDosJogos(
 
 /** Placar do pedido: com placar do desempate, o vencedor do desempate sai dele. */
 function placarDoDto(dto: PlacarDto): Placar {
+  const finalizada = dto.finalizada ?? true;
   if (dto.desempateA != null && dto.desempateB != null) {
     return {
       a: dto.a,
       b: dto.b,
       desempate: dto.desempateA === dto.desempateB ? null : dto.desempateA > dto.desempateB ? 'a' : 'b',
       penaltis: { a: dto.desempateA, b: dto.desempateB },
+      finalizada,
     };
   }
-  return { a: dto.a, b: dto.b, desempate: dto.desempate ?? null, penaltis: null };
+  return { a: dto.a, b: dto.b, desempate: dto.desempate ?? null, penaltis: null, finalizada };
 }
 
 function rotuloFormato(e: EstruturaChave): string {

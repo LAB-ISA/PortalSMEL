@@ -68,6 +68,11 @@ export interface Categoria {
   vagas: number;
   inscritos: number;
   listaEspera: number;
+  /** Janela efetiva (a do evento somada à da categoria), ISO 8601; `null` = sem limite daquele lado. */
+  abreEm: string | null;
+  fechaEm: string | null;
+  /** `false` = fechada à mão no painel. */
+  inscricoesAbertas: boolean;
 }
 
 export interface Modalidade {
@@ -112,6 +117,9 @@ export interface Evento {
   local: string;
   /** AAAA-MM-DD. */
   inscricoesAte: string | null;
+  /** Abertura e fechamento das inscrições do evento inteiro (ISO 8601), definidos no painel. */
+  abreEm: string | null;
+  fechaEm: string | null;
   /** AAAA-MM-DD. */
   dataInicio: string;
   dataFim: string;

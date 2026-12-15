@@ -1,6 +1,7 @@
 import "server-only";
 import type { ChaveFotoCapa, Evento, FotoCapa, GaleriaEvento, Modalidade, Noticia, Projeto, Redes, Resultado } from "@festival-de-verao/shared-types";
 import { cacheLife, cacheTag } from "next/cache";
+import { eventoNoMomento, modalidadeNoMomento } from "../abertura";
 import { api, ErroApi } from "./cliente";
 
 /**
@@ -19,21 +20,40 @@ async function ouNulo<T>(busca: Promise<T>): Promise<T | null> {
   }
 }
 
+/**
+ * Eventos e modalidades: o que vem da API fica em cache, mas a situação da inscrição (aberta, em breve, encerrada) é
+ * recalculada a cada pedido pelas datas (`src/lib/abertura.ts`), para abrir na hora marcada mesmo com o cache.
+ */
 export async function buscarEventos(): Promise<Evento[]> {
+  const agora = new Date();
+  return (await buscarEventosEmCache()).map((e) => eventoNoMomento(e, agora));
+}
+
+export async function buscarEventoPorSlug(slug: string): Promise<Evento | null> {
+  const evento = await buscarEventoPorSlugEmCache(slug);
+  return evento && eventoNoMomento(evento, new Date());
+}
+
+export async function buscarModalidade(evento: string, modalidade: string): Promise<Modalidade | null> {
+  const achada = await buscarModalidadeEmCache(evento, modalidade);
+  return achada && modalidadeNoMomento(achada, new Date());
+}
+
+async function buscarEventosEmCache(): Promise<Evento[]> {
   "use cache";
   cacheLife("minutes");
   cacheTag("eventos");
   return api<Evento[]>("/eventos", { emCache: true });
 }
 
-export async function buscarEventoPorSlug(slug: string): Promise<Evento | null> {
+async function buscarEventoPorSlugEmCache(slug: string): Promise<Evento | null> {
   "use cache";
   cacheLife("minutes");
   cacheTag("eventos");
   return ouNulo(api<Evento>(`/eventos/${encodeURIComponent(slug)}`, { emCache: true }));
 }
 
-export async function buscarModalidade(evento: string, modalidade: string): Promise<Modalidade | null> {
+async function buscarModalidadeEmCache(evento: string, modalidade: string): Promise<Modalidade | null> {
   "use cache";
   cacheLife("minutes");
   cacheTag("eventos");

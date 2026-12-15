@@ -4,12 +4,14 @@ import { FormatoSelo } from "@/components/ui/Selos";
 import { corOnda, cx } from "@/lib/estilos";
 import type { Modalidade } from "@/lib/tipos";
 import { hrefModalidade, totaisModalidade, unidadeVaga } from "@/lib/portal";
+import { proximaAbertura, textoAbertura } from "@/lib/abertura";
 
 export function CardModalidade({ modalidade: m }: { modalidade: Modalidade }) {
   const t = totaisModalidade(m);
   const cor = corOnda[m.cor];
   const ocupacao = t.vagas ? Math.round((t.inscritos / t.vagas) * 100) : 0;
   const emBreve = m.situacao === "em_breve";
+  const abreEm = emBreve ? proximaAbertura(m.categorias, new Date()) : null;
 
   return (
     <Link
@@ -38,7 +40,7 @@ export function CardModalidade({ modalidade: m }: { modalidade: Modalidade }) {
         </p>
         <div className="mt-auto flex flex-col gap-1.5 border-t border-linha pt-4">
           {emBreve ? (
-            <span className="text-sm font-bold text-azul-escuro">Inscrições em breve</span>
+            <span className="text-sm font-bold text-azul-escuro">{abreEm ? `Inscrições: ${textoAbertura(abreEm).toLowerCase()}` : "Inscrições em breve"}</span>
           ) : (
             <>
               <div className="flex items-baseline justify-between text-sm">

@@ -12,6 +12,29 @@ const SELO = {
   encerrado: "bg-nevoa text-tinta-2",
 } as const;
 
+function EmAndamento({ p }: { p: PartidaPublica }) {
+  const onde = quandoOnde(p);
+  return (
+    <li className="flex flex-col gap-1 rounded-xl border border-pink-escuro/30 bg-pink-claro/40 px-3 py-2 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
+      <div className="min-w-0">
+        <div className="flex flex-wrap items-center gap-2 font-semibold text-marinho">
+          <span>
+            {p.a} <span className="font-normal text-tinta-3">×</span> {p.b}
+          </span>
+          <span className="inline-flex items-center gap-1 rounded-full bg-pink-escuro px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white">
+            <span aria-hidden className="size-1.5 rounded-full bg-white motion-safe:animate-pulse" /> Ao vivo
+          </span>
+        </div>
+        <div className="text-xs text-tinta-3">
+          {p.rotulo}
+          {onde ? ` · ${onde}` : ""}
+        </div>
+      </div>
+      <span className="shrink-0 text-base font-bold tabular-nums text-pink-profundo">{placarTexto(p)}</span>
+    </li>
+  );
+}
+
 function Proxima({ p }: { p: PartidaPublica }) {
   const onde = quandoOnde(p);
   return (
@@ -52,6 +75,16 @@ function CartaoCategoria({ c }: { c: AoVivoCategoria }) {
           <Icone nome="trofeu" tamanho={20} /> Campeão: {c.campeao}
         </p>
       )}
+      {c.emAndamento.length > 0 && (
+        <div className="flex flex-col gap-1.5">
+          <h4 className="text-xs font-bold uppercase tracking-wide text-pink-profundo">Em andamento</h4>
+          <ul className="flex flex-col gap-1.5">
+            {c.emAndamento.map((p) => (
+              <EmAndamento key={p.id} p={p} />
+            ))}
+          </ul>
+        </div>
+      )}
       {c.proximas.length > 0 && (
         <div className="flex flex-col gap-1.5">
           <h4 className="text-xs font-bold uppercase tracking-wide text-tinta-3">Próximas partidas</h4>
@@ -73,7 +106,7 @@ function CartaoCategoria({ c }: { c: AoVivoCategoria }) {
         </div>
       )}
       <p className="text-xs text-tinta-3">
-        {c.encerradas} de {c.total} {c.total === 1 ? "partida" : "partidas"} com placar.
+        {c.encerradas} de {c.total} {c.total === 1 ? "partida encerrada" : "partidas encerradas"}.
       </p>
     </article>
   );

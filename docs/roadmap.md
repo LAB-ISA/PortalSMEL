@@ -83,6 +83,10 @@
   revogados), bloqueio de login por conta e por IP, regra única de senha forte no cadastro, na troca e na redefinição,
   CPF mascarado no painel, links dos avisos do gestor só de endereços confiáveis e CSP sem atributos de evento no HTML.
   Decisões em `docs/adr/` (ADR-0001 a ADR-0003).
+- Abertura com hora marcada (`feat/abertura-hora-marcada`): data e hora de abertura e fechamento das inscrições do
+  evento inteiro em Dados do evento; o site mostra "Abre em…" e libera o botão sozinho na hora; a API recusa antes.
+  Design: `docs/superpowers/specs/2026-12-15-preparacao-festival-design.md` (partes 2 e 3, status do dia e teste de
+  carga, ainda a fazer).
 - Pendências pequenas (`chore/pendencias-pequenas`): senha provisória nova do gestor também libera os IPs bloqueados,
   renomear evento ou modalidade atualiza a galeria na hora, foto grande demais na galeria avisa em português antes de
   enviar (limite de 5 MB em `TAMANHO_MAX_FOTO_GALERIA`), "Ver todas" só aparece quando há mais fotos do que as
