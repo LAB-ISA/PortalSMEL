@@ -3,7 +3,7 @@ import { connection } from "next/server";
 import { Icone } from "@/components/ui/Icone";
 import { buscarGaleria } from "@/lib/api/conteudo";
 import { cx } from "@/lib/estilos";
-import { amostra } from "@/lib/galeria";
+import { amostra, semFalha } from "@/lib/galeria";
 import { GradeFotos } from "./GradeFotos";
 
 const LIMITE_NA_PAGINA = 12;
@@ -14,7 +14,7 @@ const LIMITE_NA_PAGINA = 12;
  */
 export async function SecaoFotos({ eventoSlug, tema }: { eventoSlug: string; tema?: "festival" }) {
   await connection();
-  const galeria = await buscarGaleria(eventoSlug);
+  const galeria = await semFalha(buscarGaleria(eventoSlug));
   if (!galeria || (galeria.fotos.length === 0 && !galeria.albumUrl)) return null;
   const festival = tema === "festival";
 

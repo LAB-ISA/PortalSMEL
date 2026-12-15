@@ -1,4 +1,5 @@
 import type { FotoGaleria } from "@festival-de-verao/shared-types";
+import { unstable_rethrow } from "next/navigation";
 
 /** Modalidades que têm foto (para o filtro), em ordem de nome; as fotos gerais do evento não entram. */
 export function modalidadesDaGaleria(fotos: FotoGaleria[]): { slug: string; nome: string; total: number }[] {
@@ -20,4 +21,17 @@ export function fotosDaModalidade(fotos: FotoGaleria[], slug: string | null): Fo
 /** As primeiras `n` fotos (já vêm das mais recentes para as mais antigas). */
 export function amostra(fotos: FotoGaleria[], n: number): FotoGaleria[] {
   return fotos.slice(0, n);
+}
+
+/**
+ * A galeria é um extra da página: se a busca falhar, a página aparece sem as fotos em vez de cair na tela de erro.
+ * Os sinais internos do Next (redirect, notFound, pré-renderização) seguem adiante.
+ */
+export async function semFalha<T>(busca: Promise<T>): Promise<T | null> {
+  try {
+    return await busca;
+  } catch (erro) {
+    unstable_rethrow(erro);
+    return null;
+  }
 }

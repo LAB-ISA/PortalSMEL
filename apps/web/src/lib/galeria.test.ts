@@ -32,3 +32,11 @@ describe("galeria", () => {
     expect(amostra(fotos, 10)).toHaveLength(4);
   });
 });
+
+describe("semFalha", () => {
+  test("devolve o valor quando a busca dá certo e null quando falha (a galeria não derruba a página)", async () => {
+    const { semFalha } = await import("./galeria");
+    await expect(semFalha(Promise.resolve(1))).resolves.toBe(1);
+    await expect(semFalha(Promise.reject(new Error("API fora")))).resolves.toBeNull();
+  });
+});
