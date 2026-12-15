@@ -471,33 +471,48 @@ function EditorAgenda({
   );
 }
 
-/** Placar de uma partida no painel: dois números e, no mata-mata empatado, o placar do desempate (pênaltis, tie-break). */
+/** Placar de uma partida no painel: permite atualizar placar ao vivo sem encerrar e finalizar a partida (com correção após finalizar). */
 function EditorPlacar({ p, ocupado, salvar }: { p: PartidaChave; ocupado: boolean; salvar: (placar: Placar | null) => void }) {
-  const [aberto, setAberto] = useState(false);
+  const [aberto, setAberto] = useState(p.situacao === "em_andamento");
   const [a, setA] = useState(p.placar ? String(p.placar.a) : "");
   const [b, setB] = useState(p.placar ? String(p.placar.b) : "");
   const [da, setDa] = useState(p.placar?.penaltis ? String(p.placar.penaltis.a) : "");
   const [db, setDb] = useState(p.placar?.penaltis ? String(p.placar.penaltis.b) : "");
   if (p.situacao === "folga" || p.situacao === "aguardando") return null;
+  const encerrada = p.situacao === "encerrada";
   if (!aberto) {
+    const rotulo = encerrada ? "Corrigir placar" : p.situacao === "em_andamento" ? "Atualizar / finalizar" : "Lançar placar";
     return (
       <button type="button" className={cx(botao("fantasma", "sm"), "mt-1 self-start")} onClick={() => setAberto(true)}>
-        <Icone nome="editar" tamanho={16} /> {p.placar ? "Corrigir placar" : "Lançar placar"}
+        <Icone nome="editar" tamanho={16} /> {rotulo}
       </button>
     );
   }
   const inteiro = (v: string) => v !== "" && Number.isInteger(Number(v)) && Number(v) >= 0;
   const valido = inteiro(a) && inteiro(b);
   const pedeDesempate = p.eliminatoria && valido && Number(a) === Number(b);
-  const desempateValido = !pedeDesempate || (inteiro(da) && inteiro(db) && Number(da) !== Number(db));
+  const desempatePreenchido = inteiro(da) && inteiro(db) && Number(da) !== Number(db);
+  const desempateValido = !pedeDesempate || desempatePreenchido;
+
+  const enviar = (finalizada: boolean) => {
+    if (!valido) return;
+    if (finalizada && !desempateValido) return;
+    const penaltis = pedeDesempate && desempatePreenchido ? { a: Number(da), b: Number(db) } : null;
+    salvar({
+      a: Number(a),
+      b: Number(b),
+      desempate: penaltis ? (penaltis.a > penaltis.b ? "a" : "b") : null,
+      penaltis,
+      finalizada,
+    });
+  };
+
   return (
     <form
       className="mt-2 flex flex-col gap-2 border-t border-marinho/10 pt-2"
       onSubmit={(e) => {
         e.preventDefault();
-        if (!valido || !desempateValido) return;
-        const penaltis = pedeDesempate ? { a: Number(da), b: Number(db) } : null;
-        salvar({ a: Number(a), b: Number(b), desempate: penaltis ? (penaltis.a > penaltis.b ? "a" : "b") : null, penaltis });
+        enviar(encerrada);
       }}
     >
       <div className="flex items-center gap-2">
@@ -507,7 +522,7 @@ function EditorPlacar({ p, ocupado, salvar }: { p: PartidaChave; ocupado: boolea
       </div>
       {pedeDesempate && (
         <fieldset className="flex flex-col gap-1">
-          <legend className="text-xs font-semibold text-tinta-2">Empate: placar do desempate (pênaltis, tie-break)</legend>
+          <legend className="text-xs font-semibold text-tinta-2">Empate: placar do desempate (obrigatório ao finalizar)</legend>
           <div className="flex items-center gap-2">
             <input aria-label={`Desempate de ${p.a.nome}`} type="number" min={0} max={999} className="campo w-20" value={da} onChange={(e) => setDa(e.target.value)} />
             <span aria-hidden>×</span>
@@ -516,16 +531,32 @@ function EditorPlacar({ p, ocupado, salvar }: { p: PartidaChave; ocupado: boolea
         </fieldset>
       )}
       <div className="flex flex-wrap gap-2">
-        <button type="submit" className={botao("principal", "sm")} disabled={ocupado || !valido || !desempateValido}>
-          Salvar
-        </button>
+        {!encerrada ? (
+          <>
+            <button type="submit" className={botao("secundario", "sm")} disabled={ocupado || !valido}>
+              Atualizar placar
+            </button>
+            <button type="button" className={botao("principal", "sm")} disabled={ocupado || !valido || !desempateValido} onClick={() => enviar(true)}>
+              Finalizar partida
+            </button>
+          </>
+        ) : (
+          <>
+            <button type="submit" className={botao("principal", "sm")} disabled={ocupado || !valido || !desempateValido}>
+              Salvar correção
+            </button>
+            <button type="button" className={botao("secundario", "sm")} disabled={ocupado || !valido} onClick={() => enviar(false)}>
+              Reabrir partida
+            </button>
+          </>
+        )}
         {p.placar && (
           <button type="button" className={botao("perigo", "sm")} disabled={ocupado} onClick={() => salvar(null)}>
             Apagar placar
           </button>
         )}
         <button type="button" className={botao("fantasma", "sm")} onClick={() => setAberto(false)}>
-          Cancelar
+          {p.situacao === "em_andamento" ? "Recolher" : "Cancelar"}
         </button>
       </div>
     </form>
