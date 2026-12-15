@@ -29,6 +29,7 @@ Decisões que mudaram o previsto ficam em `docs/adr/`.
 - **Feito:** back-end, portal público, conta do cidadão, inscrição no Festival, matrícula em turmas, painel completo,
   plano de melhorias (fases 0 a 3), histórico do atleta, galeria de fotos, revisão de segurança (PR #96) e as
   pendências pequenas que ficaram dela.
+- **Preparação para o Festival:** abertura com hora marcada feita; página de status do dia e teste de carga a fazer.
 - **Falta para colocar no ar:** e-mail institucional (SMTP com SPF, DKIM e DMARC), domínio com HTTPS e o servidor
   configurado (`infra/README.md`), e a revisão jurídica da política de privacidade.
 - **Pode vir depois:** correção de CPF e data de nascimento pelo Atendimento, e-mail convidando para a pesquisa de
