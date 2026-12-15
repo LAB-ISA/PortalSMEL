@@ -39,7 +39,6 @@ export default async function PaginaDocumentos() {
                 `PDF, JPG, PNG ou WEBP com até ${formatarMb(perfil.limiteBytes)}.`,
                 "Foto nítida, sem cortes e sem reflexo.",
                 "Frente e verso no mesmo arquivo.",
-                "Atestado com assinatura, carimbo e CRM do médico, emitido há menos de 6 meses.",
               ].map((t) => (
                 <li key={t} className="flex items-start gap-2">
                   <Icone nome="check" tamanho={18} className="mt-0.5 shrink-0 text-verde-escuro" />

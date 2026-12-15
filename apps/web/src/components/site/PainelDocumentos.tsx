@@ -51,26 +51,77 @@ function LinhaDocumento({
     form.current?.requestSubmit();
   }
 
+  // Uma linha só de estado, no lugar do "Nenhum arquivo enviado" repetido: o selo ao lado já diz o status.
+  const estado =
+    doc.status === "pendente"
+      ? "Falta enviar"
+      : doc.status === "recusado"
+        ? "Recusado: envie um arquivo novo"
+        : doc.status === "em_analise"
+          ? `Enviado em ${doc.enviadoEm ?? "—"} · aguardando análise`
+          : `Aprovado · enviado em ${doc.enviadoEm ?? "—"}`;
+  const rotuloEnvio = enviando ? "Enviando…" : doc.status === "recusado" ? "Enviar novamente" : doc.status === "pendente" ? "Enviar arquivo" : "Substituir";
+
   return (
     <li>
-      <article className={cx("flex flex-col gap-4 rounded-md border-2 bg-white p-5", alerta ? "border-tinta" : "border-linha")}>
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="flex items-start gap-3">
+      <article className={cx("flex flex-col gap-3 rounded-md border bg-white p-4 sm:p-5", alerta ? "border-2 border-tinta" : "border-linha")}>
+        <div className="flex flex-col gap-4 md:flex-row md:items-center">
+          {/* Ícone, nome e estado; o selo fica sempre no mesmo lugar, logo depois do nome. */}
+          <div className="flex min-w-0 flex-1 items-start gap-3">
             <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md bg-nevoa text-tinta-2">
               <Icone nome="documento" />
             </span>
-            <div className="flex flex-col">
-              <h3 className="font-bold">{doc.tipo}</h3>
-              <p className="text-sm text-tinta-3">{doc.arquivo ? `${doc.arquivo} · enviado em ${doc.enviadoEm}` : "Nenhum arquivo enviado"}</p>
+            <div className="flex min-w-0 flex-col gap-1">
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                <h3 className="font-bold">{doc.tipo}</h3>
+                {naoExigidoPendente ? (
+                  <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-sm bg-nevoa px-2 py-0.5 text-xs font-bold text-tinta-2 ring-1 ring-inset ring-linha">
+                    {statusDocumento.pendente.rotulo}
+                  </span>
+                ) : (
+                  <DocumentoSelo status={doc.status} />
+                )}
+              </div>
+              <p className="text-sm text-tinta-2">{estado}</p>
+              {doc.arquivo && <p className="truncate text-xs text-tinta-3">{doc.arquivo}</p>}
             </div>
           </div>
-          {naoExigidoPendente ? (
-            <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-sm bg-nevoa px-2 py-0.5 text-xs font-bold text-tinta-2 ring-1 ring-inset ring-linha">
-              {statusDocumento.pendente.rotulo}
-            </span>
-          ) : (
-            <DocumentoSelo status={doc.status} />
-          )}
+
+          {/* Ações: na mesma linha no computador; no celular, em largura total. */}
+          <div className="flex flex-col gap-2 sm:flex-row md:shrink-0">
+            {doc.arquivo && (
+              <a href={`/arquivos/documentos/${encodeURIComponent(doc.id)}`} target="_blank" rel="noopener" className={cx(botao("fantasma", "sm"), "max-sm:w-full")}>
+                <Icone nome="olho" tamanho={16} /> Ver arquivo
+              </a>
+            )}
+            {doc.status !== "aprovado" && (
+              <form ref={form} action={acao} className="flex flex-col gap-2 sm:flex-row">
+                <input type="hidden" name="tipoSlug" value={doc.tipoSlug} />
+                {dependenteId && <input type="hidden" name="dependenteId" value={dependenteId} />}
+                <input type="hidden" name="limiteBytes" value={limiteBytes} />
+                <label
+                  className={cx(
+                    botao(doc.status === "pendente" || doc.status === "recusado" ? "principal" : "secundario", "sm"),
+                    "cursor-pointer max-sm:w-full has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-azul",
+                    enviando && "pointer-events-none opacity-60",
+                  )}
+                >
+                  <input
+                    type="file"
+                    name="arquivo"
+                    accept={ACEITOS}
+                    className="sr-only"
+                    disabled={enviando}
+                    aria-label={`${rotuloEnvio}: ${doc.tipo}`}
+                    onChange={(e) => escolher(e.target.files?.[0])}
+                  />
+                  <Icone nome="upload" tamanho={16} />
+                  {rotuloEnvio}
+                </label>
+                <BotaoCamera nome="arquivo_camera" descricao={doc.tipo} desativado={enviando} aoEscolher={escolher} className="max-sm:w-full" />
+              </form>
+            )}
+          </div>
         </div>
 
         {doc.status === "recusado" && doc.motivo && (
@@ -82,54 +133,24 @@ function LinhaDocumento({
           </p>
         )}
 
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-linha pt-4">
+        {/* A regra do atestado fica junto do atestado, não na lista geral. */}
+        {doc.tipoSlug === "atestado-medico" && doc.status !== "aprovado" && (
+          <p className="flex items-start gap-2 rounded-md bg-nevoa p-3 text-sm text-tinta-2">
+            <Icone nome="alerta" tamanho={16} className="mt-0.5 shrink-0" />
+            Com assinatura, carimbo e CRM do médico, emitido há menos de 6 meses.
+          </p>
+        )}
+
+        {doc.inscricoes.length > 0 && (
           <div className="flex flex-wrap items-center gap-1.5 text-xs">
-            {doc.inscricoes.length > 0 && (
-              <>
-                <span className="font-semibold text-tinta-3">Usado em:</span>
-                {doc.inscricoes.map((id) => (
-                  <span key={id} className="rounded-full bg-nevoa px-2 py-1 font-semibold text-tinta-2">
-                    {provas[id]}
-                  </span>
-                ))}
-              </>
-            )}
+            <span className="font-semibold text-tinta-3">Usado em:</span>
+            {doc.inscricoes.map((id) => (
+              <span key={id} className="rounded-full bg-nevoa px-2 py-1 font-semibold text-tinta-2">
+                {provas[id]}
+              </span>
+            ))}
           </div>
-          <div className="flex flex-wrap gap-2">
-            {doc.arquivo && (
-              <a href={`/arquivos/documentos/${encodeURIComponent(doc.id)}`} target="_blank" rel="noopener" className={botao("fantasma", "sm")}>
-                <Icone nome="olho" tamanho={16} /> Ver arquivo
-              </a>
-            )}
-            {doc.status !== "aprovado" && (
-              <form ref={form} action={acao} className="flex flex-wrap gap-2">
-                <input type="hidden" name="tipoSlug" value={doc.tipoSlug} />
-                {dependenteId && <input type="hidden" name="dependenteId" value={dependenteId} />}
-                <input type="hidden" name="limiteBytes" value={limiteBytes} />
-                <label
-                  className={cx(
-                    botao(alerta ? "principal" : "secundario", "sm"),
-                    "cursor-pointer has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-azul",
-                    enviando && "pointer-events-none opacity-60",
-                  )}
-                >
-                  <input
-                    type="file"
-                    name="arquivo"
-                    accept={ACEITOS}
-                    className="sr-only"
-                    disabled={enviando}
-                    aria-label={`Enviar arquivo: ${doc.tipo}`}
-                    onChange={(e) => escolher(e.target.files?.[0])}
-                  />
-                  <Icone nome="upload" tamanho={16} />
-                  {enviando ? "Enviando…" : doc.status === "recusado" ? "Reenviar arquivo" : doc.status === "pendente" ? "Enviar arquivo" : "Substituir"}
-                </label>
-                <BotaoCamera nome="arquivo_camera" descricao={doc.tipo} desativado={enviando} aoEscolher={escolher} />
-              </form>
-            )}
-          </div>
-        </div>
+        )}
       </article>
     </li>
   );
@@ -154,15 +175,16 @@ export function PainelDocumentos({
 
   return (
     <div className="flex flex-col gap-6">
-      <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+      <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-2 xl:grid-cols-4">
         {contagem.map(({ status, total }) => {
           const s = statusDocumento[status];
           return (
-            <div key={status} className={cx("flex flex-col gap-1 rounded-md p-4 ring-1 ring-inset", s.classe)}>
-              <dt className="flex items-center gap-1.5 text-xs font-bold">
-                <Icone nome={s.icone} tamanho={15} traco={2.2} /> {s.rotulo}
+            // Mesma altura e o mesmo alinhamento nas quatro: rótulo numa linha só, número embaixo.
+            <div key={status} className={cx("flex min-w-0 flex-col justify-between gap-2 rounded-md px-4 py-3 ring-1 ring-inset", s.classe)}>
+              <dt className="flex items-center gap-1.5 whitespace-nowrap text-xs font-bold">
+                <Icone nome={s.icone} tamanho={15} traco={2.2} className="shrink-0" /> {s.rotulo}
               </dt>
-              <dd className="titulo text-3xl text-tinta">{total}</dd>
+              <dd className="text-3xl font-bold leading-none text-tinta">{total}</dd>
             </div>
           );
         })}
