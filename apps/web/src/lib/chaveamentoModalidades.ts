@@ -37,7 +37,13 @@ export function agruparChaveamentoPorModalidade(resumos: ResumoChaveamento[]): M
 
 const plural = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um : varios}`;
 
-/** Resumo da modalidade fechada: "6 categorias · 2 sorteadas · 14 com check-in". */
+/** Resumo da modalidade fechada: "6 categorias · 2 sorteadas · 14 com check-in". O que é zero não aparece, para não encher. */
 export function resumoModalidade(g: Pick<ModalidadeChaveamento, "categorias" | "comSorteio" | "presentes">) {
-  return [plural(g.categorias.length, "categoria", "categorias"), plural(g.comSorteio, "sorteada", "sorteadas"), `${g.presentes} com check-in`].join(" · ");
+  return [
+    plural(g.categorias.length, "categoria", "categorias"),
+    g.comSorteio > 0 && plural(g.comSorteio, "sorteada", "sorteadas"),
+    g.presentes > 0 && `${g.presentes} com check-in`,
+  ]
+    .filter(Boolean)
+    .join(" · ");
 }

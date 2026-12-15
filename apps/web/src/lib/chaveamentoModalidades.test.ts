@@ -48,8 +48,10 @@ describe("agruparChaveamentoPorModalidade", () => {
 });
 
 describe("resumoModalidade", () => {
-  test("singular e plural", () => {
-    expect(resumoModalidade({ categorias: [cat("a", "x")], comSorteio: 1, presentes: 0 })).toBe("1 categoria · 1 sorteada · 0 com check-in");
-    expect(resumoModalidade({ categorias: [cat("a", "x"), cat("a", "y")], comSorteio: 0, presentes: 14 })).toBe("2 categorias · 0 sorteadas · 14 com check-in");
+  test("singular e plural, sem as partes que são zero", () => {
+    expect(resumoModalidade({ categorias: [cat("a", "x")], comSorteio: 1, presentes: 0 })).toBe("1 categoria · 1 sorteada");
+    expect(resumoModalidade({ categorias: [cat("a", "x"), cat("a", "y")], comSorteio: 0, presentes: 14 })).toBe("2 categorias · 14 com check-in");
+    expect(resumoModalidade({ categorias: [cat("a", "x"), cat("a", "y")], comSorteio: 2, presentes: 9 })).toBe("2 categorias · 2 sorteadas · 9 com check-in");
+    expect(resumoModalidade({ categorias: [cat("a", "x")], comSorteio: 0, presentes: 0 })).toBe("1 categoria");
   });
 });
