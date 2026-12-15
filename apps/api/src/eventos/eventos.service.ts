@@ -145,6 +145,7 @@ export class EventosService {
     if (dto.local !== undefined) data.local = texto(dto.local, 'o local');
     if (dto.dataInicio !== undefined) data.dataInicio = dia(dto.dataInicio);
     if (dto.dataFim !== undefined) data.dataFim = dia(dto.dataFim);
+    if (dto.albumUrl !== undefined) data.albumUrl = dto.albumUrl?.trim() || null;
 
     const inicio = dto.dataInicio !== undefined ? dia(dto.dataInicio) : atual.dataInicio;
     const fim = dto.dataFim !== undefined ? dia(dto.dataFim) : atual.dataFim;

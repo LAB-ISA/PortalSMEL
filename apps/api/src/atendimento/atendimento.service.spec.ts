@@ -2,6 +2,7 @@ import { BadRequestException, ConflictException, NotFoundException } from '@nest
 import { ADMIN_ROLES_KEY } from '../admin-auth/decorators/admin-roles.decorator';
 import { AtendimentoController } from './atendimento.controller';
 import { AtendimentoService } from './atendimento.service';
+import { bloqueioPorOrigem, MAX_TENTATIVAS_ORIGEM } from '../common/utils/bloqueio-login.util';
 
 const admin = { id: 'admin-1', nome: 'Carla' };
 
@@ -111,6 +112,13 @@ describe('AtendimentoService', () => {
     await service.desbloquear('u1', admin);
     expect(prisma.user.update).toHaveBeenCalledWith({ where: { id: 'u1' }, data: { tentativasLogin: 0, loginBloqueadoAte: null } });
     expect(historico.registrar).toHaveBeenCalledWith(admin, expect.objectContaining({ tipo: 'conta_desbloqueada', alvoId: 'u1' }));
+  });
+
+  it('desbloquear também libera os IPs bloqueados por senha errada (inclusive o da própria pessoa)', async () => {
+    for (let i = 0; i < MAX_TENTATIVAS_ORIGEM; i += 1) bloqueioPorOrigem.registrarErro('user:u1', '203.0.113.77');
+    prisma.user.findUnique.mockResolvedValue(linha());
+    await service.desbloquear('u1', admin);
+    expect(() => bloqueioPorOrigem.exigirLiberado('user:u1', '203.0.113.77')).not.toThrow();
   });
 
   it('excluir chama a exclusão LGPD e registra sem o nome da pessoa', async () => {

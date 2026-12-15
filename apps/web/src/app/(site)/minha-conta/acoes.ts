@@ -27,7 +27,16 @@ function mensagemDeErro(e: unknown): string {
   throw e;
 }
 
+/** Encerra esta sessão na API (o token deixa de valer mesmo se alguém copiou o cookie) e apaga o cookie. */
 export async function sair(): Promise<void> {
+  const t = await lerToken("usuario");
+  if (t) {
+    try {
+      await api<void>("/users/me/sair", { metodo: "POST", token: t });
+    } catch {
+      // Sessão vencida ou API fora do ar: a pessoa sai do mesmo jeito.
+    }
+  }
   await limparSessao("usuario");
   redirect("/");
 }

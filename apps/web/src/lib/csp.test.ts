@@ -15,6 +15,10 @@ describe("politicaDeConteudo", () => {
     expect(s).not.toContain("'unsafe-eval'");
   });
 
+  it("bloqueia script em atributo de evento (o <img onerror=...> injetado), mesmo com os scripts em linha liberados", () => {
+    expect(diretiva(prod, "script-src-attr")).toBe("script-src-attr 'none'");
+  });
+
   it("formulários só enviam para o próprio site e ninguém emoldura o site", () => {
     expect(diretiva(prod, "form-action")).toBe("form-action 'self'");
     expect(diretiva(prod, "frame-ancestors")).toBe("frame-ancestors 'self'");

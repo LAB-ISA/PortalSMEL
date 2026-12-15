@@ -23,3 +23,6 @@ export function validarCpf(valor: string): boolean {
 
   return digito1 === Number(cpf[9]) && digito2 === Number(cpf[10]);
 }
+
+/** CPF para telas da organização: só os 6 dígitos do meio (`***.456.789-**`), o mínimo para conferir (LGPD). */
+export const mascararCpf = (cpf: string) => `***.${cpf.slice(3, 6)}.${cpf.slice(6, 9)}-**`;

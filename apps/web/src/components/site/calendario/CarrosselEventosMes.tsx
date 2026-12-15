@@ -3,6 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { fonteVitrine } from "@/components/ui/fonteVitrine";
 import { Icone } from "@/components/ui/Icone";
 import { botao, cx } from "@/lib/estilos";
 import { agendarAvanco, modoCarrossel, trocarSlide } from "@/lib/carrossel";
@@ -119,7 +120,7 @@ export function CarrosselEventosMes({ eventos, mes }: { eventos: EventoDoMes[]; 
                   </>
                 )}
                 <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-                  <p className={cx("text-xl leading-tight sm:text-2xl", ev.festival ? "titulo" : "font-bold")}>
+                  <p className={cx("leading-tight", ev.festival ? cx(fonteVitrine, "text-2xl sm:text-[1.75rem]") : "text-xl font-bold sm:text-2xl")}>
                     {ev.festival ? "Festival de Verão" : ev.nome} em {nomeMes}
                   </p>
                   <p className="text-sm text-white/90">

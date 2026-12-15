@@ -1,5 +1,6 @@
 import { BadRequestException, ForbiddenException, Injectable, Logger, NotFoundException } from '@nestjs/common';
-import type { AvisoInscritosAdmin } from '@festival-de-verao/shared-types';
+import { ConfigService } from '@nestjs/config';
+import { hostDe, linkConfiavel, linksDoTexto, type AvisoInscritosAdmin } from '@festival-de-verao/shared-types';
 import { AdminRole, Prisma } from '@prisma/client';
 import { AuthenticatedAdmin } from '../admin-auth/strategies/admin-jwt.strategy';
 import { STATUS_ATIVOS, STATUS_QUE_OCUPAM_VAGA } from '../common/constants/inscricao-vagas.constants';
@@ -22,6 +23,7 @@ export class AvisosService {
     private readonly prisma: PrismaService,
     private readonly fila: FilaEmailService,
     private readonly mail: MailService,
+    private readonly config: ConfigService,
   ) {}
 
   async enviar(
@@ -36,6 +38,7 @@ export class AvisosService {
     if (admin.role !== AdminRole.ADMIN && modalidade.coordenadorId !== admin.id) {
       throw new ForbiddenException('Você só pode avisar os inscritos das modalidades que coordena.');
     }
+    if (admin.role !== AdminRole.ADMIN) this.exigirLinksConfiaveis(dto.mensagem);
     const categoria = dto.categoriaId ? modalidade.categorias.find((c) => c.id === dto.categoriaId) : null;
     if (dto.categoriaId && !categoria) throw new BadRequestException('A categoria não é desta modalidade.');
 
@@ -85,6 +88,20 @@ export class AvisosService {
     // Começa a enviar já, sem segurar a resposta; o que falhar fica na fila para a próxima rodada.
     void this.fila.processar(new Date()).catch((erro: Error) => this.logger.error(`Falha ao enviar o aviso ${aviso.id}: ${erro.message}`));
     return { id: aviso.id, destinatarios: pessoas.length };
+  }
+
+  /** Gestor: só links do site, da Prefeitura ou do gov.br (a administração geral manda qualquer um). */
+  private exigirLinksConfiaveis(mensagem: string): void {
+    const site = (this.config.get<string>('FRONTEND_URL') ?? '')
+      .split(',')
+      .map((origem) => hostDe(origem.trim()))
+      .filter((h): h is string => Boolean(h));
+    const fora = linksDoTexto(mensagem).filter((l) => !linkConfiavel(l, site));
+    if (fora.length > 0) {
+      throw new BadRequestException(
+        `O aviso tem link de fora do site da Prefeitura: ${fora.join(', ')}. Use links do site, da Prefeitura ou do gov.br, ou peça o envio à administração geral.`,
+      );
+    }
   }
 
   async listar(admin: AuthenticatedAdmin, eventoSlug: string): Promise<AvisoInscritosAdmin[]> {

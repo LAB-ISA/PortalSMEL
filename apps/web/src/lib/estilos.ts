@@ -27,7 +27,7 @@ export function botao(variante: VarianteBotao = "principal", tamanho: "md" | "lg
   return cx(base, tamanhos[tamanho], variantes[variante]);
 }
 
-/** Botões no visual do Festival de Verão (arredondados, sombra dura, letra Lilita). Só na página do Festival. */
+/** Botões no visual do Festival de Verão (arredondados, sombra dura, na Gilroy do portal). Só na página do Festival. */
 export function botaoFestival(variante: "principal" | "chamada" | "secundario" = "principal", tamanho: "md" | "lg" = "md") {
   const base =
     "inline-flex items-center justify-center gap-2 rounded-full font-semibold transition-transform active:translate-y-0.5 select-none";

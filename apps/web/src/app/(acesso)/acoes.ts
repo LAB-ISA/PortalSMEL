@@ -3,6 +3,7 @@
 import {
   CODIGO_CADASTRO_RECUSADO,
   CODIGO_EMAIL_NAO_CONFIRMADO,
+  problemaDaSenha,
   type AuthUsuarioResposta,
   type MensagemApi,
   type RespostaLoginUnico,
@@ -146,9 +147,8 @@ export async function redefinirSenha(_estado: EstadoFormulario, dados: FormData)
   const senha = String(dados.get("senha") ?? "");
   const confirmacao = String(dados.get("confirmacao") ?? "");
   const erros: Record<string, string> = {};
-  if (senha.length < 8 || !/[A-Za-z]/.test(senha) || !/\d/.test(senha)) {
-    erros.senha = "A senha precisa ter 8 caracteres ou mais, com letras e números.";
-  }
+  const problemaSenha = problemaDaSenha(senha);
+  if (problemaSenha) erros.senha = problemaSenha;
   if (senha !== confirmacao) erros.confirmacao = "As senhas não são iguais.";
   if (Object.keys(erros).length > 0) return { erros };
 

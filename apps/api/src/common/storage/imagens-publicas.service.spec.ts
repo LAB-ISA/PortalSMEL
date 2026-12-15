@@ -115,4 +115,20 @@ describe('ImagensPublicasService', () => {
       'https://x.com/f/a.webp',
     );
   });
+
+  it('salvarComMiniatura grava a foto e uma miniatura de 640 px', async () => {
+    const { arquivo, miniatura } = await servico.salvarComMiniatura(await png(2000));
+    expect(arquivo).toMatch(/^[0-9a-f-]{36}\.webp$/);
+    expect(miniatura).toMatch(/^[0-9a-f-]{36}\.webp$/);
+    expect(miniatura).not.toBe(arquivo);
+    expect((await sharp(path.join(pasta, arquivo)).metadata()).width).toBe(1920);
+    expect((await sharp(path.join(pasta, miniatura)).metadata()).width).toBe(640);
+  });
+
+  it('salvarComMiniatura recusa arquivo que não é imagem e não grava nada', async () => {
+    await expect(servico.salvarComMiniatura(Buffer.from('não é foto'))).rejects.toThrow(
+      'Envie uma foto em JPG, PNG ou WebP.',
+    );
+    expect(fs.readdirSync(pasta)).toEqual([]);
+  });
 });

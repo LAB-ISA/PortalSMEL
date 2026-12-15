@@ -16,7 +16,7 @@ const sombra =
 
 /**
  * Cartão de modalidade do Festival no modelo dos cartões de evento do portal (foto em cima, sombra suave, sobe ao passar o mouse),
- * com a cara do Festival: faixa e selo do ícone na cor da modalidade e título em Lilita.
+ * com a cara do Festival: faixa e selo do ícone na cor da modalidade; o título na Gilroy do portal.
  * Sem foto da modalidade, a imagem vira a cor dela com as ondas do Festival e o ícone grande.
  */
 export function CardModalidadeFestival({ modalidade: m }: { modalidade: Modalidade }) {

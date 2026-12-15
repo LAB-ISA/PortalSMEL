@@ -20,6 +20,7 @@ function prismaFalso(achados: {
     evento: { findMany: jest.fn().mockResolvedValue(achados.eventos ?? []), deleteMany: apaga('evento') },
     categoria: { findMany: jest.fn().mockResolvedValue(achados.categorias ?? []), deleteMany: apaga('categoria') },
     modalidade: { deleteMany: apaga('modalidade') },
+    fotoGaleria: { deleteMany: apaga('fotoGaleria') },
     user: { findFirst: jest.fn().mockResolvedValue(achados.marina ?? null), delete: apaga('user') },
     inscricao: { findMany: jest.fn().mockResolvedValue(achados.inscricoes ?? []), deleteMany: apaga('inscricao') },
     projeto: { findMany: jest.fn().mockResolvedValue(achados.projetos ?? []), deleteMany: apaga('projeto') },
@@ -79,6 +80,8 @@ describe('limpar dados de exemplo', () => {
     expect(prisma.$transaction).toHaveBeenCalled();
     expect(ordem.indexOf('inscricao')).toBeLessThan(ordem.indexOf('categoria'));
     expect(ordem.indexOf('categoria')).toBeLessThan(ordem.indexOf('modalidade'));
+    expect(ordem.indexOf('fotoGaleria')).toBeGreaterThan(-1);
+    expect(ordem.indexOf('fotoGaleria')).toBeLessThan(ordem.indexOf('modalidade'));
     expect(ordem.indexOf('modalidade')).toBeLessThan(ordem.indexOf('evento'));
     expect(ordem.indexOf('matricula')).toBeLessThan(ordem.indexOf('projeto'));
     expect(ordem.indexOf('inscricao')).toBeLessThan(ordem.indexOf('user'));

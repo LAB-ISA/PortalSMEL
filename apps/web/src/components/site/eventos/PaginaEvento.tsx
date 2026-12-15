@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { CardModalidade } from "@/components/site/CardModalidade";
+import { SecaoFotos } from "@/components/site/galeria/SecaoFotos";
 import { Icone } from "@/components/ui/Icone";
 import type { Evento } from "@/lib/tipos";
 import { botaoTopo, CabecalhoEvento } from "./CabecalhoEvento";
@@ -51,6 +52,10 @@ export function PaginaEvento({ evento, totalResultados }: { evento: Evento; tota
           </Link>
         )}
       </section>
+
+      <Suspense fallback={null}>
+        <SecaoFotos eventoSlug={evento.slug} />
+      </Suspense>
     </>
   );
 }

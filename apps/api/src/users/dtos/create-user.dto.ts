@@ -7,9 +7,9 @@ import {
   IsNotEmpty,
   IsString,
   MaxLength,
-  Matches,
   MinLength,
 } from 'class-validator';
+import { SenhaForte } from '../../common/validators/senha-forte';
 
 export class CreateUserDto {
   @ApiProperty({
@@ -53,17 +53,13 @@ export class CreateUserDto {
   dataNascimento!: string;
 
   @ApiProperty({
-    example: 'senha123',
+    example: 'Praia2027',
     minLength: 8,
     maxLength: 100,
-    description: 'Senha de acesso com no mínimo 8 caracteres',
+    description: 'Senha de acesso: 8 caracteres ou mais, com letras e números, e não pode ser uma senha comum',
   })
   @IsString({ message: 'Informe uma senha em formato de texto.' })
-  @MinLength(8, { message: 'A senha deve ter no mínimo 8 caracteres.' })
-  @MaxLength(100, { message: 'A senha deve ter no máximo 100 caracteres.' })
-  @Matches(/^(?=.*[A-Za-z])(?=.*\d).+$/, {
-    message: 'A senha precisa ter letras e números.',
-  })
+  @SenhaForte()
   senha!: string;
 
   @ApiProperty({

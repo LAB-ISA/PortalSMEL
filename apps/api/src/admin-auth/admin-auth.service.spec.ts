@@ -36,12 +36,17 @@ describe('AdminAuthService', () => {
     user: {
       findUnique: jest.fn(),
     },
+    tokenRevogado: {
+      createMany: jest.fn().mockResolvedValue({ count: 1 }),
+      deleteMany: jest.fn().mockResolvedValue({ count: 0 }),
+    },
   };
 
   const mockCodigoPainel = { codigoDesligado: jest.fn(() => false) };
 
   const mockJwtService = {
     sign: jest.fn(() => 'admin.jwt.mock'),
+    decode: jest.fn(),
   };
 
   const mockConfigService = {
@@ -93,11 +98,33 @@ describe('AdminAuthService', () => {
       });
       expect(res.accessToken).toBe('admin.jwt.mock');
       expect((res.admin as unknown as Record<string, unknown>).passwordHash).toBeUndefined();
-      expect(mockJwtService.sign).toHaveBeenCalledWith({
-        sub: 'admin-1',
-        email: 'admin@saquarema.rj.gov.br',
-        role: AdminRole.ADMIN,
-        type: 'ADMIN_USER',
+      expect(mockJwtService.sign).toHaveBeenCalledWith(
+        {
+          sub: 'admin-1',
+          email: 'admin@saquarema.rj.gov.br',
+          role: AdminRole.ADMIN,
+          type: 'ADMIN_USER',
+        },
+        { jwtid: expect.stringMatching(/^[0-9a-f-]{36}$/) },
+      );
+    });
+
+    it('cada sessão nova ganha um identificador próprio', () => {
+      const admin = { id: 'admin-1', nome: 'A', email: 'a@x.gov.br', role: AdminRole.ADMIN, deveTrocarSenha: false };
+      service.gerarRespostaAutenticacao(admin);
+      service.gerarRespostaAutenticacao(admin);
+      const [a, b] = mockJwtService.sign.mock.calls.map((c) => (c as unknown[])[1] as { jwtid: string });
+      expect(a.jwtid).not.toBe(b.jwtid);
+    });
+
+    it('"Sair" encerra a sessão atual na API (o token deixa de valer antes de vencer)', async () => {
+      const exp = Math.floor(Date.now() / 1000) + 3600;
+      mockJwtService.decode.mockReturnValueOnce({ sub: 'admin-1', jti: 'sessao-9', exp });
+      await service.sair('Bearer token.do.painel');
+      expect(mockJwtService.decode).toHaveBeenCalledWith('token.do.painel');
+      expect(mockPrisma.tokenRevogado.createMany).toHaveBeenCalledWith({
+        data: [{ jti: 'sessao-9', expiraEm: new Date(exp * 1000) }],
+        skipDuplicates: true,
       });
     });
   });

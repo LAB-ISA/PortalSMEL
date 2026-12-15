@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { fonteVitrine } from "@/components/ui/fonteVitrine";
 import { PictogramaModalidade } from "@/components/site/PictogramaModalidade";
 import { TopoFestival } from "@/components/site/eventos/TopoFestival";
 import { AberturaInicio } from "@/components/site/inicio/AberturaInicio";
@@ -135,7 +136,7 @@ export default async function PaginaModalidade({ params }: PageProps<"/eventos/[
             <span className="flex size-32 items-center justify-center rounded-full border-[3px] border-tinta bg-white text-tinta shadow-solida sm:size-40">
               <PictogramaModalidade modalidade={m} tamanho={84} />
             </span>
-            <span className="titulo text-5xl leading-none sm:text-7xl">{m.nome}</span>
+            <span className={`${fonteVitrine} text-5xl leading-none sm:text-7xl`}>{m.nome}</span>
           </span>
         </AberturaInicio>
       )}

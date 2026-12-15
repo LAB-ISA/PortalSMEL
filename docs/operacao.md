@@ -17,6 +17,26 @@ sem vagas, para ver a fila funcionando (toda inscrição nela entra na lista de 
 nunca pedem troca. O painel não deixa o admin geral trocar a senha: o atalho "Trocar senha" só aparece para gestor, e a
 API recusa com 403. Para trocar, mude o `.env` do servidor e reinicie a API. A troca encerra as sessões abertas com a
 senha antiga.
+Em produção a senha precisa ter **16 caracteres ou mais** e não pode ser a do `.env.example` (a API não sobe). Deixe o
+`.env` com `chmod 600` (só o usuário da aplicação lê) e troque a senha a cada temporada.
+
+## Segurança do login e das sessões
+
+- **Senha errada:** 5 erros seguidos do mesmo endereço (IP) numa conta bloqueiam **só aquele endereço** naquela conta
+  por 15 minutos; a pessoa continua entrando de outro lugar. Se a conta somar 50 erros seguidos, de vários lugares, ela
+  fica bloqueada 15 minutos e o log da API registra o aviso. "Esqueci minha senha" e o Atendimento desbloqueiam na hora.
+  Reiniciar a API zera a contagem por endereço. Ver `docs/adr/0003-bloqueio-de-login-por-conta-e-ip.md`.
+- **Senha nova** (cadastro, convite, redefinição, gestor e troca do painel): 8 caracteres ou mais, com letras e
+  números, e nada de senha comum (`senha123`, `abc12345`...). A regra é a mesma no site e na API (`problemaDaSenha`).
+- **Sair** encerra a sessão na API também (o token deixa de valer mesmo que alguém tenha copiado o cookie). Ver
+  `docs/adr/0002-sair-com-lista-de-tokens-revogados.md`.
+- **Variáveis só de teste:** com `NODE_ENV=production`, a API não sobe se `MAIL_CAPTURA_ARQUIVO` ou `THROTTLE_LIMIT`
+  estiverem preenchidas.
+- **Avisos em massa:** o gestor só manda links do site, da Prefeitura (`saquarema.rj.gov.br`) ou do `gov.br`; a
+  administração geral manda qualquer link. A confirmação do envio lista os links e avisa dos que saem do site.
+- **CPF no painel:** a lista de inscrições (check-in, gaveta da inscrição) mostra o CPF mascarado (`***.456.789-**`). A
+  busca do check-in aceita o CPF inteiro ou parte dos dígitos do meio. A consulta por CPF no balcão fica no Histórico.
+  A planilha do evento continua com o CPF inteiro (uso oficial; guarde com cuidado).
 
 ## Dados de exemplo: só em desenvolvimento e nos testes
 
@@ -313,6 +333,25 @@ servidor (depois do deploy):
 pnpm --filter festival-verao-back db:ligar-resultados             # prévia: quantos colocados ligaria por categoria
 pnpm --filter festival-verao-back db:ligar-resultados -- --gravar  # grava
 ```
+
+## Galeria de fotos do evento
+
+As fotos ficam na aba **Fotos** da área do evento no painel. Escolha a modalidade (ou "Geral", só a administração
+geral), a legenda se quiser (vale para o lote todo) e selecione várias fotos: o navegador reduz cada uma e envia uma por
+vez. Se alguma falhar, as outras seguem e o aviso no fim diz qual não foi e por quê. O gestor de modalidade envia,
+edita e remove só as fotos das modalidades dele.
+
+- O site mostra as fotos na página do evento (até 12, com "Ver todas"), em `/eventos/<evento>/fotos` (filtro por
+  modalidade) e, na página de resultados, as de cada modalidade.
+- Limite de **200 fotos por evento**, para não pesar o disco e o backup. A cobertura completa do fotógrafo vai num
+  álbum externo (Google Fotos, Flickr, Drive): cole o link em **Álbum completo** (só https) e o site mostra o botão.
+- Cada foto vira dois arquivos WebP em `PUBLIC_STORAGE_PATH` (1920 px e a miniatura de 640 px), servidos pelo nginx
+  como as capas e incluídos no backup.
+- **Pediram para tirar uma foto do ar** (a pessoa aparece e não quer, foto de criança, etc.): ache a foto na aba Fotos
+  do evento e clique em **Remover** → **Confirmar remoção**. Os dois arquivos são apagados e o site para de mostrar
+  e de servir a foto na hora. Quem já tinha aberto a foto pode continuar vendo a cópia guardada no próprio navegador
+  (o nginx manda guardar as imagens públicas por muito tempo); se for o caso, oriente a pessoa a limpar o cache do
+  navegador. Envio e remoção ficam no histórico do painel.
 
 ## Certificado e pesquisa de satisfação
 

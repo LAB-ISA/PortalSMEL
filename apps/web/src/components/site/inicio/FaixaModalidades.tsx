@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { fonteVitrine } from "@/components/ui/fonteVitrine";
 import { PictogramaModalidade } from "@/components/site/PictogramaModalidade";
 import { circuloSobreRoxo, cx } from "@/lib/estilos";
 import type { Modalidade } from "@/lib/tipos";
@@ -41,7 +42,7 @@ export function FaixaModalidades({ modalidades }: { modalidades: Modalidade[] })
                 <Link
                   href={hrefModalidade(m)}
                   tabIndex={copia > 0 ? -1 : undefined}
-                  className="group titulo inline-flex items-center gap-3 whitespace-nowrap rounded-lg text-[1.375rem] leading-tight text-white transition-colors duration-200 hover:text-amarelo focus-visible:outline-amarelo md:gap-3.5 md:text-[1.875rem]"
+                  className={`${fonteVitrine} group inline-flex items-center gap-3 whitespace-nowrap rounded-lg text-[1.375rem] leading-tight text-white transition-colors duration-200 hover:text-amarelo focus-visible:outline-amarelo md:gap-3.5 md:text-[1.875rem]`}
                 >
                   <span
                     className={cx(
