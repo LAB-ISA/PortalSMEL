@@ -175,7 +175,7 @@ export function PainelDocumentos({
 
   return (
     <div className="flex flex-col gap-6">
-      <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-2 xl:grid-cols-4">
+      <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-2">
         {contagem.map(({ status, total }) => {
           const s = statusDocumento[status];
           return (
