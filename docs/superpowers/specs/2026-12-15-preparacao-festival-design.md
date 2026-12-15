@@ -42,33 +42,39 @@ por último porque o pico que ela simula é o da abertura com hora marcada.
 
 ### Como fica
 
-**Painel (tela de categorias da modalidade):**
-- Campos "Abre em" e "Fecha em" (data e hora, horário de Brasília) no cartão de cada categoria e no formulário de
-  categoria nova (e no lote).
-- Botão "Usar esta abertura em todas as categorias da modalidade", que aplica as mesmas datas às outras categorias
-  (uma chamada por categoria ou um endpoint de lote; escolha do plano).
-- Vazio = sem restrição daquele lado (como hoje).
+Decisão do usuário (15/12/2026): **a abertura vale para o evento inteiro**, não para cada modalidade ou categoria.
 
-**API:**
-- `Categoria` pública ganha `abreEm` e `fechaEm` (ISO com fuso, ou `null`) e `inscricoesAbertas` (o "fechada pelo
-  painel"); a `Modalidade` pública ganha `abreEm` (a abertura mais cedo entre as categorias ainda não abertas, ou
-  `null`). Com isso o site calcula a situação com a mesma regra de `estaComInscricoesEfetivamenteAbertas` (a regra
-  vai para o shared-types e a API passa a usar a de lá).
-- A regra de quem decide continua sendo a API: a inscrição só é aceita dentro da janela.
+**Banco e API:**
+- O evento ganha `inscricoesInicio` e `inscricoesFim` (opcionais; migration versionada). Ficam no evento, e não
+  copiados para as categorias, para que categoria criada depois já nasça obedecendo à abertura do evento.
+- A janela efetiva de uma categoria passa a ser a do evento somada à da própria categoria (abre no mais tarde dos dois
+  inícios, fecha no mais cedo dos dois fins; `inscricoesAbertas` da categoria continua fechando à mão). A regra fica
+  no shared-types e é a mesma na inscrição (`InscricoesService`), no cálculo da situação e no site.
+- `PATCH /admin/eventos/:id` aceita `inscricoesInicio` e `inscricoesFim` (ISO ou `null`; só admin, como o resto dessa
+  rota); início depois do fim = 400.
+- `Categoria` pública ganha `abreEm`, `fechaEm` (a janela efetiva, ISO ou `null`) e `inscricoesAbertas`. O
+  `inscricoesAte` do evento passa a considerar também o fim do evento.
+
+**Painel (área do evento › Dados):**
+- Campos "Inscrições abrem em" e "Inscrições fecham em" (data e hora, horário de Brasília; vazio = sem limite), com a
+  ajuda "Vale para todas as modalidades e categorias do evento".
+- Sem campos de abertura por modalidade ou categoria na tela (as datas por categoria continuam existindo no banco e no
+  seed, como hoje, mas não aparecem no painel).
 
 **Site:**
 - A situação "aberta / em breve / encerrada" passa a ser calculada **no pedido**, a partir das datas (função pura em
-  `src/lib/portal.ts`, com os mesmos critérios da API), e não lida do cache. Assim o cache guarda as datas e a decisão
-  é feita na hora.
-- Onde hoje aparece "Em breve", aparece "Abre em 20/12 às 9h" quando houver data.
-- Na página da modalidade e na de inscrição, um contador simples no navegador; quando chega a hora, a página se
-  atualiza sozinha (`router.refresh()`) e mostra o botão de inscrição.
+  `src/lib/`), e não lida do cache. Assim o cache guarda as datas e a decisão é feita na hora.
+- Onde hoje aparece "Em breve", aparece "Abre em 20/12 às 9h" quando houver data (cabeçalho do evento, cards e página
+  da modalidade).
+- Na página da modalidade e na de inscrição, um contador simples no navegador; quando chega a hora (se faltar menos de
+  24 h), a página se atualiza sozinha e mostra o botão de inscrição.
 - Horários sempre em `America/Sao_Paulo`, sem depender do fuso do computador de quem acessa.
 
 ### Testes
-- Unidade: cálculo da situação pelas datas (antes, na hora exata, depois do fim, sem datas), formatação "Abre em".
-- API: mapper expõe `abreEm`/`fechaEm`; o painel salva as datas; aplicar a todas as categorias.
-- Tela: categoria com abertura no futuro mostra "Abre em" e não mostra o botão.
+- Unidade: janela efetiva (só evento, só categoria, os dois, nenhum, instante exato), situação calculada pelas datas,
+  formatação "Abre em".
+- API: inscrição antes da abertura do evento é recusada; o painel salva as datas do evento; mapper expõe a janela.
+- Tela: evento com abertura no futuro mostra "Abre em" e não mostra o botão; a admin define e limpa a abertura no painel.
 
 ---
 
@@ -135,5 +141,4 @@ por último porque o pico que ela simula é o da abertura com hora marcada.
 ## Deixado para quem constrói
 
 - Formato exato dos campos de data e hora no painel (desde que funcione bem no celular).
-- Endpoint de lote ou várias chamadas para "usar em todas".
 - Visual da página de status, seguindo a identidade da Prefeitura (e a do Festival nas páginas dele).
