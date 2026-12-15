@@ -6,11 +6,13 @@ import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import helmet from 'helmet';
 import { AppModule } from './app.module';
 import { AlertaErroService } from './common/alertas/alerta-erro.service';
+import { conferirVariaveisDeProducao } from './common/utils/ambiente-producao.util';
 import { HttpExceptionPtFilter } from './common/filters/http-exception-pt.filter';
 import { criarExcecaoValidacaoPt } from './common/pipes/validation-exception.factory';
 
 async function bootstrap() {
   const logger = new Logger('Bootstrap');
+  conferirVariaveisDeProducao(process.env);
   const app = await NestFactory.create<NestExpressApplication>(AppModule);
 
   const trustProxyAtivo =
