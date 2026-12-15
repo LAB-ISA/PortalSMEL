@@ -13,7 +13,8 @@ export class GaleriaController {
   @Get(':slug/fotos')
   @ApiQuery({ name: 'modalidade', required: false })
   @ApiOperation({ summary: 'Fotos do evento publicado (mais recentes primeiro) e o link do álbum completo' })
-  listar(@Param('slug') slug: string, @Query('modalidade') modalidade?: string): Promise<GaleriaEvento> {
-    return this.galeria.listarPublica(slug, modalidade || undefined);
+  listar(@Param('slug') slug: string, @Query('modalidade') modalidade?: unknown): Promise<GaleriaEvento> {
+    // ?modalidade repetido chega como lista: só vale um texto (senão o Prisma recusaria e viraria 500).
+    return this.galeria.listarPublica(slug, typeof modalidade === 'string' && modalidade ? modalidade : undefined);
   }
 }

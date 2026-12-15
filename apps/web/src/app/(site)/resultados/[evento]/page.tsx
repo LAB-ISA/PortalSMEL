@@ -12,7 +12,7 @@ import { LegendaTabela, TabelaClassificacao } from "@/components/site/resultados
 import { TopoPagina } from "@/components/ui/Topo";
 import { corOnda, cx } from "@/lib/estilos";
 import { buscarEventoPorSlug, buscarGaleria, buscarNoticias, buscarRedes, buscarResultados } from "@/lib/api/conteudo";
-import { fotosDaModalidade } from "@/lib/galeria";
+import { fotosDaModalidade, semFalha } from "@/lib/galeria";
 import { buscarModalidadeDoEvento, noticiasDoEvento, textoCompartilharResultado } from "@/lib/portal";
 
 export async function generateMetadata({ params }: PageProps<"/resultados/[evento]">): Promise<Metadata> {
@@ -30,7 +30,7 @@ export default async function PaginaResultadosEvento({ params }: PageProps<"/res
     buscarResultados(slug),
     buscarNoticias(),
     buscarRedes(),
-    buscarGaleria(slug),
+    semFalha(buscarGaleria(slug)),
   ]);
   if (!evento || resultados.length === 0) notFound();
 

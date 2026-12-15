@@ -328,8 +328,10 @@ edita e remove só as fotos das modalidades dele.
 - Cada foto vira dois arquivos WebP em `PUBLIC_STORAGE_PATH` (1920 px e a miniatura de 640 px), servidos pelo nginx
   como as capas e incluídos no backup.
 - **Pediram para tirar uma foto do ar** (a pessoa aparece e não quer, foto de criança, etc.): ache a foto na aba Fotos
-  do evento e clique em **Remover** → **Confirmar remoção**. Os dois arquivos são apagados e o site deixa de mostrar
-  a foto na hora. Envio e remoção ficam no histórico do painel.
+  do evento e clique em **Remover** → **Confirmar remoção**. Os dois arquivos são apagados e o site para de mostrar
+  e de servir a foto na hora. Quem já tinha aberto a foto pode continuar vendo a cópia guardada no próprio navegador
+  (o nginx manda guardar as imagens públicas por muito tempo); se for o caso, oriente a pessoa a limpar o cache do
+  navegador. Envio e remoção ficam no histórico do painel.
 
 ## Certificado e pesquisa de satisfação
 

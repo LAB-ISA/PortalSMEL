@@ -193,3 +193,15 @@ describe('GaleriaService', () => {
     });
   });
 });
+
+describe('GaleriaController (público)', () => {
+  it('?modalidade repetido (vira lista) é ignorado em vez de dar 500', async () => {
+    const { GaleriaController } = await import('./galeria.controller');
+    const galeria = { listarPublica: jest.fn().mockResolvedValue({ albumUrl: null, fotos: [] }) };
+    const controller = new GaleriaController(galeria as never);
+    await controller.listar('festival', ['a', 'b'] as never);
+    expect(galeria.listarPublica).toHaveBeenCalledWith('festival', undefined);
+    await controller.listar('festival', 'surf');
+    expect(galeria.listarPublica).toHaveBeenLastCalledWith('festival', 'surf');
+  });
+});
