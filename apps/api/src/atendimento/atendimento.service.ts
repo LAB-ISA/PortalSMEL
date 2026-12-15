@@ -1,7 +1,7 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { BUSCA_ATENDIMENTO_MIN, type MensagemApi, type PessoaAtendimento } from '@festival-de-verao/shared-types';
 import { Prisma } from '@prisma/client';
-import { DESBLOQUEAR_LOGIN } from '../common/utils/bloqueio-login.util';
+import { bloqueioPorOrigem, DESBLOQUEAR_LOGIN } from '../common/utils/bloqueio-login.util';
 import { HistoricoService } from '../historico/historico.service';
 import { LgpdService } from '../lgpd/lgpd.service';
 import { PrismaService } from '../prisma/prisma.service';
@@ -86,6 +86,7 @@ export class AtendimentoService {
   async desbloquear(id: string, admin: Admin): Promise<MensagemApi> {
     await this.achar(id);
     await this.prisma.user.update({ where: { id }, data: DESBLOQUEAR_LOGIN });
+    bloqueioPorOrigem.limparConta(`user:${id}`);
     await this.historico.registrar(admin, {
       tipo: 'conta_desbloqueada',
       alvo: 'pessoa',

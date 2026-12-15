@@ -84,6 +84,17 @@ describe('bloqueio por conta + origem (IP)', () => {
     expect(() => b.exigirLiberado('user:1', '10.0.0.1', depois)).not.toThrow();
   });
 
+  it('desbloquear a conta tira o bloqueio de todos os IPs dela, e só dela', () => {
+    const b = new BloqueioPorOrigem();
+    errar(b, 'user:1', '10.0.0.1', MAX_TENTATIVAS_ORIGEM);
+    errar(b, 'user:1', '10.0.0.2', MAX_TENTATIVAS_ORIGEM);
+    errar(b, 'user:10', '10.0.0.1', MAX_TENTATIVAS_ORIGEM);
+    b.limparConta('user:1');
+    expect(() => b.exigirLiberado('user:1', '10.0.0.1', AGORA)).not.toThrow();
+    expect(() => b.exigirLiberado('user:1', '10.0.0.2', AGORA)).not.toThrow();
+    expect(() => b.exigirLiberado('user:10', '10.0.0.1', AGORA)).toThrow(expect.objectContaining({ status: 429 }));
+  });
+
   it('não cresce sem limite na memória', () => {
     const b = new BloqueioPorOrigem(100);
     for (let i = 0; i < 1000; i += 1) b.registrarErro(`user:${i}`, '10.0.0.1', AGORA);

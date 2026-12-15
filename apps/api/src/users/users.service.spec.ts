@@ -12,6 +12,7 @@ import { MailService } from '../mail/mail.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { CODIGO_CADASTRO_RECUSADO } from '@festival-de-verao/shared-types';
 import { UsersService } from './users.service';
+import { bloqueioPorOrigem } from '../common/utils/bloqueio-login.util';
 
 jest.mock('bcryptjs', () => {
   const actual = jest.requireActual('bcryptjs');
@@ -692,6 +693,8 @@ describe('UsersService', () => {
 
       mockPrisma.user.findFirst.mockResolvedValueOnce({ id: 'user-1' });
       mockPrisma.user.update.mockResolvedValueOnce({});
+      // A própria pessoa errou 5 vezes do celular: redefinir a senha libera esse IP também.
+      for (let i = 0; i < 5; i += 1) bloqueioPorOrigem.registrarErro('user:user-1', '203.0.113.88');
 
       const res = await service.redefinirSenha({
         token: rawToken,
@@ -699,6 +702,7 @@ describe('UsersService', () => {
       });
 
       expect(res.message).toBe('Senha redefinida com sucesso.');
+      expect(() => bloqueioPorOrigem.exigirLiberado('user:user-1', '203.0.113.88')).not.toThrow();
       expect(mockPrisma.user.findFirst).toHaveBeenCalledWith(
         expect.objectContaining({
           where: expect.objectContaining({

@@ -18,6 +18,27 @@ test.describe("acesso sem sessão", () => {
     await expect(page.getByRole("heading", { level: 1, name: "Meus dados" })).toBeVisible();
   });
 
+  // Login próprio: o "Sair" encerra o token na API, e a sessão gravada no setup é a mesma dos outros testes.
+  test("sair encerra a sessão, e o token antigo deixa de valer", async ({ page, context }) => {
+    await page.goto("/minha-conta");
+    await page.getByLabel("E-mail").fill(MARINA.email);
+    await page.getByLabel("Senha", { exact: true }).fill(MARINA.senha);
+    await page.getByRole("button", { name: "Entrar", exact: true }).click();
+    await expect(page).toHaveURL("/minha-conta");
+    const sessao = (await context.cookies()).find((c) => c.name === "sessao");
+    expect(sessao).toBeDefined();
+
+    await page.getByRole("navigation", { name: "Seções da conta" }).getByRole("button", { name: "Sair" }).click();
+    await expect(page).toHaveURL("/");
+    await page.goto("/minha-conta");
+    await expect(page).toHaveURL(/\/entrar\?volta=/);
+
+    // Quem tivesse copiado o cookie não entra mais: a API recusa o token.
+    await context.addCookies([sessao!]);
+    await page.goto("/minha-conta");
+    await expect(page).toHaveURL(/\/entrar/);
+  });
+
   test("login com senha errada mostra o erro da API", async ({ page }) => {
     await page.goto("/entrar");
     await page.getByLabel("E-mail").fill(MARINA.email);
@@ -169,14 +190,6 @@ test.describe("minha conta", () => {
     await dialogo.getByRole("button", { name: "Remover" }).click();
     await expect(page.getByText("Dependente removido.")).toBeVisible();
     await expect(page.getByText(`${nome} Silva`)).toHaveCount(0);
-  });
-
-  test("sair encerra a sessão", async ({ page }) => {
-    await page.goto("/minha-conta");
-    await page.getByRole("navigation", { name: "Seções da conta" }).getByRole("button", { name: "Sair" }).click();
-    await expect(page).toHaveURL("/");
-    await page.goto("/minha-conta");
-    await expect(page).toHaveURL(/\/entrar\?volta=/);
   });
 
   for (const caminho of ["/minha-conta", "/minha-conta/inscricoes", "/minha-conta/documentos", "/minha-conta/dependentes", "/minha-conta/dados"]) {

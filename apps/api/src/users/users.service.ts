@@ -501,6 +501,7 @@ export class UsersService {
             }),
       },
     });
+    bloqueioPorOrigem.limparConta(`user:${user.id}`);
 
     return { message: 'Senha redefinida com sucesso.' };
   }

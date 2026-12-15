@@ -63,6 +63,13 @@ export class BloqueioPorOrigem {
     this.registros.delete(this.chave(conta, ip));
   }
 
+  /** Senha redefinida ou desbloqueio pelo Atendimento: libera todos os IPs desta conta. */
+  limparConta(conta: string): void {
+    for (const chave of this.registros.keys()) {
+      if (chave.startsWith(`${conta}|`)) this.registros.delete(chave);
+    }
+  }
+
   /** Tira o que venceu e, se ainda passar do teto, os mais antigos (o Map guarda a ordem de inserção). */
   private podar(t: number): void {
     if (this.registros.size <= this.maxEntradas) return;
