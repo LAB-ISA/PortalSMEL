@@ -76,7 +76,7 @@ function LinhaDocumento({
           Computador (md+): uma linha em colunas fixas, iguais em todos os cartões, para tudo alinhar:
           [ícone + nome + estado] [selo] [ações]. Celular: nome e selo, estado, e as ações em largura total.
         */}
-        <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-3 md:grid-cols-[minmax(0,1fr)_8.5rem_17rem]">
+        <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-3 md:min-h-[4.25rem] md:grid-cols-[minmax(0,1fr)_8rem_17rem]">
           <div className="flex min-w-0 items-center gap-3">
             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-nevoa text-tinta-2">
               <Icone nome="documento" />
@@ -95,7 +95,7 @@ function LinhaDocumento({
                 )}
               </p>
               {doc.tipoSlug === "atestado-medico" && doc.status !== "aprovado" && (
-                <p className="text-xs text-tinta-3">Com assinatura, carimbo e CRM do médico, emitido há menos de 6 meses.</p>
+                <p className="text-xs text-tinta-3">Com assinatura, carimbo e CRM, emitido há menos de 6 meses.</p>
               )}
             </div>
           </div>
