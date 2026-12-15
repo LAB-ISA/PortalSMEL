@@ -6,6 +6,8 @@
 // login de todas; marca a abertura para daqui a poucos segundos; na hora, todas mandam POST /inscricoes juntas; confere
 // no banco; mostra os tempos; apaga tudo o que criou (também quando algo dá errado no meio).
 import { randomUUID } from "node:crypto";
+import http from "node:http";
+import https from "node:https";
 import { createRequire } from "node:module";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -36,24 +38,46 @@ function cpfDeTeste(rodada, i) {
 /** IP próprio por conta (a API de teste confia no X-Forwarded-For), como pessoas diferentes atrás do nginx. */
 const ipDaConta = (i) => `10.77.${Math.floor(i / 250)}.${(i % 250) + 1}`;
 
-async function pedir(caminho, { metodo = "GET", corpo, token, ip }) {
+/**
+ * Conexões reaproveitadas e no máximo CONEXOES abertas ao mesmo tempo, como o servidor do Next (que fala com a API) faz.
+ * Sem isso, num Mac, 300 conexões novas no mesmo instante estouram a fila do sistema (somaxconn 128) e voltam
+ * ECONNREFUSED sem a API nem ter visto o pedido: mediríamos o computador, não a API.
+ */
+const CONEXOES = 100;
+const clienteHttp = API.startsWith("https:") ? https : http;
+const agente = new clienteHttp.Agent({ keepAlive: true, maxSockets: CONEXOES });
+
+function pedir(caminho, { metodo = "GET", corpo, token, ip }) {
   const inicio = performance.now();
-  try {
-    const r = await fetch(`${API}${caminho}`, {
-      method: metodo,
-      headers: {
-        "content-type": "application/json",
-        "x-forwarded-for": ip,
-        ...(token ? { authorization: `Bearer ${token}` } : {}),
+  const dados = corpo ? JSON.stringify(corpo) : undefined;
+  return new Promise((resolver) => {
+    const fim = (codigo, texto) => resolver({ codigo, ms: performance.now() - inicio, texto });
+    const req = clienteHttp.request(
+      `${API}${caminho}`,
+      {
+        method: metodo,
+        agent: agente,
+        timeout: 60_000,
+        headers: {
+          "content-type": "application/json",
+          "x-forwarded-for": ip,
+          ...(dados ? { "content-length": Buffer.byteLength(dados) } : {}),
+          ...(token ? { authorization: `Bearer ${token}` } : {}),
+        },
       },
-      body: corpo ? JSON.stringify(corpo) : undefined,
-      signal: AbortSignal.timeout(60_000),
-    });
-    const texto = await r.text();
-    return { codigo: r.status, ms: performance.now() - inicio, texto };
-  } catch (e) {
-    return { codigo: null, ms: performance.now() - inicio, texto: String(e) };
-  }
+      (res) => {
+        let texto = "";
+        res.setEncoding("utf8");
+        res.on("data", (parte) => (texto += parte));
+        res.on("end", () => fim(res.statusCode, texto));
+        res.on("error", (e) => fim(null, String(e)));
+      },
+    );
+    req.on("timeout", () => req.destroy(new Error("tempo esgotado (60 s)")));
+    req.on("error", (e) => fim(null, `${e.message}${e.code ? ` (${e.code})` : ""}`));
+    if (dados) req.write(dados);
+    req.end();
+  });
 }
 
 async function emLotes(itens, tamanho, fazer) {
@@ -217,6 +241,7 @@ async function principal() {
     console.log("\n→ Apagando o que o teste criou...");
     await limpar(prisma, criado);
     await prisma.$disconnect();
+    agente.destroy();
   }
   process.exit(tudoCerto ? 0 : 1);
 }
