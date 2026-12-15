@@ -43,7 +43,8 @@ Legenda: `[ ] a fazer`, `[~] em andamento`, `[x] feito`. O detalhe de cada entre
 
 - [x] Abertura das inscrições com hora marcada, para o evento inteiro (`feat/abertura-hora-marcada`)
 - [ ] Página de status no dia da prova
-- [ ] Teste de carga da abertura das inscrições
+- [x] Teste de carga da abertura das inscrições (`chore/teste-carga-abertura`); achou vaga a mais com acesso simultâneo,
+  corrigido em `fix/vagas-na-abertura` ([ADR-0004](../adr/0004-transacoes-em-read-committed.md))
 
 ## Colocar no ar (`infra/README.md`)
 
