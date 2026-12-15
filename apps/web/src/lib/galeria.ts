@@ -35,3 +35,8 @@ export async function semFalha<T>(busca: Promise<T>): Promise<T | null> {
     return null;
   }
 }
+
+/** O link "Ver todas" só faz sentido quando há fotos além das mostradas. */
+export function temMaisFotos(total: number, mostradas: number): boolean {
+  return total > mostradas;
+}

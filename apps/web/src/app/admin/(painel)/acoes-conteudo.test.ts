@@ -16,7 +16,7 @@ vi.mock("@/lib/api/cliente", async () => {
 });
 
 import { ErroApi } from "@/lib/api/cliente";
-import { criarGestor, criarTipoDocumento, enviarAviso, definirGestorModalidade, removerCategoria, removerFotoCapa, salvarCategoria, salvarFoto, salvarGestor, salvarModalidade, salvarRedes, salvarTipoDocumento } from "./acoes-conteudo";
+import { criarGestor, criarTipoDocumento, enviarAviso, salvarEvento, definirGestorModalidade, removerCategoria, removerFotoCapa, salvarCategoria, salvarFoto, salvarGestor, salvarModalidade, salvarRedes, salvarTipoDocumento } from "./acoes-conteudo";
 
 const ID = "3f2b8c1e-1d2a-4b3c-8d4e-5f6a7b8c9d0e";
 const form = (campos: Record<string, string | string[]>) => {
@@ -182,6 +182,20 @@ describe("documentos exigidos e tipos de documento", () => {
     expect(api.mock.calls[0][1].corpo.confirmarDocumentos).toBe(true);
     expect(r.ok).toBe(true);
     expect(r.mensagem).toMatch(/avisamos por e-mail/i);
+  });
+
+  it("editar a modalidade atualiza também a galeria (o nome aparece no filtro e no texto das fotos)", async () => {
+    api.mockResolvedValueOnce({ slug: "surf" });
+    expect((await salvarModalidade({}, form(edicao))).ok).toBe(true);
+    expect(updateTag).toHaveBeenCalledWith("eventos");
+    expect(updateTag).toHaveBeenCalledWith("galeria");
+  });
+
+  it("editar o evento atualiza também a galeria", async () => {
+    api.mockResolvedValueOnce({});
+    expect((await salvarEvento({}, form({ id: ID, nome: "Festival de Verão" }))).ok).toBe(true);
+    expect(updateTag).toHaveBeenCalledWith("eventos");
+    expect(updateTag).toHaveBeenCalledWith("galeria");
   });
 
   it("criarTipoDocumento manda nome, descrição e se vale para todas as inscrições", async () => {
