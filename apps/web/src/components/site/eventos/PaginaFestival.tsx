@@ -1,9 +1,11 @@
+import { SecaoFotos } from "@/components/site/galeria/SecaoFotos";
 import Image from "next/image";
 import { Suspense } from "react";
 import Link from "next/link";
 import { ListaModalidadesFestival } from "@/components/site/ListaModalidadesFestival";
 import { MinhasInscricoesNoEvento } from "@/components/site/eventos/MinhasInscricoesNoEvento";
 import { PlacarAoVivo } from "@/components/site/eventos/PlacarAoVivo";
+import { fonteVitrine } from "@/components/ui/fonteVitrine";
 import { AberturaInicio } from "@/components/site/inicio/AberturaInicio";
 import { FaixaModalidades } from "@/components/site/inicio/FaixaModalidades";
 import { OndaSaquarema } from "@/components/site/inicio/OndaSaquarema";
@@ -11,16 +13,16 @@ import { ParallaxInicio } from "@/components/site/inicio/ParallaxInicio";
 import { Icone } from "@/components/ui/Icone";
 import { botaoFestival, cx } from "@/lib/estilos";
 import type { Evento } from "@/lib/tipos";
-import { formatarData, totaisModalidade } from "@/lib/portal";
+import { textoPrazoInscricoes, totaisModalidade } from "@/lib/portal";
 
-/** Página do Festival de Verão: mantém a identidade própria do Festival (rosa, ondas, Lilita), isolada em .tema-festival. */
+/** Página do Festival de Verão: mantém a identidade própria do Festival (rosa, ondas, logo e a Lilita nos títulos grandes), isolada em .tema-festival. */
 export function PaginaFestival({ evento: festival }: { evento: Evento }) {
   const modalidades = festival.modalidades;
   const abertas = modalidades.filter((m) => m.situacao === "aberta");
   const vagasLivres = abertas.reduce((s, m) => s + totaisModalidade(m).restantes, 0);
 
   return (
-    // .tema-festival devolve a letra Lilita e as sombras duras só aqui (globals.css).
+    // .tema-festival devolve as sombras duras só aqui (globals.css); a Lilita fica nos títulos grandes (fonteVitrine).
     <div className="tema-festival">
       <AberturaInicio />
 
@@ -35,7 +37,7 @@ export function PaginaFestival({ evento: festival }: { evento: Evento }) {
             <span className="rounded-full bg-amarelo px-4 py-1.5 text-sm font-bold tracking-wide text-tinta ring-2 ring-tinta">
               A MELHOR VIBE É AQUI!
             </span>
-            <h1 className="titulo text-[2.125rem] leading-[1.02] text-roxo md:text-[2.875rem] lg:text-[4rem]">
+            <h1 className={`${fonteVitrine} text-[2.125rem] leading-[1.02] text-roxo md:text-[2.875rem] lg:text-[4rem]`}>
               <span className="text-pink-escuro">Inscrições abertas</span> para as provas do verão
             </h1>
             <p className="max-w-lg text-base text-tinta-2 sm:text-lg">Escolha a prova, veja as categorias e garanta sua vaga.</p>
@@ -69,7 +71,7 @@ export function PaginaFestival({ evento: festival }: { evento: Evento }) {
             </div>
             <p className="flex items-center gap-2.5 text-sm font-medium text-tinta-2">
               <span className="pulso h-2 w-2 shrink-0 rounded-full bg-turquesa-escuro" aria-hidden />
-              Inscrições abertas até {festival.inscricoesAte ? formatarData(festival.inscricoesAte) : ""}
+              {textoPrazoInscricoes(festival.inscricoesAte)}
             </p>
           </div>
           <div className="order-1 flex justify-center md:order-2">
@@ -123,11 +125,15 @@ export function PaginaFestival({ evento: festival }: { evento: Evento }) {
 
       <section id="modalidades" className="mx-auto max-w-6xl scroll-mt-24 px-4 py-10 sm:px-6">
         <div className="mb-6">
-          <h2 className="titulo text-3xl text-roxo sm:text-4xl">Modalidades</h2>
+          <h2 className={`${fonteVitrine} text-3xl text-roxo sm:text-4xl`}>Modalidades</h2>
           <p className="text-tinta-3">Escolha a prova, veja as categorias e garanta sua vaga.</p>
         </div>
         <ListaModalidadesFestival modalidades={modalidades} />
       </section>
+
+      <Suspense fallback={null}>
+        <SecaoFotos eventoSlug={festival.slug} tema="festival" />
+      </Suspense>
 
       {/* Mesmas ondas do topo do Início, nas cores do Festival; a da frente é a cor da seção de baixo. */}
       <div className="relative h-16 md:h-24">
@@ -135,7 +141,7 @@ export function PaginaFestival({ evento: festival }: { evento: Evento }) {
       </div>
       <section className="-mt-px bg-areia-2">
         <div className="mx-auto max-w-6xl px-4 pb-12 pt-6 sm:px-6">
-          <h2 className="titulo mb-6 text-3xl text-roxo sm:text-4xl">Como funciona</h2>
+          <h2 className={`${fonteVitrine} mb-6 text-3xl text-roxo sm:text-4xl`}>Como funciona</h2>
           <ol className="grid gap-4 md:grid-cols-4">
             {[
               { cor: "bg-turquesa", titulo: "Crie sua conta", texto: "Com e-mail e CPF. Você confirma pelo link que chega no e-mail." },

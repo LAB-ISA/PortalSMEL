@@ -1,6 +1,7 @@
 import "server-only";
 import type {
   Evento,
+  GaleriaEventoAdmin,
   GestorAdmin,
   Noticia,
   PessoaAtendimento,
@@ -36,6 +37,11 @@ export async function buscarProjetoAdmin(token: string, slug: string): Promise<P
 
 export function listarResultadosAdmin(token: string, eventoSlug: string): Promise<Resultado[]> {
   return api<Resultado[]>(`/admin/resultados?evento=${encodeURIComponent(eventoSlug)}`, { token });
+}
+
+/** Inscritos confirmados por categoria do evento (id da categoria → nomes), também das categorias sem resultado. */
+export function listarInscritosResultadosAdmin(token: string, eventoSlug: string): Promise<Record<string, string[]>> {
+  return api<Record<string, string[]>>(`/admin/resultados/inscritos?evento=${encodeURIComponent(eventoSlug)}`, { token });
 }
 
 /** O que o painel precisa da modalidade além do que vem no evento (documentos por slug, data da prova, contato). */
@@ -91,3 +97,8 @@ export function buscarResumoAvaliacoes(token: string, eventoSlug: string): Promi
 
 /** O Instagram é público; o painel lê o mesmo valor do site. */
 export const buscarRedesAdmin = buscarRedes;
+
+/** Fotos da galeria do evento no painel (o gestor recebe só as das modalidades dele) e o link do álbum completo. */
+export function listarFotosAdmin(token: string, eventoId: string): Promise<GaleriaEventoAdmin> {
+  return api<GaleriaEventoAdmin>(`/admin/eventos/${encodeURIComponent(eventoId)}/fotos`, { token });
+}

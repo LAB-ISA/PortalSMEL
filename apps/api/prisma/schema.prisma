@@ -107,6 +107,7 @@ model AdminUser {
   acoes                     AcaoAdmin[]
   codigosLogin              CodigoLoginPainel[]
   aparelhos                 AparelhoPainel[]
+  fotosGaleria              FotoGaleria[]
 
   @@map("admin_users")
 }
@@ -174,6 +175,11 @@ model Evento {
   corTexto        String?  @map("cor_texto") @db.VarChar(7)
   /// Caminho de arquivo do front (ex.: /marca/logo-festival.png). Só pelo seed.
   logo            String?  @db.VarChar(200)
+  /// Link para o álbum completo do evento (Google Fotos, Flickr...); só https.
+  albumUrl        String?  @map("album_url") @db.VarChar(300)
+  /// Abertura e fechamento das inscrições do evento inteiro (somam com as datas de cada categoria).
+  inscricoesInicio DateTime? @map("inscricoes_inicio")
+  inscricoesFim    DateTime? @map("inscricoes_fim")
   createdAt       DateTime @default(now()) @map("created_at")
   updatedAt       DateTime @updatedAt @map("updated_at")
 
@@ -181,6 +187,7 @@ model Evento {
   noticias         Noticia[]
   itensEstrutura   ItemEstrutura[]
   tarefasEstrutura TarefaEstrutura[]
+  fotosGaleria     FotoGaleria[]
 
   @@map("eventos")
 }
@@ -218,6 +225,7 @@ model Modalidade {
   categorias  Categoria[]
   avisos      AvisoInscritos[]
   documentos  ModalidadeDocumento[]
+  fotos       FotoGaleria[]
 
   @@unique([eventoId, nome])
   @@unique([eventoId, slug])
@@ -805,4 +813,35 @@ model AvaliacaoInscricao {
 
   @@index([createdAt])
   @@map("avaliacoes_inscricao")
+}
+
+/// Foto da galeria do evento (WebP em PUBLIC_STORAGE_PATH, com a miniatura da grade). Sem modalidade = foto geral.
+model FotoGaleria {
+  id           String   @id @default(uuid())
+  eventoId     String   @map("evento_id")
+  modalidadeId String?  @map("modalidade_id")
+  arquivo      String   @db.VarChar(100)
+  miniatura    String   @db.VarChar(100)
+  legenda      String?  @db.VarChar(160)
+  enviadaPorId String   @map("enviada_por_id")
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  evento     Evento      @relation(fields: [eventoId], references: [id], onDelete: Restrict)
+  modalidade Modalidade? @relation(fields: [modalidadeId], references: [id], onDelete: Restrict)
+  enviadaPor AdminUser   @relation(fields: [enviadaPorId], references: [id], onDelete: Restrict)
+
+  @@index([eventoId, createdAt])
+  @@index([modalidadeId])
+  @@index([enviadaPorId])
+  @@map("fotos_galeria")
+}
+
+/// Sessões encerradas pelo "Sair" antes de vencer: o identificador (jti) do token fica aqui até a hora em que ele
+/// venceria; as estratégias JWT recusam token com jti nesta lista.
+model TokenRevogado {
+  jti      String   @id @db.VarChar(36)
+  expiraEm DateTime @map("expira_em")
+
+  @@index([expiraEm])
+  @@map("tokens_revogados")
 }

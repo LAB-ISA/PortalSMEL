@@ -55,8 +55,8 @@ const atleta = (nome: string, cpf: string | null = null) => ({
 });
 
 const lista = [
-  inscricao({ protocolo: "FV-2027-000001", integrantes: [atleta("João Araújo", "11122233344")] }),
-  inscricao({ protocolo: "FV-2027-000002", equipe: "Ondas de Itaúna", integrantes: [atleta("Maria Souza", "55566677788"), atleta("Ana Lima")], presencaDia: "PRESENTE" }),
+  inscricao({ protocolo: "FV-2027-000001", integrantes: [atleta("João Araújo", "***.222.333-**")] }),
+  inscricao({ protocolo: "FV-2027-000002", equipe: "Ondas de Itaúna", integrantes: [atleta("Maria Souza", "***.666.777-**"), atleta("Ana Lima")], presencaDia: "PRESENTE" }),
   inscricao({ protocolo: "FV-2027-000003", categoriaId: "cat-sub18", categoriaNome: "Sub 18", integrantes: [atleta("Pedro Alves")], presencaDia: "FALTOU" }),
   inscricao({ protocolo: "FV-2027-000004", modalidadeSlug: "altinha", modalidadeNome: "Altinha", categoriaId: "cat-alt", categoriaNome: "Quarteto", integrantes: [atleta("Bia")] }),
 ];
@@ -75,9 +75,19 @@ describe("filtrarCheckin", () => {
     expect(filtrarCheckin(lista, "itauna").map((i) => i.protocolo)).toEqual(["FV-2027-000002"]);
   });
 
-  it("acha pelo CPF com ou sem pontuação", () => {
-    expect(filtrarCheckin(lista, "555.666").map((i) => i.protocolo)).toEqual(["FV-2027-000002"]);
-    expect(filtrarCheckin(lista, "11122233344").map((i) => i.protocolo)).toEqual(["FV-2027-000001"]);
+  // A API manda o CPF mascarado (***.222.333-**, LGPD): a busca confere os 6 dígitos do meio.
+  it("acha pelo CPF inteiro, com ou sem pontuação", () => {
+    expect(filtrarCheckin(lista, "111.222.333-44").map((i) => i.protocolo)).toEqual(["FV-2027-000001"]);
+    expect(filtrarCheckin(lista, "55566677788").map((i) => i.protocolo)).toEqual(["FV-2027-000002"]);
+  });
+
+  it("acha por parte dos dígitos do meio do CPF", () => {
+    expect(filtrarCheckin(lista, "666.777").map((i) => i.protocolo)).toEqual(["FV-2027-000002"]);
+    expect(filtrarCheckin(lista, "2223").map((i) => i.protocolo)).toEqual(["FV-2027-000001"]);
+  });
+
+  it("CPF inteiro de outra pessoa não acha ninguém", () => {
+    expect(filtrarCheckin(lista, "999.888.777-66")).toEqual([]);
   });
 
   it("acha pelo protocolo, inteiro ou o fim dele", () => {

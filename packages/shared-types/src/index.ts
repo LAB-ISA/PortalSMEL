@@ -159,3 +159,8 @@ export * from './chave-participante';
 export * from './estrutura';
 export * from './atendimento';
 export * from './avaliacoes';
+export * from './historico-atleta';
+export * from './galeria';
+export * from './senha';
+export * from './links-aviso';
+export * from './janela-inscricao';

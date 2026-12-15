@@ -1,8 +1,10 @@
 "use server";
 
-import { CHAVES_FOTO_CAPA, TIPOS_MODALIDADE, type Resultado, type TipoModalidade } from "@festival-de-verao/shared-types";
+import { CHAVES_FOTO_CAPA, hostDe, linkConfiavel, linksDoTexto, problemaDaSenha, TIPOS_MODALIDADE, type Resultado, type TipoModalidade } from "@festival-de-verao/shared-types";
+import { corpoDoResultado } from "@/lib/resultado-envio";
 import { refresh, updateTag } from "next/cache";
 import { redirect } from "next/navigation";
+import { dataHoraLocalParaISO } from "@/lib/data-hora-brasilia";
 import { api, ErroApi } from "@/lib/api/cliente";
 import { lerToken } from "@/lib/api/sessao";
 import { lerAparencia } from "@/lib/aparencia-modalidade";
@@ -61,12 +63,26 @@ export async function salvarEvento(_estado: EstadoFormulario, form: FormData): P
     ["nome", "edicao", "resumo", "periodo", "local", "dataInicio", "dataFim"].map((c) => [c, texto(form, c)]),
   );
   if (!id) return { erro: "Evento inválido.", valores };
+  // Abertura e fechamento das inscrições do evento inteiro (campos datetime-local, horário de Brasília).
+  const corpo: Record<string, string | null> = { ...valores };
+  for (const [campo, nomeApi, rotulo] of [
+    ["abreEm", "inscricoesInicio", "abertura"],
+    ["fechaEm", "inscricoesFim", "fechamento"],
+  ] as const) {
+    if (!form.has(campo)) continue;
+    const valor = texto(form, campo);
+    valores[campo] = valor;
+    const iso = dataHoraLocalParaISO(valor);
+    if (iso === "invalida") return { erro: `Data e hora de ${rotulo} inválidas.`, valores };
+    corpo[nomeApi] = iso;
+  }
   try {
-    await api(`/admin/eventos/${id}`, { metodo: "PATCH", token: await token(), corpo: valores });
+    await api(`/admin/eventos/${id}`, { metodo: "PATCH", token: await token(), corpo });
   } catch (e) {
     return { erro: mensagemDeErro(e), valores };
   }
-  return concluir(["eventos"], "Dados do evento salvos. O site já mostra a versão nova.", valores);
+  // A galeria leva o nome do evento no texto das fotos.
+  return concluir(["eventos", "galeria"], "Dados do evento salvos. O site já mostra a versão nova.", valores);
 }
 
 export async function salvarProjeto(_estado: EstadoFormulario, form: FormData): Promise<EstadoFormulario> {
@@ -136,7 +152,8 @@ export async function salvarModalidade(_estado: EstadoFormulario, form: FormData
   const mensagem = corpo.confirmarDocumentos
     ? "Modalidade salva. Avisamos por e-mail quem precisa enviar o documento novo."
     : "Modalidade salva. O site já mostra a versão nova.";
-  return concluir(["eventos"], mensagem, valores);
+  // A galeria leva o nome da modalidade no filtro e no texto das fotos.
+  return concluir(["eventos", "galeria"], mensagem, valores);
 }
 
 /** Campos numéricos da categoria: nome no formulário → nome na API. */
@@ -282,12 +299,11 @@ export async function salvarRedes(_estado: EstadoFormulario, form: FormData): Pr
 /** Lança ou corrige o resultado de uma categoria. A validação é a mesma do back (`validarResultado`). */
 export async function salvarResultado(categoriaId: string, resultado: Resultado, publicado: boolean): Promise<EstadoFormulario> {
   if (!UUID.test(categoriaId)) return { erro: "Categoria inválida." };
-  const { classificacao, grupos, mataMata } = resultado;
   try {
     await api(`/admin/categorias/${categoriaId}/resultado`, {
       metodo: "PUT",
       token: await token(),
-      corpo: { classificacao, grupos, mataMata, publicado },
+      corpo: corpoDoResultado(resultado, publicado),
     });
   } catch (e) {
     return { erro: mensagemDeErro(e) };
@@ -402,6 +418,18 @@ const pessoas = (n: number) => `${n} ${n === 1 ? "pessoa" : "pessoas"}`;
  * Aviso por e-mail aos inscritos de uma modalidade (ou categoria). Primeiro pergunta à API quantas pessoas recebem e
  * devolve a pergunta para a tela confirmar; com `confirmado=sim`, envia (a API põe na fila e começa a mandar).
  */
+/** Links da mensagem para a confirmação, com alerta para os que saem do site, da Prefeitura e do gov.br. */
+function avisoDosLinks(mensagem: string): string {
+  const links = linksDoTexto(mensagem);
+  if (!links.length) return "";
+  const site = hostDe(process.env.SITE_URL);
+  const fora = links.filter((l) => !linkConfiavel(l, site ? [site] : []));
+  const alerta = fora.length
+    ? ` Atenção: ${fora.join(", ")} ${fora.length > 1 ? "levam" : "leva"} para fora do site da Prefeitura. Confira se o endereço está certo.`
+    : "";
+  return ` Links na mensagem: ${links.join(", ")}.${alerta}`;
+}
+
 export async function enviarAviso(_estado: EstadoFormulario, form: FormData): Promise<EstadoFormulario> {
   const valores = {
     modalidadeId: texto(form, "modalidadeId"),
@@ -434,7 +462,7 @@ export async function enviarAviso(_estado: EstadoFormulario, form: FormData): Pr
     });
     if (!confirmado) {
       if (r.destinatarios === 0) return { erro: "Ninguém para avisar com essa escolha (nenhuma inscrição ativa).", valores };
-      return { confirmar: `O aviso vai para ${pessoas(r.destinatarios)} por e-mail. Confere o texto e confirma o envio?`, valores };
+      return { confirmar: `O aviso vai para ${pessoas(r.destinatarios)} por e-mail.${avisoDosLinks(valores.mensagem)} Confere o texto e confirma o envio?`, valores };
     }
     return concluir([], `Aviso enviado para ${pessoas(r.destinatarios)}. Os e-mails saem em alguns minutos; acompanhe abaixo.`);
   } catch (e) {
@@ -443,7 +471,6 @@ export async function enviarAviso(_estado: EstadoFormulario, form: FormData): Pr
 }
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const MINIMO_SENHA_GESTOR = 8;
 
 /**
  * Cadastra um gestor de modalidade com uma senha provisória (só a administração geral; a API confere). No primeiro
@@ -456,7 +483,8 @@ export async function criarGestor(_estado: EstadoFormulario, form: FormData): Pr
   const erros: Record<string, string> = {};
   if (valores.nome.length < 3) erros.nome = "Informe o nome (pelo menos 3 letras).";
   if (!EMAIL.test(valores.email)) erros.email = "Informe um e-mail válido.";
-  if (senha.length < MINIMO_SENHA_GESTOR) erros.senha = `A senha provisória precisa de pelo menos ${MINIMO_SENHA_GESTOR} caracteres.`;
+  const problemaSenha = problemaDaSenha(senha);
+  if (problemaSenha) erros.senha = problemaSenha;
   if (Object.keys(erros).length) return { erros, valores };
   try {
     await api("/admin/gestores", { metodo: "POST", token: await token(), corpo: { ...valores, senha } });
@@ -478,7 +506,8 @@ export async function salvarGestor(_estado: EstadoFormulario, form: FormData): P
   }
   if (form.has("senha")) {
     const senha = texto(form, "senha");
-    if (senha.length < MINIMO_SENHA_GESTOR) return { erro: `A senha provisória precisa de pelo menos ${MINIMO_SENHA_GESTOR} caracteres.` };
+    const problemaSenha = problemaDaSenha(senha);
+    if (problemaSenha) return { erro: problemaSenha };
     corpo.senha = senha;
   }
   if (form.has("ativo")) corpo.ativo = texto(form, "ativo") === "sim";

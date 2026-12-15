@@ -72,6 +72,8 @@ function evento(p: Partial<EventoRow> = {}): EventoRow {
     corPrincipal: null,
     corTexto: null,
     logo: null,
+    inscricoesInicio: null,
+    inscricoesFim: null,
     modalidades: [mod()],
     ...p,
   };
@@ -234,6 +236,12 @@ describe('mapEvento', () => {
     expect(mapEvento(evento(), ctx).inscricoesAte).toBeNull();
   });
 
+  it('inscricoesAte usa o dia de Saquarema: 23:59 de 20/12 em São Paulo ainda é 20/12', () => {
+    // 02:59 UTC do dia 21 = 23:59 do dia 20 em São Paulo (UTC−3).
+    const e = evento({ modalidades: [mod({ categorias: [cat({ inscricoesFim: new Date('2026-12-21T02:59:00Z') })] })] });
+    expect(mapEvento(e, ctx).inscricoesAte).toBe('2026-12-20');
+  });
+
   it('identidade só existe com as duas cores; imagem vira URL', () => {
     expect(mapEvento(evento(), ctx).identidade).toBeNull();
     const r = mapEvento(
@@ -243,5 +251,41 @@ describe('mapEvento', () => {
     expect(r.identidade).toEqual({ corPrincipal: '#fff', corTexto: '#000', logo: '/marca/l.png' });
     expect(r.imagem).toBe('/p/a.webp');
     expect(r.dataInicio).toBe('2027-01-08');
+  });
+});
+
+describe('abertura das inscrições do evento', () => {
+  const ABRE = new Date('2027-01-10T18:00:00.000Z'); // 3 horas depois do AGORA
+
+  it('categoria sem datas herda a abertura do evento (janela efetiva na categoria pública)', () => {
+    const e = mapEvento(evento({ inscricoesInicio: ABRE }), ctx);
+    expect(e.modalidades[0].categorias[0]).toEqual(
+      expect.objectContaining({ abreEm: '2027-01-10T18:00:00.000Z', fechaEm: null, inscricoesAbertas: true }),
+    );
+    expect(e.abreEm).toBe('2027-01-10T18:00:00.000Z');
+    expect(e.fechaEm).toBeNull();
+  });
+
+  it('antes da abertura do evento, modalidade e evento ficam em_breve', () => {
+    const e = mapEvento(evento({ inscricoesInicio: ABRE }), ctx);
+    expect(e.modalidades[0].situacao).toBe('em_breve');
+    expect(e.situacao).toBe('em_breve');
+  });
+
+  it('depois da abertura do evento, ficam abertos', () => {
+    const e = mapEvento(evento({ inscricoesInicio: ABRE }), { ...ctx, agora: new Date('2027-01-10T18:00:00.000Z') });
+    expect(e.modalidades[0].situacao).toBe('aberta');
+    expect(e.situacao).toBe('aberto');
+  });
+
+  it('inscricoesAte considera também o fim do evento', () => {
+    const e = mapEvento(evento({ inscricoesFim: new Date('2027-01-15T23:00:00.000Z') }), ctx);
+    expect(e.inscricoesAte).toBe('2027-01-15');
+    expect(e.fechaEm).toBe('2027-01-15T23:00:00.000Z');
+  });
+
+  it('categoria fechada à mão continua fechada no conteúdo público', () => {
+    const e = mapEvento(evento({ modalidades: [mod({ categorias: [cat({ inscricoesAbertas: false })] })] }), ctx);
+    expect(e.modalidades[0].categorias[0].inscricoesAbertas).toBe(false);
   });
 });

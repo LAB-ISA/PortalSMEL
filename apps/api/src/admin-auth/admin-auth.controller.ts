@@ -2,6 +2,7 @@ import {
   Body,
   Controller,
   Get,
+  Headers,
   HttpCode,
   HttpStatus,
   Param,
@@ -44,6 +45,16 @@ export class AdminAuthController {
     @CurrentAdmin() admin: AuthenticatedAdmin,
   ): Promise<AuthenticatedAdmin> {
     return this.adminAuthService.buscarPerfil(admin.id);
+  }
+
+  @Post('auth/sair')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @UseGuards(AdminJwtGuard)
+  @LiberadoSemTrocarSenha()
+  @ApiBearerAuth('admin-jwt')
+  @ApiOperation({ summary: 'Encerra esta sessão do painel na API (o token deixa de valer antes de vencer)' })
+  sair(@Headers('authorization') autorizacao: string): Promise<void> {
+    return this.adminAuthService.sair(autorizacao);
   }
 
   @Post('auth/sair-de-todos')

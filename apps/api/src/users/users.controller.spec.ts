@@ -14,6 +14,7 @@ describe('UsersController', () => {
     confirmarEmail: jest.fn(),
     reenviarConfirmacao: jest.fn(),
     atualizarPerfil: jest.fn(),
+    sair: jest.fn(),
   };
 
   beforeEach(async () => {
@@ -63,8 +64,8 @@ describe('UsersController', () => {
     const expected = { accessToken: 'tok', user: { id: 'u1' } };
     mockUsersService.login.mockResolvedValueOnce(expected);
 
-    await expect(controller.login(dto)).resolves.toEqual(expected);
-    expect(mockUsersService.login).toHaveBeenCalledWith(dto);
+    await expect(controller.login(dto, '203.0.113.5')).resolves.toEqual(expected);
+    expect(mockUsersService.login).toHaveBeenCalledWith(dto, '203.0.113.5');
   });
 
   it('deve delegar perfil (/me) para UsersService usando id do usuário logado', async () => {
@@ -125,5 +126,11 @@ describe('UsersController', () => {
     expect(mockUsersService.atualizarPerfil).toHaveBeenCalledWith('u1', {
       cidade: 'Saquarema',
     });
+  });
+
+  it('"Sair" manda o token desta sessão para ser encerrado na API', async () => {
+    mockUsersService.sair.mockResolvedValueOnce(undefined);
+    await controller.sair('Bearer abc.def.ghi');
+    expect(mockUsersService.sair).toHaveBeenCalledWith('Bearer abc.def.ghi');
   });
 });

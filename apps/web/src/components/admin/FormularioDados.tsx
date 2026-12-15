@@ -10,7 +10,7 @@ export interface CampoDados {
   rotulo: string;
   valor: string;
   /** "leitura": só mostra o valor (é calculado ou definido pela equipe do site). */
-  tipo?: "texto" | "longo" | "data" | "leitura";
+  tipo?: "texto" | "longo" | "data" | "dataHora" | "leitura";
   ajuda?: string;
   /** Ocupa a linha inteira no computador. */
   largo?: boolean;
@@ -71,7 +71,7 @@ export function FormularioDados({
             {c.tipo === "longo" ? (
               <textarea key={valor} rows={3} {...comum} />
             ) : (
-              <input key={valor} type={c.tipo === "data" ? "date" : "text"} {...comum} />
+              <input key={valor} type={c.tipo === "data" ? "date" : c.tipo === "dataHora" ? "datetime-local" : "text"} {...comum} />
             )}
             {c.ajuda && (
               <p id={`${c.id}-ajuda`} className="text-sm text-tinta-3">

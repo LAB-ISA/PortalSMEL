@@ -16,7 +16,7 @@ vi.mock("@/lib/api/cliente", async () => {
 });
 
 import { ErroApi } from "@/lib/api/cliente";
-import { criarGestor, criarTipoDocumento, enviarAviso, definirGestorModalidade, removerCategoria, removerFotoCapa, salvarCategoria, salvarFoto, salvarGestor, salvarModalidade, salvarRedes, salvarTipoDocumento } from "./acoes-conteudo";
+import { criarGestor, criarTipoDocumento, enviarAviso, salvarEvento, definirGestorModalidade, removerCategoria, removerFotoCapa, salvarCategoria, salvarFoto, salvarGestor, salvarModalidade, salvarRedes, salvarTipoDocumento } from "./acoes-conteudo";
 
 const ID = "3f2b8c1e-1d2a-4b3c-8d4e-5f6a7b8c9d0e";
 const form = (campos: Record<string, string | string[]>) => {
@@ -184,6 +184,34 @@ describe("documentos exigidos e tipos de documento", () => {
     expect(r.mensagem).toMatch(/avisamos por e-mail/i);
   });
 
+  it("editar a modalidade atualiza também a galeria (o nome aparece no filtro e no texto das fotos)", async () => {
+    api.mockResolvedValueOnce({ slug: "surf" });
+    expect((await salvarModalidade({}, form(edicao))).ok).toBe(true);
+    expect(updateTag).toHaveBeenCalledWith("eventos");
+    expect(updateTag).toHaveBeenCalledWith("galeria");
+  });
+
+  it("editar o evento atualiza também a galeria", async () => {
+    api.mockResolvedValueOnce({});
+    expect((await salvarEvento({}, form({ id: ID, nome: "Festival de Verão" }))).ok).toBe(true);
+    expect(updateTag).toHaveBeenCalledWith("eventos");
+    expect(updateTag).toHaveBeenCalledWith("galeria");
+  });
+
+  it("salvarEvento manda a abertura em horário de Brasília e o fechamento vazio como null", async () => {
+    api.mockResolvedValueOnce({});
+    const r = await salvarEvento({}, form({ id: ID, nome: "Festival de Verão", abreEm: "2026-12-20T09:00", fechaEm: "" }));
+    expect(r.ok).toBe(true);
+    expect(api.mock.calls[0][1].corpo).toMatchObject({ inscricoesInicio: "2026-12-20T09:00:00-03:00", inscricoesFim: null });
+    expect(updateTag).toHaveBeenCalledWith("eventos");
+  });
+
+  it("salvarEvento com data de abertura inválida não chama a API", async () => {
+    const r = await salvarEvento({}, form({ id: ID, nome: "Festival de Verão", abreEm: "xx", fechaEm: "" }));
+    expect(r.erro).toBe("Data e hora de abertura inválidas.");
+    expect(api).not.toHaveBeenCalled();
+  });
+
   it("criarTipoDocumento manda nome, descrição e se vale para todas as inscrições", async () => {
     api.mockResolvedValueOnce({});
     const r = await criarTipoDocumento({}, form({ nome: "Carteira da federação", descricao: "", reaproveitavel: "nao" }));
@@ -225,6 +253,22 @@ describe("documentos exigidos e tipos de documento", () => {
     });
     expect(r.confirmar).toContain("12 pessoas");
     expect(r.valores).toMatchObject({ modalidadeId: ID, categoriaId: "", listaEspera: "nao" });
+  });
+
+  it("enviarAviso mostra na confirmação os links da mensagem e avisa dos que levam para fora do site da Prefeitura", async () => {
+    api.mockResolvedValueOnce({ destinatarios: 5 });
+    const r = await enviarAviso(
+      {},
+      form({ modalidadeId: ID, assunto: "Tabela", mensagem: "Veja https://www.saquarema.rj.gov.br/tabela e responda https://forms.gle/abc." }),
+    );
+    expect(r.confirmar).toContain("Links na mensagem: https://www.saquarema.rj.gov.br/tabela, https://forms.gle/abc.");
+    expect(r.confirmar).toContain("Atenção: https://forms.gle/abc leva para fora do site da Prefeitura");
+  });
+
+  it("enviarAviso sem link não fala de links", async () => {
+    api.mockResolvedValueOnce({ destinatarios: 5 });
+    const r = await enviarAviso({}, form({ modalidadeId: ID, assunto: "Prova", mensagem: "A prova começa às 8h na Vila." }));
+    expect(r.confirmar).not.toContain("Links");
   });
 
   it("enviarAviso confirmado manda de verdade (com categoria e lista de espera)", async () => {

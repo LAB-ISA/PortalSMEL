@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
+import { FaixaFotos } from "@/components/site/galeria/FaixaFotos";
 import { AcompanheEvento } from "@/components/site/resultados/AcompanheEvento";
 import { ChaveMataMata } from "@/components/site/resultados/ChaveMataMata";
 import { JogosPorRodada } from "@/components/site/resultados/JogosPorRodada";
@@ -10,7 +11,8 @@ import { ClassificacaoFinal } from "@/components/site/resultados/ClassificacaoFi
 import { LegendaTabela, TabelaClassificacao } from "@/components/site/resultados/TabelaClassificacao";
 import { TopoPagina } from "@/components/ui/Topo";
 import { corOnda, cx } from "@/lib/estilos";
-import { buscarEventoPorSlug, buscarNoticias, buscarRedes, buscarResultados } from "@/lib/api/conteudo";
+import { buscarEventoPorSlug, buscarGaleria, buscarNoticias, buscarRedes, buscarResultados } from "@/lib/api/conteudo";
+import { fotosDaModalidade, semFalha } from "@/lib/galeria";
 import { buscarModalidadeDoEvento, noticiasDoEvento, textoCompartilharResultado } from "@/lib/portal";
 
 export async function generateMetadata({ params }: PageProps<"/resultados/[evento]">): Promise<Metadata> {
@@ -23,11 +25,12 @@ export async function generateMetadata({ params }: PageProps<"/resultados/[event
 export default async function PaginaResultadosEvento({ params }: PageProps<"/resultados/[evento]">) {
   await connection();
   const { evento: slug } = await params;
-  const [evento, resultados, noticias, redes] = await Promise.all([
+  const [evento, resultados, noticias, redes, galeria] = await Promise.all([
     buscarEventoPorSlug(slug),
     buscarResultados(slug),
     buscarNoticias(),
     buscarRedes(),
+    semFalha(buscarGaleria(slug)),
   ]);
   if (!evento || resultados.length === 0) notFound();
 
@@ -44,7 +47,9 @@ export default async function PaginaResultadosEvento({ params }: PageProps<"/res
         onda
       />
       <div className="mx-auto flex w-full max-w-6xl flex-col gap-14 px-4 pb-16 pt-4 sm:px-6">
-        {resultados.map((r) => {
+        {resultados.map((r, i) => {
+          // A faixa de fotos fecha a última categoria de cada modalidade (os resultados vêm agrupados por modalidade).
+          const ultimaDaModalidade = resultados[i + 1]?.modalidadeSlug !== r.modalidadeSlug;
           const modalidade = buscarModalidadeDoEvento(evento, r.modalidadeSlug);
           const cores = modalidade ? corOnda[modalidade.cor] : undefined;
           const id = `categoria-${r.modalidadeSlug}-${r.categoria}`.toLowerCase().replace(/[^a-z0-9]+/g, "-");
@@ -84,6 +89,17 @@ export default async function PaginaResultadosEvento({ params }: PageProps<"/res
                 <div className="mt-10 flex flex-col gap-4">
                   <h3 className="font-placar text-3xl font-bold text-marinho">Mata-mata</h3>
                   <ChaveMataMata fases={r.mataMata} />
+                </div>
+              )}
+
+              {ultimaDaModalidade && galeria && (
+                <div className="mt-10">
+                  <FaixaFotos
+                    eventoSlug={evento.slug}
+                    modalidadeSlug={r.modalidadeSlug}
+                    modalidadeNome={modalidade?.nome ?? r.modalidadeSlug}
+                    fotos={fotosDaModalidade(galeria.fotos, r.modalidadeSlug)}
+                  />
                 </div>
               )}
             </section>

@@ -87,6 +87,7 @@ async function main() {
       slug: { in: ['skimboard', 'canoagem-de-velocidade'] },
       eventoId: ID_FESTIVAL_2027,
       categorias: { every: { inscricoes: { none: {} } } },
+      fotos: { none: {} },
     },
   });
 

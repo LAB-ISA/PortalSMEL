@@ -9,8 +9,10 @@
  *   (/npm/posthog-js) fica bloqueado de propósito.
  * - website-widgets.pages.dev: a fonte OpenDyslexic do menu de acessibilidade (Sienna).
  *
- * Os scripts em linha continuam permitidos ('unsafe-inline'): o Next precisa deles, e a alternativa (nonce) obriga toda
- * página a ser dinâmica, o que desliga o cache das páginas (cacheComponents).
+ * Os scripts em linha continuam permitidos ('unsafe-inline'): o Next precisa deles, e a alternativa (nonce) não convive
+ * com o cache das páginas (cacheComponents): ver docs/adr/0001-csp-sem-nonce.md. Em troca, `script-src-attr 'none'`
+ * bloqueia script em atributo de evento (`<img onerror=...>`, o jeito mais comum de injetar), e o teste
+ * sem-html-cru.test.ts trava HTML cru, eval e new Function fora dos arquivos conferidos.
  */
 export function politicaDeConteudo({ desenvolvimento }: { desenvolvimento: boolean }): string {
   // O vlibras.gov.br redireciona os arquivos do widget para o repositório oficial do governo no jsdelivr; só esse
@@ -19,6 +21,7 @@ export function politicaDeConteudo({ desenvolvimento }: { desenvolvimento: boole
   const diretivas: Record<string, string[]> = {
     "default-src": ["'self'"],
     "script-src": ["'self'", "'unsafe-inline'", ...vlibras, ...(desenvolvimento ? ["'unsafe-eval'"] : [])],
+    "script-src-attr": ["'none'"],
     "style-src": ["'self'", "'unsafe-inline'", ...vlibras],
     "img-src": ["'self'", "data:", "blob:", ...vlibras],
     "font-src": ["'self'", "data:", ...vlibras, "https://website-widgets.pages.dev"],

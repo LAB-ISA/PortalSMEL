@@ -7,6 +7,7 @@ import { Icone } from "@/components/ui/Icone";
 import { botao, corOnda, cx } from "@/lib/estilos";
 import { validarResultado } from "@/lib/resultados";
 import type { Modalidade, Resultado } from "@/lib/tipos";
+import { marcaDoNome } from "@/lib/resultado-envio";
 import { salvarResultado } from "@/app/admin/(painel)/acoes-conteudo";
 import { BotaoIcone, Campo, cartao } from "./campos";
 import { EditorGrupo } from "./EditorGrupo";
@@ -57,6 +58,8 @@ export function EditorResultados({ eventoSlug, local, categorias }: { eventoSlug
   const cat = categorias[atual];
   const m = cat.modalidade;
   const equipesDaCategoria = [...new Set((r.grupos ?? []).flatMap((g) => g.equipes).filter((e) => e.trim()))];
+  // Sugestões da classificação final: os inscritos confirmados (ligam ao histórico do atleta) e as equipes dos grupos.
+  const sugestoesClassificacao = [...new Set([...(r.inscritos ?? []), ...equipesDaCategoria])];
 
   const falta = (i: number) => situacoes[i] === "sem";
   const feitas = situacoes.filter((s) => s !== "sem").length;
@@ -279,13 +282,16 @@ export function EditorResultados({ eventoSlug, local, categorias }: { eventoSlug
                     <li key={i} className="flex items-end gap-2">
                       <Campo rotulo={`${i + 1}º lugar`} className="flex-1">
                         {(id) => (
-                          <input
-                            id={id}
-                            className="campo"
-                            list="equipes-categoria"
-                            value={nome}
-                            onChange={(e) => mudaClassificacao(nomes.map((n, k) => (k === i ? e.target.value : n)))}
-                          />
+                          <>
+                            <input
+                              id={id}
+                              className="campo"
+                              list="classificacao-categoria"
+                              value={nome}
+                              onChange={(e) => mudaClassificacao(nomes.map((n, k) => (k === i ? e.target.value : n)))}
+                            />
+                            <MarcaInscrito nome={nome} inscritos={r.inscritos ?? []} />
+                          </>
                         )}
                       </Campo>
                       <BotaoIcone icone="setaBaixo" girar rotulo={`Subir ${nome || `${i + 1}º lugar`}`} onClick={() => mover(i, -1)} disabled={i === 0} />
@@ -299,8 +305,8 @@ export function EditorResultados({ eventoSlug, local, categorias }: { eventoSlug
                 </button>
               </>
             )}
-            <datalist id="equipes-categoria">
-              {equipesDaCategoria.map((e) => (
+            <datalist id="classificacao-categoria">
+              {sugestoesClassificacao.map((e) => (
                 <option key={e} value={e} />
               ))}
             </datalist>
@@ -377,5 +383,16 @@ export function EditorResultados({ eventoSlug, local, categorias }: { eventoSlug
         </div>
       </div>
     </div>
+  );
+}
+
+/** Diz se o colocado é um inscrito da categoria (entra no histórico do atleta) ou um nome de fora. */
+function MarcaInscrito({ nome, inscritos }: { nome: string; inscritos: string[] }) {
+  const marca = marcaDoNome(nome, inscritos);
+  if (!marca) return null;
+  return marca === "inscrito" ? (
+    <span className="mt-1 block text-xs font-bold text-verde-escuro">Inscrito</span>
+  ) : (
+    <span className="mt-1 block text-xs text-tinta-3">Fora da lista · não entra no histórico</span>
   );
 }

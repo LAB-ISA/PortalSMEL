@@ -123,6 +123,18 @@ describe('AdminBootstrapService', () => {
     );
   });
 
+  it('em produção exige 16 caracteres ou mais na senha do Admin Geral', async () => {
+    configValues = { NODE_ENV: 'production', ADMIN_INITIAL_EMAIL: 'admin@x.gov.br', ADMIN_INITIAL_PASSWORD: 'Senha12345abcde' };
+    await expect(service.onModuleInit()).rejects.toThrow('no mínimo 16 caracteres');
+    expect(mockPrisma.adminUser.upsert).not.toHaveBeenCalled();
+  });
+
+  it('em produção recusa a senha de exemplo do .env.example', async () => {
+    configValues = { NODE_ENV: 'production', ADMIN_INITIAL_EMAIL: 'admin@x.gov.br', ADMIN_INITIAL_PASSWORD: 'change-me-123456' };
+    await expect(service.onModuleInit()).rejects.toThrow('exemplo');
+    expect(mockPrisma.adminUser.upsert).not.toHaveBeenCalled();
+  });
+
   it('bloqueia bootstrap quando ADMIN_INITIAL_EMAIL já pertence a um cidadão', async () => {
     const errorSpy = jest
       .spyOn(Logger.prototype, 'error')

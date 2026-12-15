@@ -113,6 +113,7 @@ export async function limparExemplo(
     await tx.inscricao.deleteMany({ where: { id: { in: inscricoes.map((i) => i.id) } } });
     await tx.matricula.deleteMany({ where: { id: { in: matriculas.map((m) => m.id) } } });
     await tx.categoria.deleteMany({ where: { id: { in: categoriaIds } } });
+    await tx.fotoGaleria.deleteMany({ where: { eventoId: { in: eventoIds } } });
     await tx.modalidade.deleteMany({ where: { eventoId: { in: eventoIds } } });
     await tx.evento.deleteMany({ where: { id: { in: eventoIds } } });
     await tx.projeto.deleteMany({ where: { id: { in: projetoIds } } });

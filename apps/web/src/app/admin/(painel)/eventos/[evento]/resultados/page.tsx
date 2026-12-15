@@ -2,14 +2,18 @@ import type { Metadata } from "next";
 import { CabecalhoAdmin, SemDados } from "@/components/admin/CabecalhoAdmin";
 import { EditorResultados, type CategoriaResultado } from "@/components/admin/resultados/EditorResultados";
 import { eventoDaRota } from "@/components/admin/areaEvento";
-import { listarResultadosAdmin } from "@/lib/api/painel";
+import { listarInscritosResultadosAdmin, listarResultadosAdmin } from "@/lib/api/painel";
+import { resultadoParaEditar } from "@/lib/resultado-envio";
 
 export const metadata: Metadata = { title: "Resultados" };
 
 export default async function PaginaEditarResultados({ params }: PageProps<"/admin/eventos/[evento]/resultados">) {
   const { evento, token } = await eventoDaRota(params);
 
-  const existentes = await listarResultadosAdmin(token, evento.slug);
+  const [existentes, inscritos] = await Promise.all([
+    listarResultadosAdmin(token, evento.slug),
+    listarInscritosResultadosAdmin(token, evento.slug),
+  ]);
   const categorias: CategoriaResultado[] = evento.modalidades.flatMap((m) =>
     m.categorias.map((c) => {
       const resultado = existentes.find((r) => r.categoriaId === c.id);
@@ -18,7 +22,7 @@ export default async function PaginaEditarResultados({ params }: PageProps<"/adm
         categoriaId: c.id,
         categoria: c.nome,
         situacao: !resultado ? ("sem" as const) : resultado.publicado ? ("publicado" as const) : ("rascunho" as const),
-        resultado: resultado ?? { eventoSlug: evento.slug, modalidadeSlug: m.slug, categoriaId: c.id, categoria: c.nome, publicado: false, classificacao: [], grupos: null, mataMata: null },
+        resultado: resultadoParaEditar(resultado, { eventoSlug: evento.slug, modalidadeSlug: m.slug, categoriaId: c.id, categoria: c.nome }, inscritos),
       };
     }),
   );

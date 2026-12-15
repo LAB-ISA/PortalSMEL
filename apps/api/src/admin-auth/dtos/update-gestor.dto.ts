@@ -6,6 +6,7 @@ import {
   MaxLength,
   MinLength,
 } from 'class-validator';
+import { SenhaForte } from '../../common/validators/senha-forte';
 
 export class UpdateGestorDto {
   @ApiPropertyOptional({ example: 'Coordenador Atualizado' })
@@ -16,14 +17,13 @@ export class UpdateGestorDto {
   nome?: string;
 
   @ApiPropertyOptional({
-    example: 'senha123',
+    example: 'Praia2027',
     minLength: 8,
     maxLength: 100,
   })
   @IsOptional()
   @IsString({ message: 'Informe uma senha em formato de texto.' })
-  @MinLength(8, { message: 'A senha deve ter no mínimo 8 caracteres.' })
-  @MaxLength(100, { message: 'A senha deve ter no máximo 100 caracteres.' })
+  @SenhaForte()
   senha?: string;
 
   @ApiPropertyOptional({ example: true })

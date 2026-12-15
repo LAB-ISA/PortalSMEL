@@ -1,4 +1,5 @@
 import { describe, expect, test } from "vitest";
+import { chaveNome, nomeNaClassificacao } from "@festival-de-verao/shared-types";
 import { validarResultado } from "./resultados";
 import type { Jogo, Resultado } from "./tipos";
 
@@ -75,5 +76,31 @@ describe("validarResultado", () => {
 
   test("fase do mata-mata precisa de nome", () => {
     expect(validarResultado(resultado({ mataMata: [{ nome: " ", jogos: [] }] }))).toContain("Mata-mata, fase 1: informe o nome da fase.");
+  });
+});
+
+describe("nomeNaClassificacao (nome da inscrição na classificação final)", () => {
+  test("usa o nome da equipe, sem espaços nas pontas", () => {
+    expect(nomeNaClassificacao({ nomeEquipe: " Bacaxá FC ", integrantes: [{ nomeCompleto: "Ana Souza", ordem: 1 }] })).toBe("Bacaxá FC");
+  });
+
+  test("sem nome de equipe, junta os integrantes na ordem com ' e ' (como a chave)", () => {
+    expect(
+      nomeNaClassificacao({
+        nomeEquipe: null,
+        integrantes: [
+          { nomeCompleto: "Bia Lima", ordem: 2 },
+          { nomeCompleto: "Ana Souza", ordem: 1 },
+        ],
+      }),
+    ).toBe("Ana Souza e Bia Lima");
+  });
+
+  test("nome de equipe em branco vale como sem nome (individual: o nome do atleta)", () => {
+    expect(nomeNaClassificacao({ nomeEquipe: "  ", integrantes: [{ nomeCompleto: "Marina Costa", ordem: 1 }] })).toBe("Marina Costa");
+  });
+
+  test("chaveNome ignora maiúsculas e espaços nas pontas", () => {
+    expect(chaveNome("  Bacaxá FC ")).toBe(chaveNome("bacaxá fc"));
   });
 });

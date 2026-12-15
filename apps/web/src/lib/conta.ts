@@ -1,6 +1,6 @@
 /** Regras da área "Minha conta" (dados pessoais, cadastro e dependentes). */
 
-import type { Genero } from "@festival-de-verao/shared-types";
+import { problemaDaSenha, type Genero } from "@festival-de-verao/shared-types";
 
 export const rotuloGenero: Record<Genero, string> = {
   FEMININO: "Feminino",
@@ -115,9 +115,8 @@ export function validarCadastro(d: DadosCadastro, hoje = new Date()): Partial<Re
   const iso = dataBrParaIso(d.nascimento);
   if (!iso || iso > hoje.toISOString().slice(0, 10)) erros.nascimento = "Informe a data no formato dd/mm/aaaa.";
   else if (idadeEm(iso, hoje) < 18) erros.nascimento = "A conta é para maiores de 18 anos. Menores participam como dependentes.";
-  if (d.senha.length < 8 || !/[A-Za-z]/.test(d.senha) || !/\d/.test(d.senha)) {
-    erros.senha = "A senha precisa ter 8 caracteres ou mais, com letras e números.";
-  }
+  const problemaSenha = problemaDaSenha(d.senha);
+  if (problemaSenha) erros.senha = problemaSenha;
   return erros;
 }
 

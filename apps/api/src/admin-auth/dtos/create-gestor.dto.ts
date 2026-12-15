@@ -6,6 +6,7 @@ import {
   MaxLength,
   MinLength,
 } from 'class-validator';
+import { SenhaForte } from '../../common/validators/senha-forte';
 
 export class CreateGestorDto {
   @ApiProperty({ example: 'Coordenador Modalidade' })
@@ -20,9 +21,8 @@ export class CreateGestorDto {
   @MaxLength(180, { message: 'E-mail deve ter no máximo 180 caracteres.' })
   email!: string;
 
-  @ApiProperty({ example: 'senha123', minLength: 8, maxLength: 100 })
+  @ApiProperty({ example: 'Praia2027', minLength: 8, maxLength: 100 })
   @IsString({ message: 'Informe uma senha em formato de texto.' })
-  @MinLength(8, { message: 'A senha deve ter no mínimo 8 caracteres.' })
-  @MaxLength(100, { message: 'A senha deve ter no máximo 100 caracteres.' })
+  @SenhaForte()
   senha!: string;
 }

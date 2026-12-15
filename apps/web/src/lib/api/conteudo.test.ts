@@ -32,13 +32,13 @@ describe("conteúdo público", () => {
   });
 
   it("buscarEventoPorSlug codifica o slug no caminho", async () => {
-    api.mockResolvedValueOnce({ slug: "a/b" });
+    api.mockResolvedValueOnce({ slug: "a/b", situacao: "em_breve", modalidades: [] });
     await buscarEventoPorSlug("a/b");
     expect(api).toHaveBeenCalledWith("/eventos/a%2Fb", { emCache: true });
   });
 
   it("buscarModalidade monta o caminho do evento e da modalidade", async () => {
-    api.mockResolvedValueOnce({});
+    api.mockResolvedValueOnce({ situacao: "em_breve", categorias: [] });
     await buscarModalidade("festival-de-verao-2027", "futevolei");
     expect(api).toHaveBeenCalledWith("/eventos/festival-de-verao-2027/modalidades/futevolei", { emCache: true });
   });

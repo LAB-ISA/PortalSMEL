@@ -31,6 +31,8 @@ import { ChaveamentosModule } from './chaveamentos/chaveamentos.module';
 import { HistoricoModule } from './historico/historico.module';
 import { AtendimentoModule } from './atendimento/atendimento.module';
 import { AvaliacoesModule } from './avaliacoes/avaliacoes.module';
+import { HistoricoAtletaModule } from './historico-atleta/historico-atleta.module';
+import { GaleriaModule } from './galeria/galeria.module';
 import { PrestacaoContasModule } from './prestacao-contas/prestacao-contas.module';
 import { ProjetosModule } from './projetos/projetos.module';
 import { NoticiasModule } from './noticias/noticias.module';
@@ -90,6 +92,8 @@ import { UsersModule } from './users/users.module';
     HistoricoModule,
     AtendimentoModule,
     AvaliacoesModule,
+    HistoricoAtletaModule,
+    GaleriaModule,
     PrestacaoContasModule,
   ],
   controllers: [AppController],

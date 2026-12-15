@@ -17,6 +17,26 @@ sem vagas, para ver a fila funcionando (toda inscrição nela entra na lista de 
 nunca pedem troca. O painel não deixa o admin geral trocar a senha: o atalho "Trocar senha" só aparece para gestor, e a
 API recusa com 403. Para trocar, mude o `.env` do servidor e reinicie a API. A troca encerra as sessões abertas com a
 senha antiga.
+Em produção a senha precisa ter **16 caracteres ou mais** e não pode ser a do `.env.example` (a API não sobe). Deixe o
+`.env` com `chmod 600` (só o usuário da aplicação lê) e troque a senha a cada temporada.
+
+## Segurança do login e das sessões
+
+- **Senha errada:** 5 erros seguidos do mesmo endereço (IP) numa conta bloqueiam **só aquele endereço** naquela conta
+  por 15 minutos; a pessoa continua entrando de outro lugar. Se a conta somar 50 erros seguidos, de vários lugares, ela
+  fica bloqueada 15 minutos e o log da API registra o aviso. "Esqueci minha senha" e o Atendimento desbloqueiam na hora.
+  Reiniciar a API zera a contagem por endereço. Ver `docs/adr/0003-bloqueio-de-login-por-conta-e-ip.md`.
+- **Senha nova** (cadastro, convite, redefinição, gestor e troca do painel): 8 caracteres ou mais, com letras e
+  números, e nada de senha comum (`senha123`, `abc12345`...). A regra é a mesma no site e na API (`problemaDaSenha`).
+- **Sair** encerra a sessão na API também (o token deixa de valer mesmo que alguém tenha copiado o cookie). Ver
+  `docs/adr/0002-sair-com-lista-de-tokens-revogados.md`.
+- **Variáveis só de teste:** com `NODE_ENV=production`, a API não sobe se `MAIL_CAPTURA_ARQUIVO` ou `THROTTLE_LIMIT`
+  estiverem preenchidas.
+- **Avisos em massa:** o gestor só manda links do site, da Prefeitura (`saquarema.rj.gov.br`) ou do `gov.br`; a
+  administração geral manda qualquer link. A confirmação do envio lista os links e avisa dos que saem do site.
+- **CPF no painel:** a lista de inscrições (check-in, gaveta da inscrição) mostra o CPF mascarado (`***.456.789-**`). A
+  busca do check-in aceita o CPF inteiro ou parte dos dígitos do meio. A consulta por CPF no balcão fica no Histórico.
+  A planilha do evento continua com o CPF inteiro (uso oficial; guarde com cuidado).
 
 ## Dados de exemplo: só em desenvolvimento e nos testes
 
@@ -115,6 +135,17 @@ partir dele. Em desenvolvimento, há dois caminhos:
 
 O mesmo vale para a recuperação de senha (`reset_password_token_hash` e `reset_password_expires_at`, link
 `/redefinir-senha?token=`).
+
+## Abrir as inscrições num horário marcado
+
+- No painel, na área do evento › **Dados**, preencha **Inscrições abrem em** e, se quiser, **Inscrições fecham em**
+  (data e hora de Brasília). Vale para todas as modalidades e categorias do evento, inclusive as criadas depois.
+  Vazio = sem limite.
+- Antes da hora, o site mostra "Abre em 20/12 às 9h" no topo do evento, nos cartões das modalidades e em cada
+  categoria, e a API recusa a inscrição. Faltando menos de 24 horas, a página aberta se atualiza sozinha na hora e o
+  botão de inscrição aparece; quem chegar depois já vê aberto (a situação é calculada a cada pedido, não no cache).
+- Se alguma categoria tiver datas próprias (só pelo código, em `apps/api/prisma/conteudo/`), valem as duas juntas:
+  abre no horário mais tarde e fecha no mais cedo.
 
 ## Inscrições: prazos, fila e e-mails
 
@@ -291,6 +322,47 @@ a pessoa da organização, do próprio WhatsApp.
 
 Cada ação fica no **Histórico** (sem o nome da pessoa). Corrigir CPF ou data de nascimento continua por chamado à
 administração do site.
+
+## Histórico do atleta e resultados
+
+Minha conta › **Meu histórico** mostra as participações confirmadas da pessoa e dos dependentes, por ano, com a
+presença, a colocação e o certificado. A colocação só aparece quando o resultado está **publicado** e o nome lançado
+é o de uma inscrição confirmada da categoria.
+
+Ao lançar a classificação final no painel, o campo sugere os inscritos. Cada nome mostra **Inscrito** (entra no
+histórico) ou **Fora da lista** (aceito no resultado, mas não entra no histórico de ninguém). Se dois inscritos têm o
+mesmo nome na categoria e a categoria não tem chaveamento, nenhum dos dois é ligado pelo nome: numa categoria de
+equipes, troque o nome da equipe de um deles e salve de novo; numa individual, os dois ficam de fora do histórico. Na
+categoria com chaveamento, a ligação vem da chave, que sabe quem é cada um mesmo com nomes iguais ("Lucas Silva" e
+"Lucas Silva (2)"). Depois de ligado, o colocado continua ligado ao salvar e publicar de novo, mesmo se a equipe mudar
+de nome, enquanto a inscrição seguir confirmada (cancelada perde a ligação).
+
+Resultados lançados antes dessa mudança só se ligam quando forem salvos de novo. Para ligar todos de uma vez no
+servidor (depois do deploy):
+
+```bash
+pnpm --filter festival-verao-back db:ligar-resultados             # prévia: quantos colocados ligaria por categoria
+pnpm --filter festival-verao-back db:ligar-resultados -- --gravar  # grava
+```
+
+## Galeria de fotos do evento
+
+As fotos ficam na aba **Fotos** da área do evento no painel. Escolha a modalidade (ou "Geral", só a administração
+geral), a legenda se quiser (vale para o lote todo) e selecione várias fotos: o navegador reduz cada uma e envia uma por
+vez. Se alguma falhar, as outras seguem e o aviso no fim diz qual não foi e por quê. O gestor de modalidade envia,
+edita e remove só as fotos das modalidades dele.
+
+- O site mostra as fotos na página do evento (até 12, com "Ver todas"), em `/eventos/<evento>/fotos` (filtro por
+  modalidade) e, na página de resultados, as de cada modalidade.
+- Limite de **200 fotos por evento**, para não pesar o disco e o backup. A cobertura completa do fotógrafo vai num
+  álbum externo (Google Fotos, Flickr, Drive): cole o link em **Álbum completo** (só https) e o site mostra o botão.
+- Cada foto vira dois arquivos WebP em `PUBLIC_STORAGE_PATH` (1920 px e a miniatura de 640 px), servidos pelo nginx
+  como as capas e incluídos no backup.
+- **Pediram para tirar uma foto do ar** (a pessoa aparece e não quer, foto de criança, etc.): ache a foto na aba Fotos
+  do evento e clique em **Remover** → **Confirmar remoção**. Os dois arquivos são apagados e o site para de mostrar
+  e de servir a foto na hora. Quem já tinha aberto a foto pode continuar vendo a cópia guardada no próprio navegador
+  (o nginx manda guardar as imagens públicas por muito tempo); se for o caso, oriente a pessoa a limpar o cache do
+  navegador. Envio e remoção ficam no histórico do painel.
 
 ## Certificado e pesquisa de satisfação
 

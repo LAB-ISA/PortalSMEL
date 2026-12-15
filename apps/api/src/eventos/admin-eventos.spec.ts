@@ -45,10 +45,20 @@ const eventoRow = {
   corPrincipal: null,
   corTexto: null,
   logo: null,
+  inscricoesInicio: null,
+  inscricoesFim: null,
   modalidades: [],
 };
 
 describe('EditarEventoDto (whitelist)', () => {
+  it('aceita abertura e fechamento das inscrições em ISO 8601 com fuso, e null', async () => {
+    await expect(
+      validar(EditarEventoDto, { inscricoesInicio: '2026-12-20T09:00:00-03:00', inscricoesFim: null }),
+    ).resolves.toBeDefined();
+    await expect(validar(EditarEventoDto, { inscricoesInicio: '20/12/2026 9h' })).rejects.toThrow(BadRequestException);
+  });
+
+
   it.each(['slug', 'cor', 'publicado', 'destaque', 'logo', 'corPrincipal', 'imagem'])(
     'recusa o campo %s com 400',
     async (campo) => {
@@ -73,6 +83,15 @@ describe('EditarEventoDto (whitelist)', () => {
     await expect(
       validar(EditarEventoDto, { dataInicio: '2027-01-10T00:00:00Z' }),
     ).rejects.toThrow(BadRequestException);
+  });
+
+  it('albumUrl: aceita https, vazio e null; recusa http, javascript: e mais de 300 caracteres', async () => {
+    for (const ok of ['https://photos.app.goo.gl/abc', '', null]) {
+      await expect(validar(EditarEventoDto, { albumUrl: ok })).resolves.toBeInstanceOf(EditarEventoDto);
+    }
+    for (const ruim of ['http://flickr.com/x', 'javascript:alert(1)', 'https://x.com/' + 'a'.repeat(300)]) {
+      await expect(validar(EditarEventoDto, { albumUrl: ruim })).rejects.toThrow(BadRequestException);
+    }
   });
 
   it('descrição da imagem tem de 1 a 160 caracteres', async () => {
@@ -126,6 +145,23 @@ describe('EventosService (painel)', () => {
     });
   });
 
+  it('editar grava a abertura e o fechamento das inscrições (horário de Brasília vira UTC)', async () => {
+    evento.findUnique.mockResolvedValue(eventoRow);
+    evento.update.mockResolvedValue(eventoRow);
+    await service.editar('ev-1', { inscricoesInicio: '2026-12-20T09:00:00-03:00', inscricoesFim: null });
+    expect(evento.update.mock.calls[0][0].data).toEqual({
+      inscricoesInicio: new Date('2026-12-20T12:00:00.000Z'),
+      inscricoesFim: null,
+    });
+  });
+
+  it('editar recusa abertura das inscrições depois do fechamento já salvo', async () => {
+    evento.findUnique.mockResolvedValue({ ...eventoRow, inscricoesFim: new Date('2026-12-19T12:00:00.000Z') });
+    await expect(service.editar('ev-1', { inscricoesInicio: '2026-12-20T09:00:00-03:00' })).rejects.toThrow(
+      new BadRequestException('O início das inscrições precisa ser antes do fim.'),
+    );
+  });
+
   it('editar recusa dataFim antes de dataInicio (as duas no corpo)', async () => {
     evento.findUnique.mockResolvedValue(eventoRow);
     await expect(
@@ -148,6 +184,15 @@ describe('EventosService (painel)', () => {
     await expect(service.editar('x', { nome: 'Novo' })).rejects.toThrow(
       new NotFoundException('Evento não encontrado.'),
     );
+  });
+
+  it('editar grava o albumUrl sem espaços e o vazio como null', async () => {
+    evento.findUnique.mockResolvedValue(eventoRow);
+    evento.update.mockResolvedValue(eventoRow);
+    await service.editar('ev-1', { albumUrl: '  https://flickr.com/x  ' });
+    expect(evento.update.mock.calls[0][0].data).toEqual({ albumUrl: 'https://flickr.com/x' });
+    await service.editar('ev-1', { albumUrl: '' });
+    expect(evento.update.mock.calls[1][0].data).toEqual({ albumUrl: null });
   });
 
   it('editar grava só os campos enviados, sem mexer no slug', async () => {
