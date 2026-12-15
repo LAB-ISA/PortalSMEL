@@ -354,7 +354,13 @@ Desde a etapa 1 do placar ao vivo, cada placar lançado no chaveamento grava tr�
 - uma linha em `placar_alteracoes` com quem fez, quando, o valor de antes e o novo. Essa tabela nunca é editada nem
   apagada, nem quando o placar é apagado ou o sorteio é refeito.
 
-Cada operação também aparece no Histórico de ações do painel (placar lançado, corrigido ou apagado).
+Cada operação também aparece no Histórico de ações do painel (placar lançado, parcial, finalizado, corrigido ou
+apagado).
+
+**Placar parcial.** Os botões − e + do painel gravam sozinhos o placar com `finalizada: false`: a partida fica "em
+andamento" (selo Ao vivo no site e no telão), não avança na chave e não vai para os Resultados. Só "Finalizar partida"
+encerra, marca a hora real de finalização e avança o vencedor. No histórico, parciais seguidos da mesma pessoa ficam
+numa linha só (de onde começou até o placar mais novo); no Histórico de ações o parcial entra uma vez, quando começa.
 
 **Dois mesários.** O painel manda a versão da partida que estava na tela. Se outra pessoa salvou antes, a API recusa
 (409), não grava nada e a tela mostra o valor atual e quem mudou. As transações do chaveamento usam READ COMMITTED
