@@ -345,6 +345,43 @@ pnpm --filter festival-verao-back db:ligar-resultados             # prévia: qua
 pnpm --filter festival-verao-back db:ligar-resultados -- --gravar  # grava
 ```
 
+## Placar ao vivo: registro, histórico e cache
+
+Desde a etapa 1 do placar ao vivo, cada placar lançado no chaveamento grava três coisas na mesma transação:
+
+- o bloco `chaveamentos.placares`, que a chave e os Resultados continuam usando como antes;
+- o registro da partida em `partidas_placar`, com versão, estado e hora de finalização;
+- uma linha em `placar_alteracoes` com quem fez, quando, o valor de antes e o novo. Essa tabela nunca é editada nem
+  apagada, nem quando o placar é apagado ou o sorteio é refeito.
+
+Cada operação também aparece no Histórico de ações do painel (placar lançado, corrigido ou apagado).
+
+**Dois mesários.** O painel manda a versão da partida que estava na tela. Se outra pessoa salvou antes, a API recusa
+(409), não grava nada e a tela mostra o valor atual e quem mudou. As transações do chaveamento usam READ COMMITTED
+para que a leitura depois da trava da categoria veja o que acabou de ser gravado.
+
+**Placares antigos.** A migration `20261231150000_placar_registro_historico` copia os placares que já existiam para o
+registro, marcados como "sem horário" (`sem_horario = 1`, `finalizada_em` nulo). A hora deles não é conhecida e não é
+inventada; no placar ao vivo eles aparecem depois dos que têm hora.
+
+**Conferir.** Para ver se o bloco e o registro dizem a mesma coisa (só lê):
+
+```bash
+pnpm --filter festival-verao-back db:conferir-placares
+```
+
+**Cache.** O placar ao vivo público fica até 5 s na memória da API, por evento, e é apagado na hora quando um placar,
+agenda, sorteio ou substituição muda. A página pública pergunta só a versão (`/ao-vivo/<evento>/versao`) a cada 10 s
+e só se remonta quando ela muda. Com a API em mais de um processo, o cache de cada um vence em até 5 s.
+
+**Reverter.**
+
+1. Antes de publicar, faça o backup do banco (`infra/backup.example.sh`).
+2. A migration só cria as duas tabelas e copia dados. Voltar a versão anterior do código basta: as tabelas novas ficam
+   sem uso e não atrapalham.
+3. Só se for preciso tirar as tabelas (perde o histórico do placar):
+   `DROP TABLE placar_alteracoes; DROP TABLE partidas_placar;` e apagar a linha da migration em `_prisma_migrations`.
+
 ## Galeria de fotos do evento
 
 As fotos ficam na aba **Fotos** da área do evento no painel. Escolha a modalidade (ou "Geral", só a administração

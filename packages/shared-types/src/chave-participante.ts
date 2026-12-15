@@ -1,5 +1,6 @@
 import { partidasDaChave, partidasDoParticipante } from './chaveamento';
 import type { ChaveMontada, PartidaChave, Placar } from './chaveamento';
+import type { EstadoPartida, RegistrosPartidas } from './placar';
 
 /**
  * O chaveamento visto de fora do painel: o placar ao vivo do evento (público) e a "Minha chave" do atleta (na conta).
@@ -34,6 +35,10 @@ export interface PartidaPublica {
   placar: Placar | null;
   vencedor: 'a' | 'b' | null;
   situacao: 'pronta' | 'encerrada';
+  /** Estado registrado da partida. Hora marcada não é início: só o mesário põe a partida em andamento (etapa 2). */
+  estado: EstadoPartida;
+  /** Hora real em que o placar foi lançado; null quando não se sabe (placar antigo) ou ainda não acabou. */
+  finalizadaEm: string | null;
   horario: string | null;
   quadra: string | null;
 }
@@ -53,9 +58,11 @@ export interface AoVivoCategoria {
   modalidadeSlug: string;
   situacao: SituacaoAoVivo;
   campeao: string | null;
+  /** Partidas que o mesário marcou como em andamento ou pausadas (vazio até existir o controle de início). */
+  emAndamento: PartidaPublica[];
   /** Partidas com os dois lados definidos e sem placar, na ordem em que vão acontecer. */
   proximas: PartidaPublica[];
-  /** Últimos resultados (as fases mais adiantadas primeiro). */
+  /** Últimos resultados: os de hora conhecida, do mais recente ao mais antigo; depois os antigos sem hora. */
   recentes: PartidaPublica[];
   encerradas: number;
   total: number;
@@ -63,12 +70,21 @@ export interface AoVivoCategoria {
 
 export interface AoVivoEvento {
   categorias: AoVivoCategoria[];
-  /** ISO do momento em que a página foi montada. */
+  /** ISO da última mudança de chave, placar ou agenda do evento (não a hora em que a página foi montada). */
   atualizadoEm: string;
+  /** Muda sempre que o conteúdo muda: a página pública só se remonta quando ela muda. */
+  versao: string;
 }
 
-function partidaPublica(p: PartidaChave, agenda: Agenda): PartidaPublica {
+/** Resposta leve que a página pública consulta a cada poucos segundos. */
+export interface VersaoAoVivo {
+  versao: string;
+}
+
+function partidaPublica(p: PartidaChave, agenda: Agenda, registros: RegistrosPartidas): PartidaPublica {
   const a = agenda[p.id];
+  const r = registros[p.id];
+  const encerrada = p.situacao === 'encerrada';
   return {
     id: p.id,
     rotulo: p.rotulo,
@@ -76,10 +92,23 @@ function partidaPublica(p: PartidaChave, agenda: Agenda): PartidaPublica {
     b: p.b.nome,
     placar: p.placar,
     vencedor: p.vencedor,
-    situacao: p.situacao === 'encerrada' ? 'encerrada' : 'pronta',
+    situacao: encerrada ? 'encerrada' : 'pronta',
+    // O placar do bloco manda: com placar é finalizada, mesmo sem registro (placar antigo).
+    estado: encerrada ? 'finalizada' : r && r.estado !== 'finalizada' ? r.estado : 'programada',
+    finalizadaEm: encerrada ? (r?.finalizadaEm ?? null) : null,
     horario: a?.horario ?? null,
     quadra: a?.quadra ?? null,
   };
+}
+
+/**
+ * Ordem dos últimos resultados: hora real de finalização, da mais recente para a mais antiga. Os placares sem hora
+ * conhecida (antigos) vêm depois, na ordem da chave (fase mais adiantada primeiro). Não inventa hora para eles.
+ */
+export function ordenarRecentes(encerradas: PartidaPublica[]): PartidaPublica[] {
+  const comHora = encerradas.filter((p) => p.finalizadaEm).sort((x, y) => (y.finalizadaEm ?? '').localeCompare(x.finalizadaEm ?? ''));
+  const semHora = encerradas.filter((p) => !p.finalizadaEm).reverse();
+  return [...comHora, ...semHora];
 }
 
 /** Resumo de uma chave para o placar ao vivo: o que vem a seguir e o que acabou de sair. Folgas não contam como jogo. */
@@ -87,14 +116,22 @@ export function aoVivoDaChave(
   chave: ChaveMontada,
   agenda: Agenda,
   limite = 4,
-): Pick<AoVivoCategoria, 'situacao' | 'campeao' | 'proximas' | 'recentes' | 'encerradas' | 'total'> {
+  registros: RegistrosPartidas = {},
+): Pick<AoVivoCategoria, 'situacao' | 'campeao' | 'emAndamento' | 'proximas' | 'recentes' | 'encerradas' | 'total'> {
   const jogos = partidasDaChave(chave).filter((p) => p.situacao !== 'folga');
-  const encerradas = jogos.filter((p) => p.situacao === 'encerrada');
+  const publicas = jogos.map((p) => partidaPublica(p, agenda, registros));
+  const encerradas = publicas.filter((p) => p.situacao === 'encerrada');
+  const emAndamento = publicas.filter((p) => p.estado === 'em_andamento' || p.estado === 'pausada');
+  const rolando = new Set(emAndamento.map((p) => p.id));
   return {
-    situacao: chave.campeao ? 'encerrado' : chave.temPlacar ? 'em_andamento' : 'sorteado',
+    situacao: chave.campeao ? 'encerrado' : chave.temPlacar || emAndamento.length ? 'em_andamento' : 'sorteado',
     campeao: chave.campeao?.nome ?? null,
-    proximas: chave.proximas.slice(0, limite).map((p) => partidaPublica(p, agenda)),
-    recentes: encerradas.reverse().slice(0, limite).map((p) => partidaPublica(p, agenda)),
+    emAndamento,
+    proximas: chave.proximas
+      .filter((p) => !rolando.has(p.id))
+      .slice(0, limite)
+      .map((p) => partidaPublica(p, agenda, registros)),
+    recentes: ordenarRecentes(encerradas).slice(0, limite),
     encerradas: encerradas.length,
     total: jogos.length,
   };

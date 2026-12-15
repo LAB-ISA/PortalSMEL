@@ -6,6 +6,7 @@ import {
   participantesDaEstrutura,
   type AoVivoCategoria,
   type AoVivoEvento,
+  type VersaoAoVivo,
   type EstruturaChave,
   type MinhaChave,
   type Placares,
@@ -13,7 +14,9 @@ import {
 } from '@festival-de-verao/shared-types';
 import { InscricaoStatus, PresencaStatus, Prisma, SituacaoParticipanteChave } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { AoVivoCache, versaoDoAoVivo } from './ao-vivo.cache';
 import { agendaDe, contextoDosJogos } from './chaveamentos.service';
+import { PARTIDA_REGISTRO, registrosDe } from './placar-registro';
 
 const estruturaDe = (row: { estrutura: Prisma.JsonValue | null }) => (row.estrutura as EstruturaChave | null) ?? null;
 const placaresDe = (row: { placares: Prisma.JsonValue }) => (row.placares as Placares | null) ?? {};
@@ -25,10 +28,25 @@ const nomesDe = (participantes: { id: string; nome: string }[]) => Object.fromEn
  */
 @Injectable()
 export class ChavePublicaService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly cache: AoVivoCache,
+  ) {}
 
-  /** Categorias do evento com chave sorteada: o que vem a seguir e os últimos resultados. Nomes como na chave. */
-  async aoVivo(eventoSlug: string): Promise<AoVivoEvento> {
+  /**
+   * Categorias do evento com chave sorteada: em andamento, o que vem a seguir e os últimos resultados. Passa pelo
+   * cache curto (AoVivoCache): uma leitura do banco atende todo mundo que pedir nos próximos segundos.
+   */
+  aoVivo(eventoSlug: string): Promise<AoVivoEvento> {
+    return this.cache.obter(eventoSlug, () => this.montarAoVivo(eventoSlug));
+  }
+
+  /** Só a versão do placar ao vivo: a página pública pergunta isto e só se remonta quando muda. */
+  async versaoAoVivo(eventoSlug: string): Promise<VersaoAoVivo> {
+    return { versao: (await this.aoVivo(eventoSlug)).versao };
+  }
+
+  private async montarAoVivo(eventoSlug: string): Promise<AoVivoEvento> {
     const evento = await this.prisma.evento.findFirst({ where: { slug: eventoSlug, publicado: true }, select: { id: true } });
     if (!evento) throw new NotFoundException('Evento não encontrado.');
     const chaves = await this.prisma.chaveamento.findMany({
@@ -37,21 +55,25 @@ export class ChavePublicaService {
         estrutura: true,
         placares: true,
         agenda: true,
+        updatedAt: true,
         participantes: { select: { id: true, nome: true } },
+        partidas: { select: PARTIDA_REGISTRO },
         categoria: { select: { id: true, nome: true, modalidade: { select: { nome: true, slug: true } } } },
       },
     });
     const categorias: AoVivoCategoria[] = [];
+    let ultimaMudanca = 0;
     for (const c of chaves) {
       const estrutura = estruturaDe(c);
       if (!estrutura) continue;
+      ultimaMudanca = Math.max(ultimaMudanca, c.updatedAt.getTime());
       const chave = montarChave(estrutura, placaresDe(c), nomesDe(c.participantes));
       categorias.push({
         categoriaId: c.categoria.id,
         categoria: c.categoria.nome,
         modalidade: c.categoria.modalidade.nome,
         modalidadeSlug: c.categoria.modalidade.slug,
-        ...aoVivoDaChave(chave, agendaDe(c)),
+        ...aoVivoDaChave(chave, agendaDe(c), 4, registrosDe(c.partidas)),
       });
     }
     // Em andamento primeiro, depois as sorteadas e por fim as encerradas.
@@ -59,7 +81,8 @@ export class ChavePublicaService {
     categorias.sort(
       (a, b) => ordem[a.situacao] - ordem[b.situacao] || a.modalidade.localeCompare(b.modalidade, 'pt-BR') || a.categoria.localeCompare(b.categoria, 'pt-BR'),
     );
-    return { categorias, atualizadoEm: new Date().toISOString() };
+    const atualizadoEm = new Date(ultimaMudanca || Date.now()).toISOString();
+    return { categorias, atualizadoEm, versao: versaoDoAoVivo({ categorias, atualizadoEm }) };
   }
 
   /** A chave da inscrição do atleta: contra quem joga, quando e onde. Vale para o responsável e para integrantes com conta. */

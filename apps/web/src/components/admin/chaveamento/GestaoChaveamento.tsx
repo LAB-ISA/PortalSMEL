@@ -3,20 +3,25 @@
 import {
   FORMATOS_CHAVEAMENTO,
   ROTULO_FORMATO_CHAVEAMENTO,
+  ROTULO_ALTERACAO_PLACAR,
   montarChave,
   partidasDoParticipante,
+  textoDoPlacar,
   validarConfigSorteio,
   type ChaveamentoAdmin,
   type FormatoChaveamento,
   type ParticipanteChaveAdmin,
   type PartidaChave,
+  type AlteracaoPlacar,
   type Placar,
+  type RegistroPartida,
 } from "@festival-de-verao/shared-types";
 import Link from "next/link";
 import { useMemo, useState, useTransition } from "react";
 import {
   adicionarParticipanteChave,
   atualizarParticipanteChave,
+  historicoPlacarChave,
   removerParticipanteChave,
   salvarAgendaChave,
   salvarPlacarChave,
@@ -55,6 +60,8 @@ export function GestaoChaveamento({ inicial, telao, checkin, resultados }: Props
   const [novoNome, setNovoNome] = useState("");
   const [sai, setSai] = useState("");
   const [entra, setEntra] = useState("");
+  // Histórico do placar da categoria: carregado na primeira vez que alguém pede, recarregado depois de cada placar.
+  const [historico, setHistorico] = useState<{ itens: AlteracaoPlacar[] | null; erro?: string; carregando: boolean }>({ itens: null, carregando: false });
 
   const nomes = useMemo(() => Object.fromEntries(c.participantes.map((p) => [p.id, p.nome])), [c.participantes]);
   const chave = useMemo(() => (c.estrutura ? montarChave(c.estrutura, c.placares, nomes) : null), [c.estrutura, c.placares, nomes]);
@@ -70,6 +77,9 @@ export function GestaoChaveamento({ inicial, telao, checkin, resultados }: Props
     iniciar(async () => {
       const r = await acao();
       if (!r.ok || !r.chave) {
+        // Conflito entre mesários: a tela passa a mostrar o placar que está valendo.
+        if (r.chave) setC(r.chave);
+        if (r.conflito) setHistorico({ itens: null, carregando: false });
         setAviso({ tipo: "erro", texto: r.erro ?? "Não deu para salvar. Tente de novo." });
         return;
       }
@@ -77,6 +87,21 @@ export function GestaoChaveamento({ inicial, telao, checkin, resultados }: Props
       setAviso({ tipo: "ok", texto: r.mensagem ?? "Feito." });
       depois?.();
     });
+  }
+
+  function salvarPlacar(p: PartidaChave, placar: Placar | null) {
+    executar(
+      () => salvarPlacarChave(c.categoriaId, p.id, placar, c.registros?.[p.id]?.versao ?? 0),
+      () => setHistorico({ itens: null, carregando: false }),
+    );
+  }
+
+  function carregarHistorico() {
+    if (historico.itens || historico.carregando) return;
+    setHistorico({ itens: null, carregando: true });
+    void historicoPlacarChave(c.categoriaId).then((r) =>
+      setHistorico(r.ok ? { itens: r.itens ?? [], carregando: false } : { itens: null, erro: r.erro, carregando: false }),
+    );
   }
 
   function sortearAgora() {
@@ -366,7 +391,14 @@ export function GestaoChaveamento({ inicial, telao, checkin, resultados }: Props
                   ocupado={ocupado}
                   salvar={(ag) => executar(() => salvarAgendaChave(c.categoriaId, p.id, ag))}
                 />
-                <EditorPlacar key={`${p.id}-${JSON.stringify(p.placar)}`} p={p} ocupado={ocupado} salvar={(pl) => executar(() => salvarPlacarChave(c.categoriaId, p.id, pl))} />
+                <EditorPlacar
+                  key={`${p.id}-${JSON.stringify(p.placar)}`}
+                  p={p}
+                  registro={c.registros?.[p.id]}
+                  ocupado={ocupado}
+                  salvar={(pl) => salvarPlacar(p, pl)}
+                />
+                <HistoricoPartida p={p} historico={historico} carregar={carregarHistorico} />
               </>
             )}
           />
@@ -472,19 +504,37 @@ function EditorAgenda({
 }
 
 /** Placar de uma partida no painel: dois números e, no mata-mata empatado, o placar do desempate (pênaltis, tie-break). */
-function EditorPlacar({ p, ocupado, salvar }: { p: PartidaChave; ocupado: boolean; salvar: (placar: Placar | null) => void }) {
+function EditorPlacar({
+  p,
+  registro,
+  ocupado,
+  salvar,
+}: {
+  p: PartidaChave;
+  registro: RegistroPartida | undefined;
+  ocupado: boolean;
+  salvar: (placar: Placar | null) => void;
+}) {
   const [aberto, setAberto] = useState(false);
   const [a, setA] = useState(p.placar ? String(p.placar.a) : "");
   const [b, setB] = useState(p.placar ? String(p.placar.b) : "");
   const [da, setDa] = useState(p.placar?.penaltis ? String(p.placar.penaltis.a) : "");
   const [db, setDb] = useState(p.placar?.penaltis ? String(p.placar.penaltis.b) : "");
   if (p.situacao === "folga" || p.situacao === "aguardando") return null;
+  const quem = registro?.atualizadoPor && registro.atualizadoEm ? `${registro.atualizadoPor} às ${hora(registro.atualizadoEm)}` : null;
   if (!aberto) {
     return (
-      <button type="button" className={cx(botao("fantasma", "sm"), "mt-1 self-start")} onClick={() => setAberto(true)}>
-        <Icone nome="editar" tamanho={16} /> {p.placar ? "Corrigir placar" : "Lançar placar"}
-      </button>
+      <>
+        {p.placar && quem && <p className="mt-1 text-xs text-tinta-3">Último registro: {quem}</p>}
+        <button type="button" className={cx(botao("fantasma", "sm"), "mt-1 self-start")} onClick={() => setAberto(true)}>
+          <Icone nome="editar" tamanho={16} /> {p.placar ? "Corrigir placar" : "Lançar placar"}
+        </button>
+      </>
     );
+  }
+  function apagar() {
+    const texto = `Apagar o placar ${p.a.nome} ${textoDoPlacar(p.placar)} ${p.b.nome}?\n\nA partida volta a ficar sem placar, sai do placar ao vivo e dos resultados. A exclusão fica registrada no histórico.`;
+    if (window.confirm(texto)) salvar(null);
   }
   const inteiro = (v: string) => v !== "" && Number.isInteger(Number(v)) && Number(v) >= 0;
   const valido = inteiro(a) && inteiro(b);
@@ -520,7 +570,7 @@ function EditorPlacar({ p, ocupado, salvar }: { p: PartidaChave; ocupado: boolea
           Salvar
         </button>
         {p.placar && (
-          <button type="button" className={botao("perigo", "sm")} disabled={ocupado} onClick={() => salvar(null)}>
+          <button type="button" className={botao("perigo", "sm")} disabled={ocupado} onClick={apagar}>
             Apagar placar
           </button>
         )}
@@ -529,5 +579,54 @@ function EditorPlacar({ p, ocupado, salvar }: { p: PartidaChave; ocupado: boolea
         </button>
       </div>
     </form>
+  );
+}
+
+const hora = (iso: string) =>
+  new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit" }).format(new Date(iso));
+const dataHora = (iso: string) =>
+  new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }).format(
+    new Date(iso),
+  );
+
+/**
+ * Histórico do placar de uma partida: quem lançou, corrigiu ou apagou, quando, e o valor de antes e o novo. Carrega
+ * só quando alguém abre (um pedido para a categoria inteira) e mostra as linhas desta partida.
+ */
+function HistoricoPartida({
+  p,
+  historico,
+  carregar,
+}: {
+  p: PartidaChave;
+  historico: { itens: AlteracaoPlacar[] | null; erro?: string; carregando: boolean };
+  carregar: () => void;
+}) {
+  if (p.situacao === "folga") return null;
+  const linhas = historico.itens?.filter((h) => h.partidaId === p.id) ?? [];
+  return (
+    <details className="mt-1 text-sm" onToggle={(e) => (e.currentTarget as HTMLDetailsElement).open && carregar()}>
+      <summary className="cursor-pointer text-xs font-semibold text-azul-escuro hover:underline">Ver histórico</summary>
+      <div className="mt-2 border-t border-marinho/10 pt-2" aria-live="polite">
+        {historico.carregando && <p className="text-xs text-tinta-3">Carregando…</p>}
+        {historico.erro && <p className="text-xs font-semibold text-pink-profundo">{historico.erro}</p>}
+        {historico.itens && linhas.length === 0 && <p className="text-xs text-tinta-3">Nenhuma alteração de placar nesta partida.</p>}
+        {linhas.length > 0 && (
+          <ol className="flex flex-col gap-1.5">
+            {linhas.map((h) => (
+              <li key={h.id} className="flex flex-col text-xs">
+                <span className="font-semibold text-marinho">
+                  {ROTULO_ALTERACAO_PLACAR[h.tipo]}
+                  {h.tipo !== "importado" && <span className="font-normal text-tinta-2"> · {h.adminNome} · {dataHora(h.em)}</span>}
+                </span>
+                <span className="text-tinta-2">
+                  {h.tipo === "importado" ? `${textoDoPlacar(h.depois)} (lançado antes do histórico, hora desconhecida)` : `${textoDoPlacar(h.antes)} → ${textoDoPlacar(h.depois)}`}
+                </span>
+              </li>
+            ))}
+          </ol>
+        )}
+      </div>
+    </details>
   );
 }

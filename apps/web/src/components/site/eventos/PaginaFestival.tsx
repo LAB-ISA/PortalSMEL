@@ -120,7 +120,7 @@ export function PaginaFestival({ evento: festival }: { evento: Evento }) {
       </Suspense>
 
       <Suspense fallback={null}>
-        <PlacarAoVivo eventoSlug={festival.slug} tema="festival" />
+        <PlacarAoVivo eventoSlug={festival.slug} tema="festival" modalidades={modalidades} />
       </Suspense>
 
       <section id="modalidades" className="mx-auto max-w-6xl scroll-mt-24 px-4 py-10 sm:px-6">
