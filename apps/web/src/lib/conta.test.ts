@@ -125,6 +125,11 @@ describe("validarCadastro", () => {
       "A senha precisa ter 8 caracteres ou mais, com letras e números.",
     );
   });
+  test("recusa senha comum", () => {
+    expect(validarCadastro({ ...ok, senha: "senha123" }, hoje).senha).toBe(
+      "Essa senha é muito comum. Escolha outra, mais difícil de adivinhar.",
+    );
+  });
   test("aponta cada campo inválido", () => {
     expect(validarCadastro({ nome: "Marina", email: "x", cpf: "123", nascimento: "99/99/9999", senha: "" }, hoje)).toEqual({
       nome: "Informe nome e sobrenome.",

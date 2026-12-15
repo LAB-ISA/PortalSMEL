@@ -9,7 +9,7 @@ import { MINIMO_SENHA } from "@/lib/senha";
 
 const CAMPOS = [
   { nome: "senhaAtual", rotulo: "Senha atual", ajuda: "A senha provisória que você recebeu, ou a que usa hoje.", auto: "current-password" },
-  { nome: "novaSenha", rotulo: "Senha nova", ajuda: `Pelo menos ${MINIMO_SENHA} caracteres.`, auto: "new-password" },
+  { nome: "novaSenha", rotulo: "Senha nova", ajuda: `Pelo menos ${MINIMO_SENHA} caracteres, com letras e números.`, auto: "new-password" },
   { nome: "confirmacao", rotulo: "Repita a senha nova", ajuda: undefined, auto: "new-password" },
 ] as const;
 

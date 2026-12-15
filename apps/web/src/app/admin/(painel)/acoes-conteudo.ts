@@ -1,6 +1,6 @@
 "use server";
 
-import { CHAVES_FOTO_CAPA, TIPOS_MODALIDADE, type Resultado, type TipoModalidade } from "@festival-de-verao/shared-types";
+import { CHAVES_FOTO_CAPA, problemaDaSenha, TIPOS_MODALIDADE, type Resultado, type TipoModalidade } from "@festival-de-verao/shared-types";
 import { corpoDoResultado } from "@/lib/resultado-envio";
 import { refresh, updateTag } from "next/cache";
 import { redirect } from "next/navigation";
@@ -443,7 +443,6 @@ export async function enviarAviso(_estado: EstadoFormulario, form: FormData): Pr
 }
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const MINIMO_SENHA_GESTOR = 8;
 
 /**
  * Cadastra um gestor de modalidade com uma senha provisória (só a administração geral; a API confere). No primeiro
@@ -456,7 +455,8 @@ export async function criarGestor(_estado: EstadoFormulario, form: FormData): Pr
   const erros: Record<string, string> = {};
   if (valores.nome.length < 3) erros.nome = "Informe o nome (pelo menos 3 letras).";
   if (!EMAIL.test(valores.email)) erros.email = "Informe um e-mail válido.";
-  if (senha.length < MINIMO_SENHA_GESTOR) erros.senha = `A senha provisória precisa de pelo menos ${MINIMO_SENHA_GESTOR} caracteres.`;
+  const problemaSenha = problemaDaSenha(senha);
+  if (problemaSenha) erros.senha = problemaSenha;
   if (Object.keys(erros).length) return { erros, valores };
   try {
     await api("/admin/gestores", { metodo: "POST", token: await token(), corpo: { ...valores, senha } });
@@ -478,7 +478,8 @@ export async function salvarGestor(_estado: EstadoFormulario, form: FormData): P
   }
   if (form.has("senha")) {
     const senha = texto(form, "senha");
-    if (senha.length < MINIMO_SENHA_GESTOR) return { erro: `A senha provisória precisa de pelo menos ${MINIMO_SENHA_GESTOR} caracteres.` };
+    const problemaSenha = problemaDaSenha(senha);
+    if (problemaSenha) return { erro: problemaSenha };
     corpo.senha = senha;
   }
   if (form.has("ativo")) corpo.ativo = texto(form, "ativo") === "sim";
