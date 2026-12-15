@@ -13,7 +13,7 @@ import { ParallaxInicio } from "@/components/site/inicio/ParallaxInicio";
 import { Icone } from "@/components/ui/Icone";
 import { botaoFestival, cx } from "@/lib/estilos";
 import type { Evento } from "@/lib/tipos";
-import { formatarData, totaisModalidade } from "@/lib/portal";
+import { textoPrazoInscricoes, totaisModalidade } from "@/lib/portal";
 
 /** Página do Festival de Verão: mantém a identidade própria do Festival (rosa, ondas, logo e a Lilita nos títulos grandes), isolada em .tema-festival. */
 export function PaginaFestival({ evento: festival }: { evento: Evento }) {
@@ -71,7 +71,7 @@ export function PaginaFestival({ evento: festival }: { evento: Evento }) {
             </div>
             <p className="flex items-center gap-2.5 text-sm font-medium text-tinta-2">
               <span className="pulso h-2 w-2 shrink-0 rounded-full bg-turquesa-escuro" aria-hidden />
-              Inscrições abertas até {festival.inscricoesAte ? formatarData(festival.inscricoesAte) : ""}
+              {textoPrazoInscricoes(festival.inscricoesAte)}
             </p>
           </div>
           <div className="order-1 flex justify-center md:order-2">

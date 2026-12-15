@@ -31,6 +31,23 @@ export function formatarData(iso: string): string {
   return `${dia} de ${nomesMeses[mes - 1]} de ${ano}`;
 }
 
+/** "AAAA-MM-DD" de um dia que existe no calendário (rejeita vazio, texto e datas como 2026-02-31). */
+function dataValida(iso: string | null | undefined): iso is string {
+  if (!iso || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) return false;
+  const { ano, mes, dia } = partesData(iso);
+  const d = new Date(Date.UTC(ano, mes - 1, dia));
+  return d.getUTCFullYear() === ano && d.getUTCMonth() === mes - 1 && d.getUTCDate() === dia;
+}
+
+/**
+ * Frase do prazo das inscrições: "Inscrições abertas até 20 de dezembro de 2026". Sem prazo (nenhuma categoria com
+ * data de fim) ou com data inválida, só "Inscrições abertas", sem o "até" solto. A data já vem como o dia de
+ * Saquarema (a API converte), então aqui não há conta de fuso.
+ */
+export function textoPrazoInscricoes(inscricoesAte: string | null | undefined): string {
+  return dataValida(inscricoesAte) ? `Inscrições abertas até ${formatarData(inscricoesAte)}` : "Inscrições abertas";
+}
+
 export function formatarDataCurta(iso: string): string {
   const { mes, dia } = partesData(iso);
   return `${dia}/${mes}`;

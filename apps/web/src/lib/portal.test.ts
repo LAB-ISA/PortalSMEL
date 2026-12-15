@@ -3,6 +3,7 @@ import {
   agruparPorEvento,
   separarPodio,
   textoCompartilharResultado,
+  textoPrazoInscricoes,
   linkWhatsapp,
   noticiasDoEvento,
   deslocarMes,
@@ -493,5 +494,28 @@ describe("filtrarModalidades (lista do Festival)", () => {
   test("temAuloes: o botão Aulões só aparece quando existe algum", () => {
     expect(temAuloes(todas)).toBe(true);
     expect(temAuloes([surf, volei])).toBe(false);
+  });
+});
+
+describe("textoPrazoInscricoes", () => {
+  test("com prazo, mostra a data por extenso", () => {
+    expect(textoPrazoInscricoes("2026-12-20")).toBe("Inscrições abertas até 20 de dezembro de 2026");
+  });
+
+  test("sem prazo, não deixa o 'até' solto", () => {
+    expect(textoPrazoInscricoes(null)).toBe("Inscrições abertas");
+    expect(textoPrazoInscricoes(undefined)).toBe("Inscrições abertas");
+    expect(textoPrazoInscricoes("")).toBe("Inscrições abertas");
+  });
+
+  test("data inválida cai na frase sem data", () => {
+    expect(textoPrazoInscricoes("2026-02-31")).toBe("Inscrições abertas");
+    expect(textoPrazoInscricoes("20/12/2026")).toBe("Inscrições abertas");
+    expect(textoPrazoInscricoes("Invalid Date")).toBe("Inscrições abertas");
+  });
+
+  test("23:59 de São Paulo continua no mesmo dia (a API entrega o dia de Saquarema, sem conta de fuso aqui)", () => {
+    // A API converte 2026-12-21T02:59Z (23:59 de 20/12 em SP) para "2026-12-20" (teste em eventos.mapper.spec.ts).
+    expect(textoPrazoInscricoes("2026-12-20")).toContain("20 de dezembro");
   });
 });

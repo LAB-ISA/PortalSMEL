@@ -234,6 +234,12 @@ describe('mapEvento', () => {
     expect(mapEvento(evento(), ctx).inscricoesAte).toBeNull();
   });
 
+  it('inscricoesAte usa o dia de Saquarema: 23:59 de 20/12 em São Paulo ainda é 20/12', () => {
+    // 02:59 UTC do dia 21 = 23:59 do dia 20 em São Paulo (UTC−3).
+    const e = evento({ modalidades: [mod({ categorias: [cat({ inscricoesFim: new Date('2026-12-21T02:59:00Z') })] })] });
+    expect(mapEvento(e, ctx).inscricoesAte).toBe('2026-12-20');
+  });
+
   it('identidade só existe com as duas cores; imagem vira URL', () => {
     expect(mapEvento(evento(), ctx).identidade).toBeNull();
     const r = mapEvento(
