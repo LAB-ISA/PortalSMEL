@@ -5,6 +5,7 @@ import {
   HttpCode,
   Patch,
   HttpStatus,
+  Ip,
   Post,
   UseGuards,
 } from '@nestjs/common';
@@ -49,8 +50,8 @@ export class UsersController {
   @ApiOperation({
     summary: 'Autentica o representante e retorna o JWT de acesso',
   })
-  login(@Body() dto: LoginUserDto): Promise<AuthUsuarioResposta> {
-    return this.usersService.login(dto);
+  login(@Body() dto: LoginUserDto, @Ip() ip: string): Promise<AuthUsuarioResposta> {
+    return this.usersService.login(dto, ip);
   }
 
   @Post('confirmar-email')

@@ -310,11 +310,33 @@ describe('UsersService', () => {
         expect(mockPrisma.user.update).not.toHaveBeenCalled();
       });
 
-      it('a 5ª senha errada seguida bloqueia a conta por 15 minutos', async () => {
-        mockPrisma.user.findUnique.mockResolvedValueOnce(await conta({ tentativasLogin: 4 }));
-        mockPrisma.user.update.mockResolvedValueOnce({ tentativasLogin: 5 }).mockResolvedValueOnce({ tentativasLogin: 0 });
+      it('5 senhas erradas do mesmo IP bloqueiam só esse IP; a dona da conta entra de outro lugar', async () => {
+        const errada = await conta();
+        for (let i = 0; i < 5; i += 1) {
+          mockPrisma.user.findUnique.mockResolvedValueOnce(errada);
+          mockPrisma.user.update.mockResolvedValueOnce({ tentativasLogin: i + 1 });
+          await expect(
+            service.login({ email: 'carlos@email.com', senha: 'Errada123' }, '198.51.100.7'),
+          ).rejects.toBeInstanceOf(UnauthorizedException);
+        }
+        // Nem a senha certa passa por esse IP agora (429), e a conta continua sem bloqueio no banco.
+        mockPrisma.user.findUnique.mockResolvedValueOnce(await conta({ tentativasLogin: 5 }));
         await expect(
-          service.login({ email: 'carlos@email.com', senha: 'Errada123' }),
+          service.login({ email: 'carlos@email.com', senha: 'SenhaCorreta123' }, '198.51.100.7'),
+        ).rejects.toMatchObject({ status: 429 });
+        expect(mockPrisma.user.update.mock.calls.every(([arg]) => !arg.data.loginBloqueadoAte)).toBe(true);
+
+        mockPrisma.user.findUnique.mockResolvedValueOnce(await conta({ tentativasLogin: 5 }));
+        await expect(
+          service.login({ email: 'carlos@email.com', senha: 'SenhaCorreta123' }, '198.51.100.8'),
+        ).resolves.toMatchObject({ accessToken: 'jwt.token.mock' });
+      });
+
+      it('a 50ª senha errada seguida (de vários IPs) bloqueia a conta por 15 minutos', async () => {
+        mockPrisma.user.findUnique.mockResolvedValueOnce(await conta({ tentativasLogin: 49 }));
+        mockPrisma.user.update.mockResolvedValueOnce({ tentativasLogin: 50 }).mockResolvedValueOnce({ tentativasLogin: 0 });
+        await expect(
+          service.login({ email: 'carlos@email.com', senha: 'Errada123' }, '198.51.100.9'),
         ).rejects.toBeInstanceOf(UnauthorizedException);
         expect(mockPrisma.user.update.mock.calls[0][0].data).toEqual({ tentativasLogin: { increment: 1 } });
         const bloqueio = mockPrisma.user.update.mock.calls[1][0].data;

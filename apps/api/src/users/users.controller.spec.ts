@@ -63,8 +63,8 @@ describe('UsersController', () => {
     const expected = { accessToken: 'tok', user: { id: 'u1' } };
     mockUsersService.login.mockResolvedValueOnce(expected);
 
-    await expect(controller.login(dto)).resolves.toEqual(expected);
-    expect(mockUsersService.login).toHaveBeenCalledWith(dto);
+    await expect(controller.login(dto, '203.0.113.5')).resolves.toEqual(expected);
+    expect(mockUsersService.login).toHaveBeenCalledWith(dto, '203.0.113.5');
   });
 
   it('deve delegar perfil (/me) para UsersService usando id do usuário logado', async () => {

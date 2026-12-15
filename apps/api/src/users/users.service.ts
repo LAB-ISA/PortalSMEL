@@ -19,6 +19,7 @@ import * as crypto from 'crypto';
 import { limparCpf, validarCpf } from '../common/utils/cpf.util';
 import {
   DESBLOQUEAR_LOGIN,
+  bloqueioPorOrigem,
   exigirLoginLiberado,
   registrarLoginCerto,
   registrarSenhaErrada,
@@ -192,7 +193,7 @@ export class UsersService {
     }
   }
 
-  async login(dto: LoginUserDto): Promise<AuthUsuarioResposta> {
+  async login(dto: LoginUserDto, ip?: string): Promise<AuthUsuarioResposta> {
     const email = dto.email.trim().toLowerCase();
     const user = await this.prisma.user.findUnique({
       where: { email },
@@ -214,7 +215,7 @@ export class UsersService {
     if (!user || !user.ativo) {
       throw new UnauthorizedException('E-mail ou senha inválidos.');
     }
-    await this.conferirSenha(user, senhaValida);
+    await this.conferirSenha(user, senhaValida, ip);
 
     // Só depois da senha certa: não revela a quem não sabe a senha que a conta existe
     if (!user.emailConfirmadoEm) {
@@ -235,14 +236,21 @@ export class UsersService {
   async conferirSenha(
     user: { id: string; tentativasLogin: number; loginBloqueadoAte: Date | null },
     senhaValida: boolean,
+    ip?: string,
   ): Promise<void> {
+    const chave = `user:${user.id}`;
     exigirLoginLiberado(user);
+    bloqueioPorOrigem.exigirLiberado(chave, ip);
     const atualizar = (data: Prisma.UserUpdateInput) =>
       this.prisma.user.update({ where: { id: user.id }, data, select: { tentativasLogin: true } });
     if (!senhaValida) {
-      await registrarSenhaErrada(atualizar);
+      bloqueioPorOrigem.registrarErro(chave, ip);
+      if (await registrarSenhaErrada(atualizar)) {
+        this.logger.warn(`Conta do portal bloqueada por senhas erradas de vários lugares: ${user.id}`);
+      }
       throw new UnauthorizedException('E-mail ou senha inválidos.');
     }
+    bloqueioPorOrigem.limpar(chave, ip);
     await registrarLoginCerto(user, atualizar);
   }
 

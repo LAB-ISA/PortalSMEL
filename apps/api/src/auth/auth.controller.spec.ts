@@ -34,7 +34,7 @@ describe('AuthController', () => {
     };
     mockAuthService.login.mockResolvedValueOnce(resposta);
 
-    await expect(controller.login(dto)).resolves.toEqual(resposta);
-    expect(mockAuthService.login).toHaveBeenCalledWith(dto);
+    await expect(controller.login(dto, '203.0.113.5')).resolves.toEqual(resposta);
+    expect(mockAuthService.login).toHaveBeenCalledWith(dto, '203.0.113.5');
   });
 });

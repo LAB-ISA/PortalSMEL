@@ -3,6 +3,7 @@ import {
   ConflictException,
   ForbiddenException,
   Injectable,
+  Logger,
   NotFoundException,
   UnauthorizedException,
 } from '@nestjs/common';
@@ -10,6 +11,7 @@ import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import { AdminRole, Prisma } from '@prisma/client';
 import {
+  bloqueioPorOrigem,
   exigirLoginLiberado,
   registrarLoginCerto,
   registrarSenhaErrada,
@@ -71,6 +73,8 @@ const GESTOR_SELECT = {
 
 @Injectable()
 export class AdminAuthService {
+  private readonly logger = new Logger(AdminAuthService.name);
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly jwtService: JwtService,
@@ -85,14 +89,21 @@ export class AdminAuthService {
   async conferirSenha(
     admin: { id: string; tentativasLogin: number; loginBloqueadoAte: Date | null },
     senhaValida: boolean,
+    ip?: string,
   ): Promise<void> {
+    const chave = `admin:${admin.id}`;
     exigirLoginLiberado(admin);
+    bloqueioPorOrigem.exigirLiberado(chave, ip);
     const atualizar = (data: Prisma.AdminUserUpdateInput) =>
       this.prisma.adminUser.update({ where: { id: admin.id }, data, select: { tentativasLogin: true } });
     if (!senhaValida) {
-      await registrarSenhaErrada(atualizar);
+      bloqueioPorOrigem.registrarErro(chave, ip);
+      if (await registrarSenhaErrada(atualizar)) {
+        this.logger.warn(`Conta do painel bloqueada por senhas erradas de vários lugares: ${admin.id}`);
+      }
       throw new UnauthorizedException('E-mail ou senha inválidos.');
     }
+    bloqueioPorOrigem.limpar(chave, ip);
     await registrarLoginCerto(admin, atualizar);
   }
 
