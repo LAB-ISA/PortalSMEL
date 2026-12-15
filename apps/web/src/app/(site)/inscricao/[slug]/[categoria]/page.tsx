@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ContagemAbertura } from "@/components/site/ContagemAbertura";
-import { categoriaAbertaAgora } from "@/lib/abertura";
+import { AtualizarNaAbertura } from "@/components/site/AtualizarNaAbertura";
+import { categoriaAbertaAgora, textoAbertura } from "@/lib/abertura";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { FormularioInscricao } from "@/components/site/FormularioInscricao";
@@ -51,7 +51,12 @@ export default async function PaginaInscricao({ params }: PageProps<"/inscricao/
       ) : (
         <div className="mx-auto flex max-w-xl flex-col items-center gap-4 px-4 py-16 text-center">
           <h2 className="titulo text-3xl text-roxo">Inscrições {abreEm || modalidade.situacao === "em_breve" ? "ainda não abriram" : "encerradas"}</h2>
-          {abreEm && <ContagemAbertura abreEm={abreEm} className="text-lg font-bold text-tinta" />}
+          {abreEm && (
+            <>
+              <p className="text-lg font-bold text-tinta">{textoAbertura(abreEm)}</p>
+              <AtualizarNaAbertura abreEm={abreEm} />
+            </>
+          )}
           <p className="text-tinta-2">Acompanhe a página da modalidade para saber das datas.</p>
           <Link href={hrefModalidade(modalidade)} className={botao("festival")}>
             Ver {modalidade.nome}

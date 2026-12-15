@@ -7,7 +7,8 @@ import { FioBrasao } from "@/components/ui/Topo";
 import { cx } from "@/lib/estilos";
 import type { Evento, SituacaoEvento } from "@/lib/tipos";
 import { formatarData } from "@/lib/portal";
-import { textoAbertura } from "@/lib/abertura";
+import { proximaAbertura, textoAbertura } from "@/lib/abertura";
+import { AtualizarNaAbertura } from "@/components/site/AtualizarNaAbertura";
 
 const etiqueta: Record<SituacaoEvento, { rotulo: string; classe: string }> = {
   aberto: { rotulo: "Inscrições abertas", classe: "bg-amarelo text-marinho" },
@@ -21,6 +22,7 @@ const etiqueta: Record<SituacaoEvento, { rotulo: string; classe: string }> = {
  */
 export function CabecalhoEvento({ evento, acoes }: { evento: Evento; acoes?: React.ReactNode }) {
   const situacao = etiqueta[evento.situacao];
+  const proxima = evento.situacao === "em_breve" ? proximaAbertura(evento.modalidades.flatMap((m) => m.categorias), new Date()) : null;
   const info = [
     { rotulo: "Quando", valor: evento.periodo },
     { rotulo: "Onde", valor: evento.local },
@@ -33,6 +35,7 @@ export function CabecalhoEvento({ evento, acoes }: { evento: Evento; acoes?: Rea
 
   return (
     <section className="relative isolate overflow-hidden bg-marinho text-white">
+      {proxima && <AtualizarNaAbertura abreEm={proxima} />}
       {evento.imagem ? (
         <FotoDeFundo src={evento.imagem} priority />
       ) : (

@@ -6,8 +6,8 @@ import { PictogramaModalidade } from "@/components/site/PictogramaModalidade";
 import { TopoFestival } from "@/components/site/eventos/TopoFestival";
 import { AberturaInicio } from "@/components/site/inicio/AberturaInicio";
 import { AdicionarAgenda } from "@/components/ui/AdicionarAgenda";
-import { ContagemAbertura } from "@/components/site/ContagemAbertura";
-import { categoriaAbertaAgora, proximaAbertura } from "@/lib/abertura";
+import { AtualizarNaAbertura } from "@/components/site/AtualizarNaAbertura";
+import { categoriaAbertaAgora, proximaAbertura, textoAbertura } from "@/lib/abertura";
 import { Icone } from "@/components/ui/Icone";
 import { LinhasQuadra } from "@/components/ui/LinhasQuadra";
 import { IndicadorVagas } from "@/components/ui/Selos";
@@ -65,7 +65,9 @@ export default async function PaginaModalidade({ params }: PageProps<"/eventos/[
   const emBreve = m.situacao === "em_breve";
   // Já depois do connection(): a página é montada a cada pedido, então a hora é a de agora.
   const agora = new Date();
-  const abreEm = emBreve ? proximaAbertura(m.categorias, agora) : null;
+  // Próxima abertura entre as categorias (da modalidade em breve ou de uma categoria que ainda espera a hora).
+  const proxima = proximaAbertura(m.categorias, agora);
+  const abreEm = emBreve ? proxima : null;
   // Sem categoria (prova nova ou aulão só na programação): a página mostra dia, hora e local, sem o que é de inscrição.
   const semCategorias = m.categorias.length === 0;
   const doFestival = evento.slug === SLUG_FESTIVAL;
@@ -98,7 +100,7 @@ export default async function PaginaModalidade({ params }: PageProps<"/eventos/[
           </div>
           {(naoAbriu || lotada) && (
             <span className="inline-flex shrink-0 items-center whitespace-nowrap rounded-sm bg-nevoa px-2 py-0.5 text-xs font-bold text-tinta-2 ring-1 ring-inset ring-linha">
-              {aguarda && c.abreEm ? <ContagemAbertura abreEm={c.abreEm} /> : naoAbriu ? "Em breve" : "Lotada"}
+              {aguarda && c.abreEm ? textoAbertura(c.abreEm) : naoAbriu ? "Em breve" : "Lotada"}
             </span>
           )}
         </div>
@@ -137,6 +139,7 @@ export default async function PaginaModalidade({ params }: PageProps<"/eventos/[
 
   return (
     <div className={doFestival ? "tema-festival" : undefined}>
+      {proxima && <AtualizarNaAbertura abreEm={proxima} />}
       {doFestival && (
         // Mesma abertura da página do Festival, na cor e com o ícone da modalidade.
         <AberturaInicio cor={`var(--color-${m.cor})`} classeTexto={textoFaixa[m.cor]}>
@@ -265,7 +268,7 @@ export default async function PaginaModalidade({ params }: PageProps<"/eventos/[
                   <h2 id="titulo-categorias" className="text-4xl font-bold text-marinho">
                     Categorias
                   </h2>
-                  {emBreve && abreEm && <ContagemAbertura abreEm={abreEm} className="text-sm font-bold text-tinta-2" />}
+                  {emBreve && abreEm && <span className="text-sm font-bold text-tinta-2">{textoAbertura(abreEm)}</span>}
                   {!emBreve && (
                     <span className="text-sm text-tinta-3">
                       {t.restantes} {unidadeVaga(m, t.restantes)} livres de {t.vagas}
