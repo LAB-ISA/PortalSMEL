@@ -65,7 +65,7 @@ function LinhaDocumento({
   return (
     <li>
       <article className={cx("flex flex-col gap-3 rounded-md border bg-white p-4 sm:p-5", alerta ? "border-2 border-tinta" : "border-linha")}>
-        <div className="flex flex-col gap-4 md:flex-row md:items-center">
+        <div className="flex flex-col gap-4">
           {/* Ícone, nome e estado; o selo fica sempre no mesmo lugar, logo depois do nome. */}
           <div className="flex min-w-0 flex-1 items-start gap-3">
             <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md bg-nevoa text-tinta-2">
@@ -87,8 +87,8 @@ function LinhaDocumento({
             </div>
           </div>
 
-          {/* Ações: na mesma linha no computador; no celular, em largura total. */}
-          <div className="flex flex-col gap-2 sm:flex-row md:shrink-0">
+          {/* Ações embaixo, alinhadas à direita; no celular, em largura total. */}
+          <div className="flex flex-col gap-2 sm:flex-row sm:justify-end">
             {doc.arquivo && (
               <a href={`/arquivos/documentos/${encodeURIComponent(doc.id)}`} target="_blank" rel="noopener" className={cx(botao("fantasma", "sm"), "max-sm:w-full")}>
                 <Icone nome="olho" tamanho={16} /> Ver arquivo
