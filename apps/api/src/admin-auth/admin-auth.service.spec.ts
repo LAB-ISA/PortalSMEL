@@ -13,6 +13,7 @@ import * as bcrypt from 'bcryptjs';
 import { PrismaService } from '../prisma/prisma.service';
 import { AdminAuthService } from './admin-auth.service';
 import { CodigoPainelService } from './codigo-painel.service';
+import { bloqueioPorOrigem } from '../common/utils/bloqueio-login.util';
 
 jest.mock('bcryptjs', () => {
   const actual = jest.requireActual('bcryptjs');
@@ -245,6 +246,9 @@ describe('AdminAuthService', () => {
         modalidadesCoordenadas: [],
       });
 
+      // O gestor errou a senha 5 vezes do celular antes de pedir ajuda.
+      for (let i = 0; i < 5; i += 1) bloqueioPorOrigem.registrarErro('admin:gestor-1', '203.0.113.90');
+
       const atualizado = await service.atualizarGestor('gestor-1', {
         nome: 'Ernane Atualizado',
         ativo: false,
@@ -260,6 +264,9 @@ describe('AdminAuthService', () => {
       // Senha nova encerra as sessões abertas do gestor e obriga a trocar no próximo acesso.
       expect(updateData.senhaAlteradaEm).toBeInstanceOf(Date);
       expect(updateData.deveTrocarSenha).toBe(true);
+      // Senha provisória nova tira o bloqueio por senha errada: no banco e nos IPs.
+      expect(updateData).toMatchObject({ tentativasLogin: 0, loginBloqueadoAte: null });
+      expect(() => bloqueioPorOrigem.exigirLiberado('admin:gestor-1', '203.0.113.90')).not.toThrow();
     });
 
     it('editar só o nome do gestor não obriga a trocar a senha', async () => {

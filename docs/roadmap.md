@@ -79,6 +79,15 @@
   `/eventos/[evento]/fotos` com filtro por modalidade e visor em tela cheia, fotos de cada modalidade nos resultados,
   aba Fotos no painel (envio em lote, legenda, modalidade, remover) e o link do álbum completo. Até 200 fotos por
   evento. Design: `docs/superpowers/specs/2026-12-14-galeria-fotos-design.md`.
+- Revisão completa de segurança (`fix/seguranca-revisao`, PR #96): "Sair" revoga o token na hora (lista de tokens
+  revogados), bloqueio de login por conta e por IP, regra única de senha forte no cadastro, na troca e na redefinição,
+  CPF mascarado no painel, links dos avisos do gestor só de endereços confiáveis e CSP sem atributos de evento no HTML.
+  Decisões em `docs/adr/` (ADR-0001 a ADR-0003).
+- Pendências pequenas (`chore/pendencias-pequenas`): senha provisória nova do gestor também libera os IPs bloqueados,
+  renomear evento ou modalidade atualiza a galeria na hora, foto grande demais na galeria avisa em português antes de
+  enviar (limite de 5 MB em `TAMANHO_MAX_FOTO_GALERIA`), "Ver todas" só aparece quando há mais fotos do que as
+  mostradas, teste de tela da abertura do Festival sem falha aleatória e o planejamento do projeto em
+  `docs/planejamento/`.
 
 ## Próximos passos
 

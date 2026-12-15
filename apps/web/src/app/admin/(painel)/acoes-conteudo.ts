@@ -67,7 +67,8 @@ export async function salvarEvento(_estado: EstadoFormulario, form: FormData): P
   } catch (e) {
     return { erro: mensagemDeErro(e), valores };
   }
-  return concluir(["eventos"], "Dados do evento salvos. O site já mostra a versão nova.", valores);
+  // A galeria leva o nome do evento no texto das fotos.
+  return concluir(["eventos", "galeria"], "Dados do evento salvos. O site já mostra a versão nova.", valores);
 }
 
 export async function salvarProjeto(_estado: EstadoFormulario, form: FormData): Promise<EstadoFormulario> {
@@ -137,7 +138,8 @@ export async function salvarModalidade(_estado: EstadoFormulario, form: FormData
   const mensagem = corpo.confirmarDocumentos
     ? "Modalidade salva. Avisamos por e-mail quem precisa enviar o documento novo."
     : "Modalidade salva. O site já mostra a versão nova.";
-  return concluir(["eventos"], mensagem, valores);
+  // A galeria leva o nome da modalidade no filtro e no texto das fotos.
+  return concluir(["eventos", "galeria"], mensagem, valores);
 }
 
 /** Campos numéricos da categoria: nome no formulário → nome na API. */

@@ -1,6 +1,28 @@
-import { expect, test } from "@playwright/test";
+import { type BrowserContext, expect, test } from "@playwright/test";
 
 const FESTIVAL = "/eventos/festival-de-verao-2027";
+
+/**
+ * A abertura some de dois jeitos: a animação CSS de saída (1,5 s depois de o HTML ser lido, no relógio do navegador) e
+ * o temporizador de 2,3 s que tira o `data-ativa`. Com o servidor carregado, a página chega devagar e as duas coisas
+ * aconteciam antes de o teste olhar. Aqui a animação de saída fica parada (só a do "Pular" roda) e o relógio é falso:
+ * o tempo só anda quando o teste manda.
+ */
+async function contextoDaAbertura(contexto: BrowserContext) {
+  const page = await contexto.newPage();
+  await page.addInitScript(() => {
+    const css = ".abertura[data-ativa]:not([data-fechada]) { animation-play-state: paused !important; }";
+    new MutationObserver((_, observador) => {
+      if (!document.head) return;
+      const estilo = document.createElement("style");
+      estilo.textContent = css;
+      document.head.appendChild(estilo);
+      observador.disconnect();
+    }).observe(document, { childList: true, subtree: true });
+  });
+  await page.clock.install();
+  return page;
+}
 
 test.describe("Festival de Verão", () => {
   test("na lista do Festival, o cartão do aulão não mostra formato, categorias nem vagas", async ({ page }) => {
@@ -51,7 +73,7 @@ test.describe("Festival de Verão", () => {
 
   test("abertura animada aparece ao entrar e pode ser pulada", async ({ browser }) => {
     const contexto = await browser.newContext({ reducedMotion: "no-preference" });
-    const page = await contexto.newPage();
+    const page = await contextoDaAbertura(contexto);
     await page.goto(FESTIVAL);
     const pular = page.getByRole("button", { name: /Pular/ });
     await expect(pular).toBeVisible();
@@ -62,13 +84,14 @@ test.describe("Festival de Verão", () => {
 
   test("modalidade do Festival tem abertura própria ao entrar", async ({ browser }) => {
     const contexto = await browser.newContext({ reducedMotion: "no-preference" });
-    const page = await contexto.newPage();
+    const page = await contextoDaAbertura(contexto);
     await page.goto(`${FESTIVAL}/surf`);
     const abertura = page.locator("#abertura");
     await expect(abertura).toHaveAttribute("data-ativa", "");
     await expect(abertura.getByText("Surf")).toBeVisible();
     // Some sozinha depois de pouco mais de 2 segundos.
-    await expect(abertura).not.toHaveAttribute("data-ativa", "", { timeout: 4000 });
+    await page.clock.runFor(2500);
+    await expect(abertura).not.toHaveAttribute("data-ativa", "");
     await contexto.close();
   });
 

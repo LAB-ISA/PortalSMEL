@@ -14,7 +14,7 @@ import {
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { ApiBearerAuth, ApiBody, ApiConsumes, ApiOperation, ApiTags } from '@nestjs/swagger';
-import type { FotoGaleriaAdmin, GaleriaEventoAdmin } from '@festival-de-verao/shared-types';
+import { TAMANHO_MAX_FOTO_GALERIA, type FotoGaleriaAdmin, type GaleriaEventoAdmin } from '@festival-de-verao/shared-types';
 import { AdminRole } from '@prisma/client';
 import { memoryStorage } from 'multer';
 import { AdminRoles } from '../admin-auth/decorators/admin-roles.decorator';
@@ -28,7 +28,7 @@ import { EnviarFotoDto } from './dtos/enviar-foto.dto';
 import { GaleriaService } from './galeria.service';
 
 /** Mesmo teto do ImagensPublicasService (5 MB); o multer corta antes de ler tudo. */
-const LIMITE_FOTO_BYTES = 5 * 1024 * 1024;
+const LIMITE_FOTO_BYTES = TAMANHO_MAX_FOTO_GALERIA;
 
 @ApiTags('Galeria de fotos (Admin)')
 @ApiBearerAuth('admin-jwt')
