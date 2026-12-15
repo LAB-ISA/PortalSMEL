@@ -14,17 +14,27 @@ import { Icone } from "@/components/ui/Icone";
 import { botaoFestival, cx } from "@/lib/estilos";
 import type { Evento } from "@/lib/tipos";
 import { formatarData, totaisModalidade } from "@/lib/portal";
+import { avisoDeInscricoes, proximaAbertura } from "@/lib/abertura";
+import { AtualizarNaAbertura } from "@/components/site/AtualizarNaAbertura";
 
 /** Página do Festival de Verão: mantém a identidade própria do Festival (rosa, ondas, logo e a Lilita nos títulos grandes), isolada em .tema-festival. */
 export function PaginaFestival({ evento: festival }: { evento: Evento }) {
   const modalidades = festival.modalidades;
   const abertas = modalidades.filter((m) => m.situacao === "aberta");
   const vagasLivres = abertas.reduce((s, m) => s + totaisModalidade(m).restantes, 0);
+  // A capa só diz "Inscrições abertas" com a inscrição aberta de verdade (abertura marcada em Dados do evento).
+  // Renderizado no pedido (a página faz connection() antes): a hora é a de agora.
+  const agora = new Date();
+  const aviso = avisoDeInscricoes(festival, agora);
+  const proxima = aviso.tipo === "abre" ? proximaAbertura(modalidades.flatMap((m) => m.categorias), agora) : null;
+  const titulo =
+    aviso.tipo === "aberto" ? "Inscrições abertas" : aviso.tipo === "abre" ? `Inscrições ${aviso.texto.replace("Abre em", "abrem em")}` : aviso.tipo === "em_breve" ? "Inscrições em breve" : "Inscrições encerradas";
 
   return (
     // .tema-festival devolve as sombras duras só aqui (globals.css); a Lilita fica nos títulos grandes (fonteVitrine).
     <div className="tema-festival">
       <AberturaInicio />
+      {proxima && <AtualizarNaAbertura abreEm={proxima} />}
 
       <ParallaxInicio className="relative overflow-hidden bg-pink-claro">
         {/* Ondas de fundo, desfocadas, atrás do conteúdo. As bordas passam um pouco da tela para o desfoque não mostrar o corte. */}
@@ -38,7 +48,7 @@ export function PaginaFestival({ evento: festival }: { evento: Evento }) {
               A MELHOR VIBE É AQUI!
             </span>
             <h1 className={`${fonteVitrine} text-[2.125rem] leading-[1.02] text-roxo md:text-[2.875rem] lg:text-[4rem]`}>
-              <span className="text-pink-escuro">Inscrições abertas</span> para as provas do verão
+              <span className="text-pink-escuro">{titulo}</span> para as provas do verão
             </h1>
             <p className="max-w-lg text-base text-tinta-2 sm:text-lg">Escolha a prova, veja as categorias e garanta sua vaga.</p>
             <ul className="mt-1 grid w-full max-w-[40rem] divide-y divide-linha rounded-[1.25rem] border border-linha bg-white text-left lg:grid-cols-3 lg:divide-x lg:divide-y-0">
@@ -63,16 +73,18 @@ export function PaginaFestival({ evento: festival }: { evento: Evento }) {
             </ul>
             <div className="grid w-full grid-cols-2 gap-3 pt-1 sm:flex sm:w-auto sm:flex-wrap">
               <Link href="#modalidades" className={cx(botaoFestival("chamada", "lg"), "max-sm:px-3 max-sm:text-base")}>
-                Inscreva-se grátis
+                {aviso.tipo === "aberto" ? "Inscreva-se grátis" : "Ver as provas"}
               </Link>
               <Link href="/minha-conta" className={cx(botaoFestival("secundario", "lg"), "max-sm:px-3 max-sm:text-base")}>
                 Minhas inscrições
               </Link>
             </div>
-            <p className="flex items-center gap-2.5 text-sm font-medium text-tinta-2">
-              <span className="pulso h-2 w-2 shrink-0 rounded-full bg-turquesa-escuro" aria-hidden />
-              Inscrições abertas até {festival.inscricoesAte ? formatarData(festival.inscricoesAte) : ""}
-            </p>
+            {aviso.tipo === "aberto" && festival.inscricoesAte && (
+              <p className="flex items-center gap-2.5 text-sm font-medium text-tinta-2">
+                <span className="pulso h-2 w-2 shrink-0 rounded-full bg-turquesa-escuro" aria-hidden />
+                Inscrições abertas até {formatarData(festival.inscricoesAte)}
+              </p>
+            )}
           </div>
           <div className="order-1 flex justify-center md:order-2">
             <div className="parallax-logo relative flex items-center justify-center py-2 md:py-0">
