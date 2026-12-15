@@ -4,7 +4,7 @@ import { useRef, useState } from "react";
 import { LIMITE_LEGENDA_FOTO } from "@festival-de-verao/shared-types";
 import { Icone } from "@/components/ui/Icone";
 import { concluirEnvioGaleria, enviarFotoGaleria } from "@/app/admin/(painel)/acoes-galeria";
-import { resumoEnvio, textoProgresso, type ResultadoEnvio } from "@/lib/envio-galeria";
+import { problemaDaFoto, resumoEnvio, textoProgresso, type ResultadoEnvio } from "@/lib/envio-galeria";
 import { botao, cx } from "@/lib/estilos";
 import { reduzirFoto } from "@/lib/reduzir-foto";
 
@@ -37,7 +37,13 @@ export function EnvioFotos({ eventoId, modalidades, podeGeral }: {
       dados.set("eventoId", eventoId);
       dados.set("modalidadeId", String(form.get("modalidadeId") ?? ""));
       dados.set("legenda", String(form.get("legenda") ?? ""));
-      dados.set("arquivo", await reduzirFoto(foto));
+      const reduzida = await reduzirFoto(foto);
+      const problema = problemaDaFoto(reduzida);
+      if (problema) {
+        resultados.push({ nome: foto.name, erro: problema });
+        continue;
+      }
+      dados.set("arquivo", reduzida);
       const r = await enviarFotoGaleria(dados).catch(() => ({ erro: "Falha de conexão." }));
       resultados.push({ nome: foto.name, ...r });
     }

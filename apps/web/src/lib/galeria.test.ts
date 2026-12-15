@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import type { FotoGaleria } from "@festival-de-verao/shared-types";
-import { amostra, fotosDaModalidade, modalidadesDaGaleria } from "./galeria";
+import { amostra, fotosDaModalidade, modalidadesDaGaleria, temMaisFotos } from "./galeria";
 
 const foto = (id: string, modalidadeSlug: string | null, modalidadeNome: string | null = modalidadeSlug): FotoGaleria => ({
   id,
@@ -38,5 +38,13 @@ describe("semFalha", () => {
     const { semFalha } = await import("./galeria");
     await expect(semFalha(Promise.resolve(1))).resolves.toBe(1);
     await expect(semFalha(Promise.reject(new Error("API fora")))).resolves.toBeNull();
+  });
+});
+
+describe("temMaisFotos", () => {
+  test("o link Ver todas só aparece quando há fotos além das mostradas", () => {
+    expect(temMaisFotos(3, 4)).toBe(false);
+    expect(temMaisFotos(4, 4)).toBe(false);
+    expect(temMaisFotos(5, 4)).toBe(true);
   });
 });
