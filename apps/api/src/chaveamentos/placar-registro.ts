@@ -1,6 +1,8 @@
 import { ConflictException } from '@nestjs/common';
 import {
+  SEM_SINAL_APOS_MS,
   textoDoPlacar,
+  type CorrecaoPendente,
   type ConflitoPlacar,
   type EstadoPartida,
   type Placar,
@@ -19,7 +21,18 @@ export const PARTIDA_REGISTRO = {
   semHorario: true,
   atualizadoPor: true,
   updatedAt: true,
+  iniciadaEm: true,
+  responsavelId: true,
+  responsavelNome: true,
+  responsavelDesde: true,
+  responsavelVistoEm: true,
+  correcao: true,
 } as const;
+
+/** O responsável ficou sem dar sinal (tela fechada, sem internet). */
+export function semSinal(vistoEm: Date | null | undefined, agora = Date.now()): boolean {
+  return !vistoEm || agora - vistoEm.getTime() > SEM_SINAL_APOS_MS;
+}
 
 export type PartidaRegistroRow = Prisma.PartidaPlacarGetPayload<{ select: typeof PARTIDA_REGISTRO }>;
 
@@ -33,6 +46,16 @@ export function registrosDe(rows: PartidaRegistroRow[]): RegistrosPartidas {
       semHorario: r.semHorario,
       atualizadoPor: r.atualizadoPor,
       atualizadoEm: r.versao > 0 && !r.semHorario ? r.updatedAt.toISOString() : null,
+      iniciadaEm: r.iniciadaEm?.toISOString() ?? null,
+      responsavel: r.responsavelId
+        ? {
+            id: r.responsavelId,
+            nome: r.responsavelNome ?? 'Sem nome',
+            desde: r.responsavelDesde?.toISOString() ?? null,
+            semSinal: semSinal(r.responsavelVistoEm),
+          }
+        : null,
+      correcao: (r.correcao as unknown as CorrecaoPendente | null) ?? null,
     };
     registros[r.partidaId] = registro;
   }
@@ -40,15 +63,15 @@ export function registrosDe(rows: PartidaRegistroRow[]): RegistrosPartidas {
 }
 
 /**
- * Confere a versão que o mesário viu com a atual. Sem versão no pedido (tela aberta antes desta atualização) aceita,
- * como antes; com versão diferente recusa com 409 e conta o que está valendo agora.
+ * Confere a versão que a pessoa viu com a atual. Versão diferente, ou pedido sem versão (tela aberta antes desta
+ * atualização), recusa com 409 e conta o que está valendo agora: nada é sobrescrito sem a pessoa ver.
  */
 export function conferirVersao(
   partidaId: string,
   esperada: number | undefined | null,
   atual: { versao: number; placar: Placar | null; por: string | null; em: Date | null },
 ): void {
-  if (esperada == null || esperada === atual.versao) return;
+  if (esperada === atual.versao) return;
   const quando = atual.em
     ? ` às ${new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', hour: '2-digit', minute: '2-digit' }).format(atual.em)}`
     : '';

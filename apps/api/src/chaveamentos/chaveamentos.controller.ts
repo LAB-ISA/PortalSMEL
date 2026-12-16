@@ -17,6 +17,7 @@ import {
   SortearChaveamentoDto,
   SubstituirParticipanteDto,
   VersaoPlacarQueryDto,
+  AcaoPartidaDto,
 } from './chaveamentos.dto';
 import { ChaveamentosService } from './chaveamentos.service';
 
@@ -85,7 +86,7 @@ export class ChaveamentosController {
     @Body() dto: PlacarDto,
     @CurrentAdmin() admin: AuthenticatedAdmin,
   ): Promise<ChaveamentoAdmin> {
-    return this.chaveamentos.salvarPlacar(id, partida, dto, admin, dto.versao);
+    return this.chaveamentos.salvarPlacar(id, partida, dto, admin, dto.versao, dto.operacaoId);
   }
 
   @Delete('categorias/:id/chaveamento/placares/:partida')
@@ -99,8 +100,28 @@ export class ChaveamentosController {
     return this.chaveamentos.salvarPlacar(id, partida, null, admin, q.versao);
   }
 
+  @Post('categorias/:id/chaveamento/partidas/:partida/acoes')
+  @ApiOperation({ summary: 'Controle da partida: iniciar, pausar, retomar, finalizar, assumir e correção' })
+  acaoPartida(
+    @Param('id', ParseUuidPtPipe) id: string,
+    @Param('partida') partida: string,
+    @Body() dto: AcaoPartidaDto,
+    @CurrentAdmin() admin: AuthenticatedAdmin,
+  ): Promise<ChaveamentoAdmin> {
+    return this.chaveamentos.acaoPartida(id, partida, dto, admin);
+  }
+
+  @Post('categorias/:id/chaveamento/partidas/:partida/sinal')
+  @ApiOperation({ summary: 'Sinal de que o aparelho do responsável continua com a partida aberta' })
+  sinal(
+    @Param('id', ParseUuidPtPipe) id: string,
+    @Param('partida') partida: string,
+    @CurrentAdmin() admin: AuthenticatedAdmin,
+  ): Promise<{ responsavel: boolean }> {
+    return this.chaveamentos.sinal(id, partida, admin);
+  }
+
   @Get('categorias/:id/chaveamento/historico')
-  // Explícito: quando existir o perfil de mesário (etapa 4), ele não entra aqui.
   @AdminRoles(AdminRole.ADMIN, AdminRole.GESTOR_MODALIDADE)
   @ApiOperation({ summary: 'Histórico do placar da categoria: quem lançou, corrigiu ou apagou, quando, valor antes e depois' })
   historicoPlacar(@Param('id', ParseUuidPtPipe) id: string, @CurrentAdmin() admin: AuthenticatedAdmin): Promise<AlteracaoPlacar[]> {

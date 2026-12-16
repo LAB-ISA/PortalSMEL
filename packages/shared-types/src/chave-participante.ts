@@ -1,6 +1,6 @@
 import { partidasDaChave, partidasDoParticipante } from './chaveamento';
 import type { ChaveMontada, PartidaChave, Placar } from './chaveamento';
-import type { EstadoPartida, RegistrosPartidas } from './placar';
+import { estadoAtual, type EstadoPartida, type RegistrosPartidas } from './placar';
 
 /**
  * O chaveamento visto de fora do painel: o placar ao vivo do evento (público) e a "Minha chave" do atleta (na conta).
@@ -94,14 +94,7 @@ function partidaPublica(p: PartidaChave, agenda: Agenda, registros: RegistrosPar
     placar: p.placar,
     vencedor: p.vencedor,
     situacao: encerrada ? 'encerrada' : parcial ? 'em_andamento' : 'pronta',
-    // O placar do bloco manda: finalizado é finalizada (mesmo sem registro, placar antigo); parcial é em andamento.
-    estado: encerrada
-      ? 'finalizada'
-      : r && (r.estado === 'em_andamento' || r.estado === 'pausada')
-        ? r.estado
-        : parcial
-          ? 'em_andamento'
-          : 'programada',
+    estado: estadoAtual(r?.estado, p.placar),
     finalizadaEm: encerrada ? (r?.finalizadaEm ?? null) : null,
     horario: a?.horario ?? null,
     quadra: a?.quadra ?? null,

@@ -856,7 +856,7 @@ model PartidaPlacar {
   chaveamentoId   String    @map("chaveamento_id")
   /// Id da partida na estrutura da chave (g0-r1-p2, m1-0).
   partidaId       String    @map("partida_id") @db.VarChar(40)
-  /// programada | finalizada (etapa 2: em_andamento, pausada, em_revisao). EstadoPartida de shared-types.
+  /// programada | em_andamento | pausada | finalizada | em_revisao. EstadoPartida de shared-types.
   estado          String    @default("programada") @db.VarChar(20)
   /// Cópia do placar atual (Placar de shared-types; nas próximas etapas também sets, tempo e bateria).
   placar          Json?
@@ -866,6 +866,13 @@ model PartidaPlacar {
   semHorario      Boolean   @default(false) @map("sem_horario")
   atualizadoPorId String?   @map("atualizado_por_id") @db.VarChar(36)
   atualizadoPor   String?   @map("atualizado_por") @db.VarChar(150)
+  /// Quem conduz a partida e o último sinal do aparelho (para outro poder assumir).
+  responsavelId      String?   @map("responsavel_id") @db.VarChar(36)
+  responsavelNome    String?   @map("responsavel_nome") @db.VarChar(150)
+  responsavelDesde   DateTime? @map("responsavel_desde")
+  responsavelVistoEm DateTime? @map("responsavel_visto_em")
+  /// Pedido de correção aguardando o Administrador: { placar, motivo, por, em }.
+  correcao           Json?
   createdAt       DateTime  @default(now()) @map("created_at")
   updatedAt       DateTime  @updatedAt @map("updated_at")
 
@@ -896,6 +903,9 @@ model PlacarAlteracao {
   origem        String   @default("painel") @db.VarChar(20)
   /// Id único da operação, para a fila offline não gravar a mesma alteração duas vezes (etapa 6).
   operacaoId    String?  @unique @map("operacao_id") @db.VarChar(36)
+  estadoAntes   String?  @map("estado_antes") @db.VarChar(20)
+  estadoDepois  String?  @map("estado_depois") @db.VarChar(20)
+  motivo        String?  @db.VarChar(300)
   createdAt     DateTime @default(now()) @map("created_at")
 
   @@index([categoriaId, createdAt])
