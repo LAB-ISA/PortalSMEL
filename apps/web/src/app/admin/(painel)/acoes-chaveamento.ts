@@ -1,6 +1,6 @@
 "use server";
 
-import type { AlteracaoPlacar, ChaveamentoAdmin, ConfigSorteio, Placar } from "@festival-de-verao/shared-types";
+import { ACOES_PARTIDA, type AcaoPartida, type AlteracaoPlacar, type ChaveamentoAdmin, type ConfigSorteio, type Placar } from "@festival-de-verao/shared-types";
 import { exigirAdmin } from "@/lib/api/admin";
 import { api, ErroApi } from "@/lib/api/cliente";
 
@@ -60,41 +60,91 @@ export async function removerParticipanteChave(participanteId: string): Promise<
   return chamar(participante(participanteId), "DELETE", undefined, "Participante apagado.");
 }
 
-/**
- * Lança, corrige ou (placar null) apaga. Manda a versão que a tela estava vendo: se outra pessoa mexeu antes, a API
- * recusa (409) e aqui a chave atual é buscada de novo, para a tela mostrar o que está valendo.
- */
-export async function salvarPlacarChave(
-  categoriaId: string,
-  partidaId: string,
-  placar: Placar | null,
-  versao?: number,
-): Promise<ResultadoAcaoChave> {
-  if (!UUID.test(categoriaId) || !/^[a-z0-9-]{1,20}$/.test(partidaId)) return invalido;
-  const caminho: `/${string}` = `${categoria(categoriaId)}/placares/${encodeURIComponent(partidaId)}`;
-  const comVersao = Number.isInteger(versao) && versao! >= 0;
-  const r = placar
-    ? await chamar(
-        caminho,
-        "PUT",
-        {
-          a: placar.a,
-          b: placar.b,
-          finalizada: placar.finalizada ?? true,
-          ...(placar.penaltis ? { desempateA: placar.penaltis.a, desempateB: placar.penaltis.b } : { desempate: placar.desempate }),
-          ...(comVersao ? { versao } : {}),
-        },
-        placar.finalizada === false
-          ? "Placar atualizado (partida em andamento)."
-          : "Partida finalizada. Os resultados da categoria foram atualizados.",
-      )
-    : await chamar(comVersao ? `${caminho}?versao=${versao}` : caminho, "DELETE", undefined, "Placar apagado. Fica registrado no histórico.");
+const PARTIDA = /^[a-z0-9-]{1,20}$/;
+
+function corpoDoPlacar(placar: Placar) {
+  return {
+    a: placar.a,
+    b: placar.b,
+    finalizada: placar.finalizada ?? true,
+    ...(placar.penaltis ? { desempateA: placar.penaltis.a, desempateB: placar.penaltis.b } : { desempate: placar.desempate }),
+  };
+}
+
+/** Recusa (409): outra pessoa mexeu antes. Vai junto a chave atual, para a tela mostrar o que está valendo. */
+async function comChaveAtual(r: ResultadoAcaoChave, categoriaId: string): Promise<ResultadoAcaoChave> {
   if (r.ok || !r.conflito) return r;
   try {
     const { token } = await exigirAdmin();
     return { ...r, chave: await api<ChaveamentoAdmin>(categoria(categoriaId), { token }) };
   } catch {
     return r;
+  }
+}
+
+/**
+ * Lança, corrige, marca um ponto (placar parcial) ou (placar null) apaga. Manda a versão que a tela estava vendo: se
+ * outra pessoa mexeu antes, a API recusa (409). `operacaoId` impede que o mesmo toque seja gravado duas vezes.
+ */
+export async function salvarPlacarChave(
+  categoriaId: string,
+  partidaId: string,
+  placar: Placar | null,
+  versao: number,
+  operacaoId?: string,
+): Promise<ResultadoAcaoChave> {
+  if (!UUID.test(categoriaId) || !PARTIDA.test(partidaId) || !Number.isInteger(versao) || versao < 0) return invalido;
+  const caminho: `/${string}` = `${categoria(categoriaId)}/placares/${encodeURIComponent(partidaId)}`;
+  const r = placar
+    ? await chamar(
+        caminho,
+        "PUT",
+        { ...corpoDoPlacar(placar), versao, ...(operacaoId && UUID.test(operacaoId) ? { operacaoId } : {}) },
+        placar.finalizada === false ? "Ponto registrado." : "Resultado salvo. Os resultados da categoria foram atualizados.",
+      )
+    : await chamar(`${caminho}?versao=${versao}`, "DELETE", undefined, "Placar apagado. Fica registrado no histórico.");
+  return comChaveAtual(r, categoriaId);
+}
+
+const FEITO: Record<AcaoPartida, string> = {
+  iniciar: "Partida iniciada.",
+  pausar: "Partida pausada.",
+  retomar: "Partida retomada.",
+  finalizar: "Partida finalizada. O resultado está em rascunho nos Resultados.",
+  assumir: "Você está controlando esta partida.",
+  liberar: "Controle liberado.",
+  solicitar_correcao: "Correção enviada para a Administração aprovar.",
+  aprovar_correcao: "Correção aprovada.",
+  recusar_correcao: "Correção recusada. O resultado anterior continua.",
+};
+
+/** Iniciar, pausar, retomar, finalizar, assumir, liberar e correção (as regras e permissões são conferidas na API). */
+export async function acaoPartidaChave(
+  categoriaId: string,
+  partidaId: string,
+  pedido: { acao: AcaoPartida; versao: number; operacaoId?: string; motivo?: string; placar?: Placar },
+): Promise<ResultadoAcaoChave> {
+  if (!UUID.test(categoriaId) || !PARTIDA.test(partidaId) || !ACOES_PARTIDA.includes(pedido.acao)) return invalido;
+  const corpo = {
+    acao: pedido.acao,
+    versao: pedido.versao,
+    ...(pedido.operacaoId && UUID.test(pedido.operacaoId) ? { operacaoId: pedido.operacaoId } : {}),
+    ...(pedido.motivo ? { motivo: pedido.motivo.trim().slice(0, 300) } : {}),
+    ...(pedido.placar ? { placar: corpoDoPlacar(pedido.placar) } : {}),
+  };
+  const r = await chamar(`${categoria(categoriaId)}/partidas/${encodeURIComponent(partidaId)}/acoes`, "POST", corpo, FEITO[pedido.acao]);
+  return comChaveAtual(r, categoriaId);
+}
+
+/** A chave como está agora (a tela de controle confere de tempos em tempos) e o sinal de quem está controlando. */
+export async function conferirPartidaChave(categoriaId: string, partidaId: string, sinal: boolean): Promise<ChaveamentoAdmin | null> {
+  if (!UUID.test(categoriaId) || !PARTIDA.test(partidaId)) return null;
+  const { token } = await exigirAdmin();
+  try {
+    if (sinal) await api(`${categoria(categoriaId)}/partidas/${encodeURIComponent(partidaId)}/sinal`, { metodo: "POST", token });
+    return await api<ChaveamentoAdmin>(categoria(categoriaId), { token });
+  } catch {
+    return null;
   }
 }
 

@@ -7,7 +7,7 @@ import { PictogramaModalidade } from "@/components/site/PictogramaModalidade";
 import { Icone } from "@/components/ui/Icone";
 import { listarChaveamentos } from "@/lib/api/chaveamento";
 import { agruparChaveamentoPorModalidade, resumoModalidade } from "@/lib/chaveamentoModalidades";
-import { cx } from "@/lib/estilos";
+import { botao, cx } from "@/lib/estilos";
 
 export const metadata: Metadata = { title: "Chaveamento" };
 
@@ -30,6 +30,11 @@ export default async function PaginaChaveamentos({ params }: PageProps<"/admin/e
         titulo="Chaveamento"
         descricao="Escolha a modalidade e depois a categoria. O sorteio é feito na hora, só entre quem fez o check-in; quem chega depois vai para a lista de espera."
       />
+      {resumos.some((r) => r.situacao !== "sem_sorteio") && (
+        <Link href={`${base}/chaveamento/partidas`} className={cx(botao("principal"), "self-start")}>
+          <Icone nome="tocar" tamanho={18} /> Controle de Partidas
+        </Link>
+      )}
       {resumos.length === 0 ? (
         <SemDados titulo="Nenhuma categoria cadastrada" texto="Cadastre as modalidades e as categorias para montar o chaveamento." />
       ) : (
