@@ -171,6 +171,12 @@ export function ControlePartida({ inicial, partidaId, evento, adminId, ehAdmin }
     return () => window.clearInterval(id);
   }, [c.categoriaId, partidaId, souResponsavel, receber]);
 
+  // No celular, a tela já abre na partida (o cabeçalho do evento fica acima, ao rolar).
+  const topo = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (window.matchMedia("(max-width: 640px)").matches) topo.current?.scrollIntoView({ block: "start" });
+  }, []);
+
   // Placar final, desempate e correção.
   const [desempate, setDesempate] = useState({ a: "", b: "" });
   const [correcao, setCorrecao] = useState({ a: "", b: "", da: "", db: "", motivo: "" });
@@ -223,11 +229,11 @@ export function ControlePartida({ inicial, partidaId, evento, adminId, ehAdmin }
         </span>
         {estado === "em_andamento" && controlo && (
           <>
-            <button type="button" className={cx(botao("principal", "lg"), "min-h-20 w-full text-2xl")} disabled={!online} onClick={() => pontuar(qual, 1)} aria-label={`Ponto para ${nome}`}>
-              +1
+            <button type="button" className={cx(botao("principal", "lg"), "min-h-20 w-full text-2xl")} disabled={!online} onClick={() => pontuar(qual, 1)}>
+              +1<span className="sr-only"> ponto para {nome}</span>
             </button>
-            <button type="button" className={cx(botao("secundario"), "w-full")} disabled={!online || placarNaTela[qual] <= 0} onClick={() => pontuar(qual, -1)} aria-label={`Tirar ponto de ${nome}`}>
-              −1
+            <button type="button" className={cx(botao("secundario"), "w-full")} disabled={!online || placarNaTela[qual] <= 0} onClick={() => pontuar(qual, -1)}>
+              −1<span className="sr-only"> ponto de {nome}</span>
             </button>
           </>
         )}
@@ -236,7 +242,7 @@ export function ControlePartida({ inicial, partidaId, evento, adminId, ehAdmin }
   };
 
   return (
-    <div className="mx-auto flex w-full max-w-xl flex-col gap-4">
+    <div ref={topo} className="mx-auto flex w-full max-w-xl scroll-mt-24 flex-col gap-4">
       <p
         role="status"
         className={cx(

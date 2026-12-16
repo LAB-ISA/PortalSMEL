@@ -140,7 +140,7 @@ describe('Placar: registro, versão e histórico', () => {
     expect(divergenciasDoPlacar(f.ch.placares, f.partidas)).toEqual([]);
   });
 
-  it('dois mesários: quem salva com a versão velha recebe 409 e nada é gravado', async () => {
+  it('duas pessoas: quem salva com a versão velha recebe 409 e nada é gravado', async () => {
     const f = bancoFalso();
     const jogo = f.jogos().proximas[0];
     // Os dois abriram a tela com a partida na versão 0.

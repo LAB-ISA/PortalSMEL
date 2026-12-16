@@ -1,6 +1,7 @@
 import { firstValueFrom, take, toArray } from 'rxjs';
 import { sortear } from '@festival-de-verao/shared-types';
 import { AoVivoCache } from './ao-vivo.cache';
+import { AoVivoController } from './chave-publica.controller';
 import { ChavePublicaService } from './chave-publica.service';
 
 describe('Aviso em tempo real do placar ao vivo', () => {
@@ -26,5 +27,11 @@ describe('Aviso em tempo real do placar ao vivo', () => {
     expect(segunda.data).toHaveProperty('versao');
     expect(segunda.data).not.toEqual(primeira.data);
     expect(prisma.chaveamento.findMany).toHaveBeenCalledTimes(2);
+  });
+
+  it('o placar público não tem nenhum dos dois limites por IP', () => {
+    for (const nome of ['default', 'ip']) {
+      expect(Reflect.getMetadata(`THROTTLER:SKIP${nome}`, AoVivoController)).toBe(true);
+    }
   });
 });

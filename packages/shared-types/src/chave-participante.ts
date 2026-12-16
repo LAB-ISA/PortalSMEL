@@ -35,7 +35,7 @@ export interface PartidaPublica {
   placar: Placar | null;
   vencedor: 'a' | 'b' | null;
   situacao: 'pronta' | 'em_andamento' | 'encerrada';
-  /** Estado registrado da partida. Hora marcada não é início: só o mesário põe a partida em andamento (etapa 2). */
+  /** Estado registrado da partida. Hora marcada não é início: só o Controle de Partidas põe a partida em andamento. */
   estado: EstadoPartida;
   /** Hora real em que o placar foi lançado; null quando não se sabe (placar antigo) ou ainda não acabou. */
   finalizadaEm: string | null;

@@ -9,8 +9,9 @@ import { UserJwtGuard } from '../users/guards/user-jwt.guard';
 import { AuthenticatedUser } from '../users/strategies/user-jwt.strategy';
 import { ChavePublicaService } from './chave-publica.service';
 
-// O site chega aqui sempre pelo IP do servidor do Next: sem limite por IP.
-@SkipThrottle()
+// Muita gente atrás do mesmo IP (Wi-Fi do ginásio, servidor do Next): sem limite de pedidos. São dois limites
+// (app.module), e `@SkipThrottle()` sozinho só dispensa o "default".
+@SkipThrottle({ default: true, ip: true })
 @ApiTags('Eventos')
 @Controller('eventos')
 export class AoVivoController {

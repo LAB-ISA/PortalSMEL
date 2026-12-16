@@ -1,7 +1,7 @@
 import type { Placar, Placares } from './chaveamento';
 
 /**
- * Registro de cada partida do placar: estado, versão (contra sobrescrita entre mesários), hora de finalização e o
+ * Registro de cada partida do placar: estado, versão (contra sobrescrita entre duas pessoas), hora de finalização e o
  * histórico de alterações. O placar em si continua no bloco `placares` do chaveamento, que a chave e os Resultados
  * usam; o registro anda junto, gravado na mesma transação.
  */
@@ -105,7 +105,7 @@ export function estadoAtual(registrado: string | null | undefined, placar: Placa
   return registrado === 'pausada' ? 'pausada' : 'em_andamento';
 }
 
-/** Situação de uma partida no painel: a versão que o mesário precisa mandar de volta ao salvar. */
+/** Situação de uma partida no painel: a versão que a tela precisa mandar de volta ao salvar. */
 export interface RegistroPartida {
   versao: number;
   estado: EstadoPartida;

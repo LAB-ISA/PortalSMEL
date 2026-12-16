@@ -35,7 +35,7 @@ export function categoriaAberta(c: Pick<AoVivoCategoria, "situacao">): boolean {
 
 /**
  * Próxima partida em destaque: a primeira que tem os dois lados definidos. Só "próxima" (com hora e quadra, se houver):
- * ter horário marcado não quer dizer que começou. Em andamento é só o que o mesário marcar (etapa 2).
+ * ter horário marcado não quer dizer que começou. Em andamento é só o que for iniciado no Controle de Partidas.
  */
 export function proximaEmDestaque(c: Pick<AoVivoCategoria, "proximas" | "emAndamento">): PartidaPublica | null {
   return c.proximas[0] ?? null;

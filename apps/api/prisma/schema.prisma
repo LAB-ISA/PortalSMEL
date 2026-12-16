@@ -849,7 +849,7 @@ model TokenRevogado {
 
 /// Registro de cada partida do placar: estado, versão e hora de finalização. O placar continua no bloco
 /// `chaveamentos.placares` (que a chave e os Resultados usam); este registro é gravado junto, na mesma transação.
-/// `versao` impede que um mesário sobrescreva sem saber o que outro acabou de salvar. `sem_horario` marca placares
+/// `versao` impede que alguém sobrescreva sem saber o que outra pessoa acabou de salvar. `sem_horario` marca placares
 /// lançados antes deste registro existir: a hora real deles é desconhecida e não é inventada.
 model PartidaPlacar {
   id              String    @id @default(uuid())

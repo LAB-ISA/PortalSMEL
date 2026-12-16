@@ -84,7 +84,7 @@ export function GestaoChaveamento({ inicial, telao, checkin, resultados, control
     iniciar(async () => {
       const r = await acao();
       if (!r.ok || !r.chave) {
-        // Conflito entre mesários: a tela passa a mostrar o placar que está valendo.
+        // Conflito entre duas pessoas: a tela passa a mostrar o placar que está valendo.
         if (r.chave) setC(r.chave);
         if (r.conflito) {
           setGeracao((g) => g + 1);
@@ -99,7 +99,7 @@ export function GestaoChaveamento({ inicial, telao, checkin, resultados, control
     });
   }
 
-  /** Lançar, finalizar, corrigir, reabrir ou (placar null) apagar, com a versão que o mesário estava vendo. */
+  /** Lançar, corrigir ou (placar null) apagar, com a versão que a tela estava mostrando. */
   function salvarPlacar(partidaId: string, placar: Placar | null, versao: number, depois?: () => void) {
     executar(
       () => salvarPlacarChave(c.categoriaId, partidaId, placar, versao),
