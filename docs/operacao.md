@@ -357,14 +357,22 @@ Desde a etapa 1 do placar ao vivo, cada placar lançado no chaveamento grava tr�
 Cada operação também aparece no Histórico de ações do painel (placar lançado, parcial, finalizado, corrigido ou
 apagado).
 
-**Placar parcial.** Os botões − e + do painel gravam sozinhos o placar com `finalizada: false`: a partida fica "em
-andamento" (selo Ao vivo no site e no telão), não avança na chave e não vai para os Resultados. Só "Finalizar partida"
-encerra, marca a hora real de finalização e avança o vencedor. No histórico, parciais seguidos da mesma pessoa ficam
-numa linha só (de onde começou até o placar mais novo); no Histórico de ações o parcial entra uma vez, quando começa.
+**Controle de Partidas** (Painel > Chaveamento > Controle de Partidas). A partida é iniciada (grava 0 x 0 e a hora),
+marcada com os botões +1 e −1, pausada, retomada e finalizada. Ponto só entra com a partida em andamento; o parcial
+não avança na chave nem vai para os Resultados. Cada ponto fica em uma linha do histórico do placar.
 
-**Dois mesários.** O painel manda a versão da partida que estava na tela. Se outra pessoa salvou antes, a API recusa
-(409), não grava nada e a tela mostra o valor atual e quem mudou. As transações do chaveamento usam READ COMMITTED
-para que a leitura depois da trava da categoria veja o que acabou de ser gravado.
+**Quem pode.** Administrador do Site e o Gestor da modalidade. Quem inicia fica responsável; os outros acompanham. A
+Administração assume quando quiser; o Gestor assume se o responsável liberar ou ficar 1 minuto sem sinal. Partida
+finalizada: o Gestor pede a correção com o motivo (estado "Em revisão", o público segue vendo o resultado anterior) e a
+Administração aprova ou recusa. A Administração também corrige direto. **Atenção:** se o resultado da categoria já foi
+publicado, uma correção aprovada ou direta aparece para o público na hora.
+
+**Duas pessoas ao mesmo tempo.** Todo pedido leva a versão da partida que estava na tela. Se outra pessoa salvou antes
+(ou se a versão não vem), a API recusa (409), não grava nada e a tela mostra o valor atual e quem mudou. As transações
+usam READ COMMITTED para que a leitura depois da trava da categoria veja o que acabou de ser gravado.
+
+**Ao publicar esta versão:** faça fora do horário de jogos (telas antigas abertas passam a ser recusadas), rode
+`db:deploy` (migration `20261231160000_controle_de_partidas`) e atualize o nginx com a regra de `/ao-vivo/<evento>/avisos`.
 
 **Placares antigos.** A migration `20261231150000_placar_registro_historico` copia os placares que já existiam para o
 registro, marcados como "sem horário" (`sem_horario = 1`, `finalizada_em` nulo). A hora deles não é conhecida e não é
@@ -376,9 +384,10 @@ inventada; no placar ao vivo eles aparecem depois dos que têm hora.
 pnpm --filter festival-verao-back db:conferir-placares
 ```
 
-**Cache.** O placar ao vivo público fica até 5 s na memória da API, por evento, e é apagado na hora quando um placar,
-agenda, sorteio ou substituição muda. A página pública pergunta só a versão (`/ao-vivo/<evento>/versao`) a cada 10 s
-e só se remonta quando ela muda. Com a API em mais de um processo, o cache de cada um vence em até 5 s.
+**Cache e tempo real.** O placar ao vivo público fica até 5 s na memória da API, por evento, e é apagado na hora quando
+um placar, estado, agenda, sorteio ou substituição muda. No mesmo momento a API avisa por SSE as páginas abertas
+(`/ao-vivo/<evento>/avisos`), que buscam o conteúdo novo sem recarregar. Sem o aviso, a página pergunta a versão a cada
+10 s. Cache e avisos ficam na memória do processo: mantenha a API com `instances: 1`.
 
 **Reverter.**
 
