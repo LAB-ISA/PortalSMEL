@@ -1,149 +1,132 @@
 "use client";
 
-import { ROTULO_ESTADO_PARTIDA, ROTULO_SITUACAO_AO_VIVO, type AoVivoCategoria, type AoVivoEvento, type Modalidade, type PartidaPublica } from "@festival-de-verao/shared-types";
+import { ROTULO_ESTADO_PARTIDA, type AoVivoCategoria, type AoVivoEvento, type Modalidade, type PartidaPublica } from "@festival-de-verao/shared-types";
 import { PictogramaModalidade } from "@/components/site/PictogramaModalidade";
 import { Icone } from "@/components/ui/Icone";
-import { horaDeBrasilia, placarTexto, quandoOnde } from "@/lib/chave-texto";
+import { placarTexto, quandoOnde } from "@/lib/chave-texto";
 import { cx } from "@/lib/estilos";
-import { agruparAoVivoPorModalidade, categoriaAberta, proximaEmDestaque, resumoCategoriaAoVivo } from "@/lib/placarAoVivo";
+import { agruparAoVivoPorModalidade } from "@/lib/placarAoVivo";
 import { useAoVivo } from "./useAoVivo";
 
 export type IconeDaModalidade = Pick<Modalidade, "slug" | "pictograma" | "icone">;
 
-const SELO = {
-  em_andamento: "bg-verde-claro text-verde-escuro",
-  sorteado: "bg-azul-claro text-azul-escuro",
-  encerrado: "bg-nevoa text-tinta-2",
-} as const;
-
-/** Partida em andamento (iniciada no Controle de Partidas) ou pausada. Hora marcada sozinha não é início. */
-function EmAndamento({ p }: { p: PartidaPublica }) {
+/** Partida acontecendo agora (ou pausada): o placar no meio, um lado de cada vez. */
+function Placar({ p }: { p: PartidaPublica }) {
+  const rolando = p.estado === "em_andamento";
   const onde = quandoOnde(p);
+  const nome = "min-w-0 text-base font-bold leading-tight text-marinho [overflow-wrap:anywhere] sm:text-xl";
   return (
-    <li className="flex flex-col gap-1 rounded-xl border-2 border-pink-escuro bg-pink-claro px-3 py-2">
-      <span className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-pink-profundo">
-        {p.estado === "em_andamento" ? <span aria-hidden className="size-2 rounded-full bg-pink-escuro motion-safe:animate-pulse" /> : <Icone nome="pausar" tamanho={13} />}
-        {p.estado === "em_andamento" ? "Ao vivo" : ROTULO_ESTADO_PARTIDA[p.estado]}
-        <span className="font-semibold normal-case tracking-normal text-tinta-2">
-          · {p.rotulo}
-          {onde ? ` · ${onde}` : ""}
+    <li className="flex flex-col items-center gap-2">
+      <div className="grid w-full grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3">
+        <span className={cx(nome, "text-right")}>{p.a}</span>
+        <span className="rounded-2xl bg-marinho px-4 py-2 text-3xl font-bold leading-none tabular-nums text-white sm:px-6 sm:text-5xl">
+          {p.placar ? `${p.placar.a} × ${p.placar.b}` : "×"}
         </span>
-      </span>
-      <span className="flex items-center justify-between gap-3 font-semibold">
-        <span className="min-w-0">
-          {p.a} <span className="font-normal text-tinta-3">×</span> {p.b}
+        <span className={nome}>{p.b}</span>
+      </div>
+      <p className="flex flex-wrap items-center justify-center gap-2 text-sm text-tinta-2">
+        <span className={cx("inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-bold uppercase", rolando ? "bg-pink-escuro text-white" : "bg-amarelo-claro text-amarelo-profundo")}>
+          {rolando && <span aria-hidden className="size-2 rounded-full bg-white motion-safe:animate-pulse" />}
+          {rolando ? "Ao vivo" : ROTULO_ESTADO_PARTIDA[p.estado]}
         </span>
-        {p.placar && <span className="shrink-0 text-lg font-bold tabular-nums text-marinho">{placarTexto(p)}</span>}
-      </span>
+        {onde}
+      </p>
     </li>
   );
 }
 
-/** A próxima partida, em destaque: quem joga, hora e lugar. É "próxima", nunca "começou". */
-function ProximaDestaque({ p }: { p: PartidaPublica }) {
-  const onde = quandoOnde(p);
+/** Uma linha da lista recolhida: quem joga e, à direita, o placar ou a hora e o lugar. */
+function Linha({ p }: { p: PartidaPublica }) {
   return (
-    <div className="flex flex-col gap-1 rounded-xl border border-azul/40 bg-azul-claro px-3 py-2.5">
-      <span className="text-xs font-bold uppercase tracking-wide text-azul-escuro">Próxima partida · {p.rotulo}</span>
-      <span className="font-bold text-marinho">
-        {p.a} <span className="font-normal text-tinta-3">×</span> {p.b}
+    <li className="flex items-baseline justify-between gap-3 py-1.5">
+      <span className="min-w-0 text-tinta-2">
+        <span className={cx(p.vencedor === "a" && "font-bold text-marinho")}>{p.a}</span> ×{" "}
+        <span className={cx(p.vencedor === "b" && "font-bold text-marinho")}>{p.b}</span>
+        {p.estado === "em_revisao" && <span className="text-xs"> · em revisão</span>}
       </span>
-      <span className={cx("flex items-center gap-1.5 text-sm", onde ? "font-semibold text-azul-escuro" : "text-tinta-2")}>
-        <Icone nome="relogio" tamanho={15} /> {onde || "Hora e lugar a definir"}
-      </span>
-    </div>
-  );
-}
-
-function Proxima({ p }: { p: PartidaPublica }) {
-  const onde = quandoOnde(p);
-  return (
-    <li className="flex flex-col gap-0.5 rounded-xl bg-nevoa px-3 py-2 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
-      <span className="min-w-0 font-semibold">
-        {p.a} <span className="font-normal text-tinta-3">×</span> {p.b}
-        <span className="ml-2 text-xs font-normal text-tinta-3">{p.rotulo}</span>
-      </span>
-      <span className={cx("shrink-0 text-sm", onde ? "font-semibold text-azul-escuro" : "text-tinta-3")}>{onde || "Hora e lugar a definir"}</span>
+      <span className="shrink-0 text-right font-bold tabular-nums text-marinho">{p.placar ? placarTexto(p) : quandoOnde(p) || "A definir"}</span>
     </li>
   );
 }
 
-function Recente({ p }: { p: PartidaPublica }) {
+/**
+ * Um cartão por categoria, com uma informação só: o placar de agora, o campeão ou o próximo jogo. O resto fica
+ * recolhido em "Ver todos os jogos".
+ */
+function CartaoCategoria({ c, icone }: { c: AoVivoCategoria; icone: IconeDaModalidade | undefined }) {
+  const aoVivo = c.emAndamento.length > 0;
+  const proxima = !aoVivo && !c.campeao ? c.proximas[0] : undefined;
+  const depois = proxima ? c.proximas.slice(1) : c.proximas;
   return (
-    <li className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 px-1">
-      <span className="min-w-0">
-        <span className={cx(p.vencedor === "a" && "font-bold")}>{p.a}</span> <span className="text-tinta-3">×</span>{" "}
-        <span className={cx(p.vencedor === "b" && "font-bold")}>{p.b}</span>
-        <span className="ml-2 text-xs text-tinta-3">
-          {p.rotulo}
-          {/* Hora só quando é conhecida: placar antigo fica sem hora (nada inventado). */}
-          {p.finalizadaEm && <> · às {horaDeBrasilia(p.finalizadaEm)}</>}
-          {p.estado === "em_revisao" && <> · em revisão</>}
+    <div role="group" aria-label={`${c.modalidade} · ${c.categoria}`} className={cx("cartao flex flex-col gap-4 p-4 sm:p-5", aoVivo && "ring-2 ring-pink-escuro md:col-span-2")}>
+      <h3 className="flex items-center gap-2.5">
+        <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-azul-claro text-azul-escuro">
+          {icone ? <PictogramaModalidade modalidade={icone} tamanho={20} /> : <Icone nome="trofeu" tamanho={18} />}
         </span>
-      </span>
-      <span className="text-sm font-bold tabular-nums text-marinho">{placarTexto(p)}</span>
-    </li>
-  );
-}
+        <span className="flex min-w-0 flex-col">
+          <span className="truncate font-bold leading-tight text-marinho">{c.modalidade}</span>
+          <span className="truncate text-xs font-normal text-tinta-2">{c.categoria}</span>
+        </span>
+      </h3>
 
-function CategoriaAoVivo({ c }: { c: AoVivoCategoria }) {
-  const destaque = proximaEmDestaque(c);
-  const demais = destaque ? c.proximas.slice(1) : c.proximas;
-  return (
-    <details open={categoriaAberta(c)} className="group cartao overflow-hidden" aria-label={`${c.modalidade} · ${c.categoria}`}>
-      <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 px-4 py-3 hover:bg-nevoa/60 focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-azul [&::-webkit-details-marker]:hidden">
-        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-            <span className="font-bold text-marinho">{c.categoria}</span>
-            <span className={cx("whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-bold", SELO[c.situacao])}>{ROTULO_SITUACAO_AO_VIVO[c.situacao]}</span>
+      {aoVivo ? (
+        <ul className="flex flex-col gap-4" aria-label="Partidas em andamento">
+          {c.emAndamento.map((p) => (
+            <Placar key={p.id} p={p} />
+          ))}
+        </ul>
+      ) : c.campeao ? (
+        <p className="flex items-center gap-3 rounded-xl bg-amarelo-claro px-4 py-3 text-marinho">
+          <Icone nome="trofeu" tamanho={26} className="shrink-0" />
+          <span className="flex min-w-0 flex-col">
+            <span className="text-xs font-semibold">Campeão</span>
+            <span className="text-lg font-bold leading-tight">{c.campeao}</span>
           </span>
-          <span className="truncate text-sm text-tinta-2 group-open:hidden">{resumoCategoriaAoVivo(c)}</span>
-        </span>
-        <Icone nome="chevron" tamanho={20} className="shrink-0 text-tinta-2 transition-transform group-open:rotate-180 motion-reduce:transition-none" />
-      </summary>
-      <div className="grid gap-x-6 gap-y-3 border-t border-linha px-4 pb-4 pt-3 md:grid-cols-2">
-        {c.campeao && (
-          <p className="flex items-center gap-2 rounded-xl bg-amarelo-claro px-3 py-2 font-bold text-marinho md:col-span-2">
-            <Icone nome="trofeu" tamanho={20} /> Campeão: {c.campeao}
-          </p>
-        )}
-        {c.emAndamento.length > 0 && (
-          <ul className="flex flex-col gap-1.5 md:col-span-2" aria-label="Partidas em andamento">
-            {c.emAndamento.map((p) => (
-              <EmAndamento key={p.id} p={p} />
-            ))}
-          </ul>
-        )}
-        {(destaque || demais.length > 0) && (
-          <div className="flex flex-col gap-3">
-        {destaque && <ProximaDestaque p={destaque} />}
-        {demais.length > 0 && (
-          <div className="flex flex-col gap-1.5">
-            <h4 className="text-xs font-bold uppercase tracking-wide text-tinta-3">Depois</h4>
-            <ul className="flex flex-col gap-1.5">
-              {demais.map((p) => (
-                <Proxima key={p.id} p={p} />
-              ))}
-            </ul>
-          </div>
-        )}
-          </div>
-        )}
-        {c.recentes.length > 0 && (
-          <div className="flex flex-col gap-1.5">
-            <h4 className="text-xs font-bold uppercase tracking-wide text-tinta-3">Últimos resultados</h4>
-            <ul className="flex flex-col gap-1.5 text-sm">
-              {c.recentes.map((p) => (
-                <Recente key={p.id} p={p} />
-              ))}
-            </ul>
-          </div>
-        )}
-        <p className="text-xs text-tinta-3 md:col-span-2">
+        </p>
+      ) : proxima ? (
+        <p className="flex flex-col gap-1 rounded-xl bg-nevoa px-4 py-3">
+          <span className="text-xs font-semibold text-azul-escuro">Próximo jogo{quandoOnde(proxima) && ` · ${quandoOnde(proxima)}`}</span>
+          <span className="text-lg font-bold leading-tight text-marinho">
+            {proxima.a} <span className="font-normal text-tinta-2">×</span> {proxima.b}
+          </span>
+        </p>
+      ) : (
+        <p className="rounded-xl bg-nevoa px-4 py-3 text-sm text-tinta-2">
           {c.encerradas} de {c.total} {c.total === 1 ? "partida encerrada" : "partidas encerradas"}.
         </p>
-      </div>
-    </details>
+      )}
+
+      {(depois.length > 0 || c.recentes.length > 0) && (
+        <details className="group mt-auto">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center gap-1 text-sm font-semibold text-azul-escuro [&::-webkit-details-marker]:hidden">
+            Ver todos os jogos
+            <Icone nome="chevron" tamanho={16} className="transition-transform group-open:rotate-180 motion-reduce:transition-none" />
+          </summary>
+          <div className="flex flex-col gap-3 border-t border-linha pt-2 text-sm">
+            {depois.length > 0 && (
+              <div>
+                <h4 className="text-xs font-bold uppercase tracking-wide text-tinta-2">Depois</h4>
+                <ul className="divide-y divide-linha">
+                  {depois.map((p) => (
+                    <Linha key={p.id} p={p} />
+                  ))}
+                </ul>
+              </div>
+            )}
+            {c.recentes.length > 0 && (
+              <div>
+                <h4 className="text-xs font-bold uppercase tracking-wide text-tinta-2">Resultados</h4>
+                <ul className="divide-y divide-linha">
+                  {c.recentes.map((p) => (
+                    <Linha key={p.id} p={p} />
+                  ))}
+                </ul>
+              </div>
+            )}
+          </div>
+        </details>
+      )}
+    </div>
   );
 }
 
@@ -162,12 +145,13 @@ export function PainelAoVivo({
   const aoVivo = useAoVivo(eventoSlug, inicial);
   if (aoVivo.categorias.length === 0) return null;
   const rolando = aoVivo.categorias.some((c) => c.situacao === "em_andamento");
-  const grupos = agruparAoVivoPorModalidade(aoVivo.categorias);
+  // As que estão em andamento vêm primeiro.
+  const categorias = agruparAoVivoPorModalidade(aoVivo.categorias).flatMap((g) => g.categorias);
   const icones = new Map(modalidades.map((m) => [m.slug, m]));
 
   return (
     <section id="ao-vivo" aria-labelledby="titulo-ao-vivo" className="mx-auto w-full max-w-6xl scroll-mt-24 px-4 pt-10 sm:px-6">
-      <div className="mb-5 flex flex-wrap items-baseline justify-between gap-2 border-b-2 border-marinho pb-2">
+      <div className="mb-5 flex flex-wrap items-baseline gap-2 border-b-2 border-marinho pb-2">
         <h2 id="titulo-ao-vivo" className={cx("flex items-center gap-3", tema === "festival" ? "titulo text-3xl text-roxo sm:text-4xl" : "text-4xl font-bold text-marinho")}>
           Placar ao vivo
           {rolando && (
@@ -176,35 +160,11 @@ export function PainelAoVivo({
             </span>
           )}
         </h2>
-        <span className="text-sm text-tinta-3">Última atualização às {horaDeBrasilia(aoVivo.atualizadoEm)}</span>
       </div>
-      <div className="flex flex-col gap-6">
-        {grupos.map((g) => {
-          const m = icones.get(g.modalidadeSlug);
-          const id = `ao-vivo-${g.modalidadeSlug}`;
-          return (
-            <section key={g.modalidadeSlug} aria-labelledby={id} className="flex flex-col gap-2">
-              <h3 id={id} className="flex items-center gap-2.5">
-                <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-azul-claro text-azul-escuro">
-                  {m ? <PictogramaModalidade modalidade={m} tamanho={20} /> : <Icone nome="trofeu" tamanho={18} />}
-                </span>
-                <span className="flex flex-col">
-                  <span className="text-lg font-bold leading-tight text-marinho">{g.modalidade}</span>
-                  <span className="text-xs text-tinta-2">
-                    {g.categorias.length} {g.categorias.length === 1 ? "categoria" : "categorias"}
-                    {g.emAndamento > 0 && ` · ${g.emAndamento} em andamento`}
-                    {g.encerradas > 0 && ` · ${g.encerradas} ${g.encerradas === 1 ? "encerrada" : "encerradas"}`}
-                  </span>
-                </span>
-              </h3>
-              <div className="flex flex-col gap-2">
-                {g.categorias.map((c) => (
-                  <CategoriaAoVivo key={c.categoriaId} c={c} />
-                ))}
-              </div>
-            </section>
-          );
-        })}
+      <div className="grid items-start gap-4 md:grid-cols-2">
+        {categorias.map((c) => (
+          <CartaoCategoria key={c.categoriaId} c={c} icone={icones.get(c.modalidadeSlug)} />
+        ))}
       </div>
     </section>
   );
