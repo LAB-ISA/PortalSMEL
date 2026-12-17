@@ -125,6 +125,19 @@ test("duas pessoas na mesma partida: gestor controla, administração assume e a
   await expect(tela.getByLabel(/^Placar de /).first()).toHaveText("1");
   await expect(page.getByLabel(/^Placar de /).first()).toHaveText("1", esperaDaTela);
 
+  // Modo telão: abre em outra aba, só com o placar, e acompanha o controle.
+  const [telao] = await Promise.all([page.context().waitForEvent("page"), page.getByRole("link", { name: "Modo telão" }).click()]);
+  await telao.setViewportSize({ width: 1920, height: 1080 });
+  await expect(telao.getByRole("status")).toHaveText("Ao vivo");
+  await expect(telao.getByLabel(/^Placar de /).first()).toHaveText("1");
+  await expect(telao.getByRole("button", { name: /ponto|Pausar|Finalizar/ })).toHaveCount(0);
+  expect(await telao.evaluate(() => document.documentElement.scrollHeight - window.innerHeight)).toBeLessThanOrEqual(0);
+  await tela.getByRole("button", { name: /^\+1 ponto para / }).nth(1).click();
+  await expect(telao.getByLabel(/^Placar de /).nth(1)).toHaveText("1", esperaDaTela);
+  await tela.getByRole("button", { name: /^−1 ponto de / }).nth(1).click();
+  await expect(telao.getByLabel(/^Placar de /).nth(1)).toHaveText("0", esperaDaTela);
+  if (process.env.PRINTS) await telao.screenshot({ path: `${process.env.PRINTS}/11-telao-ao-vivo.png` });
+
   // Versão velha é recusada sem gravar (o que duas telas fariam ao salvar juntas).
   const partidaId = tela.url().split("/").pop()!;
   const velha = await request.put(`${chaveamento}/placares/${partidaId}`, { headers: admin, data: { a: 9, b: 9, finalizada: false, versao: 0 } });
@@ -159,5 +172,9 @@ test("duas pessoas na mesma partida: gestor controla, administração assume e a
   await expect(page.getByLabel(/^Placar de /).first()).toHaveText("3");
   await expect(tela.getByLabel(/^Placar de /).first()).toHaveText("3", esperaDaTela);
 
+  await expect(telao.getByRole("status")).toHaveText("Fim de jogo", esperaDaTela);
+  await expect(telao.getByLabel(/^Placar de /).first()).toHaveText("3", esperaDaTela);
+  if (process.env.PRINTS) await telao.screenshot({ path: `${process.env.PRINTS}/12-telao-fim.png` });
+  await telao.close();
   await contexto.close();
 });

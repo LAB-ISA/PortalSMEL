@@ -69,7 +69,7 @@ export default async function PaginaPartidas({ params, searchParams }: PageProps
   return (
     <>
       <CabecalhoAdmin titulo="Controle de Partidas" descricao="Toque numa partida para iniciar, marcar os pontos, pausar e finalizar." />
-      <AtualizarAoVivo intervaloMs={10_000} />
+      <AtualizarAoVivo intervaloMs={20_000} />
       <nav aria-label="Filtrar por estado" className="flex flex-wrap gap-2">
         {FILTROS.map((f) => (
           <Link key={f} href={caminho({ estado: f })} aria-current={f === filtro ? "page" : undefined} className={chip(f === filtro)}>

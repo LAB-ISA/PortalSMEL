@@ -274,6 +274,11 @@ export function ControlePartida({ inicial, partidaId, evento, adminId, ehAdmin }
           <span className={cx("rounded-full px-3 py-1 text-sm font-bold", CLASSE_ESTADO_PARTIDA[estado])}>{ROTULO_ESTADO_PARTIDA[estado]}</span>
         </div>
 
+        {/* Em outra aba: o placar grande vai para a TV ou o projetor e o controle continua aqui. */}
+        <a href={`/admin/telao/${c.categoriaId}/${partidaId}`} target="_blank" rel="noopener" className={cx(botao("secundario"), "w-full")}>
+          <Icone nome="olho" tamanho={18} /> Modo telão
+        </a>
+
         <div className="grid grid-cols-2 gap-3">
           {lado("a")}
           {lado("b")}

@@ -314,6 +314,14 @@ describe('Controle da partida', () => {
     await expect(f.service.acaoPartida('c1', f.jogo.id, { acao: 'finalizar', versao: 3 }, ana)).rejects.toThrow('já foi finalizada');
   });
 
+  it('um ponto marcado segundos antes não impede assumir o controle', async () => {
+    const f = await iniciada();
+    await f.service.salvarPlacar('c1', f.jogo.id, ponto(1, 0), ana, 1);
+    await f.service.acaoPartida('c1', f.jogo.id, { acao: 'assumir', versao: 1 }, bruno);
+    expect(f.partidas[0]).toMatchObject({ responsavelId: 'admin-2', versao: 3 });
+    expect(f.ch.placares[f.jogo.id]).toEqual(pl(1, 0, false));
+  });
+
   it('quem não é o responsável não mexe; a Administração assume e passa a mexer', async () => {
     const f = await iniciada();
     await expect(f.service.salvarPlacar('c1', f.jogo.id, ponto(1, 0), bruno, 1)).rejects.toThrow('Ana Mesa está controlando');

@@ -485,7 +485,7 @@ export class ChaveamentosService {
           exigirEstado('em_revisao');
           return { tipo: 'correcao_recusada', estado: 'finalizada', correcao: null, motivo, noHistoricoGeral: true };
       }
-    });
+    }, dto.acao !== 'assumir');
   }
 
   /** Mantém o controle com quem está com a partida aberta. Não muda versão nem o que o público vê. */
@@ -521,6 +521,8 @@ export class ChaveamentosService {
     versaoEsperada: number | null | undefined,
     operacaoId: string | undefined,
     decidir: (atual: SituacaoDaPartida) => Mudanca | null,
+    /** Falso só para assumir o controle: não mexe no placar, e um ponto marcado segundos antes não pode impedir. */
+    travarPelaVersao = true,
   ) {
     if (!partidaIdValido(partidaId)) throw new NotFoundException('Partida não encontrada nesta chave.');
     const categoria = await this.categoria(categoriaId, admin);
@@ -534,12 +536,14 @@ export class ChaveamentosService {
       const placares = placaresDe(row);
       const antes: Placar | null = placares[partidaId] ?? null;
       const registro = row.partidas.find((p) => p.partidaId === partidaId);
-      conferirVersao(partidaId, versaoEsperada, {
-        versao: registro?.versao ?? 0,
-        placar: antes,
-        por: registro?.atualizadoPor ?? null,
-        em: registro && !registro.semHorario && registro.versao > 0 ? registro.updatedAt : null,
-      });
+      if (travarPelaVersao) {
+        conferirVersao(partidaId, versaoEsperada, {
+          versao: registro?.versao ?? 0,
+          placar: antes,
+          por: registro?.atualizadoPor ?? null,
+          em: registro && !registro.semHorario && registro.versao > 0 ? registro.updatedAt : null,
+        });
+      }
 
       const estadoAntes = estadoAtual(registro?.estado, antes);
       const mudanca = decidir({ estado: estadoAntes, placar: antes, registro });

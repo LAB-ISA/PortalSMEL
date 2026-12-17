@@ -2,6 +2,8 @@ import { Body, Controller, Delete, Get, Param, Patch, Post, Put, Query, UseGuard
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import type { AlteracaoPlacar, ChaveamentoAdmin, ResumoChaveamento } from '@festival-de-verao/shared-types';
 import { AdminRole } from '@prisma/client';
+import { Throttle } from '@nestjs/throttler';
+import { LIMITE_CONTROLE } from '../common/constants/limite-controle';
 import { AdminRoles } from '../admin-auth/decorators/admin-roles.decorator';
 import { CurrentAdmin } from '../admin-auth/decorators/current-admin.decorator';
 import { AdminJwtGuard } from '../admin-auth/guards/admin-jwt.guard';
@@ -26,6 +28,7 @@ import { ChaveamentosService } from './chaveamentos.service';
 @ApiBearerAuth('admin-jwt')
 @UseGuards(AdminJwtGuard, AdminRolesGuard)
 @AdminRoles(AdminRole.ADMIN, AdminRole.GESTOR_MODALIDADE)
+@Throttle(LIMITE_CONTROLE)
 @Controller('admin')
 export class ChaveamentosController {
   constructor(private readonly chaveamentos: ChaveamentosService) {}
