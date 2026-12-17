@@ -13,6 +13,13 @@ export const metadata: Metadata = { title: "Controle de Partidas" };
 
 const FILTROS: (EstadoPartida | "todas")[] = ["todas", "em_andamento", "pausada", "programada", "em_revisao", "finalizada"];
 const ORDEM: Record<EstadoPartida, number> = { em_andamento: 0, pausada: 1, em_revisao: 2, programada: 3, finalizada: 4 };
+const PONTO_ESTADO: Record<EstadoPartida, string> = {
+  em_andamento: "bg-verde-escuro",
+  pausada: "bg-amarelo-profundo",
+  programada: "bg-marinho/30",
+  em_revisao: "bg-laranja-profundo",
+  finalizada: "bg-azul-escuro",
+};
 /** A lista é dividida pelo que a pessoa precisa fazer, na ordem de urgência. */
 const SECOES: { titulo: string; estados: EstadoPartida[] }[] = [
   { titulo: "Acontecendo agora", estados: ["em_andamento", "pausada"] },
@@ -62,21 +69,24 @@ export default async function PaginaPartidas({ params, searchParams }: PageProps
     <>
       <CabecalhoAdmin titulo="Controle de Partidas" descricao="Toque numa partida para iniciar, marcar os pontos, pausar e finalizar." />
       <AtualizarAoVivo intervaloMs={20_000} />
-      <nav aria-label="Filtrar por estado" className="grid grid-cols-3 gap-2 lg:grid-cols-6">
+      {/* Uma barra só: o nome e a quantidade na mesma linha, com a cor do estado. No celular, duas colunas. */}
+      <nav aria-label="Filtrar por estado" className="grid grid-cols-2 gap-1 rounded-2xl border border-marinho/10 bg-white p-1.5 sm:grid-cols-3 xl:flex">
         {FILTROS.map((f) => {
           const total = f === "todas" ? doLocal.length : doLocal.filter((x) => x.estado === f).length;
+          const ativo = f === filtro;
           return (
             <Link
               key={f}
               href={caminho({ estado: f })}
-              aria-current={f === filtro ? "page" : undefined}
+              aria-current={ativo ? "page" : undefined}
               className={cx(
-                "flex min-h-16 flex-col items-center justify-center rounded-2xl border px-2 py-2 text-center",
-                f === filtro ? "border-marinho bg-marinho text-white" : "border-marinho/15 bg-white text-marinho hover:bg-nevoa",
+                "flex min-h-11 flex-auto items-center justify-center gap-2 whitespace-nowrap rounded-xl px-3 text-sm font-semibold",
+                ativo ? "bg-marinho text-white" : "text-marinho hover:bg-nevoa",
               )}
             >
-              <span className="text-2xl font-bold leading-none tabular-nums">{total}</span>
-              <span className="mt-1 text-xs font-semibold">{f === "todas" ? "Todas" : ROTULO_ESTADO_PARTIDA[f]}</span>
+              {f !== "todas" && <span aria-hidden className={cx("size-2.5 shrink-0 rounded-full", PONTO_ESTADO[f])} />}
+              {f === "todas" ? "Todas" : ROTULO_ESTADO_PARTIDA[f]}
+              <span className={cx("min-w-7 rounded-full px-2 text-center font-bold tabular-nums", ativo ? "bg-white text-marinho" : "bg-nevoa")}>{total}</span>
             </Link>
           );
         })}
