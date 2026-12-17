@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { CabecalhoAdmin, SemDados } from "@/components/admin/CabecalhoAdmin";
 import { eventoDaRota } from "@/components/admin/areaEvento";
-import { CLASSE_ESTADO_PARTIDA } from "@/components/admin/chaveamento/estadoPartida";
+import { CartaoControle } from "@/components/admin/chaveamento/CartaoControle";
 import { AtualizarAoVivo } from "@/components/site/eventos/AtualizarAoVivo";
 import { buscarChaveamento, listarChaveamentos } from "@/lib/api/chaveamento";
 import { cx } from "@/lib/estilos";
@@ -12,6 +12,13 @@ export const metadata: Metadata = { title: "Controle de Partidas" };
 
 const FILTROS: (EstadoPartida | "todas")[] = ["todas", "em_andamento", "pausada", "programada", "em_revisao", "finalizada"];
 const ORDEM: Record<EstadoPartida, number> = { em_andamento: 0, pausada: 1, em_revisao: 2, programada: 3, finalizada: 4 };
+/** A lista é dividida pelo que a pessoa precisa fazer, na ordem de urgência. */
+const SECOES: { titulo: string; estados: EstadoPartida[] }[] = [
+  { titulo: "Acontecendo agora", estados: ["em_andamento", "pausada"] },
+  { titulo: "Aguardando aprovação", estados: ["em_revisao"] },
+  { titulo: "A seguir", estados: ["programada"] },
+  { titulo: "Encerradas", estados: ["finalizada"] },
+];
 
 export default async function PaginaPartidas({ params, searchParams }: PageProps<"/admin/eventos/[evento]/chaveamento/partidas">) {
   const { evento, token, base } = await eventoDaRota(params);
@@ -57,7 +64,7 @@ export default async function PaginaPartidas({ params, searchParams }: PageProps
   const grupoDeFiltro = (rotulo: string, chave: "modalidade" | "quadra", opcoes: string[], atual: string | undefined) =>
     opcoes.length > 1 && (
       <nav aria-label={`Filtrar por ${rotulo.toLowerCase()}`} className="flex flex-wrap items-center gap-2">
-        <span className="text-sm font-semibold text-tinta-2">{rotulo}:</span>
+        <span className="text-sm font-semibold text-tinta-2">{rotulo}</span>
         {[undefined, ...opcoes].map((o) => (
           <Link key={o ?? ""} href={caminho({ [chave]: o ?? "" })} aria-current={o === atual ? "page" : undefined} className={chip(o === atual)}>
             {o ?? "Todas"}
@@ -70,42 +77,61 @@ export default async function PaginaPartidas({ params, searchParams }: PageProps
     <>
       <CabecalhoAdmin titulo="Controle de Partidas" descricao="Toque numa partida para iniciar, marcar os pontos, pausar e finalizar." />
       <AtualizarAoVivo intervaloMs={20_000} />
-      <nav aria-label="Filtrar por estado" className="flex flex-wrap gap-2">
-        {FILTROS.map((f) => (
-          <Link key={f} href={caminho({ estado: f })} aria-current={f === filtro ? "page" : undefined} className={chip(f === filtro)}>
-            {f === "todas" ? "Todas" : ROTULO_ESTADO_PARTIDA[f]} ({f === "todas" ? doLocal.length : doLocal.filter((x) => x.estado === f).length})
-          </Link>
-        ))}
+      <nav aria-label="Filtrar por estado" className="grid grid-cols-3 gap-2 lg:grid-cols-6">
+        {FILTROS.map((f) => {
+          const total = f === "todas" ? doLocal.length : doLocal.filter((x) => x.estado === f).length;
+          return (
+            <Link
+              key={f}
+              href={caminho({ estado: f })}
+              aria-current={f === filtro ? "page" : undefined}
+              className={cx(
+                "flex min-h-16 flex-col items-center justify-center rounded-2xl border px-2 py-2 text-center",
+                f === filtro ? "border-marinho bg-marinho text-white" : "border-marinho/15 bg-white text-marinho hover:bg-nevoa",
+              )}
+            >
+              <span className="text-2xl font-bold leading-none tabular-nums">{total}</span>
+              <span className="mt-1 text-xs font-semibold">{f === "todas" ? "Todas" : ROTULO_ESTADO_PARTIDA[f]}</span>
+            </Link>
+          );
+        })}
       </nav>
-      {grupoDeFiltro("Modalidade", "modalidade", modalidades, modalidade)}
-      {grupoDeFiltro("Quadra", "quadra", quadras, quadra)}
+      {(modalidades.length > 1 || quadras.length > 1) && (
+        <div className="flex flex-col gap-2 xl:flex-row xl:flex-wrap xl:gap-x-8">
+          {grupoDeFiltro("Modalidade", "modalidade", modalidades, modalidade)}
+          {grupoDeFiltro("Quadra", "quadra", quadras, quadra)}
+        </div>
+      )}
       {visiveis.length === 0 ? (
         <SemDados titulo="Nenhuma partida aqui" texto="As partidas aparecem depois do sorteio, quando os dois participantes estão definidos." />
       ) : (
-        <ul className="grid grid-cols-1 gap-3 md:grid-cols-2">
-          {visiveis.map(({ c, p, estado, agenda }) => (
-            <li key={`${c.categoriaId}-${p.id}`} className="min-w-0">
-              <Link href={`${base}/chaveamento/${c.categoriaId}/partidas/${p.id}`} className="cartao flex h-full flex-col gap-1.5 p-4 hover:bg-nevoa">
-                <span className="flex items-center justify-between gap-2">
-                  <span className="min-w-0 truncate text-xs font-semibold text-tinta-3">
-                    {c.modalidade} · {c.categoria} · {p.rotulo}
-                  </span>
-                  <span className={cx("shrink-0 rounded-full px-2.5 py-0.5 text-xs font-bold", CLASSE_ESTADO_PARTIDA[estado])}>{ROTULO_ESTADO_PARTIDA[estado]}</span>
-                </span>
-                {(["a", "b"] as const).map((lado) => (
-                  <span key={lado} className="flex items-center justify-between gap-3 font-bold text-marinho">
-                    <span className="min-w-0 truncate">{p[lado].nome}</span>
-                    <span className="tabular-nums">{p.placar ? p.placar[lado] : ""}</span>
-                  </span>
+        SECOES.map(({ titulo, estados }) => {
+          const daSecao = visiveis.filter((x) => estados.includes(x.estado));
+          if (daSecao.length === 0) return null;
+          return (
+            <section key={titulo} className="flex flex-col gap-3">
+              <h2 className="flex items-center gap-2 text-lg font-bold text-marinho">
+                {estados.includes("em_andamento") && <span aria-hidden className="size-3 rounded-full bg-pink motion-safe:animate-pulse" />}
+                {titulo} <span className="text-sm font-semibold text-tinta-3">({daSecao.length})</span>
+              </h2>
+              <ul className="grid grid-cols-1 gap-3 md:grid-cols-2">
+                {daSecao.map(({ c, p, estado, agenda }) => (
+                  <li key={`${c.categoriaId}-${p.id}`} className="min-w-0">
+                    <CartaoControle
+                      href={`${base}/chaveamento/${c.categoriaId}/partidas/${p.id}`}
+                      partida={p}
+                      estado={estado}
+                      modalidade={c.modalidade}
+                      categoria={c.categoria}
+                      agenda={agenda}
+                      responsavel={c.registros?.[p.id]?.responsavel?.nome}
+                    />
+                  </li>
                 ))}
-                <span className="text-xs text-tinta-2">
-                  {[agenda?.horario, agenda?.quadra].filter(Boolean).join(" · ") || "Sem hora e quadra"}
-                  {(estado === "em_andamento" || estado === "pausada") && c.registros?.[p.id]?.responsavel && ` · ${c.registros[p.id].responsavel!.nome}`}
-                </span>
-              </Link>
-            </li>
-          ))}
-        </ul>
+              </ul>
+            </section>
+          );
+        })
       )}
     </>
   );
