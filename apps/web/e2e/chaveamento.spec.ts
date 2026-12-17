@@ -135,7 +135,7 @@ test("sorteio, placar que trava a chave, lista de espera, substituição e modo 
   // Controle de Partidas: iniciar, pontuar, pausar, retomar e finalizar, com a página pública se atualizando sozinha.
   const publico = await page.context().newPage();
   await publico.goto(`/eventos/${CORRIDA}`);
-  const bloco = publico.locator("#ao-vivo");
+  const bloco = publico.locator("#ao-vivo").getByRole("group", { name: new RegExp(`Teste Chave ${sufixo}`) });
   await expect(bloco).toBeVisible();
 
   await page.goto(`/admin/eventos/${CORRIDA}/chaveamento/partidas`);

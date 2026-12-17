@@ -5,15 +5,15 @@ import { useEffect } from "react";
 
 const INTERVALO_MS = 20_000;
 
-/** "Minha chave": remonta a página a cada 20 s com a aba visível. O placar ao vivo público usa useAoVivo. */
-export function AtualizarAoVivo() {
+/** Remonta a página de tempos em tempos com a aba visível ("Minha chave" e a lista do Controle de Partidas). */
+export function AtualizarAoVivo({ intervaloMs = INTERVALO_MS }: { intervaloMs?: number }) {
   const router = useRouter();
 
   useEffect(() => {
     const id = window.setInterval(() => {
       if (document.visibilityState === "visible") router.refresh();
-    }, INTERVALO_MS);
+    }, intervaloMs);
     return () => window.clearInterval(id);
-  }, [router]);
+  }, [router, intervaloMs]);
   return null;
 }
