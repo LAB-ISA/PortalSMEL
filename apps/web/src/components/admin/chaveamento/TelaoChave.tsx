@@ -15,6 +15,7 @@ import { Icone } from "@/components/ui/Icone";
 import { quandoOnde } from "@/lib/chave-texto";
 import { cx } from "@/lib/estilos";
 import { BotaoTelaCheia } from "./BotaoTelaCheia";
+import { TelaoProva } from "./TelaoProva";
 import { useTelao } from "./useTelao";
 
 /** Quantas partidas cabem na faixa de cima. */
@@ -271,7 +272,9 @@ export function TelaoChave({ inicial, evento, children }: Props) {
         </section>
       )}
 
-      <div ref={area} className="relative min-h-0 flex-1">
+      {c.prova && <TelaoProva prova={c.prova} nomes={Object.fromEntries(c.participantes.map((p) => [p.id, p.nome]))} />}
+
+      <div ref={area} className={cx("relative min-h-0 flex-1", c.prova && "hidden")}>
         <div ref={conteudo} className="absolute left-1/2 top-1/2 flex w-max origin-center items-stretch gap-8">
           {!chave ? (
             <section aria-labelledby="telao-espera" className="flex w-[70rem] flex-col gap-4">

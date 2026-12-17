@@ -1,6 +1,7 @@
 "use client";
 
 import { ROTULO_ESTADO_PARTIDA, type AoVivoCategoria, type AoVivoEvento, type Modalidade, type PartidaPublica, numerosDoPlacar, resumoDosSets } from "@festival-de-verao/shared-types";
+import type { LinhaBateria } from "@festival-de-verao/shared-types";
 import { PictogramaModalidade } from "@/components/site/PictogramaModalidade";
 import { Icone } from "@/components/ui/Icone";
 import { placarTexto, quandoOnde } from "@/lib/chave-texto";
@@ -60,6 +61,77 @@ function Linha({ p }: { p: PartidaPublica }) {
       </span>
       <span className="shrink-0 text-right font-bold tabular-nums text-tinta">{p.placar ? placarTexto(p) : quandoOnde(p) || "A definir"}</span>
     </li>
+  );
+}
+
+/** Prova em baterias: quem está na água ou na raia agora (ou o pódio), e o resto recolhido. */
+function CartaoProva({ c, icone, cores }: { c: AoVivoCategoria; icone: IconeDaModalidade | undefined; cores: Cores }) {
+  const prova = c.prova!;
+  const vez = prova.baterias.find((b) => b.id === prova.daVez);
+  const aoVivo = !c.campeao && vez?.estado === "em_andamento";
+  return (
+    <div role="group" aria-label={`${c.modalidade} · ${c.categoria}`} className={cx("flex flex-col gap-4 rounded-3xl p-4 sm:p-5", aoVivo ? cx("text-white shadow-lg md:col-span-2", cores.aoVivo) : cores.cartao)}>
+      <h3 className="flex items-center gap-2.5">
+        <span className={cx("flex size-9 shrink-0 items-center justify-center rounded-full", aoVivo ? "bg-white/15 text-white" : cores.icone)}>
+          {icone ? <PictogramaModalidade modalidade={icone} tamanho={20} /> : <Icone nome="trofeu" tamanho={18} />}
+        </span>
+        <span className="flex min-w-0 flex-col">
+          <span className="truncate font-bold leading-tight">{c.modalidade}</span>
+          <span className={cx("truncate text-xs font-normal", aoVivo ? "text-white/85" : "text-tinta-2")}>{c.categoria}</span>
+        </span>
+      </h3>
+
+      {c.campeao ? (
+        <ol className="flex flex-col gap-1 rounded-2xl bg-amarelo px-4 py-3 text-tinta">
+          {prova.podio.map((x) => (
+            <li key={x.nome} className={cx("flex items-center gap-2", x.posicao === 1 ? "text-lg font-bold" : "text-sm font-semibold")}>
+              <span className="w-6 tabular-nums">{x.posicao}º</span>
+              <span className="min-w-0 truncate">{x.nome}</span>
+            </li>
+          ))}
+        </ol>
+      ) : (
+        vez && (
+          <div className="flex flex-col gap-2 rounded-2xl bg-white px-4 py-3 text-tinta">
+            <p className={cx("flex items-center gap-2 text-xs font-bold", cores.destaque)}>
+              {aoVivo && <span aria-hidden className="size-2 rounded-full bg-pink-escuro motion-safe:animate-pulse" />}
+              {[aoVivo ? "Ao vivo" : "A seguir", vez.rotulo, quandoOnde(vez)].filter(Boolean).join(" · ")}
+            </p>
+            <Marcas linhas={vez.linhas} />
+          </div>
+        )
+      )}
+
+      <details className="group mt-auto">
+        <summary className={cx("flex min-h-11 cursor-pointer list-none items-center gap-1 text-sm font-semibold [&::-webkit-details-marker]:hidden", aoVivo ? "justify-center text-white" : cores.destaque)}>
+          Ver todas as baterias
+          <Icone nome="chevron" tamanho={16} className="transition-transform group-open:rotate-180 motion-reduce:transition-none" />
+        </summary>
+        <div className="flex flex-col gap-3 rounded-2xl bg-white px-4 py-3 text-sm text-tinta">
+          {prova.baterias.map((b) => (
+            <div key={b.id}>
+              <h4 className="text-xs font-bold uppercase tracking-wide text-tinta-2">{[b.rotulo, quandoOnde(b)].filter(Boolean).join(" · ")}</h4>
+              <Marcas linhas={b.linhas} />
+            </div>
+          ))}
+        </div>
+      </details>
+    </div>
+  );
+}
+
+function Marcas({ linhas }: { linhas: LinhaBateria[] }) {
+  return (
+    <ol className="divide-y divide-linha">
+      {linhas.map((l) => (
+        <li key={l.participanteId} className="flex items-baseline gap-2 py-1.5">
+          <span className="w-6 shrink-0 tabular-nums text-tinta-2">{l.posicao ? `${l.posicao}º` : ""}</span>
+          <span className="min-w-0 flex-1 truncate font-semibold">{l.nome}</span>
+          {l.avanca && <span className="shrink-0 text-xs font-bold text-verde-escuro">passa</span>}
+          <span className="shrink-0 font-bold tabular-nums">{l.marca}</span>
+        </li>
+      ))}
+    </ol>
   );
 }
 
@@ -177,7 +249,11 @@ export function PainelAoVivo({
       </div>
       <div className="grid items-start gap-4 md:grid-cols-2">
         {categorias.map((c) => (
-          <CartaoCategoria key={c.categoriaId} c={c} icone={icones.get(c.modalidadeSlug)} cores={CORES[tema]} />
+          c.prova ? (
+            <CartaoProva key={c.categoriaId} c={c} icone={icones.get(c.modalidadeSlug)} cores={CORES[tema]} />
+          ) : (
+            <CartaoCategoria key={c.categoriaId} c={c} icone={icones.get(c.modalidadeSlug)} cores={CORES[tema]} />
+          )
         ))}
       </div>
     </section>

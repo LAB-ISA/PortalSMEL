@@ -166,3 +166,4 @@ export * from './senha';
 export * from './links-aviso';
 export * from './janela-inscricao';
 export * from './sets';
+export * from './prova';

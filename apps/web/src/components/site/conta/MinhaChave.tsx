@@ -33,9 +33,10 @@ function ProximaPartida({ chave, p }: { chave: MinhaChave; p: PartidaMinhaChave 
       </span>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="text-lg font-bold text-marinho">
-          {p.adversarioDefinido ? `Contra ${p.adversario}` : `Adversário: ${p.adversario}`}
+          {p.bateria ? `Com ${p.adversario}` : p.adversarioDefinido ? `Contra ${p.adversario}` : `Adversário: ${p.adversario}`}
         </span>
         {aoVivo && p.placar && <span className="text-lg font-bold tabular-nums text-pink-profundo">{placarMeuTexto(p)}</span>}
+        {p.bateria?.marca && <span className="text-lg font-bold tabular-nums text-pink-profundo">{p.bateria.marca}</span>}
       </div>
       <span className="text-sm">
         <Quando chave={chave} p={p} />
@@ -88,7 +89,11 @@ export function CartaoMinhaChave({ chave }: { chave: MinhaChave }) {
                 <span className="font-semibold">{p.adversarioDefinido ? p.adversario : <span className="italic text-tinta-3">{p.adversario}</span>}</span>
                 <span className="ml-2 text-xs text-tinta-3">{p.rotulo}</span>
               </span>
-              {p.situacao === "encerrada" && p.resultado ? (
+              {p.situacao === "encerrada" && p.bateria ? (
+                <span className="shrink-0 font-bold tabular-nums text-marinho">
+                  {[p.bateria.posicao ? `${p.bateria.posicao}º` : "", p.bateria.marca].filter(Boolean).join(" · ")}
+                </span>
+              ) : p.situacao === "encerrada" && p.resultado ? (
                 <span className="flex shrink-0 items-center gap-2">
                   <span className="font-bold tabular-nums text-marinho">{placarMeuTexto(p)}</span>
                   <span className={cx("rounded-full px-2 py-0.5 text-xs font-bold", RESULTADO[p.resultado].classe)}>{RESULTADO[p.resultado].rotulo}</span>

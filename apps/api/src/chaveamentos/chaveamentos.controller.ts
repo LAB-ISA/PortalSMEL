@@ -19,7 +19,11 @@ import {
   SortearChaveamentoDto,
   SubstituirParticipanteDto,
   VersaoPlacarQueryDto,
-  AcaoPartidaDto, RegrasSetsDto } from './chaveamentos.dto';
+  AcaoPartidaDto,
+  RegrasSetsDto,
+  RegrasProvaDto,
+  SalvarBateriaDto,
+} from './chaveamentos.dto';
 import { ChaveamentosService } from './chaveamentos.service';
 
 // O gestor só vê e mexe no chaveamento das modalidades que coordena (checado no serviço).
@@ -62,6 +66,23 @@ export class ChaveamentosController {
     @CurrentAdmin() admin: AuthenticatedAdmin,
   ): Promise<ChaveamentoAdmin> {
     return this.chaveamentos.salvarRegras(id, dto, admin);
+  }
+
+  @Post('categorias/:id/chaveamento/prova')
+  @ApiOperation({ summary: 'Sorteia as baterias de uma prova por tempo ou com notas (antes do primeiro resultado)' })
+  montarProva(@Param('id', ParseUuidPtPipe) id: string, @Body() dto: RegrasProvaDto, @CurrentAdmin() admin: AuthenticatedAdmin): Promise<ChaveamentoAdmin> {
+    return this.chaveamentos.montarProva(id, dto, admin);
+  }
+
+  @Put('categorias/:id/chaveamento/prova/baterias/:bateria')
+  @ApiOperation({ summary: 'Salva ou finaliza o resultado de uma bateria' })
+  salvarBateria(
+    @Param('id', ParseUuidPtPipe) id: string,
+    @Param('bateria') bateria: string,
+    @Body() dto: SalvarBateriaDto,
+    @CurrentAdmin() admin: AuthenticatedAdmin,
+  ): Promise<ChaveamentoAdmin> {
+    return this.chaveamentos.salvarBateria(id, bateria, dto, admin);
   }
 
   @Post('categorias/:id/chaveamento/participantes')

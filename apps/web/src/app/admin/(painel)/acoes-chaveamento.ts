@@ -1,6 +1,7 @@
 "use server";
 
 import { ACOES_PARTIDA, type AcaoPartida, type AlteracaoPlacar, type ChaveamentoAdmin, type ConfigSorteio, type Placar, type RegrasSets } from "@festival-de-verao/shared-types";
+import { BATERIA_ID, type ForaDaProva, type RegrasProva } from "@festival-de-verao/shared-types";
 import { exigirAdmin } from "@/lib/api/admin";
 import { api, ErroApi } from "@/lib/api/cliente";
 
@@ -181,6 +182,35 @@ export async function substituirParticipanteChave(categoriaId: string, saiId: st
 export async function salvarRegrasChave(categoriaId: string, regras: RegrasSets | null): Promise<ResultadoAcaoChave> {
   if (!UUID.test(categoriaId)) return invalido;
   return chamar(`${categoria(categoriaId)}/regras`, "PUT", regras ? { emSets: true, ...regras } : { emSets: false }, "Forma de disputa salva.");
+}
+
+export interface MarcaEnviada {
+  participanteId: string;
+  tempo?: number;
+  ondas?: number[];
+  fora?: ForaDaProva;
+}
+
+/** Sorteia (ou sorteia de novo) as baterias de uma prova. */
+export async function montarProvaChave(categoriaId: string, regras: RegrasProva): Promise<ResultadoAcaoChave> {
+  if (!UUID.test(categoriaId)) return invalido;
+  const { tipo, porBateria, avancam, ondas, casas } = regras;
+  return chamar(`${categoria(categoriaId)}/prova`, "POST", { tipo, porBateria, avancam, ondas, casas }, "Baterias sorteadas.");
+}
+
+export async function salvarBateriaChave(
+  categoriaId: string,
+  bateriaId: string,
+  pedido: { versao: number; finalizar: boolean; marcas: MarcaEnviada[] },
+): Promise<ResultadoAcaoChave> {
+  if (!UUID.test(categoriaId) || !BATERIA_ID.test(bateriaId)) return invalido;
+  const r = await chamar(
+    `${categoria(categoriaId)}/prova/baterias/${bateriaId}`,
+    "PUT",
+    pedido,
+    pedido.finalizar ? "Bateria finalizada." : "Resultado parcial salvo.",
+  );
+  return comChaveAtual(r, categoriaId);
 }
 
 /** Hora e lugar de uma partida (os dois vazios tiram). Aparecem na "Minha chave", no placar ao vivo e no telão. */

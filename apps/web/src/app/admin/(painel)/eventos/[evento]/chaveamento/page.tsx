@@ -1,4 +1,4 @@
-import { ROTULO_FORMATO_CHAVEAMENTO, ROTULO_SITUACAO_CHAVEAMENTO, type SituacaoChaveamento } from "@festival-de-verao/shared-types";
+import { ROTULO_FORMATO_CHAVEAMENTO, ROTULO_TIPO_PROVA, ROTULO_SITUACAO_CHAVEAMENTO, type SituacaoChaveamento } from "@festival-de-verao/shared-types";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { CabecalhoAdmin, SemDados } from "@/components/admin/CabecalhoAdmin";
@@ -77,6 +77,7 @@ export default async function PaginaChaveamentos({ params }: PageProps<"/admin/e
                           <span className="flex min-w-0 flex-col">
                             <span className="font-semibold">{r.categoria}</span>
                             {r.formato && <span className="text-xs text-tinta-3">{ROTULO_FORMATO_CHAVEAMENTO[r.formato]}</span>}
+                            {r.prova && <span className="text-xs text-tinta-3">{ROTULO_TIPO_PROVA[r.prova]}</span>}
                           </span>
                           <span className="flex flex-wrap items-center justify-end gap-1.5 justify-self-end sm:justify-start sm:justify-self-start">
                             <Selo situacao={r.situacao} texto={ROTULO_SITUACAO_CHAVEAMENTO[r.situacao]} />

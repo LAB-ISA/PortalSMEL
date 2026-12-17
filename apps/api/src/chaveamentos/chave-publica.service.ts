@@ -12,11 +12,14 @@ import {
   type MinhaChave,
   type Placares,
   type SituacaoMinhaChave,
+  aoVivoDaProva,
+  minhaProva,
+  participantesDaProva,
 } from '@festival-de-verao/shared-types';
 import { InscricaoStatus, PresencaStatus, Prisma, SituacaoParticipanteChave } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { AoVivoCache, versaoDoAoVivo } from './ao-vivo.cache';
-import { agendaDe, contextoDosJogos } from './chaveamentos.service';
+import { agendaDe, contextoDosJogos, provaDe } from './chaveamentos.service';
 import { PARTIDA_REGISTRO, registrosDe } from './placar-registro';
 
 /** Telas ligadas ao mesmo tempo ao aviso de mudança; acima disso a página usa a consulta periódica. */
@@ -90,6 +93,7 @@ export class ChavePublicaService {
         updatedAt: true,
         participantes: { select: { id: true, nome: true } },
         partidas: { select: PARTIDA_REGISTRO },
+        prova: { select: { dados: true } },
         categoria: { select: { id: true, nome: true, modalidade: { select: { nome: true, slug: true } } } },
       },
     });
@@ -97,15 +101,17 @@ export class ChavePublicaService {
     let ultimaMudanca = 0;
     for (const c of chaves) {
       const estrutura = estruturaDe(c);
-      if (!estrutura) continue;
+      const prova = provaDe(c);
+      if (!estrutura && !prova) continue;
       ultimaMudanca = Math.max(ultimaMudanca, c.updatedAt.getTime());
-      const chave = montarChave(estrutura, placaresDe(c), nomesDe(c.participantes));
       categorias.push({
         categoriaId: c.categoria.id,
         categoria: c.categoria.nome,
         modalidade: c.categoria.modalidade.nome,
         modalidadeSlug: c.categoria.modalidade.slug,
-        ...aoVivoDaChave(chave, agendaDe(c), 4, registrosDe(c.partidas)),
+        ...(estrutura
+          ? aoVivoDaChave(montarChave(estrutura, placaresDe(c), nomesDe(c.participantes)), agendaDe(c), 4, registrosDe(c.partidas))
+          : aoVivoDaProva(prova!, nomesDe(c.participantes), agendaDe(c))),
       });
     }
     // Em andamento primeiro, depois as sorteadas e por fim as encerradas.
@@ -143,6 +149,7 @@ export class ChavePublicaService {
         placares: true,
         agenda: true,
         sorteadoEm: true,
+        prova: { select: { dados: true } },
         participantes: { select: { id: true, nome: true, inscricaoId: true, situacao: true } },
       },
     });
@@ -161,10 +168,12 @@ export class ChavePublicaService {
     const presente = inscricao.status === InscricaoStatus.CONFIRMADA && inscricao.presencaDia === PresencaStatus.PRESENTE;
     const eu = chaveamento?.participantes.find((p) => p.inscricaoId === inscricao.id);
     const estrutura = chaveamento ? estruturaDe(chaveamento) : null;
-    if (!chaveamento || !estrutura) return semChave(presente ? 'aguardando_sorteio' : 'aguardando_check_in', eu?.nome ?? null);
+    const prova = chaveamento ? provaDe(chaveamento) : null;
+    if (!chaveamento || (!estrutura && !prova)) return semChave(presente ? 'aguardando_sorteio' : 'aguardando_check_in', eu?.nome ?? null);
     if (!eu) return semChave('aguardando_check_in');
     if (eu.situacao === SituacaoParticipanteChave.DESISTENTE) return semChave('desistente', eu.nome);
-    if (!participantesDaEstrutura(estrutura).includes(eu.id)) return semChave('lista_espera', eu.nome);
+    if (!(estrutura ? participantesDaEstrutura(estrutura) : participantesDaProva(prova!)).includes(eu.id)) return semChave('lista_espera', eu.nome);
+    if (!estrutura) return { ...base, nome: eu.nome, ...minhaProva(prova!, eu.id, nomesDe(chaveamento.participantes), agendaDe(chaveamento)) };
 
     const chave = montarChave(estrutura, placaresDe(chaveamento), nomesDe(chaveamento.participantes));
     return { ...base, nome: eu.nome, ...minhaChaveDaChave(chave, eu.id, agendaDe(chaveamento)) };

@@ -1,4 +1,5 @@
 import type { Agenda } from './chave-participante';
+import type { Prova } from './prova';
 import { validarSets, type PontosSet, type RegrasSets } from './sets';
 import type { RegistrosPartidas } from './placar';
 import type { FaseMataMata, Grupo, Jogo } from './conteudo';
@@ -550,6 +551,8 @@ export interface ChaveamentoAdmin {
   sorteadoEm: string | null;
   sorteios: number;
   estrutura: EstruturaChave | null;
+  /** Prova por tempo ou baterias com notas, no lugar da chave. */
+  prova: Prova | null;
   placares: Placares;
   /** Hora e quadra de cada partida, lançadas no painel. */
   agenda: Agenda;
@@ -582,6 +585,8 @@ export interface ResumoChaveamento {
   presentes: number;
   situacao: SituacaoChaveamento;
   formato: FormatoChaveamento | null;
+  /** Prova em baterias (aí `formato` é null). */
+  prova?: 'tempo' | 'notas' | null;
   /** Na lista de espera do chaveamento. */
   espera: number;
   /** Partidas com placar parcial agora (em andamento, ainda não finalizadas). Hora marcada sozinha não conta. */

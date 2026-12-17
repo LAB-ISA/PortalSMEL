@@ -1,5 +1,6 @@
 import { partidasDaChave, partidasDoParticipante } from './chaveamento';
 import type { ChaveMontada, PartidaChave, Placar } from './chaveamento';
+import { bateriaDaVez, classificacaoDaProva, provaEncerrada, rotuloDaBateria, tabelaDaBateria, temMarca, type EstadoBateria, type LinhaBateria, type Prova, type TipoProva } from './prova';
 import { estadoAtual, type EstadoPartida, type RegistrosPartidas } from './placar';
 
 /**
@@ -66,6 +67,54 @@ export interface AoVivoCategoria {
   recentes: PartidaPublica[];
   encerradas: number;
   total: number;
+  /** Prova em baterias: aí não há partidas (as listas acima ficam vazias). */
+  prova?: ProvaPublica;
+}
+
+export interface BateriaPublica {
+  id: string;
+  rotulo: string;
+  estado: EstadoBateria;
+  horario: string | null;
+  quadra: string | null;
+  linhas: LinhaBateria[];
+}
+
+export interface ProvaPublica {
+  tipo: TipoProva;
+  /** A bateria em andamento, a próxima ou a última. */
+  daVez: string | null;
+  baterias: BateriaPublica[];
+  /** Pódio, só com a prova encerrada. */
+  podio: { posicao: number; nome: string }[];
+}
+
+export function aoVivoDaProva(
+  prova: Prova,
+  nomes: Record<string, string>,
+  agenda: Agenda,
+): Pick<AoVivoCategoria, 'situacao' | 'campeao' | 'emAndamento' | 'proximas' | 'recentes' | 'encerradas' | 'total' | 'prova'> {
+  const baterias = prova.fases.flatMap((f, fase) =>
+    f.map((b, i): BateriaPublica => ({
+      id: b.id,
+      rotulo: rotuloDaBateria(prova, fase, i + 1),
+      estado: b.estado,
+      horario: agenda[b.id]?.horario ?? null,
+      quadra: agenda[b.id]?.quadra ?? null,
+      linhas: tabelaDaBateria(prova, b, nomes),
+    })),
+  );
+  const podio = (classificacaoDaProva(prova, nomes) ?? []).slice(0, 3).map((x) => ({ posicao: x.posicao, nome: x.nome }));
+  return {
+    situacao: provaEncerrada(prova) ? 'encerrado' : temMarca(prova) ? 'em_andamento' : 'sorteado',
+    campeao: podio[0]?.nome ?? null,
+    emAndamento: [],
+    proximas: [],
+    recentes: [],
+    encerradas: baterias.filter((b) => b.estado === 'finalizada').length,
+    total: baterias.length,
+    prova: { tipo: prova.regras.tipo, daVez: bateriaDaVez(prova)?.bateria.id ?? null, baterias, podio },
+  };
 }
 
 export interface AoVivoEvento {
@@ -175,6 +224,8 @@ export interface PartidaMinhaChave {
   resultado: 'venceu' | 'perdeu' | 'empatou' | null;
   horario: string | null;
   quadra: string | null;
+  /** Prova em baterias: a marca e a posição do atleta na bateria. */
+  bateria?: { marca: string; posicao: number | null };
 }
 
 export interface MinhaChave {
@@ -247,5 +298,49 @@ export function minhaChaveDaChave(
   else if (chave.temPlacar) situacao = 'em_andamento';
   else situacao = 'sorteado';
 
+  return { situacao, partidas, proxima };
+}
+
+/** A "Minha chave" numa prova em baterias: as baterias do atleta no lugar das partidas. */
+export function minhaProva(
+  prova: Prova,
+  participanteId: string,
+  nomes: Record<string, string>,
+  agenda: Agenda,
+): { situacao: SituacaoMinhaChave; partidas: PartidaMinhaChave[]; proxima: PartidaMinhaChave | null } {
+  const partidas = prova.fases.flatMap((f, fase) =>
+    f.flatMap((b, i): PartidaMinhaChave[] => {
+      if (!b.participantes.includes(participanteId)) return [];
+      const linha = tabelaDaBateria(prova, b, nomes).find((l) => l.participanteId === participanteId)!;
+      const outros = b.participantes.length - 1;
+      return [
+        {
+          id: b.id,
+          rotulo: rotuloDaBateria(prova, fase, i + 1),
+          adversario: `mais ${outros} ${outros === 1 ? 'atleta' : 'atletas'}`,
+          adversarioDefinido: true,
+          situacao: b.estado === 'finalizada' ? 'encerrada' : b.estado === 'em_andamento' ? 'em_andamento' : 'pronta',
+          placar: null,
+          resultado: null,
+          horario: agenda[b.id]?.horario ?? null,
+          quadra: agenda[b.id]?.quadra ?? null,
+          bateria: { marca: linha.marca, posicao: linha.posicao },
+        },
+      ];
+    }),
+  );
+  const proxima = partidas.find((p) => p.situacao !== 'encerrada') ?? null;
+  const podio = classificacaoDaProva(prova, nomes);
+  // Fora: a fase seguinte já foi montada e o atleta não está nela.
+  const ultimaFaseDele = prova.fases.reduce((u, f, i) => (f.some((b) => b.participantes.includes(participanteId)) ? i : u), 0);
+  const situacao: SituacaoMinhaChave = podio
+    ? podio[0]?.participanteId === participanteId
+      ? 'campeao'
+      : 'encerrado'
+    : ultimaFaseDele < prova.fases.length - 1
+      ? 'eliminado'
+      : temMarca(prova)
+        ? 'em_andamento'
+        : 'sorteado';
   return { situacao, partidas, proxima };
 }
