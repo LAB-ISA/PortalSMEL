@@ -5,9 +5,10 @@ import { CabecalhoAdmin, SemDados } from "@/components/admin/CabecalhoAdmin";
 import { eventoDaRota } from "@/components/admin/areaEvento";
 import { CartaoControle } from "@/components/admin/chaveamento/CartaoControle";
 import { FiltrosPartidas } from "@/components/admin/chaveamento/FiltrosPartidas";
+import { Icone } from "@/components/ui/Icone";
 import { AtualizarAoVivo } from "@/components/site/eventos/AtualizarAoVivo";
 import { buscarChaveamento, listarChaveamentos } from "@/lib/api/chaveamento";
-import { cx } from "@/lib/estilos";
+import { botao, cx } from "@/lib/estilos";
 
 export const metadata: Metadata = { title: "Controle de Partidas" };
 
@@ -68,7 +69,20 @@ export default async function PaginaPartidas({ params, searchParams }: PageProps
   };
   return (
     <>
-      <CabecalhoAdmin titulo="Controle de Partidas" descricao="Toque numa partida para iniciar, marcar os pontos, pausar e finalizar." />
+      <CabecalhoAdmin
+        titulo="Controle de Partidas"
+        descricao="Toque numa partida para iniciar, marcar os pontos, pausar e finalizar."
+        acoes={
+          <>
+            <Link href={`/telao/${evento.slug}`} target="_blank" className={botao("secundario")}>
+              <Icone nome="olho" tamanho={18} /> Telão público
+            </Link>
+            <Link href={`/admin/qr-placar/${evento.slug}`} className={botao("secundario")}>
+              <Icone nome="imprimir" tamanho={18} /> QR Code do placar
+            </Link>
+          </>
+        }
+      />
       <AtualizarAoVivo intervaloMs={20_000} />
       {/* Uma barra só: o nome e a quantidade na mesma linha, com a cor do estado. No celular, duas colunas. */}
       <nav aria-label="Filtrar por estado" className="grid grid-cols-2 gap-1 rounded-2xl border border-marinho/10 bg-white p-1.5 sm:grid-cols-3 xl:flex">

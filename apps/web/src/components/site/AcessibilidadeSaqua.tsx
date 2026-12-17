@@ -291,7 +291,7 @@ function MenuAcessibilidade() {
 
 /**
  * Menu de acessibilidade (Libras, ajustes de leitura, ouvir por parágrafo e
- * ouvir a página inteira). Não aparece no /admin.
+ * ouvir a página inteira). Não aparece no /admin nem no telão.
  */
 export default function AcessibilidadeSaqua() {
   const pathname = usePathname();

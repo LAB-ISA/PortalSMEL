@@ -222,17 +222,24 @@ export function PainelAoVivo({
   inicial,
   tema,
   modalidades,
+  modalidade,
+  vazio,
 }: {
   eventoSlug: string;
   inicial: AoVivoEvento;
   tema: "portal" | "festival";
   modalidades: IconeDaModalidade[];
+  /** Só as categorias desta modalidade (página curta da modalidade). */
+  modalidade?: string;
+  /** O que mostrar enquanto não há nada sorteado; sem isto, o bloco some. */
+  vazio?: string;
 }) {
   const aoVivo = useAoVivo(eventoSlug, inicial);
-  if (aoVivo.categorias.length === 0) return null;
-  const rolando = aoVivo.categorias.some((c) => c.situacao === "em_andamento");
+  const visiveis = modalidade ? aoVivo.categorias.filter((c) => c.modalidadeSlug === modalidade) : aoVivo.categorias;
+  if (visiveis.length === 0) return vazio ? <p className="mx-auto w-full max-w-6xl px-4 py-10 text-center text-tinta-2 sm:px-6">{vazio}</p> : null;
+  const rolando = visiveis.some((c) => c.situacao === "em_andamento");
   // As que estão em andamento vêm primeiro.
-  const categorias = agruparAoVivoPorModalidade(aoVivo.categorias).flatMap((g) => g.categorias);
+  const categorias = agruparAoVivoPorModalidade(visiveis).flatMap((g) => g.categorias);
   const icones = new Map(modalidades.map((m) => [m.slug, m]));
 
   return (
