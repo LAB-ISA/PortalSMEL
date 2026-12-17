@@ -4,6 +4,7 @@ import Link from "next/link";
 import { CabecalhoAdmin, SemDados } from "@/components/admin/CabecalhoAdmin";
 import { eventoDaRota } from "@/components/admin/areaEvento";
 import { CartaoControle } from "@/components/admin/chaveamento/CartaoControle";
+import { FiltrosPartidas } from "@/components/admin/chaveamento/FiltrosPartidas";
 import { AtualizarAoVivo } from "@/components/site/eventos/AtualizarAoVivo";
 import { buscarChaveamento, listarChaveamentos } from "@/lib/api/chaveamento";
 import { cx } from "@/lib/estilos";
@@ -22,7 +23,7 @@ const SECOES: { titulo: string; estados: EstadoPartida[] }[] = [
 
 export default async function PaginaPartidas({ params, searchParams }: PageProps<"/admin/eventos/[evento]/chaveamento/partidas">) {
   const { evento, token, base } = await eventoDaRota(params);
-  const { estado: pedido, modalidade: pedidaModalidade, quadra: pedidaQuadra } = await searchParams;
+  const { estado: pedido, modalidade: pedidaModalidade, lugar: pedidoLugar } = await searchParams;
   const filtro = FILTROS.find((f) => f === pedido) ?? "todas";
   // Só as categorias com sorteio; o gestor de modalidade recebe só as dele.
   const resumos = (await listarChaveamentos(token, evento.slug)).filter((r) => r.situacao !== "sem_sorteio");
@@ -43,36 +44,20 @@ export default async function PaginaPartidas({ params, searchParams }: PageProps
         x.c.modalidade.localeCompare(y.c.modalidade, "pt-BR"),
     );
   const modalidades = [...new Set(partidas.map((x) => x.c.modalidade))].sort((a, b) => a.localeCompare(b, "pt-BR"));
-  const quadras = [...new Set(partidas.flatMap((x) => x.agenda?.quadra ?? []))].sort((a, b) => a.localeCompare(b, "pt-BR", { numeric: true }));
+  // O lugar é o texto da agenda (campo "quadra" no banco): praia, quadra, campo ou raia.
+  const lugares = [...new Set(partidas.flatMap((x) => x.agenda?.quadra ?? []))].sort((a, b) => a.localeCompare(b, "pt-BR", { numeric: true }));
   const modalidade = modalidades.find((m) => m === pedidaModalidade);
-  const quadra = quadras.find((q) => q === pedidaQuadra);
-  // Modalidade e quadra valem juntas; os contadores de estado são do que sobrou.
-  const doLocal = partidas.filter((x) => (!modalidade || x.c.modalidade === modalidade) && (!quadra || x.agenda?.quadra === quadra));
+  const lugar = lugares.find((l) => l === pedidoLugar);
+  // Modalidade e lugar valem juntos; os contadores de estado são do que sobrou.
+  const doLocal = partidas.filter((x) => (!modalidade || x.c.modalidade === modalidade) && (!lugar || x.agenda?.quadra === lugar));
   const visiveis = filtro === "todas" ? doLocal : doLocal.filter((x) => x.estado === filtro);
 
-  const caminho = (muda: { estado?: string; modalidade?: string; quadra?: string }) => {
+  const caminho = (muda: { estado?: string }) => {
     const q = new URLSearchParams();
-    const v = { estado: filtro === "todas" ? undefined : filtro, modalidade, quadra, ...muda };
+    const v = { estado: filtro === "todas" ? undefined : filtro, modalidade, lugar, ...muda };
     for (const [k, valor] of Object.entries(v)) if (valor && valor !== "todas") q.set(k, valor);
     return `${base}/chaveamento/partidas${q.size ? `?${q}` : ""}`;
   };
-  const chip = (ativo: boolean) =>
-    cx(
-      "inline-flex min-h-10 items-center rounded-full border px-3.5 text-sm font-semibold",
-      ativo ? "border-marinho bg-marinho text-white" : "border-marinho/25 bg-white text-marinho hover:bg-nevoa",
-    );
-  const grupoDeFiltro = (rotulo: string, chave: "modalidade" | "quadra", opcoes: string[], atual: string | undefined) =>
-    opcoes.length > 1 && (
-      <nav aria-label={`Filtrar por ${rotulo.toLowerCase()}`} className="flex flex-wrap items-center gap-2">
-        <span className="text-sm font-semibold text-tinta-2">{rotulo}</span>
-        {[undefined, ...opcoes].map((o) => (
-          <Link key={o ?? ""} href={caminho({ [chave]: o ?? "" })} aria-current={o === atual ? "page" : undefined} className={chip(o === atual)}>
-            {o ?? "Todas"}
-          </Link>
-        ))}
-      </nav>
-    );
-
   return (
     <>
       <CabecalhoAdmin titulo="Controle de Partidas" descricao="Toque numa partida para iniciar, marcar os pontos, pausar e finalizar." />
@@ -96,12 +81,12 @@ export default async function PaginaPartidas({ params, searchParams }: PageProps
           );
         })}
       </nav>
-      {(modalidades.length > 1 || quadras.length > 1) && (
-        <div className="flex flex-col gap-2 xl:flex-row xl:flex-wrap xl:gap-x-8">
-          {grupoDeFiltro("Modalidade", "modalidade", modalidades, modalidade)}
-          {grupoDeFiltro("Quadra", "quadra", quadras, quadra)}
-        </div>
-      )}
+      <FiltrosPartidas
+        filtros={[
+          { chave: "modalidade", rotulo: "Modalidade", todas: "Todas as modalidades", opcoes: modalidades, atual: modalidade },
+          { chave: "lugar", rotulo: "Lugar", todas: "Todos os lugares", opcoes: lugares, atual: lugar },
+        ]}
+      />
       {visiveis.length === 0 ? (
         <SemDados titulo="Nenhuma partida aqui" texto="As partidas aparecem depois do sorteio, quando os dois participantes estão definidos." />
       ) : (

@@ -101,11 +101,11 @@ test("duas pessoas na mesma partida: gestor controla, administração assume e a
   tela.on("dialog", (d) => d.accept());
   page.on("dialog", (d) => d.accept());
 
-  // Lista: só a modalidade dele, com filtro por quadra.
+  // Lista: só a modalidade dele, com filtro por lugar.
   await tela.goto(`/admin/eventos/${EVENTO}/chaveamento/partidas`);
   const cartoes = tela.getByRole("main").getByRole("listitem").filter({ hasText: `Teste Controle ${sufixo}` });
   await expect(cartoes).toHaveCount(2);
-  await tela.getByRole("navigation", { name: "Filtrar por quadra" }).getByRole("link", { name: "Quadra 1" }).click();
+  await tela.getByLabel("Lugar", { exact: true }).selectOption("Quadra 1");
   await expect(cartoes).toHaveCount(1);
   // Nada passa da largura do celular.
   expect(await tela.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);

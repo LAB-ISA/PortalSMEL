@@ -39,7 +39,7 @@ function EmAndamento({ p }: { p: PartidaPublica }) {
   );
 }
 
-/** A próxima partida, em destaque: quem joga, hora e quadra. É "próxima", nunca "começou". */
+/** A próxima partida, em destaque: quem joga, hora e lugar. É "próxima", nunca "começou". */
 function ProximaDestaque({ p }: { p: PartidaPublica }) {
   const onde = quandoOnde(p);
   return (
@@ -49,7 +49,7 @@ function ProximaDestaque({ p }: { p: PartidaPublica }) {
         {p.a} <span className="font-normal text-tinta-3">×</span> {p.b}
       </span>
       <span className={cx("flex items-center gap-1.5 text-sm", onde ? "font-semibold text-azul-escuro" : "text-tinta-2")}>
-        <Icone nome="relogio" tamanho={15} /> {onde || "Hora e quadra a definir"}
+        <Icone nome="relogio" tamanho={15} /> {onde || "Hora e lugar a definir"}
       </span>
     </div>
   );
@@ -63,7 +63,7 @@ function Proxima({ p }: { p: PartidaPublica }) {
         {p.a} <span className="font-normal text-tinta-3">×</span> {p.b}
         <span className="ml-2 text-xs font-normal text-tinta-3">{p.rotulo}</span>
       </span>
-      <span className={cx("shrink-0 text-sm", onde ? "font-semibold text-azul-escuro" : "text-tinta-3")}>{onde || "Hora e quadra a definir"}</span>
+      <span className={cx("shrink-0 text-sm", onde ? "font-semibold text-azul-escuro" : "text-tinta-3")}>{onde || "Hora e lugar a definir"}</span>
     </li>
   );
 }

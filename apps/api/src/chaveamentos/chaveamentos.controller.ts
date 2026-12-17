@@ -132,7 +132,7 @@ export class ChaveamentosController {
   }
 
   @Put('categorias/:id/chaveamento/agenda/:partida')
-  @ApiOperation({ summary: 'Define a hora e a quadra de uma partida (vazio tira); aparecem na "Minha chave" e no placar ao vivo' })
+  @ApiOperation({ summary: 'Define a hora e o lugar de uma partida (vazio tira); aparecem na "Minha chave" e no placar ao vivo' })
   salvarAgenda(
     @Param('id', ParseUuidPtPipe) id: string,
     @Param('partida') partida: string,

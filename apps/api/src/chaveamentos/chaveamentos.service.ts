@@ -694,10 +694,10 @@ export class ChaveamentosService {
     const resposta = await this.transacao(async (tx) => {
       const row = await this.travar(tx, categoriaId);
       const estrutura = estruturaDe(row);
-      if (!estrutura) throw new BadRequestException('Faça o sorteio antes de marcar hora e quadra.');
+      if (!estrutura) throw new BadRequestException('Faça o sorteio antes de marcar hora e lugar.');
       const partida = partidasDaChave(montarChave(estrutura, placaresDe(row), this.nomes(row))).find((p) => p.id === partidaId);
       if (!partida) throw new NotFoundException('Partida não encontrada nesta chave.');
-      if (partida.situacao === 'folga') throw new BadRequestException('Essa partida é uma folga: não tem hora nem quadra.');
+      if (partida.situacao === 'folga') throw new BadRequestException('Essa partida é uma folga: não tem hora nem lugar.');
       const horario = textoAgenda(dto.horario, MAX_HORARIO_PARTIDA);
       const quadra = textoAgenda(dto.quadra, MAX_QUADRA_PARTIDA);
       const agenda = { ...agendaDe(row) };

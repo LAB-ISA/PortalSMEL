@@ -23,7 +23,7 @@ interface Props {
   responsavel?: string;
 }
 
-/** Um jogo na lista do Controle de Partidas: quadra e hora no alto, placar grande e a próxima ação no pé. */
+/** Um jogo na lista do Controle de Partidas: lugar e hora no alto, placar grande e a próxima ação no pé. */
 export function CartaoControle({ href, partida: p, estado, modalidade, categoria, agenda, responsavel }: Props) {
   const rolando = estado === "em_andamento" || estado === "pausada";
   const acabou = estado === "finalizada" || estado === "em_revisao";
@@ -38,7 +38,7 @@ export function CartaoControle({ href, partida: p, estado, modalidade, categoria
     >
       <span className="flex items-start justify-between gap-3">
         <span className="min-w-0">
-          <span className="block truncate text-base font-bold text-marinho">{[agenda?.quadra, agenda?.horario].filter(Boolean).join(" · ") || "Sem hora e quadra"}</span>
+          <span className="block truncate text-base font-bold text-marinho">{[agenda?.quadra, agenda?.horario].filter(Boolean).join(" · ") || "Sem hora e lugar"}</span>
           <span className="block text-xs font-semibold text-tinta-3 [overflow-wrap:anywhere]">
             {modalidade} · {categoria} · {p.rotulo}
           </span>

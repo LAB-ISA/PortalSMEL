@@ -391,7 +391,7 @@ export function GestaoChaveamento({ inicial, telao, checkin, resultados, control
           <h2 id="titulo-chave" className="text-xl font-bold text-marinho">
             Chave e placares
           </h2>
-          <p className="text-sm text-tinta-2">Marque a hora e a quadra de cada partida: o atleta vê em &ldquo;Minha chave&rdquo; na conta dele, e o público no placar ao vivo da página do evento. A primeira partida iniciada ou o primeiro placar trava a chave. Quem vence avança sozinho; no mata-mata, empate pede o placar do desempate. Cada resultado
+          <p className="text-sm text-tinta-2">Marque a hora e o lugar de cada partida: o atleta vê em &ldquo;Minha chave&rdquo; na conta dele, e o público no placar ao vivo da página do evento. A primeira partida iniciada ou o primeiro placar trava a chave. Quem vence avança sozinho; no mata-mata, empate pede o placar do desempate. Cada resultado
             vai sozinho para os <Link href={resultados} className="font-semibold text-azul hover:underline">resultados</Link> da categoria, que você publica por lá.</p>
           <VisaoChave
             chave={chave}
@@ -472,7 +472,7 @@ function ListaParticipantes({
   );
 }
 
-/** Hora e quadra de uma partida no painel. Aparecem na "Minha chave" do atleta, no placar ao vivo e no telão. */
+/** Hora e lugar de uma partida no painel. Aparecem na "Minha chave" do atleta, no placar ao vivo e no telão. */
 function EditorAgenda({
   p,
   atual,
@@ -491,7 +491,7 @@ function EditorAgenda({
   if (!aberto) {
     return (
       <button type="button" className={cx(botao("fantasma", "sm"), "mt-1 self-start")} onClick={() => setAberto(true)}>
-        <Icone nome="relogio" tamanho={16} /> {atual?.horario || atual?.quadra ? "Mudar hora e quadra" : "Hora e quadra"}
+        <Icone nome="relogio" tamanho={16} /> {atual?.horario || atual?.quadra ? "Mudar hora e lugar" : "Hora e lugar"}
       </button>
     );
   }
@@ -505,7 +505,7 @@ function EditorAgenda({
     >
       <div className="flex flex-wrap items-center gap-2">
         <input aria-label={`Horário de ${p.rotulo}`} className="campo w-28" placeholder="9h30" maxLength={20} value={horario} onChange={(e) => setHorario(e.target.value)} />
-        <input aria-label={`Quadra de ${p.rotulo}`} className="campo min-w-0 flex-1" placeholder="Quadra 2" maxLength={60} value={quadra} onChange={(e) => setQuadra(e.target.value)} />
+        <input aria-label={`Lugar de ${p.rotulo}`} className="campo min-w-0 flex-1" placeholder="Praia da Vila" maxLength={60} value={quadra} onChange={(e) => setQuadra(e.target.value)} />
       </div>
       <p className="text-xs text-tinta-3">Deixe os dois vazios para tirar.</p>
       <div className="flex flex-wrap gap-2">

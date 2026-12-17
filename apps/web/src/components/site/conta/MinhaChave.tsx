@@ -12,7 +12,7 @@ const RESULTADO = {
 } as const;
 
 const AVISO: Partial<Record<MinhaChave["situacao"], string>> = {
-  aguardando_sorteio: "Seu check-in já foi feito. Quando a organização sortear a chave, contra quem você joga, a hora e a quadra aparecem aqui.",
+  aguardando_sorteio: "Seu check-in já foi feito. Quando a organização sortear a chave, contra quem você joga, a hora e o lugar aparecem aqui.",
   lista_espera: "Você chegou depois do sorteio e ficou na lista de espera da chave. Se alguém desistir, a organização pode chamar você.",
   desistente: "Você saiu desta chave. Procure a organização se achar que foi engano.",
 };
@@ -21,7 +21,7 @@ function Quando({ chave, p }: { chave: MinhaChave; p: PartidaMinhaChave }) {
   const definido = quandoOnde(p);
   if (definido) return <span className="font-bold text-azul-escuro">{definido}</span>;
   const padrao = [chave.horarioPadrao, chave.local].filter(Boolean).join(" · ");
-  return <span className="text-tinta-2">Hora e quadra a definir{padrao ? ` (prova: ${padrao})` : ""}</span>;
+  return <span className="text-tinta-2">Hora e lugar a definir{padrao ? ` (prova: ${padrao})` : ""}</span>;
 }
 
 function ProximaPartida({ chave, p }: { chave: MinhaChave; p: PartidaMinhaChave }) {
@@ -45,7 +45,7 @@ function ProximaPartida({ chave, p }: { chave: MinhaChave; p: PartidaMinhaChave 
 }
 
 /**
- * "Minha chave" na inscrição: depois do sorteio, contra quem o atleta joga, a hora e a quadra, e o placar de cada partida.
+ * "Minha chave" na inscrição: depois do sorteio, contra quem o atleta joga, a hora e o lugar, e o placar de cada partida.
  * Antes do sorteio, só avisa o que falta. Quem ainda não fez o check-in não vê nada (o cartão nem aparece).
  */
 export function CartaoMinhaChave({ chave }: { chave: MinhaChave }) {
@@ -107,7 +107,7 @@ export function CartaoMinhaChave({ chave }: { chave: MinhaChave }) {
 
       {naChave && chave.dia && (
         <p className="text-xs text-tinta-3">
-          Prova em {formatarDataIso(chave.dia)} · {chave.local}. Hora e quadra de cada partida são definidas pela organização no dia e podem mudar: confira aqui e no
+          Prova em {formatarDataIso(chave.dia)} · {chave.local}. A hora e o lugar de cada partida são definidos pela organização no dia e podem mudar: confira aqui e no
           local.
         </p>
       )}

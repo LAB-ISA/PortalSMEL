@@ -269,7 +269,7 @@ export function ControlePartida({ inicial, partidaId, evento, adminId, ehAdmin }
               {evento} · {c.modalidade} · {c.categoria}
             </span>
             <span className="text-lg font-bold text-marinho">{p.rotulo}</span>
-            <span className="text-sm text-tinta-2">{[agenda?.horario, agenda?.quadra].filter(Boolean).join(" · ") || "Sem hora e quadra"}</span>
+            <span className="text-sm text-tinta-2">{[agenda?.horario, agenda?.quadra].filter(Boolean).join(" · ") || "Sem hora e lugar"}</span>
           </div>
           <span className={cx("rounded-full px-3 py-1 text-sm font-bold", CLASSE_ESTADO_PARTIDA[estado])}>{ROTULO_ESTADO_PARTIDA[estado]}</span>
         </div>

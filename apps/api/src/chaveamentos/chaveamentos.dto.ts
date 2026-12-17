@@ -164,10 +164,10 @@ export class AgendaPartidaDto {
   @MaxLength(MAX_HORARIO_PARTIDA, { message: `O horário vai até ${MAX_HORARIO_PARTIDA} caracteres.` })
   horario?: string | null;
 
-  @ApiPropertyOptional({ example: 'Quadra 2', nullable: true, description: 'Quadra, campo ou raia. Vazio tira.' })
+  @ApiPropertyOptional({ example: 'Praia da Vila', nullable: true, description: 'Lugar da partida (praia, quadra, campo ou raia). Vazio tira.' })
   @IsOptional()
-  @IsString({ message: 'Quadra inválida.' })
-  @MaxLength(MAX_QUADRA_PARTIDA, { message: `A quadra vai até ${MAX_QUADRA_PARTIDA} caracteres.` })
+  @IsString({ message: 'Lugar inválido.' })
+  @MaxLength(MAX_QUADRA_PARTIDA, { message: `O lugar vai até ${MAX_QUADRA_PARTIDA} caracteres.` })
   quadra?: string | null;
 }
 

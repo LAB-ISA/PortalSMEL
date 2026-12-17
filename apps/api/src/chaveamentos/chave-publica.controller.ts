@@ -46,7 +46,7 @@ export class MinhaChaveController {
   constructor(private readonly chaves: ChavePublicaService) {}
 
   @Get('minhas/:id/chave')
-  @ApiOperation({ summary: 'Minha chave: contra quem joga, hora e quadra, e o placar das partidas' })
+  @ApiOperation({ summary: 'Minha chave: contra quem joga, hora e lugar, e o placar das partidas' })
   minha(@CurrentUser() user: AuthenticatedUser, @Param('id', ParseUuidPtPipe) id: string): Promise<MinhaChave> {
     return this.chaves.minha(user.id, id);
   }
