@@ -12,6 +12,7 @@ import {
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
+import { LIMITE_CONTROLE } from '../common/constants/limite-controle';
 import { AdminRole } from '@prisma/client';
 import { ParseUuidPtPipe } from '../common/pipes/parse-uuid-pt.pipe';
 import {
@@ -35,6 +36,7 @@ export class AdminAuthController {
   constructor(private readonly adminAuthService: AdminAuthService) {}
 
   @Get('auth/me')
+  @Throttle(LIMITE_CONTROLE)
   @UseGuards(AdminJwtGuard)
   @LiberadoSemTrocarSenha()
   @ApiBearerAuth('admin-jwt')

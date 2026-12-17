@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
+import { Subject } from 'rxjs';
 import type { AoVivoEvento } from '@festival-de-verao/shared-types';
 
 /** Quanto tempo o placar ao vivo de um evento fica guardado na memória, no máximo. */
@@ -18,14 +19,16 @@ interface Entrada {
  * sorteio ou substituição apaga a entrada do evento na hora, então ninguém espera os 5 s para ver o que mudou.
  *
  * Fica na memória da API, que roda num processo só (infra/ecosystem.config.example.cjs). Com mais processos, cada um
- * teria o seu cache e o atraso máximo continuaria sendo os 5 s. Ponto de entrada para o tempo real (etapa 7): quem
- * invalida aqui é quem vai avisar as telas abertas.
+ * teria o seu cache e o atraso máximo continuaria sendo os 5 s. Quem invalida aqui também avisa as telas abertas
+ * (`mudancas`, usado pelo SSE); com mais de um processo, o aviso só alcançaria as telas ligadas ao mesmo processo.
  */
 @Injectable()
 export class AoVivoCache {
   private readonly entradas = new Map<string, Entrada>();
   /** Trocável nos testes. */
   agora: () => number = () => Date.now();
+  /** Slug do evento cujo placar acabou de mudar. */
+  readonly mudancas = new Subject<string>();
 
   obter(eventoSlug: string, carregar: () => Promise<AoVivoEvento>): Promise<AoVivoEvento> {
     const agora = this.agora();
@@ -44,6 +47,7 @@ export class AoVivoCache {
 
   invalidar(eventoSlug: string): void {
     this.entradas.delete(eventoSlug);
+    this.mudancas.next(eventoSlug);
   }
 
   private limparVencidas(agora: number) {

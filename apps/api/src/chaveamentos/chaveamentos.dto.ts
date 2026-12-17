@@ -11,12 +11,15 @@ import {
   Max,
   MaxLength,
   Min,
+  ValidateNested,
 } from 'class-validator';
 import {
   FORMATOS_CHAVEAMENTO,
   MAX_HORARIO_PARTIDA,
   MAX_QUADRA_PARTIDA,
   type FormatoChaveamento,
+  ACOES_PARTIDA,
+  type AcaoPartida,
 } from '@festival-de-verao/shared-types';
 
 export class ListarChaveamentosQueryDto {
@@ -105,15 +108,48 @@ export class PlacarDto {
   @IsBoolean({ message: 'Informe se a partida foi finalizada.' })
   finalizada?: boolean;
 
-  @ApiPropertyOptional({ example: 2, description: 'Versão da partida que o mesário estava vendo. Diferente da atual = 409.' })
+  @ApiPropertyOptional({ example: 2, description: 'Versão da partida que estava na tela. Diferente da atual (ou ausente) = 409.' })
   @IsOptional()
   @IsInt({ message: 'Versão inválida.' })
   @Min(0, { message: 'Versão inválida.' })
   versao?: number | null;
+
+  @ApiPropertyOptional({ description: 'Identificador único do toque: repetido, não grava duas vezes.' })
+  @IsOptional()
+  @IsUUID('all', { message: 'Identificador inválido.' })
+  operacaoId?: string;
+}
+
+export class AcaoPartidaDto {
+  @ApiProperty({ enum: ACOES_PARTIDA })
+  @IsIn([...ACOES_PARTIDA], { message: 'Ação inválida.' })
+  acao!: AcaoPartida;
+
+  @ApiProperty({ example: 2, description: 'Versão da partida que estava na tela.' })
+  @IsInt({ message: 'Versão inválida.' })
+  @Min(0, { message: 'Versão inválida.' })
+  versao!: number;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsUUID('all', { message: 'Identificador inválido.' })
+  operacaoId?: string;
+
+  @ApiPropertyOptional({ description: 'Motivo da correção (obrigatório ao solicitar).' })
+  @IsOptional()
+  @IsString({ message: 'Motivo inválido.' })
+  @MaxLength(300, { message: 'O motivo vai até 300 caracteres.' })
+  motivo?: string;
+
+  @ApiPropertyOptional({ description: 'Placar final (ao finalizar ou pedir correção).' })
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => PlacarDto)
+  placar?: PlacarDto;
 }
 
 export class VersaoPlacarQueryDto {
-  @ApiPropertyOptional({ example: 2, description: 'Versão da partida que o mesário estava vendo. Diferente da atual = 409.' })
+  @ApiPropertyOptional({ example: 2, description: 'Versão da partida que estava na tela. Diferente da atual (ou ausente) = 409.' })
   @IsOptional()
   @Type(() => Number)
   @IsInt({ message: 'Versão inválida.' })
@@ -128,10 +164,10 @@ export class AgendaPartidaDto {
   @MaxLength(MAX_HORARIO_PARTIDA, { message: `O horário vai até ${MAX_HORARIO_PARTIDA} caracteres.` })
   horario?: string | null;
 
-  @ApiPropertyOptional({ example: 'Quadra 2', nullable: true, description: 'Quadra, campo ou raia. Vazio tira.' })
+  @ApiPropertyOptional({ example: 'Praia da Vila', nullable: true, description: 'Lugar da partida (praia, quadra, campo ou raia). Vazio tira.' })
   @IsOptional()
-  @IsString({ message: 'Quadra inválida.' })
-  @MaxLength(MAX_QUADRA_PARTIDA, { message: `A quadra vai até ${MAX_QUADRA_PARTIDA} caracteres.` })
+  @IsString({ message: 'Lugar inválido.' })
+  @MaxLength(MAX_QUADRA_PARTIDA, { message: `O lugar vai até ${MAX_QUADRA_PARTIDA} caracteres.` })
   quadra?: string | null;
 }
 

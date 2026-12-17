@@ -1,4 +1,5 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, NotFoundException, ServiceUnavailableException, type MessageEvent } from '@nestjs/common';
+import { catchError, debounceTime, defer, distinctUntilChanged, EMPTY, filter, finalize, from, interval, map, merge, Observable, switchMap, throwError } from 'rxjs';
 import {
   aoVivoDaChave,
   minhaChaveDaChave,
@@ -17,6 +18,11 @@ import { PrismaService } from '../prisma/prisma.service';
 import { AoVivoCache, versaoDoAoVivo } from './ao-vivo.cache';
 import { agendaDe, contextoDosJogos } from './chaveamentos.service';
 import { PARTIDA_REGISTRO, registrosDe } from './placar-registro';
+
+/** Telas ligadas ao mesmo tempo ao aviso de mudança; acima disso a página usa a consulta periódica. */
+export const MAX_TELAS_LIGADAS = 4_000;
+/** Sinal de vida para o proxy não fechar a conexão parada. */
+const SINAL_DE_VIDA_MS = 25_000;
 
 const estruturaDe = (row: { estrutura: Prisma.JsonValue | null }) => (row.estrutura as EstruturaChave | null) ?? null;
 const placaresDe = (row: { placares: Prisma.JsonValue }) => (row.placares as Placares | null) ?? {};
@@ -39,6 +45,32 @@ export class ChavePublicaService {
    */
   aoVivo(eventoSlug: string): Promise<AoVivoEvento> {
     return this.cache.obter(eventoSlug, () => this.montarAoVivo(eventoSlug));
+  }
+
+  private telas = 0;
+
+  /**
+   * Aviso por SSE: manda a versão atual ao ligar e, depois, a cada mudança do evento. Vai só a versão; a página busca o
+   * conteúdo no cache. Todas as telas dividem a mesma leitura do banco.
+   */
+  avisos(eventoSlug: string): Observable<MessageEvent> {
+    return defer(() => {
+      if (this.telas >= MAX_TELAS_LIGADAS) return throwError(() => new ServiceUnavailableException('Muitas telas ligadas agora.'));
+      this.telas++;
+      const versao = () => from(this.versaoAoVivo(eventoSlug));
+      const mudancas = this.cache.mudancas.pipe(
+        filter((slug) => slug === eventoSlug),
+        debounceTime(200),
+        switchMap(() => versao().pipe(catchError(() => EMPTY))),
+      );
+      return merge(
+        merge(mudancas, versao()).pipe(
+          distinctUntilChanged((x, y) => x.versao === y.versao),
+          map((data) => ({ data }) as MessageEvent),
+        ),
+        interval(SINAL_DE_VIDA_MS).pipe(map(() => ({ type: 'sinal', data: '' }) as MessageEvent)),
+      ).pipe(finalize(() => this.telas--));
+    });
   }
 
   /** Só a versão do placar ao vivo: a página pública pergunta isto e só se remonta quando muda. */

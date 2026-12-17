@@ -1,14 +1,14 @@
 import type { Placar, Placares } from './chaveamento';
 
 /**
- * Registro de cada partida do placar: estado, versão (contra sobrescrita entre mesários), hora de finalização e o
+ * Registro de cada partida do placar: estado, versão (contra sobrescrita entre duas pessoas), hora de finalização e o
  * histórico de alterações. O placar em si continua no bloco `placares` do chaveamento, que a chave e os Resultados
  * usam; o registro anda junto, gravado na mesma transação.
  */
 
 /**
- * Estados da partida. Hoje: `programada`, `em_andamento` (placar parcial lançado, sem finalizar) e `finalizada`.
- * `pausada` e `em_revisao` chegam com o controle de início pelo mesário.
+ * Estados da partida. `em_andamento` e `pausada` têm placar parcial; `finalizada` tem o resultado; `em_revisao` é uma
+ * partida finalizada com pedido de correção aguardando o Administrador (o resultado anterior continua valendo).
  */
 export const ESTADOS_PARTIDA = ['programada', 'em_andamento', 'pausada', 'finalizada', 'em_revisao'] as const;
 export type EstadoPartida = (typeof ESTADOS_PARTIDA)[number];
@@ -26,7 +26,22 @@ export const ROTULO_ESTADO_PARTIDA: Record<EstadoPartida, string> = {
  * `parcial` = placar da partida em andamento; cliques seguidos da mesma pessoa ficam numa linha só.
  * `finalizado` = o parcial virou resultado (a partida acabou).
  */
-export const TIPOS_ALTERACAO_PLACAR = ['importado', 'lancado', 'parcial', 'finalizado', 'corrigido', 'apagado'] as const;
+export const TIPOS_ALTERACAO_PLACAR = [
+  'importado',
+  'lancado',
+  'parcial',
+  'finalizado',
+  'corrigido',
+  'apagado',
+  'iniciado',
+  'pausado',
+  'retomado',
+  'assumido',
+  'liberado',
+  'correcao_solicitada',
+  'correcao_aprovada',
+  'correcao_recusada',
+] as const;
 export type TipoAlteracaoPlacar = (typeof TIPOS_ALTERACAO_PLACAR)[number];
 
 export const ROTULO_ALTERACAO_PLACAR: Record<TipoAlteracaoPlacar, string> = {
@@ -36,9 +51,61 @@ export const ROTULO_ALTERACAO_PLACAR: Record<TipoAlteracaoPlacar, string> = {
   finalizado: 'Partida finalizada',
   corrigido: 'Placar corrigido',
   apagado: 'Placar apagado',
+  iniciado: 'Partida iniciada',
+  pausado: 'Partida pausada',
+  retomado: 'Partida retomada',
+  assumido: 'Controle assumido',
+  liberado: 'Controle liberado',
+  correcao_solicitada: 'Correção solicitada',
+  correcao_aprovada: 'Correção aprovada',
+  correcao_recusada: 'Correção recusada',
 };
 
-/** Situação de uma partida no painel: a versão que o mesário precisa mandar de volta ao salvar. */
+/** Operações do Controle de Partidas (o placar em si é salvo à parte). */
+export const ACOES_PARTIDA = [
+  'iniciar',
+  'pausar',
+  'retomar',
+  'finalizar',
+  'assumir',
+  'liberar',
+  'solicitar_correcao',
+  'aprovar_correcao',
+  'recusar_correcao',
+] as const;
+export type AcaoPartida = (typeof ACOES_PARTIDA)[number];
+
+/** Sem sinal do responsável por este tempo, outro Gestor da modalidade pode assumir a partida. */
+export const SEM_SINAL_APOS_MS = 60_000;
+
+/** Quem está conduzindo a partida (ou conduziu, quando já finalizada). */
+export interface ResponsavelPartida {
+  id: string;
+  nome: string;
+  desde: string | null;
+  /** O aparelho do responsável não dá sinal há mais de SEM_SINAL_APOS_MS. */
+  semSinal: boolean;
+}
+
+/** Pedido de correção aguardando o Administrador. */
+export interface CorrecaoPendente {
+  placar: Placar;
+  motivo: string;
+  por: string;
+  em: string;
+}
+
+/**
+ * Estado que vale para a partida. O placar do bloco manda (vale também para placares antigos, sem registro); o
+ * registro distingue pausada de em andamento e em revisão de finalizada.
+ */
+export function estadoAtual(registrado: string | null | undefined, placar: Placar | null | undefined): EstadoPartida {
+  if (!placar) return 'programada';
+  if (placarFinal(placar)) return registrado === 'em_revisao' ? 'em_revisao' : 'finalizada';
+  return registrado === 'pausada' ? 'pausada' : 'em_andamento';
+}
+
+/** Situação de uma partida no painel: a versão que a tela precisa mandar de volta ao salvar. */
 export interface RegistroPartida {
   versao: number;
   estado: EstadoPartida;
@@ -48,6 +115,9 @@ export interface RegistroPartida {
   semHorario: boolean;
   atualizadoPor: string | null;
   atualizadoEm: string | null;
+  iniciadaEm: string | null;
+  responsavel: ResponsavelPartida | null;
+  correcao: CorrecaoPendente | null;
 }
 
 /** Registro das partidas da categoria, pelo id da partida. Partida sem registro = versão 0, sem placar. */
@@ -65,6 +135,9 @@ export interface AlteracaoPlacar {
   adminNome: string;
   origem: string;
   em: string;
+  estadoAntes: EstadoPartida | null;
+  estadoDepois: EstadoPartida | null;
+  motivo: string | null;
 }
 
 /** Resposta 409 quando outra pessoa mexeu na partida depois que a tela foi aberta. */
@@ -128,11 +201,10 @@ export function divergenciasDoPlacar(
   const erradas = new Set<string>();
   for (const [id, p] of Object.entries(placares)) {
     const r = porPartida.get(id);
-    const esperado = placarFinal(p) ? 'finalizada' : 'em_andamento';
-    if (!r || r.estado !== esperado || !placaresIguais(r.placar, p)) erradas.add(id);
+    if (!r || r.estado !== estadoAtual(r.estado, p) || !placaresIguais(r.placar, p)) erradas.add(id);
   }
   for (const r of registros) {
-    if ((r.estado === 'finalizada' || r.estado === 'em_andamento') && !placares[r.partidaId]) erradas.add(r.partidaId);
+    if (r.estado !== 'programada' && !placares[r.partidaId]) erradas.add(r.partidaId);
   }
   return [...erradas].sort();
 }

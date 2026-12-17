@@ -274,7 +274,10 @@ function ListaMenu({ grupos, pathname, aoEscolher }: { grupos: { titulo: string;
               )}
               <ul id={idLista} hidden={!abertoGrupo} className="flex flex-col gap-0.5">
                 {g.itens.map((it) => {
-                  const sel = itemAtivo(pathname, it.href, it.exato);
+                  // Quando dois itens valem (Chaveamento e Controle de Partidas), fica marcado só o mais específico.
+                  const sel =
+                    itemAtivo(pathname, it.href, it.exato) &&
+                    !grupos.some((o) => o.itens.some((x) => x.href.startsWith(`${it.href}/`) && !it.exato && itemAtivo(pathname, x.href, x.exato)));
                   return (
                     <li key={it.href}>
                       <Link

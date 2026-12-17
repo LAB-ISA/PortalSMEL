@@ -149,7 +149,7 @@ describe('ChavePublicaService.aoVivo', () => {
     expect(recentes.map((p) => p.id)).toEqual([j3.id, j2.id, j1.id]);
     expect(recentes[2].finalizadaEm).toBeNull();
     expect(recentes.every((p) => p.estado === 'finalizada')).toBe(true);
-    // Hora marcada não é início: nenhuma partida aparece em andamento sem o mesário dizer.
+    // Hora marcada não é início: nenhuma partida aparece em andamento sem alguém iniciar a partida.
     expect(r.categorias[0].emAndamento).toEqual([]);
     expect(r.atualizadoEm).toBe('2027-01-17T12:30:00.000Z');
   });

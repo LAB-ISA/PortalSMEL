@@ -1,6 +1,7 @@
 import {
   BadRequestException,
   ConflictException,
+  ForbiddenException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
@@ -18,6 +19,11 @@ import {
   placarFinal,
   textoDoPlacar,
   tipoDaAlteracao,
+  estadoAtual,
+  ROTULO_ALTERACAO_PLACAR,
+  ROTULO_ESTADO_PARTIDA,
+  type CorrecaoPendente,
+  type EstadoPartida,
   MAX_HORARIO_PARTIDA,
   MAX_QUADRA_PARTIDA,
   type Agenda,
@@ -43,8 +49,9 @@ import { HistoricoService } from '../historico/historico.service';
 import { ligarClassificacao, preferidosDaChave } from '../resultados/ligar-classificacao';
 import { PrismaService } from '../prisma/prisma.service';
 import { AoVivoCache } from './ao-vivo.cache';
-import { conferirVersao, PARTIDA_REGISTRO, registrosDe } from './placar-registro';
+import { conferirVersao, PARTIDA_REGISTRO, registrosDe, semSinal, type PartidaRegistroRow } from './placar-registro';
 import {
+  AcaoPartidaDto,
   AgendaPartidaDto,
   AtualizarParticipanteChaveDto,
   NovoParticipanteChaveDto,
@@ -87,6 +94,27 @@ const INCLUIR = { participantes: { select: PARTICIPANTE }, partidas: { select: P
 
 type CategoriaRow = Prisma.CategoriaGetPayload<{ select: typeof CATEGORIA }>;
 type ChaveamentoRow = Prisma.ChaveamentoGetPayload<{ include: typeof INCLUIR }>;
+
+/** A partida como está agora, para decidir o que a operação pode fazer. */
+interface SituacaoDaPartida {
+  estado: EstadoPartida;
+  placar: Placar | null;
+  registro: PartidaRegistroRow | undefined;
+}
+
+/** O que uma operação muda. O que não vier fica como está. */
+interface Mudanca {
+  tipo: TipoAlteracaoPlacar;
+  estado: EstadoPartida;
+  /** Novo placar do bloco (null apaga). */
+  placar?: Placar | null;
+  /** 'eu' passa o controle para quem fez a operação; null deixa a partida sem responsável. */
+  responsavel?: 'eu' | null;
+  correcao?: CorrecaoPendente | null;
+  motivo?: string | null;
+  /** Entra também no Histórico de ações do painel (pontos soltos ficam só no histórico do placar). */
+  noHistoricoGeral: boolean;
+}
 
 /** Nome que aparece na chave: o da equipe, ou os atletas ("Ana e Bia"). */
 export function nomeDaInscricao(i: { nomeEquipe: string | null; integrantes: { nomeCompleto: string }[] }): string {
@@ -328,14 +356,13 @@ export class ChaveamentosService {
     return resposta;
   }
 
-  // ---------- placares ----------
+  // ---------- placares e controle das partidas ----------
 
   /**
-   * Lança, corrige ou (com `dto` null) apaga o placar de uma partida. Grava na mesma transação: o bloco `placares`
-   * (que a chave e os Resultados usam), o registro da partida (versão, estado, hora de finalização) e uma linha no
-   * histórico com o valor de antes e o novo. Com `versaoEsperada` diferente da atual, recusa (outro mesário mexeu).
-   * Placar com `finalizada: false` é o parcial da partida em andamento: não avança na chave nem vai para os
-   * Resultados, e os parciais seguidos da mesma pessoa ficam numa linha só do histórico.
+   * Lança, corrige ou (com `dto` null) apaga o placar de uma partida. Placar com `finalizada: false` é o parcial: só
+   * entra com a partida em andamento, não avança na chave nem vai para os Resultados. Placar final numa partida ainda
+   * programada é o lançamento direto do resultado. Partida finalizada só a Administração muda aqui; o Gestor pede
+   * correção (acaoPartida).
    */
   async salvarPlacar(
     categoriaId: string,
@@ -343,6 +370,159 @@ export class ChaveamentosService {
     dto: PlacarDto | null,
     admin: AuthenticatedAdmin,
     versaoEsperada?: number | null,
+    operacaoId?: string,
+  ) {
+    const placar: Placar | null = dto ? placarDoDto(dto) : null;
+    return this.operar(categoriaId, partidaId, admin, versaoEsperada, operacaoId, (atual) => {
+      const tipo = tipoDaAlteracao(atual.placar, placar);
+      // Mesmo placar de novo: nada muda, nada é registrado.
+      if (!tipo) return null;
+      if (atual.estado === 'em_revisao') {
+        throw new ConflictException('Há um pedido de correção aguardando a Administração. Aprove ou recuse antes.');
+      }
+      if (atual.estado === 'finalizada') {
+        if (admin.role !== AdminRole.ADMIN) {
+          throw new ForbiddenException('Partida finalizada: peça a correção para a Administração aprovar.');
+        }
+      } else {
+        this.exigirControle(atual, admin);
+      }
+      if (atual.estado === 'pausada') throw new ConflictException('A partida está pausada. Retome antes de mudar o placar.');
+      if (placar && !placarFinal(placar) && atual.estado === 'programada') {
+        throw new ConflictException('Inicie a partida antes de marcar pontos.');
+      }
+      return {
+        tipo,
+        placar,
+        estado: estadoAtual('', placar),
+        responsavel: !placar ? null : atual.estado === 'em_andamento' ? 'eu' : undefined,
+        noHistoricoGeral: tipo !== 'parcial',
+      };
+    });
+  }
+
+  /** Iniciar, pausar, retomar, finalizar, assumir, liberar e o pedido de correção com aprovação. */
+  async acaoPartida(categoriaId: string, partidaId: string, dto: AcaoPartidaDto, admin: AuthenticatedAdmin) {
+    return this.operar(categoriaId, partidaId, admin, dto.versao, dto.operacaoId, (atual): Mudanca | null => {
+      const agora = ROTULO_ESTADO_PARTIDA[atual.estado].toLowerCase();
+      const exigirEstado = (...estados: EstadoPartida[]) => {
+        if (!estados.includes(atual.estado)) throw new ConflictException(`Não dá para fazer isso: a partida está ${agora}.`);
+      };
+      const exigirAdministrador = () => {
+        if (admin.role !== AdminRole.ADMIN) throw new ForbiddenException('Só a Administração aprova ou recusa correções.');
+      };
+      const motivo = dto.motivo?.trim() || null;
+      switch (dto.acao) {
+        case 'iniciar':
+          if (atual.estado !== 'programada') throw new ConflictException(`Esta partida já foi iniciada: está ${agora}.`);
+          return {
+            tipo: 'iniciado',
+            estado: 'em_andamento',
+            placar: { a: 0, b: 0, desempate: null, penaltis: null, finalizada: false },
+            responsavel: 'eu',
+            noHistoricoGeral: true,
+          };
+        case 'pausar':
+          exigirEstado('em_andamento');
+          this.exigirControle(atual, admin);
+          return { tipo: 'pausado', estado: 'pausada', responsavel: 'eu', noHistoricoGeral: true };
+        case 'retomar':
+          exigirEstado('pausada');
+          this.exigirControle(atual, admin);
+          return { tipo: 'retomado', estado: 'em_andamento', responsavel: 'eu', noHistoricoGeral: true };
+        case 'finalizar': {
+          if (atual.estado === 'finalizada' || atual.estado === 'em_revisao') {
+            throw new ConflictException('Esta partida já foi finalizada.');
+          }
+          exigirEstado('em_andamento', 'pausada');
+          this.exigirControle(atual, admin);
+          const placar = dto.placar ? placarDoDto({ ...dto.placar, finalizada: true }) : { ...atual.placar!, finalizada: true };
+          return { tipo: 'finalizado', estado: 'finalizada', placar, responsavel: 'eu', noHistoricoGeral: true };
+        }
+        case 'assumir': {
+          exigirEstado('em_andamento', 'pausada');
+          const r = atual.registro;
+          if (r?.responsavelId === admin.id) return null;
+          if (admin.role !== AdminRole.ADMIN && r?.responsavelId && !semSinal(r.responsavelVistoEm)) {
+            throw new ConflictException(`${r.responsavelNome ?? 'Outra pessoa'} está controlando esta partida.`);
+          }
+          return {
+            tipo: 'assumido',
+            estado: atual.estado,
+            responsavel: 'eu',
+            motivo: r?.responsavelNome ? `Antes com ${r.responsavelNome}` : null,
+            noHistoricoGeral: true,
+          };
+        }
+        case 'liberar':
+          exigirEstado('em_andamento', 'pausada');
+          this.exigirControle(atual, admin);
+          return { tipo: 'liberado', estado: atual.estado, responsavel: null, noHistoricoGeral: true };
+        case 'solicitar_correcao': {
+          if (atual.estado === 'em_revisao') throw new ConflictException('Já há um pedido de correção aguardando.');
+          exigirEstado('finalizada');
+          if (!motivo) throw new BadRequestException('Conte o motivo da correção.');
+          if (!dto.placar) throw new BadRequestException('Informe o placar correto.');
+          const proposto = placarDoDto({ ...dto.placar, finalizada: true });
+          if (!tipoDaAlteracao(atual.placar, proposto)) throw new BadRequestException('O placar informado é igual ao atual.');
+          return {
+            tipo: 'correcao_solicitada',
+            estado: 'em_revisao',
+            correcao: { placar: proposto, motivo, por: admin.nome.slice(0, 150), em: new Date().toISOString() },
+            motivo,
+            noHistoricoGeral: true,
+          };
+        }
+        case 'aprovar_correcao': {
+          exigirAdministrador();
+          exigirEstado('em_revisao');
+          const pedido = atual.registro?.correcao as unknown as CorrecaoPendente | null;
+          if (!pedido) throw new ConflictException('Este pedido de correção não existe mais.');
+          return { tipo: 'correcao_aprovada', estado: 'finalizada', placar: pedido.placar, correcao: null, motivo: pedido.motivo, noHistoricoGeral: true };
+        }
+        case 'recusar_correcao':
+          exigirAdministrador();
+          exigirEstado('em_revisao');
+          return { tipo: 'correcao_recusada', estado: 'finalizada', correcao: null, motivo, noHistoricoGeral: true };
+      }
+    }, dto.acao !== 'assumir');
+  }
+
+  /** Mantém o controle com quem está com a partida aberta. Não muda versão nem o que o público vê. */
+  async sinal(categoriaId: string, partidaId: string, admin: AuthenticatedAdmin): Promise<{ responsavel: boolean }> {
+    if (!partidaIdValido(partidaId)) throw new NotFoundException('Partida não encontrada nesta chave.');
+    await this.categoria(categoriaId, admin);
+    // SQL direto para não mexer em updated_at (a hora da última mudança do placar).
+    const linhas = await this.prisma.$executeRaw`
+      UPDATE partidas_placar p JOIN chaveamentos c ON c.id = p.chaveamento_id
+      SET p.responsavel_visto_em = ${new Date()}
+      WHERE c.categoria_id = ${categoriaId} AND p.partida_id = ${partidaId} AND p.responsavel_id = ${admin.id}`;
+    return { responsavel: linhas > 0 };
+  }
+
+  /** Partida em andamento ou pausada de outra pessoa: é preciso assumir o controle antes. */
+  private exigirControle(atual: SituacaoDaPartida, admin: AuthenticatedAdmin) {
+    if (atual.estado !== 'em_andamento' && atual.estado !== 'pausada') return;
+    const r = atual.registro;
+    if (r?.responsavelId && r.responsavelId !== admin.id) {
+      throw new ConflictException(`${r.responsavelNome ?? 'Outra pessoa'} está controlando esta partida. Assuma o controle para mexer.`);
+    }
+  }
+
+  /**
+   * Toda mudança de partida passa por aqui, numa transação com a categoria travada: confere a versão que a pessoa viu,
+   * deixa `decidir` aplicar as regras sobre o que está valendo e grava junto o bloco `placares` (que a chave e os
+   * Resultados usam), o registro da partida e uma linha no histórico. O mesmo `operacaoId` nunca grava duas vezes.
+   */
+  private async operar(
+    categoriaId: string,
+    partidaId: string,
+    admin: AuthenticatedAdmin,
+    versaoEsperada: number | null | undefined,
+    operacaoId: string | undefined,
+    decidir: (atual: SituacaoDaPartida) => Mudanca | null,
+    /** Falso só para assumir o controle: não mexe no placar, e um ponto marcado segundos antes não pode impedir. */
+    travarPelaVersao = true,
   ) {
     if (!partidaIdValido(partidaId)) throw new NotFoundException('Partida não encontrada nesta chave.');
     const categoria = await this.categoria(categoriaId, admin);
@@ -350,97 +530,122 @@ export class ChaveamentosService {
       const row = await this.travar(tx, categoriaId);
       const estrutura = estruturaDe(row);
       if (!estrutura) throw new BadRequestException('Faça o sorteio antes de lançar placares.');
+      const nada = { resposta: this.mapear(categoria, row), operacao: null };
+      if (operacaoId && (await tx.placarAlteracao.findUnique({ where: { operacaoId }, select: { id: true } }))) return nada;
+
       const placares = placaresDe(row);
       const antes: Placar | null = placares[partidaId] ?? null;
       const registro = row.partidas.find((p) => p.partidaId === partidaId);
-      conferirVersao(partidaId, versaoEsperada, {
-        versao: registro?.versao ?? 0,
-        placar: antes,
-        por: registro?.atualizadoPor ?? null,
-        em: registro && !registro.semHorario && registro.versao > 0 ? registro.updatedAt : null,
-      });
+      if (travarPelaVersao) {
+        conferirVersao(partidaId, versaoEsperada, {
+          versao: registro?.versao ?? 0,
+          placar: antes,
+          por: registro?.atualizadoPor ?? null,
+          em: registro && !registro.semHorario && registro.versao > 0 ? registro.updatedAt : null,
+        });
+      }
 
-      const placar: Placar | null = dto ? placarDoDto(dto) : null;
-      const erros = validarPlacar(estrutura, placares, this.nomes(row), partidaId, placar);
-      if (erros.length) throw new BadRequestException(erros);
-      const tipo = tipoDaAlteracao(antes, placar);
-      // Mesmo placar de novo: nada muda, nada é registrado.
-      if (!tipo) return { resposta: this.mapear(categoria, row), operacao: null };
+      const estadoAntes = estadoAtual(registro?.estado, antes);
+      const mudanca = decidir({ estado: estadoAntes, placar: antes, registro });
+      if (!mudanca) return nada;
 
-      const rotulo = partidasDaChave(montarChave(estrutura, placares, this.nomes(row))).find((p) => p.id === partidaId)?.rotulo ?? partidaId;
-      const novos = { ...placares };
-      if (placar) novos[partidaId] = placar;
-      else delete novos[partidaId];
-      await tx.chaveamento.update({ where: { id: row.id }, data: { placares: novos as unknown as Prisma.InputJsonValue } });
+      const partida = partidasDaChave(montarChave(estrutura, placares, this.nomes(row))).find((p) => p.id === partidaId);
+      const rotulo = partida?.rotulo ?? partidaId;
+      const depois = mudanca.placar === undefined ? antes : mudanca.placar;
+      const mudouPlacar = tipoDaAlteracao(antes, depois) !== null;
+      // O placar pedido numa correção também precisa ser válido, para a aprovação não falhar depois.
+      const conferir = mudanca.correcao ? mudanca.correcao.placar : mudouPlacar ? depois : undefined;
+      if (conferir !== undefined) {
+        const erros = validarPlacar(estrutura, placares, this.nomes(row), partidaId, conferir);
+        if (erros.length) throw new BadRequestException(erros);
+      }
+      if (mudouPlacar) {
+        const novos = { ...placares };
+        if (depois) novos[partidaId] = depois;
+        else delete novos[partidaId];
+        await tx.chaveamento.update({ where: { id: row.id }, data: { placares: novos as unknown as Prisma.InputJsonValue } });
+      }
 
       const versao = (registro?.versao ?? 0) + 1;
       const agora = new Date();
-      const final = placarFinal(placar);
+      const final = placarFinal(depois);
       const jaEraFinal = placarFinal(antes);
       // A hora de finalização é a da primeira vez que a partida foi finalizada: corrigir não muda quando ela acabou.
       // Placar antigo (sem hora conhecida) continua sem hora; parcial e apagar não têm hora de finalização.
       const semHorario = final && jaEraFinal && (!registro || registro.semHorario);
       const finalizadaEm = !final ? null : jaEraFinal ? (registro?.finalizadaEm ?? null) : agora;
+      const responsavel =
+        mudanca.responsavel === undefined
+          ? {}
+          : mudanca.responsavel === null
+            ? { responsavelId: null, responsavelNome: null, responsavelDesde: null, responsavelVistoEm: null }
+            : {
+                responsavelId: admin.id,
+                responsavelNome: admin.nome.slice(0, 150),
+                responsavelDesde: registro?.responsavelId === admin.id ? (registro.responsavelDesde ?? agora) : agora,
+                responsavelVistoEm: agora,
+              };
       const dados = {
-        estado: !placar ? 'programada' : final ? 'finalizada' : 'em_andamento',
-        placar: (placar as unknown as Prisma.InputJsonValue) ?? Prisma.JsonNull,
+        estado: mudanca.estado,
+        placar: (depois as unknown as Prisma.InputJsonValue) ?? Prisma.JsonNull,
         versao,
+        iniciadaEm: !depois ? null : mudanca.tipo === 'iniciado' ? agora : (registro?.iniciadaEm ?? null),
         finalizadaEm,
         semHorario,
         atualizadoPorId: admin.id,
         atualizadoPor: admin.nome.slice(0, 150),
+        ...responsavel,
+        ...(mudanca.correcao === undefined
+          ? {}
+          : { correcao: (mudanca.correcao as unknown as Prisma.InputJsonValue) ?? Prisma.JsonNull }),
       };
       await tx.partidaPlacar.upsert({
         where: { chaveamentoId_partidaId: { chaveamentoId: row.id, partidaId } },
         create: { chaveamentoId: row.id, partidaId, ...dados },
         update: dados,
       });
-      // Parciais seguidos (botões − e +) da mesma pessoa: a última linha do histórico passa a mostrar o placar
-      // mais novo, com o "antes" de quando a partida começou a ser marcada. Qualquer outra operação abre linha nova.
-      const ultima =
-        tipo === 'parcial'
-          ? await tx.placarAlteracao.findFirst({
-              where: { chaveamentoId: row.id, partidaId },
-              orderBy: [{ createdAt: 'desc' }, { versao: 'desc' }],
-              select: { id: true, tipo: true, adminId: true },
-            })
-          : null;
-      const juntar = !!ultima && ultima.tipo === 'parcial' && ultima.adminId === admin.id;
-      if (juntar) {
-        await tx.placarAlteracao.update({
-          where: { id: ultima.id },
-          data: { depois: placar as unknown as Prisma.InputJsonValue, versao },
-        });
-      } else {
-        await tx.placarAlteracao.create({
-          data: {
-            categoriaId: categoria.id,
-            chaveamentoId: row.id,
-            partidaId,
-            partidaRotulo: rotulo.slice(0, 120),
-            tipo,
-            antes: (antes as unknown as Prisma.InputJsonValue) ?? Prisma.JsonNull,
-            depois: (placar as unknown as Prisma.InputJsonValue) ?? Prisma.JsonNull,
-            versao,
-            adminId: admin.id,
-            adminNome: admin.nome.slice(0, 150),
-            origem: 'painel',
-          },
-        });
-      }
+      // Uma linha por operação, inclusive cada ponto: nenhum valor intermediário se perde.
+      const valorDepois = mudanca.correcao ? mudanca.correcao.placar : depois;
+      await tx.placarAlteracao.create({
+        data: {
+          categoriaId: categoria.id,
+          chaveamentoId: row.id,
+          partidaId,
+          partidaRotulo: rotulo.slice(0, 120),
+          tipo: mudanca.tipo,
+          antes: (antes as unknown as Prisma.InputJsonValue) ?? Prisma.JsonNull,
+          depois: (valorDepois as unknown as Prisma.InputJsonValue) ?? Prisma.JsonNull,
+          versao,
+          adminId: admin.id,
+          adminNome: admin.nome.slice(0, 150),
+          origem: 'painel',
+          operacaoId: operacaoId ?? null,
+          estadoAntes,
+          estadoDepois: mudanca.estado,
+          motivo: mudanca.motivo ?? null,
+        },
+      });
 
       const atualizado = await this.recarregar(tx, row.id);
-      await this.sincronizarResultado(tx, categoria, atualizado, admin);
-      // No Histórico de ações, os parciais seguidos entram uma vez só (quando a partida começa a ser marcada).
-      return { resposta: this.mapear(categoria, atualizado), operacao: juntar ? null : { tipo, rotulo, antes, placar } };
+      if (mudouPlacar) await this.sincronizarResultado(tx, categoria, atualizado, admin);
+      return {
+        resposta: this.mapear(categoria, atualizado),
+        operacao: mudanca.noHistoricoGeral
+          ? { tipo: mudanca.tipo, motivo: mudanca.motivo ?? null, rotulo, antes, depois: valorDepois }
+          : null,
+      };
     });
     this.aoVivo.invalidar(categoria.modalidade.evento.slug);
     if (operacao) {
+      const comPlacar = ['lancado', 'finalizado', 'corrigido', 'apagado', 'correcao_solicitada', 'correcao_aprovada'];
+      const oQue = comPlacar.includes(operacao.tipo)
+        ? `${ROTULO_ALTERACAO_PLACAR[operacao.tipo]}, ${textoDoPlacar(operacao.antes)} → ${textoDoPlacar(operacao.depois)}`
+        : ROTULO_ALTERACAO_PLACAR[operacao.tipo];
       await this.historico.registrar(admin, {
         tipo: `placar_${operacao.tipo}`,
         alvo: 'categoria',
         alvoId: categoriaId,
-        descricao: `${categoria.modalidade.nome} · ${categoria.nome} · ${operacao.rotulo}: ${textoDoPlacar(operacao.antes)} → ${textoDoPlacar(operacao.placar)}.`.slice(0, 500),
+        descricao: `${categoria.modalidade.nome} · ${categoria.nome} · ${operacao.rotulo}: ${oQue}${operacao.motivo ? ` (${operacao.motivo})` : ''}.`.slice(0, 500),
       });
     }
     return resposta;
@@ -455,7 +660,7 @@ export class ChaveamentosService {
     const linhas = await this.prisma.placarAlteracao.findMany({
       where: { categoriaId: categoria.id },
       orderBy: [{ createdAt: 'desc' }, { versao: 'desc' }],
-      take: 500,
+      take: 2000,
     });
     // Linhas importadas guardaram só o id da partida: o nome vem da chave atual, quando a partida ainda existe.
     const ch = await this.prisma.chaveamento.findUnique({ where: { categoriaId }, include: INCLUIR });
@@ -474,6 +679,9 @@ export class ChaveamentosService {
       adminNome: l.adminNome,
       origem: l.origem,
       em: l.createdAt.toISOString(),
+      estadoAntes: (l.estadoAntes as EstadoPartida | null) ?? null,
+      estadoDepois: (l.estadoDepois as EstadoPartida | null) ?? null,
+      motivo: l.motivo ?? null,
     }));
   }
 
@@ -486,10 +694,10 @@ export class ChaveamentosService {
     const resposta = await this.transacao(async (tx) => {
       const row = await this.travar(tx, categoriaId);
       const estrutura = estruturaDe(row);
-      if (!estrutura) throw new BadRequestException('Faça o sorteio antes de marcar hora e quadra.');
+      if (!estrutura) throw new BadRequestException('Faça o sorteio antes de marcar hora e lugar.');
       const partida = partidasDaChave(montarChave(estrutura, placaresDe(row), this.nomes(row))).find((p) => p.id === partidaId);
       if (!partida) throw new NotFoundException('Partida não encontrada nesta chave.');
-      if (partida.situacao === 'folga') throw new BadRequestException('Essa partida é uma folga: não tem hora nem quadra.');
+      if (partida.situacao === 'folga') throw new BadRequestException('Essa partida é uma folga: não tem hora nem lugar.');
       const horario = textoAgenda(dto.horario, MAX_HORARIO_PARTIDA);
       const quadra = textoAgenda(dto.quadra, MAX_QUADRA_PARTIDA);
       const agenda = { ...agendaDe(row) };
@@ -587,7 +795,7 @@ export class ChaveamentosService {
 
   /**
    * Transação de escrita no chaveamento. READ COMMITTED de propósito: depois que `travar` pega a trava da categoria
-   * (SELECT ... FOR UPDATE), as leituras seguintes precisam ver o que outro mesário acabou de gravar. No REPEATABLE
+   * (SELECT ... FOR UPDATE), as leituras seguintes precisam ver o que outra pessoa acabou de gravar. No REPEATABLE
    * READ padrão do MySQL, a foto da transação pode ser tirada antes da trava, e aí a segunda gravação leria o placar
    * e a versão antigos (e sobrescreveria a primeira sem saber).
    */

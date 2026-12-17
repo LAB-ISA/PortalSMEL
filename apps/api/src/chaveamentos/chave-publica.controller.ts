@@ -1,15 +1,17 @@
-import { Controller, Get, Header, Param, UseGuards } from '@nestjs/common';
+import { Controller, Get, Header, Param, Sse, UseGuards, type MessageEvent } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { SkipThrottle } from '@nestjs/throttler';
 import type { AoVivoEvento, MinhaChave, VersaoAoVivo } from '@festival-de-verao/shared-types';
 import { ParseUuidPtPipe } from '../common/pipes/parse-uuid-pt.pipe';
+import type { Observable } from 'rxjs';
 import { CurrentUser } from '../users/decorators/current-user.decorator';
 import { UserJwtGuard } from '../users/guards/user-jwt.guard';
 import { AuthenticatedUser } from '../users/strategies/user-jwt.strategy';
 import { ChavePublicaService } from './chave-publica.service';
 
-// O site chega aqui sempre pelo IP do servidor do Next: sem limite por IP.
-@SkipThrottle()
+// Muita gente atrás do mesmo IP (Wi-Fi do ginásio, servidor do Next): sem limite de pedidos. São dois limites
+// (app.module), e `@SkipThrottle()` sozinho só dispensa o "default".
+@SkipThrottle({ default: true, ip: true })
 @ApiTags('Eventos')
 @Controller('eventos')
 export class AoVivoController {
@@ -28,6 +30,12 @@ export class AoVivoController {
   versao(@Param('slug') slug: string): Promise<VersaoAoVivo> {
     return this.chaves.versaoAoVivo(slug);
   }
+
+  @Sse(':slug/ao-vivo/avisos')
+  @ApiOperation({ summary: 'Aviso em tempo real (SSE): a versão do placar ao vivo, sempre que muda' })
+  avisos(@Param('slug') slug: string): Observable<MessageEvent> {
+    return this.chaves.avisos(slug);
+  }
 }
 
 @ApiTags('Inscrições')
@@ -38,7 +46,7 @@ export class MinhaChaveController {
   constructor(private readonly chaves: ChavePublicaService) {}
 
   @Get('minhas/:id/chave')
-  @ApiOperation({ summary: 'Minha chave: contra quem joga, hora e quadra, e o placar das partidas' })
+  @ApiOperation({ summary: 'Minha chave: contra quem joga, hora e lugar, e o placar das partidas' })
   minha(@CurrentUser() user: AuthenticatedUser, @Param('id', ParseUuidPtPipe) id: string): Promise<MinhaChave> {
     return this.chaves.minha(user.id, id);
   }

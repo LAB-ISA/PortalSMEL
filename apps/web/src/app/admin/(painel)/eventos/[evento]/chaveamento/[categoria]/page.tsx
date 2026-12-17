@@ -6,6 +6,7 @@ import { eventoDaRota } from "@/components/admin/areaEvento";
 import { GestaoChaveamento } from "@/components/admin/chaveamento/GestaoChaveamento";
 import { Icone } from "@/components/ui/Icone";
 import { buscarChaveamento } from "@/lib/api/chaveamento";
+import { exigirAdmin } from "@/lib/api/admin";
 import { ErroApi } from "@/lib/api/cliente";
 
 export const metadata: Metadata = { title: "Chaveamento" };
@@ -16,6 +17,7 @@ export default async function PaginaChaveamento({ params }: PageProps<"/admin/ev
   const { categoria } = await params;
   const { evento, token, base } = await eventoDaRota(params);
   if (!UUID.test(categoria)) notFound();
+  const { admin } = await exigirAdmin();
   const chave = await buscarChaveamento(token, categoria).catch((e: unknown) => {
     if (e instanceof ErroApi && (e.status === 404 || e.status === 400)) notFound();
     throw e;
@@ -29,7 +31,14 @@ export default async function PaginaChaveamento({ params }: PageProps<"/admin/ev
         <Icone nome="seta" tamanho={16} className="rotate-180" /> Todas as categorias
       </Link>
       <CabecalhoAdmin rotuloAcima={chave.modalidade} titulo={`Chaveamento · ${chave.categoria}`} />
-      <GestaoChaveamento inicial={chave} telao={`/admin/telao/${chave.categoriaId}`} checkin={`${base}/check-in`} resultados={`${base}/resultados`} />
+      <GestaoChaveamento
+        inicial={chave}
+        telao={`/admin/telao/${chave.categoriaId}`}
+        checkin={`${base}/check-in`}
+        resultados={`${base}/resultados`}
+        controle={`${base}/chaveamento/${chave.categoriaId}/partidas`}
+        ehAdmin={admin.role === "ADMIN"}
+      />
     </>
   );
 }

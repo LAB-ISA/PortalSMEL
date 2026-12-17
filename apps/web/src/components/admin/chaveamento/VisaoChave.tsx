@@ -1,4 +1,4 @@
-import type { Agenda, ChaveMontada, GrupoMontado, PartidaChave } from "@festival-de-verao/shared-types";
+import type { Agenda, ChaveMontada, GrupoMontado, PartidaChave, RegistrosPartidas } from "@festival-de-verao/shared-types";
 import { Icone } from "@/components/ui/Icone";
 import { quandoOnde } from "@/lib/chave-texto";
 import { cx } from "@/lib/estilos";
@@ -10,6 +10,8 @@ interface Props {
   chave: ChaveMontada;
   /** Hora e quadra de cada partida, quando já definidas. */
   agenda?: Agenda;
+  /** Estado registrado (pausada, em revisão). */
+  registros?: RegistrosPartidas;
   escala?: Escala;
   /** Painel: o que aparece no lugar do placar (o editor). Sem isto, só mostra. */
   acaoPartida?: (p: PartidaChave) => React.ReactNode;
@@ -46,7 +48,20 @@ function Lado({ p, lado, escala }: { p: PartidaChave; lado: "a" | "b"; escala: E
   );
 }
 
-export function CartaoPartida({ p, escala = "painel", acao, agenda }: { p: PartidaChave; escala?: Escala; acao?: React.ReactNode; agenda?: Agenda }) {
+export function CartaoPartida({
+  p,
+  escala = "painel",
+  acao,
+  agenda,
+  registros,
+}: {
+  p: PartidaChave;
+  escala?: Escala;
+  acao?: React.ReactNode;
+  agenda?: Agenda;
+  registros?: RegistrosPartidas;
+}) {
+  const estado = registros?.[p.id]?.estado;
   const quando = agenda?.[p.id] ? quandoOnde(agenda[p.id]) : "";
   return (
     <div
@@ -61,10 +76,12 @@ export function CartaoPartida({ p, escala = "painel", acao, agenda }: { p: Parti
         <span>
           {p.rotulo}
           {p.situacao === "folga" && " · folga, avança direto"}
+        {estado === "em_revisao" && " · em revisão"}
         </span>
         {p.situacao === "em_andamento" && (
           <span className="inline-flex items-center gap-1 rounded-full bg-pink-claro px-2 py-0.5 text-[11px] font-bold text-pink-profundo">
-            <span aria-hidden className="size-1.5 rounded-full bg-pink-escuro motion-safe:animate-pulse" /> Ao vivo
+            <span aria-hidden className={cx("size-1.5 rounded-full bg-pink-escuro", estado !== "pausada" && "motion-safe:animate-pulse")} />{" "}
+            {estado === "pausada" ? "Pausada" : "Ao vivo"}
           </span>
         )}
       </span>
@@ -121,7 +138,7 @@ export function TabelaGrupo({ g, escala = "painel" }: { g: GrupoMontado; escala?
 }
 
 /** Grupos (tabela e rodadas) e mata-mata (uma coluna por fase), para o painel e para o telão. */
-export function VisaoChave({ chave, agenda, escala = "painel", acaoPartida }: Props) {
+export function VisaoChave({ chave, agenda, registros, escala = "painel", acaoPartida }: Props) {
   const telao = escala === "telao";
   return (
     <div className="flex flex-col gap-6">
@@ -142,7 +159,7 @@ export function VisaoChave({ chave, agenda, escala = "painel", acaoPartida }: Pr
                   <h4 className="text-sm font-bold text-tinta-2">Rodada {r.numero}</h4>
                   <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
                     {r.partidas.map((p) => (
-                      <CartaoPartida key={p.id} p={p} agenda={agenda} acao={acaoPartida?.(p)} />
+                      <CartaoPartida key={p.id} p={p} agenda={agenda} registros={registros} acao={acaoPartida?.(p)} />
                     ))}
                   </div>
                 </div>
@@ -161,7 +178,7 @@ export function VisaoChave({ chave, agenda, escala = "painel", acaoPartida }: Pr
                 <h4 className={cx("font-bold text-tinta-2", telao ? "text-xl" : "text-sm")}>{f.nome}</h4>
                 <div className="flex flex-1 flex-col justify-around gap-3">
                   {f.partidas.map((p) => (
-                    <CartaoPartida key={p.id} p={p} agenda={agenda} escala={escala} acao={acaoPartida?.(p)} />
+                    <CartaoPartida key={p.id} p={p} agenda={agenda} registros={registros} escala={escala} acao={acaoPartida?.(p)} />
                   ))}
                 </div>
               </div>
