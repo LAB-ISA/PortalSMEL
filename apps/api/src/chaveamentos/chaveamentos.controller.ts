@@ -19,8 +19,7 @@ import {
   SortearChaveamentoDto,
   SubstituirParticipanteDto,
   VersaoPlacarQueryDto,
-  AcaoPartidaDto,
-} from './chaveamentos.dto';
+  AcaoPartidaDto, RegrasSetsDto } from './chaveamentos.dto';
 import { ChaveamentosService } from './chaveamentos.service';
 
 // O gestor só vê e mexe no chaveamento das modalidades que coordena (checado no serviço).
@@ -53,6 +52,16 @@ export class ChaveamentosController {
     @CurrentAdmin() admin: AuthenticatedAdmin,
   ): Promise<ChaveamentoAdmin> {
     return this.chaveamentos.sortear(id, dto, admin);
+  }
+
+  @Put('categorias/:id/chaveamento/regras')
+  @ApiOperation({ summary: 'Define se as partidas são em sets ou por pontos corridos (antes do primeiro placar)' })
+  salvarRegras(
+    @Param('id', ParseUuidPtPipe) id: string,
+    @Body() dto: RegrasSetsDto,
+    @CurrentAdmin() admin: AuthenticatedAdmin,
+  ): Promise<ChaveamentoAdmin> {
+    return this.chaveamentos.salvarRegras(id, dto, admin);
   }
 
   @Post('categorias/:id/chaveamento/participantes')

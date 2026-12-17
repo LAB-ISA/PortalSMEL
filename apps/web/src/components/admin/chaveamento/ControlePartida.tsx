@@ -10,6 +10,11 @@ import {
   type AlteracaoPlacar,
   type ChaveamentoAdmin,
   type Placar,
+  numerosDoPlacar,
+  partidaDecidida,
+  pontuarSets,
+  resumoDosSets,
+  textoDasRegras,
 } from "@festival-de-verao/shared-types";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import {
@@ -21,6 +26,7 @@ import {
 } from "@/app/admin/(painel)/acoes-chaveamento";
 import { Icone } from "@/components/ui/Icone";
 import { botao, cx } from "@/lib/estilos";
+import { CamposSets, placarDosCampos, textoDosSets, type TextoSets } from "./CamposSets";
 import { CLASSE_ESTADO_PARTIDA } from "./estadoPartida";
 import { HistoricoPartida } from "./HistoricoPartida";
 
@@ -83,8 +89,8 @@ export function ControlePartida({ inicial, partidaId, evento, adminId, ehAdmin }
   const agenda = c.agenda[partidaId];
 
   // O que a tela mostra enquanto os toques ainda estão a caminho do servidor.
-  const [previa, setPrevia] = useState<{ a: number; b: number } | null>(null);
-  const fila = useRef<{ a: number; b: number }[]>([]);
+  const [previa, setPrevia] = useState<Placar | null>(null);
+  const fila = useRef<Placar[]>([]);
   const rodando = useRef(false);
   const versaoRef = useRef(versao);
   useEffect(() => {
@@ -123,8 +129,7 @@ export function ControlePartida({ inicial, partidaId, evento, adminId, ehAdmin }
     rodando.current = true;
     setEnviando(true);
     while (fila.current.length) {
-      const alvo = fila.current.shift()!;
-      const placar: Placar = { ...alvo, desempate: null, penaltis: null, finalizada: false };
+      const placar = fila.current.shift()!;
       const id = novoId();
       const ok = await enviar(() => salvarPlacarChave(c.categoriaId, partidaId, placar, versaoRef.current, id));
       if (!ok) fila.current = [];
@@ -134,11 +139,21 @@ export function ControlePartida({ inicial, partidaId, evento, adminId, ehAdmin }
     setPrevia(null);
   }
 
-  const placarNaTela = previa ?? (p?.placar ? { a: p.placar.a, b: p.placar.b } : { a: 0, b: 0 });
+  const regras = c.estrutura?.regras ?? null;
+  const base: Placar = previa ?? p?.placar ?? { a: 0, b: 0, desempate: null, finalizada: false };
+  // Em sets, os números grandes são os pontos do set em disputa.
+  const placarNaTela = numerosDoPlacar(regras && base.finalizada === false ? { ...base, atual: base.atual ?? (partidaDecidida(regras, base) ? null : { a: 0, b: 0 }) } : base);
+  const decidida = !!regras && partidaDecidida(regras, base);
+
+  function proximo(lado: "a" | "b", delta: -1 | 1): Placar | null {
+    if (regras) return pontuarSets(regras, base, lado, delta);
+    const valor = Math.min(999, Math.max(0, base[lado] + delta));
+    return valor === base[lado] ? null : { a: base.a, b: base.b, [lado]: valor, desempate: null, penaltis: null, finalizada: false };
+  }
 
   function pontuar(lado: "a" | "b", delta: -1 | 1) {
-    const novo = { ...placarNaTela, [lado]: Math.min(999, Math.max(0, placarNaTela[lado] + delta)) };
-    if (novo[lado] === placarNaTela[lado]) return;
+    const novo = proximo(lado, delta);
+    if (!novo) return;
     setPrevia(novo);
     fila.current.push(novo);
     void esvaziarFila();
@@ -181,30 +196,35 @@ export function ControlePartida({ inicial, partidaId, evento, adminId, ehAdmin }
   const [desempate, setDesempate] = useState({ a: "", b: "" });
   const [correcao, setCorrecao] = useState({ a: "", b: "", da: "", db: "", motivo: "" });
   const [corrigindo, setCorrigindo] = useState(false);
+  const [setsCorretos, setSetsCorretos] = useState<TextoSets>([]);
 
   if (!p) return <p className="cartao p-4 text-sm text-tinta-2">Esta partida não existe mais: o sorteio pode ter sido refeito.</p>;
 
   const semAdversario = p.situacao === "aguardando" || p.situacao === "folga";
-  const empate = !!p.eliminatoria && placarNaTela.a === placarNaTela.b;
+  const empate = !regras && !!p.eliminatoria && placarNaTela.a === placarNaTela.b;
   const desempateOk = inteiro(desempate.a) && inteiro(desempate.b) && desempate.a !== desempate.b;
 
   async function finalizar() {
     const penaltis = empate ? { a: Number(desempate.a), b: Number(desempate.b) } : null;
-    if (!window.confirm(`Finalizar a partida com ${p!.a.nome} ${placarNaTela.a} x ${placarNaTela.b} ${p!.b.nome}?`)) return;
-    await agir("finalizar", {
-      placar: { ...placarNaTela, penaltis, desempate: penaltis ? (penaltis.a > penaltis.b ? "a" : "b") : null, finalizada: true },
-    });
+    const placar: Placar = regras
+      ? { ...base, atual: null, finalizada: true }
+      : { ...placarNaTela, penaltis, desempate: penaltis ? (penaltis.a > penaltis.b ? "a" : "b") : null, finalizada: true };
+    if (!window.confirm(`Finalizar a partida com ${p!.a.nome} ${placar.a} x ${placar.b} ${p!.b.nome}?`)) return;
+    await agir("finalizar", { placar });
   }
 
-  const correcaoEmpate = !!p.eliminatoria && inteiro(correcao.a) && Number(correcao.a) === Number(correcao.b);
-  const correcaoOk =
-    inteiro(correcao.a) && inteiro(correcao.b) && (!correcaoEmpate || (inteiro(correcao.da) && inteiro(correcao.db) && correcao.da !== correcao.db)) && (ehAdmin || correcao.motivo.trim().length > 0);
+  const correcaoSets = regras ? placarDosCampos(regras, setsCorretos) : null;
+  const correcaoEmpate = !regras && !!p.eliminatoria && inteiro(correcao.a) && Number(correcao.a) === Number(correcao.b);
+  const numerosOk = regras
+    ? !!correcaoSets
+    : inteiro(correcao.a) && inteiro(correcao.b) && (!correcaoEmpate || (inteiro(correcao.da) && inteiro(correcao.db) && correcao.da !== correcao.db));
+  const correcaoOk = numerosOk && (ehAdmin || correcao.motivo.trim().length > 0);
 
   async function corrigir(e: React.FormEvent) {
     e.preventDefault();
     if (!correcaoOk) return;
     const penaltis = correcaoEmpate ? { a: Number(correcao.da), b: Number(correcao.db) } : null;
-    const placar: Placar = {
+    const placar: Placar = correcaoSets ?? {
       a: Number(correcao.a),
       b: Number(correcao.b),
       penaltis,
@@ -229,10 +249,10 @@ export function ControlePartida({ inicial, partidaId, evento, adminId, ehAdmin }
         </span>
         {estado === "em_andamento" && controlo && (
           <>
-            <button type="button" className={cx(botao("principal", "lg"), "min-h-20 w-full text-2xl")} disabled={!online} onClick={() => pontuar(qual, 1)}>
+            <button type="button" className={cx(botao("principal", "lg"), "min-h-20 w-full text-2xl")} disabled={!online || decidida} onClick={() => pontuar(qual, 1)}>
               +1<span className="sr-only"> ponto para {nome}</span>
             </button>
-            <button type="button" className={cx(botao("secundario"), "w-full")} disabled={!online || placarNaTela[qual] <= 0} onClick={() => pontuar(qual, -1)}>
+            <button type="button" className={cx(botao("secundario"), "w-full")} disabled={!online || !proximo(qual, -1)} onClick={() => pontuar(qual, -1)}>
               −1<span className="sr-only"> ponto de {nome}</span>
             </button>
           </>
@@ -283,6 +303,19 @@ export function ControlePartida({ inicial, partidaId, evento, adminId, ehAdmin }
           {lado("a")}
           {lado("b")}
         </div>
+        {regras && (
+          <p className="text-center text-sm font-semibold text-tinta-2" aria-live="polite">
+            {textoDasRegras(regras)}
+            {estado !== "programada" && base.finalizada === false && (
+              <span className="mt-1 block text-lg font-bold text-marinho">
+                {`Sets ${base.a} × ${base.b}`}
+                {!!base.sets?.length && ` (${base.sets.map((s) => `${s.a}-${s.b}`).join(", ")})`}
+              </span>
+            )}
+            {base.finalizada !== false && !!base.sets?.length && <span className="mt-1 block text-lg font-bold text-marinho">{resumoDosSets(base)}</span>}
+            {decidida && base.finalizada === false && <span className="mt-1 block text-verde-escuro">Jogo decidido: toque em Finalizar.</span>}
+          </p>
+        )}
         {p.placar?.penaltis && (
           <p className="text-center text-sm text-tinta-2">
             Desempate: {p.placar.penaltis.a} × {p.placar.penaltis.b}
@@ -355,7 +388,7 @@ export function ControlePartida({ inicial, partidaId, evento, adminId, ehAdmin }
                   <Icone nome="pausar" tamanho={20} /> Pausar
                 </button>
               )}
-              <button type="button" className={botao("principal", "lg")} disabled={travado || (empate && !desempateOk)} onClick={() => void finalizar()}>
+              <button type="button" className={botao("principal", "lg")} disabled={travado || (empate && !desempateOk) || (!!regras && !decidida)} onClick={() => void finalizar()}>
                 <Icone nome="check" tamanho={20} /> Finalizar
               </button>
             </div>
@@ -392,11 +425,15 @@ export function ControlePartida({ inicial, partidaId, evento, adminId, ehAdmin }
         {estado === "finalizada" &&
           (corrigindo ? (
             <form className="flex flex-col gap-3 border-t border-linha pt-3" onSubmit={corrigir}>
+              {regras ? (
+                <CamposSets regras={regras} nomes={{ a: p.a.nome, b: p.b.nome }} valor={setsCorretos} mudar={setSetsCorretos} />
+              ) : (
               <div className="flex items-center justify-center gap-2">
                 <input aria-label={`Placar correto de ${p.a.nome}`} inputMode="numeric" className="campo w-24 text-center text-lg font-bold" value={correcao.a} onChange={(e) => setCorrecao({ ...correcao, a: e.target.value })} />
                 <span aria-hidden>×</span>
                 <input aria-label={`Placar correto de ${p.b.nome}`} inputMode="numeric" className="campo w-24 text-center text-lg font-bold" value={correcao.b} onChange={(e) => setCorrecao({ ...correcao, b: e.target.value })} />
               </div>
+              )}
               {correcaoEmpate && (
                 <div className="flex items-center justify-center gap-2 text-sm">
                   Desempate
@@ -421,7 +458,10 @@ export function ControlePartida({ inicial, partidaId, evento, adminId, ehAdmin }
               </div>
             </form>
           ) : (
-            <button type="button" className={cx(botao("secundario"), "self-start")} onClick={() => setCorrigindo(true)}>
+            <button type="button" className={cx(botao("secundario"), "self-start")} onClick={() => {
+              setSetsCorretos(textoDosSets(p.placar?.sets));
+              setCorrigindo(true);
+            }}>
               <Icone nome="editar" tamanho={18} /> {ehAdmin ? "Corrigir placar" : "Solicitar correção"}
             </button>
           ))}

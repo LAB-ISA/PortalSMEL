@@ -170,7 +170,8 @@ export interface PartidaMinhaChave {
   adversarioDefinido: boolean;
   situacao: PartidaChave['situacao'];
   /** Placar do ponto de vista do atleta (`meu` x `dele`). */
-  placar: { meu: number; dele: number; meuDesempate: number | null; deleDesempate: number | null } | null;
+  /** `sets` (partidas em sets): os pontos de cada set, os do atleta primeiro; `meu` x `dele` contam os sets. */
+  placar: { meu: number; dele: number; meuDesempate: number | null; deleDesempate: number | null; sets?: string } | null;
   resultado: 'venceu' | 'perdeu' | 'empatou' | null;
   horario: string | null;
   quadra: string | null;
@@ -218,6 +219,9 @@ export function minhaChaveDaChave(
             dele: p.placar[euSouA ? 'b' : 'a'],
             meuDesempate: pen ? pen[eu] : null,
             deleDesempate: pen ? pen[euSouA ? 'b' : 'a'] : null,
+            ...(p.placar.sets
+              ? { sets: [...p.placar.sets, ...(p.placar.atual ? [p.placar.atual] : [])].map((s) => `${s[eu]}-${s[euSouA ? 'b' : 'a']}`).join(', ') }
+              : {}),
           }
         : null,
       resultado: p.situacao !== 'encerrada' ? null : p.vencedor === eu ? 'venceu' : p.vencedor ? 'perdeu' : 'empatou',

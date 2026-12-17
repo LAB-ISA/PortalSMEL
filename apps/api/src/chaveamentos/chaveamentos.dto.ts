@@ -1,18 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform, Type } from 'class-transformer';
-import {
-  IsBoolean,
-  IsIn,
-  IsInt,
-  IsNotEmpty,
-  IsOptional,
-  IsString,
-  IsUUID,
-  Max,
-  MaxLength,
-  Min,
-  ValidateNested,
-} from 'class-validator';
+import { IsBoolean, IsIn, IsInt, IsNotEmpty, IsOptional, IsString, IsUUID, Max, MaxLength, Min, ValidateNested, ArrayMaxSize, IsArray } from 'class-validator';
 import {
   FORMATOS_CHAVEAMENTO,
   MAX_HORARIO_PARTIDA,
@@ -71,6 +59,51 @@ export class AtualizarParticipanteChaveDto {
   situacao?: 'NO_SORTEIO' | 'ESPERA';
 }
 
+export class PontosSetDto {
+  @ApiProperty({ example: 21 })
+  @IsInt({ message: 'Os pontos do set precisam ser um número inteiro.' })
+  @Min(0, { message: 'Os pontos do set não podem ser negativos.' })
+  @Max(999, { message: 'Os pontos do set vão até 999.' })
+  a!: number;
+
+  @ApiProperty({ example: 18 })
+  @IsInt({ message: 'Os pontos do set precisam ser um número inteiro.' })
+  @Min(0, { message: 'Os pontos do set não podem ser negativos.' })
+  @Max(999, { message: 'Os pontos do set vão até 999.' })
+  b!: number;
+}
+
+export class RegrasSetsDto {
+  @ApiProperty({ description: 'False = pontos corridos (os outros campos são ignorados).' })
+  @IsBoolean({ message: 'Informe se a partida é em sets.' })
+  emSets!: boolean;
+
+  @ApiPropertyOptional({ example: 3 })
+  @IsOptional()
+  @IsInt({ message: 'Número de sets inválido.' })
+  melhorDe?: number;
+
+  @ApiPropertyOptional({ example: 21 })
+  @IsOptional()
+  @IsInt({ message: 'Pontos do set inválidos.' })
+  pontos?: number;
+
+  @ApiPropertyOptional({ example: 15 })
+  @IsOptional()
+  @IsInt({ message: 'Pontos do set decisivo inválidos.' })
+  pontosDecisivo?: number;
+
+  @ApiPropertyOptional({ example: 2 })
+  @IsOptional()
+  @IsInt({ message: 'Vantagem inválida.' })
+  vantagem?: number;
+
+  @ApiPropertyOptional({ example: 7, nullable: true })
+  @IsOptional()
+  @IsInt({ message: 'Teto inválido.' })
+  teto?: number | null;
+}
+
 export class PlacarDto {
   @ApiProperty({ example: 2 })
   @IsInt({ message: 'O placar precisa ser um número inteiro.' })
@@ -107,6 +140,20 @@ export class PlacarDto {
   @IsOptional()
   @IsBoolean({ message: 'Informe se a partida foi finalizada.' })
   finalizada?: boolean;
+
+  @ApiPropertyOptional({ type: [PontosSetDto], description: 'Sets encerrados (categorias com sets).' })
+  @IsOptional()
+  @IsArray({ message: 'Sets inválidos.' })
+  @ArrayMaxSize(5, { message: 'São no máximo 5 sets.' })
+  @ValidateNested({ each: true })
+  @Type(() => PontosSetDto)
+  sets?: PontosSetDto[];
+
+  @ApiPropertyOptional({ type: PontosSetDto, nullable: true, description: 'Set em disputa.' })
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => PontosSetDto)
+  atual?: PontosSetDto | null;
 
   @ApiPropertyOptional({ example: 2, description: 'Versão da partida que estava na tela. Diferente da atual (ou ausente) = 409.' })
   @IsOptional()

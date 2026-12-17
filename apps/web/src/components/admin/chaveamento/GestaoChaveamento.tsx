@@ -14,6 +14,7 @@ import {
   type AlteracaoPlacar,
   type Placar,
   type RegistroPartida,
+  type RegrasSets,
 } from "@festival-de-verao/shared-types";
 import Link from "next/link";
 import { useMemo, useState, useTransition } from "react";
@@ -27,10 +28,13 @@ import {
   sortearChave,
   substituirParticipanteChave,
   type ResultadoAcaoChave,
+  salvarRegrasChave,
 } from "@/app/admin/(painel)/acoes-chaveamento";
 import { Icone } from "@/components/ui/Icone";
 import { botao, cx } from "@/lib/estilos";
 import { HistoricoPartida } from "@/components/admin/chaveamento/HistoricoPartida";
+import { CamposSets, placarDosCampos, textoDosSets } from "./CamposSets";
+import { FormaDeDisputa } from "./FormaDeDisputa";
 import { VisaoChave } from "./VisaoChave";
 
 interface Props {
@@ -224,6 +228,16 @@ export function GestaoChaveamento({ inicial, telao, checkin, resultados, control
         )}
       </section>
 
+      {sorteado && (
+        <FormaDeDisputa
+          key={JSON.stringify(c.estrutura!.regras ?? null)}
+          regras={c.estrutura!.regras ?? null}
+          travado={c.travado}
+          ocupado={ocupado}
+          salvar={(regras) => executar(() => salvarRegrasChave(c.categoriaId, regras))}
+        />
+      )}
+
       {/* Participantes */}
       <section aria-labelledby="titulo-participantes" className="cartao flex flex-col gap-4 p-4 sm:p-5">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -414,6 +428,7 @@ export function GestaoChaveamento({ inicial, telao, checkin, resultados, control
                   controle={controle}
                   ocupado={ocupado}
                   salvar={(pl, versao, depois) => salvarPlacar(p.id, pl, versao, depois)}
+                  regras={c.estrutura?.regras ?? null}
                 />
                 <HistoricoPartida p={p} historico={historico} carregar={carregarHistorico} />
               </>
@@ -536,7 +551,9 @@ function EditorPlacar({
   controle,
   ocupado,
   salvar,
+  regras,
 }: {
+  regras: RegrasSets | null;
   p: PartidaChave;
   registro: RegistroPartida | undefined;
   ehAdmin: boolean;
@@ -545,6 +562,7 @@ function EditorPlacar({
   salvar: (placar: Placar | null, versao: number, depois?: () => void) => void;
 }) {
   const [aberto, setAberto] = useState(false);
+  const [sets, setSets] = useState(() => textoDosSets(p.placar?.sets));
   const [a, setA] = useState(p.placar ? String(p.placar.a) : "");
   const [b, setB] = useState(p.placar ? String(p.placar.b) : "");
   const [da, setDa] = useState(p.placar?.penaltis ? String(p.placar.penaltis.a) : "");
@@ -560,7 +578,13 @@ function EditorPlacar({
   const pedeDesempate = p.eliminatoria && valido && Number(a) === Number(b);
   const desempatePreenchido = inteiro(da) && inteiro(db) && Number(da) !== Number(db);
 
+  const emSets = regras ? placarDosCampos(regras, sets) : null;
+
   function enviar() {
+    if (regras) {
+      if (emSets) salvar(emSets, registro?.versao ?? 0, () => setAberto(false));
+      return;
+    }
     if (!valido || (pedeDesempate && !desempatePreenchido)) return;
     const penaltis = pedeDesempate ? { a: Number(da), b: Number(db) } : null;
     salvar(
@@ -580,6 +604,7 @@ A partida volta a ficar sem placar, sai do placar ao vivo e dos resultados. A ex
       setB("");
       setDa("");
       setDb("");
+      setSets([]);
       setAberto(false);
     });
   }
@@ -615,6 +640,9 @@ A partida volta a ficar sem placar, sai do placar ao vivo e dos resultados. A ex
         enviar();
       }}
     >
+      {regras ? (
+        <CamposSets regras={regras} nomes={{ a: p.a.nome, b: p.b.nome }} valor={sets} mudar={setSets} />
+      ) : (
       <div className="flex items-center gap-2">
         <input aria-label={`Placar de ${p.a.nome}`} type="number" min={0} max={999} className="campo w-20 text-center font-bold" value={a} onChange={(e) => setA(e.target.value)} />
         <span aria-hidden className="font-semibold text-tinta-3">
@@ -622,7 +650,8 @@ A partida volta a ficar sem placar, sai do placar ao vivo e dos resultados. A ex
         </span>
         <input aria-label={`Placar de ${p.b.nome}`} type="number" min={0} max={999} className="campo w-20 text-center font-bold" value={b} onChange={(e) => setB(e.target.value)} />
       </div>
-      {pedeDesempate && (
+      )}
+      {!regras && pedeDesempate && (
         <fieldset className="flex flex-col gap-1">
           <legend className="text-xs font-semibold text-tinta-2">Empate: placar do desempate (obrigatório)</legend>
           <div className="flex items-center gap-2">
@@ -633,7 +662,7 @@ A partida volta a ficar sem placar, sai do placar ao vivo e dos resultados. A ex
         </fieldset>
       )}
       <div className="flex flex-wrap gap-2">
-        <button type="submit" className={botao("principal", "sm")} disabled={ocupado || !valido || (pedeDesempate && !desempatePreenchido)}>
+        <button type="submit" className={botao("principal", "sm")} disabled={ocupado || (regras ? !emSets : !valido || (pedeDesempate && !desempatePreenchido))}>
           {encerrada ? "Salvar correção" : "Salvar resultado"}
         </button>
         {encerrada && (

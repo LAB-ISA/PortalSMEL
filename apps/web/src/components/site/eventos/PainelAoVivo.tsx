@@ -1,6 +1,6 @@
 "use client";
 
-import { ROTULO_ESTADO_PARTIDA, type AoVivoCategoria, type AoVivoEvento, type Modalidade, type PartidaPublica } from "@festival-de-verao/shared-types";
+import { ROTULO_ESTADO_PARTIDA, type AoVivoCategoria, type AoVivoEvento, type Modalidade, type PartidaPublica, numerosDoPlacar, resumoDosSets } from "@festival-de-verao/shared-types";
 import { PictogramaModalidade } from "@/components/site/PictogramaModalidade";
 import { Icone } from "@/components/ui/Icone";
 import { placarTexto, quandoOnde } from "@/lib/chave-texto";
@@ -37,13 +37,14 @@ function Placar({ p, cores }: { p: PartidaPublica; cores: Cores }) {
         <span className={cx(nome, "text-right")}>{p.a}</span>
         {p.placar ? (
           <span className="flex items-center gap-1.5 sm:gap-2">
-            <span className={caixa}>{p.placar.a}</span> <span className="text-xl font-bold sm:text-3xl">×</span> <span className={caixa}>{p.placar.b}</span>
+            <span className={caixa}>{numerosDoPlacar(p.placar).a}</span> <span className="text-xl font-bold sm:text-3xl">×</span> <span className={caixa}>{numerosDoPlacar(p.placar).b}</span>
           </span>
         ) : (
           <span className="text-3xl font-bold">×</span>
         )}
         <span className={nome}>{p.b}</span>
       </div>
+      {p.placar && resumoDosSets(p.placar) && <p className="text-sm font-semibold tabular-nums">{resumoDosSets(p.placar)}</p>}
     </li>
   );
 }

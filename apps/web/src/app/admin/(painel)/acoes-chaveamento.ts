@@ -1,6 +1,6 @@
 "use server";
 
-import { ACOES_PARTIDA, type AcaoPartida, type AlteracaoPlacar, type ChaveamentoAdmin, type ConfigSorteio, type Placar } from "@festival-de-verao/shared-types";
+import { ACOES_PARTIDA, type AcaoPartida, type AlteracaoPlacar, type ChaveamentoAdmin, type ConfigSorteio, type Placar, type RegrasSets } from "@festival-de-verao/shared-types";
 import { exigirAdmin } from "@/lib/api/admin";
 import { api, ErroApi } from "@/lib/api/cliente";
 
@@ -67,6 +67,7 @@ function corpoDoPlacar(placar: Placar) {
     a: placar.a,
     b: placar.b,
     finalizada: placar.finalizada ?? true,
+    ...(placar.sets || placar.atual ? { sets: placar.sets ?? [], atual: placar.atual ?? null } : {}),
     ...(placar.penaltis ? { desempateA: placar.penaltis.a, desempateB: placar.penaltis.b } : { desempate: placar.desempate }),
   };
 }
@@ -174,6 +175,12 @@ export async function historicoPlacarChave(categoriaId: string): Promise<{ ok: b
 export async function substituirParticipanteChave(categoriaId: string, saiId: string, entraId: string): Promise<ResultadoAcaoChave> {
   if (!UUID.test(categoriaId) || !UUID.test(saiId) || !UUID.test(entraId)) return invalido;
   return chamar(`${categoria(categoriaId)}/substituicao`, "POST", { saiId, entraId }, "Substituição feita.");
+}
+
+/** Sets ou pontos corridos (null). Só antes do primeiro placar. */
+export async function salvarRegrasChave(categoriaId: string, regras: RegrasSets | null): Promise<ResultadoAcaoChave> {
+  if (!UUID.test(categoriaId)) return invalido;
+  return chamar(`${categoria(categoriaId)}/regras`, "PUT", regras ? { emSets: true, ...regras } : { emSets: false }, "Forma de disputa salva.");
 }
 
 /** Hora e lugar de uma partida (os dois vazios tiram). Aparecem na "Minha chave", no placar ao vivo e no telão. */

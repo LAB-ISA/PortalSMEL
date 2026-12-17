@@ -1,6 +1,6 @@
 "use client";
 
-import { estadoAtual, montarChave, partidasDaChave, type ChaveamentoAdmin, type EstadoPartida } from "@festival-de-verao/shared-types";
+import { estadoAtual, montarChave, partidasDaChave, type ChaveamentoAdmin, type EstadoPartida, numerosDoPlacar, resumoDosSets } from "@festival-de-verao/shared-types";
 import { useMemo } from "react";
 import { Icone } from "@/components/ui/Icone";
 import { cx } from "@/lib/estilos";
@@ -68,7 +68,7 @@ export function TelaoPartida({ inicial, partidaId, evento, children }: Props) {
           vencedor && vencedor !== qual && "opacity-60",
         )}
       >
-        {placar ? placar[qual] : "–"}
+        {placar ? numerosDoPlacar(placar)[qual] : "–"}
       </p>
       <p className="flex min-h-[1.5em] items-center gap-2 text-[clamp(1rem,3vh,2.25rem)] font-bold uppercase tracking-widest text-amarelo">
         {vencedor === qual && (
@@ -111,7 +111,7 @@ export function TelaoPartida({ inicial, partidaId, evento, children }: Props) {
       </div>
 
       <p className="min-h-[1.5em] text-center text-[clamp(1rem,3.5vh,2.5rem)] font-bold">
-        {penaltis ? `Desempate: ${penaltis.a} × ${penaltis.b}` : semConexao ? "Sem conexão: mostrando o último placar" : ""}
+        {semConexao ? "Sem conexão: mostrando o último placar" : penaltis ? `Desempate: ${penaltis.a} × ${penaltis.b}` : placar ? resumoDosSets(placar) : ""}
       </p>
 
       <BotaoTelaCheia cheia={cheia} />

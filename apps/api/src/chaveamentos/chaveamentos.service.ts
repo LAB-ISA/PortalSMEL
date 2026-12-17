@@ -15,6 +15,8 @@ import {
   substituirNaEstrutura,
   validarConfigSorteio,
   validarPlacar,
+  textoDasRegras,
+  validarRegrasSets,
   textoAgenda,
   placarFinal,
   textoDoPlacar,
@@ -58,8 +60,7 @@ import {
   partidaIdValido,
   PlacarDto,
   SortearChaveamentoDto,
-  SubstituirParticipanteDto,
-} from './chaveamentos.dto';
+  SubstituirParticipanteDto, RegrasSetsDto } from './chaveamentos.dto';
 
 type Tx = Prisma.TransactionClient;
 
@@ -302,6 +303,36 @@ export class ChaveamentosService {
     });
   }
 
+  // ---------- sets ----------
+
+  /** Como as partidas da categoria são disputadas. Só muda antes do primeiro placar. */
+  async salvarRegras(categoriaId: string, dto: RegrasSetsDto, admin: AuthenticatedAdmin) {
+    const categoria = await this.categoria(categoriaId, admin);
+    const regras = dto.emSets
+      ? { melhorDe: dto.melhorDe ?? 0, pontos: dto.pontos ?? 0, pontosDecisivo: dto.pontosDecisivo ?? 0, vantagem: dto.vantagem ?? 0, teto: dto.teto ?? null }
+      : null;
+    const erros = regras ? validarRegrasSets(regras) : [];
+    if (erros.length) throw new BadRequestException(erros);
+    const resposta = await this.transacao(async (tx) => {
+      const row = await this.travar(tx, categoriaId);
+      const estrutura = estruturaDe(row);
+      if (!estrutura) throw new BadRequestException('Faça o sorteio antes de escolher a forma de disputa.');
+      if (Object.keys(placaresDe(row)).length) {
+        throw new ConflictException('A chave já tem placar: a forma de disputa não pode mais mudar.');
+      }
+      await tx.chaveamento.update({ where: { id: row.id }, data: { estrutura: { ...estrutura, regras } as unknown as Prisma.InputJsonValue } });
+      return this.mapear(categoria, await this.recarregar(tx, row.id));
+    });
+    this.aoVivo.invalidar(categoria.modalidade.evento.slug);
+    await this.historico.registrar(admin, {
+      tipo: 'chaveamento_regras',
+      alvo: 'categoria',
+      alvoId: categoriaId,
+      descricao: `${categoria.modalidade.nome} · ${categoria.nome}: ${textoDasRegras(regras)}.`.slice(0, 500),
+    });
+    return resposta;
+  }
+
   // ---------- sorteio ----------
 
   async sortear(categoriaId: string, dto: SortearChaveamentoDto, admin: AuthenticatedAdmin) {
@@ -321,6 +352,8 @@ export class ChaveamentosService {
       if (erros.length) throw new BadRequestException(erros);
 
       const estrutura = sortear(noSorteio.map((p) => ({ id: p.id, cabecaDeChave: p.cabecaDeChave })), config);
+      // Refazer o sorteio não muda o regulamento.
+      estrutura.regras = estruturaDe(row)?.regras ?? null;
       await tx.chaveamento.update({
         where: { id: row.id },
         data: {
@@ -961,6 +994,10 @@ export function contextoDosJogos(
 /** Placar do pedido: com placar do desempate, o vencedor do desempate sai dele. */
 function placarDoDto(dto: PlacarDto): Placar {
   const finalizada = dto.finalizada ?? true;
+  if (dto.sets || dto.atual) {
+    const sets = (dto.sets ?? []).map((s) => ({ a: s.a, b: s.b }));
+    return { a: dto.a, b: dto.b, desempate: null, penaltis: null, finalizada, sets, atual: dto.atual ? { a: dto.atual.a, b: dto.atual.b } : null };
+  }
   if (dto.desempateA != null && dto.desempateB != null) {
     return {
       a: dto.a,
