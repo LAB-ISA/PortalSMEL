@@ -1,13 +1,11 @@
 "use client";
 
 import { estadoAtual, montarChave, partidasDaChave, type ChaveamentoAdmin, type EstadoPartida } from "@festival-de-verao/shared-types";
-import { useEffect, useMemo, useState } from "react";
-import { conferirPartidaChave } from "@/app/admin/(painel)/acoes-chaveamento";
+import { useMemo } from "react";
 import { Icone } from "@/components/ui/Icone";
 import { cx } from "@/lib/estilos";
-
-/** O aviso em tempo real atualiza na hora; esta consulta cobre quando ele cai. */
-const CONFERIR_MS = 5_000;
+import { BotaoTelaCheia } from "./BotaoTelaCheia";
+import { useTelao } from "./useTelao";
 
 const SELO: Record<EstadoPartida, { texto: string; classe: string }> = {
   programada: { texto: "A seguir", classe: "bg-white text-marinho" },
@@ -26,53 +24,7 @@ interface Props {
 }
 
 export function TelaoPartida({ inicial, partidaId, evento, children }: Props) {
-  const [c, setC] = useState(inicial);
-  const [semConexao, setSemConexao] = useState(false);
-  const [cheia, setCheia] = useState(false);
-
-  useEffect(() => {
-    let parado = false;
-    let conferindo = false;
-    async function conferir() {
-      if (conferindo || document.visibilityState !== "visible") return;
-      conferindo = true;
-      const nova = await conferirPartidaChave(inicial.categoriaId, partidaId, false).catch(() => null);
-      conferindo = false;
-      if (parado) return;
-      // Sem resposta, o último placar continua na tela.
-      setSemConexao(!nova);
-      if (nova) setC(nova);
-    }
-    const id = window.setInterval(conferir, CONFERIR_MS);
-    const avisos = typeof EventSource === "undefined" ? null : new EventSource(`/ao-vivo/${encodeURIComponent(inicial.eventoSlug)}/avisos`);
-    if (avisos) avisos.onmessage = () => void conferir();
-    return () => {
-      parado = true;
-      window.clearInterval(id);
-      avisos?.close();
-    };
-  }, [inicial.categoriaId, inicial.eventoSlug, partidaId]);
-
-  // A TV não pode apagar no meio do jogo.
-  useEffect(() => {
-    let trava: WakeLockSentinel | null = null;
-    const pedir = () => {
-      if (document.visibilityState !== "visible") return;
-      navigator.wakeLock?.request("screen").then(
-        (t) => (trava = t),
-        () => undefined,
-      );
-    };
-    const aoMudar = () => setCheia(!!document.fullscreenElement);
-    pedir();
-    document.addEventListener("visibilitychange", pedir);
-    document.addEventListener("fullscreenchange", aoMudar);
-    return () => {
-      document.removeEventListener("visibilitychange", pedir);
-      document.removeEventListener("fullscreenchange", aoMudar);
-      void trava?.release().catch(() => undefined);
-    };
-  }, []);
+  const { chave: c, semConexao, cheia } = useTelao(inicial);
 
   const p = useMemo(() => {
     if (!c.estrutura) return undefined;
@@ -162,15 +114,7 @@ export function TelaoPartida({ inicial, partidaId, evento, children }: Props) {
         {penaltis ? `Desempate: ${penaltis.a} × ${penaltis.b}` : semConexao ? "Sem conexão: mostrando o último placar" : ""}
       </p>
 
-      {!cheia && (
-        <button
-          type="button"
-          onClick={() => void document.documentElement.requestFullscreen?.().catch(() => undefined)}
-          className="fixed bottom-3 right-3 z-10 inline-flex min-h-12 items-center gap-2 rounded-full bg-white px-5 font-semibold text-marinho shadow-lg hover:bg-azul-claro"
-        >
-          <Icone nome="olho" tamanho={18} /> Tela cheia
-        </button>
-      )}
+      <BotaoTelaCheia cheia={cheia} />
     </main>
   );
 }

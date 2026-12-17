@@ -193,4 +193,9 @@ test("sorteio, placar que trava a chave, lista de espera, substituição e modo 
   await expect(telao.getByRole("heading", { name: "Próximas partidas" })).toBeVisible();
   await expect(telao.getByRole("button", { name: /placar|sorteio/i })).toHaveCount(0);
   await semProblemasDeAcessibilidade(telao);
+  // Cabe numa TV sem rolagem.
+  await telao.setViewportSize({ width: 1920, height: 1080 });
+  await expect(telao.getByRole("region", { name: "Mata-mata" })).toBeVisible();
+  expect(await telao.evaluate(() => document.documentElement.scrollHeight - window.innerHeight)).toBeLessThanOrEqual(0);
+  await print(telao, "13-telao-chave");
 });

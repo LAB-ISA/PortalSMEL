@@ -148,6 +148,17 @@ export async function conferirPartidaChave(categoriaId: string, partidaId: strin
   }
 }
 
+/** A chave como está agora, para os telões. */
+export async function conferirChave(categoriaId: string): Promise<ChaveamentoAdmin | null> {
+  if (!UUID.test(categoriaId)) return null;
+  const { token } = await exigirAdmin();
+  try {
+    return await api<ChaveamentoAdmin>(categoria(categoriaId), { token });
+  } catch {
+    return null;
+  }
+}
+
 /** Histórico do placar da categoria (só administração e gestor da modalidade). */
 export async function historicoPlacarChave(categoriaId: string): Promise<{ ok: boolean; itens?: AlteracaoPlacar[]; erro?: string }> {
   if (!UUID.test(categoriaId)) return { ok: false, erro: "Identificador inválido." };
