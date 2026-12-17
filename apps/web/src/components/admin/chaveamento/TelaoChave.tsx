@@ -117,6 +117,60 @@ function Grupo({ g }: { g: GrupoMontado }) {
   );
 }
 
+/**
+ * O placar de um jogo em destaque: nomes dos lados e os números grandes no meio, para ler da arquibancada. Usado
+ * quando há um ou dois jogos; com mais, eles vão em cartões menores.
+ */
+function Placar({ p, c, dois }: { p: PartidaChave; c: ChaveamentoAdmin; dois: boolean }) {
+  const estado = c.registros?.[p.id]?.estado;
+  const aoVivo = p.situacao === "em_andamento";
+  const quando = c.agenda[p.id] ? quandoOnde(c.agenda[p.id]) : "";
+  const nome = (lado: "a" | "b") => (
+    <span
+      className={cx(
+        "line-clamp-2 min-w-0 font-bold leading-tight [overflow-wrap:anywhere]",
+        lado === "a" ? "text-right" : "text-left",
+        dois ? "text-[clamp(1.125rem,3.4vh,2.5rem)]" : "text-[clamp(1.5rem,5.5vh,4.25rem)]",
+      )}
+    >
+      {p[lado].nome}
+    </span>
+  );
+  const numero = (lado: "a" | "b") => (
+    <span
+      className={cx(
+        "flex min-w-[1.5em] justify-center rounded-2xl bg-marinho px-[0.15em] py-[0.05em] font-bold leading-none tabular-nums",
+        dois ? "text-[clamp(3rem,10vh,7.5rem)]" : "text-[clamp(4rem,17vh,13rem)]",
+      )}
+    >
+      {p.placar ? p.placar[lado] : "–"}
+    </span>
+  );
+  return (
+    <div className={cx("flex flex-col gap-[1vh] rounded-3xl border-4 bg-marinho-2 px-[1.5vw] py-[1.5vh]", aoVivo ? "border-pink" : "border-transparent")}>
+      <p className="flex items-center justify-center gap-3 text-[clamp(0.875rem,2.2vh,1.5rem)] font-semibold text-azul-claro">
+        {aoVivo && (
+          <span className={cx("rounded-full px-4 py-0.5 font-bold uppercase", estado === "pausada" ? "bg-amarelo text-marinho" : "bg-pink-escuro text-white")}>
+            {estado === "pausada" ? "Pausada" : "Ao vivo"}
+          </span>
+        )}
+        <span className="truncate">{[p.rotulo, quando].filter(Boolean).join(" · ")}</span>
+      </p>
+      <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-[1.5vw]">
+        {nome("a")}
+        <span className="flex items-center gap-[0.6vw]">
+          {numero("a")}
+          <span aria-hidden className="text-[clamp(1.5rem,5vh,3.5rem)] font-bold text-azul-claro">
+            ×
+          </span>
+          {numero("b")}
+        </span>
+        {nome("b")}
+      </div>
+    </div>
+  );
+}
+
 /** Aumenta ou reduz o conteúdo para caber inteiro na área, sem rolagem: serve para chave de 4 e de 32. */
 function useCaber() {
   const area = useRef<HTMLDivElement>(null);
@@ -204,10 +258,10 @@ export function TelaoChave({ inicial, evento, children }: Props) {
             {aoVivo.length > 0 && <span aria-hidden className="size-[0.6em] rounded-full bg-pink motion-safe:animate-pulse" />}
             {aoVivo.length ? "Agora" : "Próximas partidas"}
           </h2>
-          <div className={cx("grid gap-[1.2vw]", destaques.length > 1 && "sm:grid-cols-2", destaques.length > 2 && "xl:grid-cols-4")}>
-            {destaques.map((p) => (
-              <Jogo key={p.id} p={p} c={c} grande />
-            ))}
+          <div className={cx("grid gap-[1.2vw]", destaques.length > 1 && "lg:grid-cols-2", destaques.length > 2 && "xl:grid-cols-4")}>
+            {destaques.map((p) =>
+              destaques.length <= 2 ? <Placar key={p.id} p={p} c={c} dois={destaques.length === 2} /> : <Jogo key={p.id} p={p} c={c} grande />,
+            )}
           </div>
         </section>
       )}
