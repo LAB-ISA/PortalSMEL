@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { connection } from "next/server";
 import { eventoDaRota } from "@/components/admin/areaEvento";
 import { ControlePartida } from "@/components/admin/chaveamento/ControlePartida";
 import { Icone } from "@/components/ui/Icone";
@@ -8,7 +9,15 @@ import { exigirAdmin } from "@/lib/api/admin";
 import { buscarChaveamento } from "@/lib/api/chaveamento";
 import { ErroApi } from "@/lib/api/cliente";
 
-export const metadata: Metadata = { title: "Controle de Partidas" };
+export async function generateMetadata({ params }: PageProps<"/admin/eventos/[evento]/chaveamento/[categoria]/partidas/[partida]">): Promise<Metadata> {
+  await connection();
+  const { evento } = await params;
+  return {
+    title: "Controle de Partidas",
+    manifest: `/controle.webmanifest?evento=${encodeURIComponent(evento)}`,
+    appleWebApp: { capable: true, title: "Partidas", statusBarStyle: "default" },
+  };
+}
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 

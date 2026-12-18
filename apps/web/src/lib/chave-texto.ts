@@ -1,4 +1,4 @@
-import type { PartidaMinhaChave, PartidaPublica } from "@festival-de-verao/shared-types";
+import { numerosDoPlacar, resumoDosSets, type PartidaMinhaChave, type PartidaPublica } from "@festival-de-verao/shared-types";
 
 /** "9h30 · Quadra 2", só com o que já foi definido. Vazio quando não há nada. */
 export function quandoOnde(p: { horario: string | null; quadra: string | null }): string {
@@ -9,13 +9,16 @@ export function quandoOnde(p: { horario: string | null; quadra: string | null })
 export function placarTexto(p: Pick<PartidaPublica, "placar">): string {
   if (!p.placar) return "× ";
   const pen = p.placar.penaltis;
-  return `${p.placar.a} × ${p.placar.b}${pen ? ` (${pen.a} × ${pen.b} nos pênaltis)` : ""}`;
+  const { a, b } = numerosDoPlacar(p.placar);
+  const sets = resumoDosSets(p.placar);
+  return `${a} × ${b}${pen ? ` (${pen.a} × ${pen.b} nos pênaltis)` : ""}${sets ? ` · ${sets}` : ""}`;
 }
 
 /** Placar do ponto de vista do atleta: "3 × 1", com o desempate quando houve. */
 export function placarMeuTexto(p: Pick<PartidaMinhaChave, "placar">): string {
   if (!p.placar) return "";
-  const { meu, dele, meuDesempate, deleDesempate } = p.placar;
+  const { meu, dele, meuDesempate, deleDesempate, sets } = p.placar;
+  if (sets) return `${meu} × ${dele} (${sets})`;
   return `${meu} × ${dele}${meuDesempate !== null && deleDesempate !== null ? ` (${meuDesempate} × ${deleDesempate} nos pênaltis)` : ""}`;
 }
 

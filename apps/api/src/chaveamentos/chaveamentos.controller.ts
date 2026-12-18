@@ -20,6 +20,9 @@ import {
   SubstituirParticipanteDto,
   VersaoPlacarQueryDto,
   AcaoPartidaDto,
+  RegrasSetsDto,
+  RegrasProvaDto,
+  SalvarBateriaDto,
 } from './chaveamentos.dto';
 import { ChaveamentosService } from './chaveamentos.service';
 
@@ -53,6 +56,33 @@ export class ChaveamentosController {
     @CurrentAdmin() admin: AuthenticatedAdmin,
   ): Promise<ChaveamentoAdmin> {
     return this.chaveamentos.sortear(id, dto, admin);
+  }
+
+  @Put('categorias/:id/chaveamento/regras')
+  @ApiOperation({ summary: 'Define se as partidas são em sets ou por pontos corridos (antes do primeiro placar)' })
+  salvarRegras(
+    @Param('id', ParseUuidPtPipe) id: string,
+    @Body() dto: RegrasSetsDto,
+    @CurrentAdmin() admin: AuthenticatedAdmin,
+  ): Promise<ChaveamentoAdmin> {
+    return this.chaveamentos.salvarRegras(id, dto, admin);
+  }
+
+  @Post('categorias/:id/chaveamento/prova')
+  @ApiOperation({ summary: 'Sorteia as baterias de uma prova por tempo ou com notas (antes do primeiro resultado)' })
+  montarProva(@Param('id', ParseUuidPtPipe) id: string, @Body() dto: RegrasProvaDto, @CurrentAdmin() admin: AuthenticatedAdmin): Promise<ChaveamentoAdmin> {
+    return this.chaveamentos.montarProva(id, dto, admin);
+  }
+
+  @Put('categorias/:id/chaveamento/prova/baterias/:bateria')
+  @ApiOperation({ summary: 'Salva ou finaliza o resultado de uma bateria' })
+  salvarBateria(
+    @Param('id', ParseUuidPtPipe) id: string,
+    @Param('bateria') bateria: string,
+    @Body() dto: SalvarBateriaDto,
+    @CurrentAdmin() admin: AuthenticatedAdmin,
+  ): Promise<ChaveamentoAdmin> {
+    return this.chaveamentos.salvarBateria(id, bateria, dto, admin);
   }
 
   @Post('categorias/:id/chaveamento/participantes')

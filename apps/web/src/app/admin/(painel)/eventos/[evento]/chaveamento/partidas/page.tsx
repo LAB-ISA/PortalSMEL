@@ -1,15 +1,27 @@
-import { estadoAtual, montarChave, partidasDaChave, ROTULO_ESTADO_PARTIDA, type EstadoPartida } from "@festival-de-verao/shared-types";
+import { bateriaDaVez, provaEncerrada, ROTULO_ESTADO_BATERIA, rotuloDaBateria, estadoAtual, montarChave, partidasDaChave, ROTULO_ESTADO_PARTIDA, type EstadoPartida } from "@festival-de-verao/shared-types";
 import type { Metadata } from "next";
+import { connection } from "next/server";
 import Link from "next/link";
 import { CabecalhoAdmin, SemDados } from "@/components/admin/CabecalhoAdmin";
 import { eventoDaRota } from "@/components/admin/areaEvento";
 import { CartaoControle } from "@/components/admin/chaveamento/CartaoControle";
 import { FiltrosPartidas } from "@/components/admin/chaveamento/FiltrosPartidas";
+import { GuardarParaOffline } from "@/components/admin/chaveamento/GuardarParaOffline";
+import { Icone } from "@/components/ui/Icone";
 import { AtualizarAoVivo } from "@/components/site/eventos/AtualizarAoVivo";
 import { buscarChaveamento, listarChaveamentos } from "@/lib/api/chaveamento";
-import { cx } from "@/lib/estilos";
+import { botao, cx } from "@/lib/estilos";
 
-export const metadata: Metadata = { title: "Controle de Partidas" };
+// O manifesto deixa o celular instalar o painel como app, já abrindo nesta lista.
+export async function generateMetadata({ params }: PageProps<"/admin/eventos/[evento]/chaveamento/partidas">): Promise<Metadata> {
+  await connection();
+  const { evento } = await params;
+  return {
+    title: "Controle de Partidas",
+    manifest: `/controle.webmanifest?evento=${encodeURIComponent(evento)}`,
+    appleWebApp: { capable: true, title: "Partidas", statusBarStyle: "default" },
+  };
+}
 
 const FILTROS: (EstadoPartida | "todas")[] = ["todas", "em_andamento", "pausada", "programada", "em_revisao", "finalizada"];
 const ORDEM: Record<EstadoPartida, number> = { em_andamento: 0, pausada: 1, em_revisao: 2, programada: 3, finalizada: 4 };
@@ -50,6 +62,7 @@ export default async function PaginaPartidas({ params, searchParams }: PageProps
         (x.agenda?.horario ?? "99").localeCompare(y.agenda?.horario ?? "99", "pt-BR", { numeric: true }) ||
         x.c.modalidade.localeCompare(y.c.modalidade, "pt-BR"),
     );
+  const provas = chaves.filter((c) => c.prova);
   const modalidades = [...new Set(partidas.map((x) => x.c.modalidade))].sort((a, b) => a.localeCompare(b, "pt-BR"));
   // O lugar é o texto da agenda (campo "quadra" no banco): praia, quadra, campo ou raia.
   const lugares = [...new Set(partidas.flatMap((x) => x.agenda?.quadra ?? []))].sort((a, b) => a.localeCompare(b, "pt-BR", { numeric: true }));
@@ -67,8 +80,22 @@ export default async function PaginaPartidas({ params, searchParams }: PageProps
   };
   return (
     <>
-      <CabecalhoAdmin titulo="Controle de Partidas" descricao="Toque numa partida para iniciar, marcar os pontos, pausar e finalizar." />
+      <CabecalhoAdmin
+        titulo="Controle de Partidas"
+        descricao="Toque numa partida para iniciar, marcar os pontos, pausar e finalizar."
+        acoes={
+          <>
+            <Link href={`/telao/${evento.slug}`} target="_blank" className={botao("secundario")}>
+              <Icone nome="olho" tamanho={18} /> Telão público
+            </Link>
+            <Link href={`/admin/qr-placar/${evento.slug}`} className={botao("secundario")}>
+              <Icone nome="imprimir" tamanho={18} /> QR Code do placar
+            </Link>
+          </>
+        }
+      />
       <AtualizarAoVivo intervaloMs={20_000} />
+      <GuardarParaOffline hrefs={partidas.filter((x) => x.estado !== "finalizada").map((x) => `${base}/chaveamento/${x.c.categoriaId}/partidas/${x.p.id}`)} />
       {/* Uma barra só: o nome e a quantidade na mesma linha, com a cor do estado. No celular, duas colunas. */}
       <nav aria-label="Filtrar por estado" className="grid grid-cols-2 gap-1 rounded-2xl border border-marinho/10 bg-white p-1.5 sm:grid-cols-3 xl:flex">
         {FILTROS.map((f) => {
@@ -97,8 +124,30 @@ export default async function PaginaPartidas({ params, searchParams }: PageProps
           { chave: "lugar", rotulo: "Lugar", todas: "Todos os lugares", opcoes: lugares, atual: lugar },
         ]}
       />
+      {provas.length > 0 && (
+        <section className="flex flex-col gap-3">
+          <h2 className="text-lg font-bold text-marinho">Provas em baterias</h2>
+          <ul className="grid grid-cols-1 gap-3 md:grid-cols-2">
+            {provas.map((c) => {
+              const vez = bateriaDaVez(c.prova!)!;
+              return (
+                <li key={c.categoriaId} className="min-w-0">
+                  <Link href={`${base}/chaveamento/${c.categoriaId}`} className={cx("cartao flex h-full flex-col gap-1 p-4 hover:bg-nevoa", vez.bateria.estado === "em_andamento" && "ring-2 ring-verde-escuro")}>
+                    <span className="truncate text-base font-bold text-marinho">
+                      {c.modalidade} · {c.categoria}
+                    </span>
+                    <span className="text-sm text-tinta-2">
+                      {provaEncerrada(c.prova!) ? "Encerrada" : `${rotuloDaBateria(c.prova!, vez.fase, vez.numero)} · ${ROTULO_ESTADO_BATERIA[vez.bateria.estado]}`}
+                    </span>
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
       {visiveis.length === 0 ? (
-        <SemDados titulo="Nenhuma partida aqui" texto="As partidas aparecem depois do sorteio, quando os dois participantes estão definidos." />
+        provas.length > 0 ? null : <SemDados titulo="Nenhuma partida aqui" texto="As partidas aparecem depois do sorteio, quando os dois participantes estão definidos." />
       ) : (
         SECOES.map(({ titulo, estados }) => {
           const daSecao = visiveis.filter((x) => estados.includes(x.estado));

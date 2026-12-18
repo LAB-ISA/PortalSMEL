@@ -1,4 +1,6 @@
 import type { Agenda } from './chave-participante';
+import type { Prova } from './prova';
+import { validarSets, type PontosSet, type RegrasSets } from './sets';
 import type { RegistrosPartidas } from './placar';
 import type { FaseMataMata, Grupo, Jogo } from './conteudo';
 
@@ -46,6 +48,8 @@ export interface EstruturaChave {
   grupos: GrupoSorteado[];
   /** Vagas da primeira fase do mata-mata (sempre uma potência de 2); null sem mata-mata. */
   mataMata: VagaChave[] | null;
+  /** Partidas em sets; null ou ausente = pontos corridos. */
+  regras?: RegrasSets | null;
 }
 
 export interface Placar {
@@ -57,6 +61,9 @@ export interface Placar {
   penaltis?: { a: number; b: number } | null;
   /** False = partida em andamento (placar parcial). True ou ausente = partida encerrada. */
   finalizada?: boolean;
+  /** Só em categorias com sets: os sets encerrados (`a` e `b` contam os vencidos) e o set em disputa. */
+  sets?: PontosSet[];
+  atual?: PontosSet | null;
 }
 
 const placarFinalizado = (placar: Placar | null | undefined): boolean => Boolean(placar && placar.finalizada !== false);
@@ -485,6 +492,11 @@ export function validarPlacar(
     const finalizada = placar.finalizada !== false;
     const empate = placar.a === placar.b;
     const pen = placar.penaltis ?? null;
+    if (estrutura.regras) {
+      const erros = validarSets(estrutura.regras, placar);
+      if (erros.length) return erros;
+      if (placar.desempate || pen) return ['Partida em sets não tem desempate.'];
+    } else if (placar.sets?.length || placar.atual) return ['Esta categoria não é disputada em sets.'];
     if ((!partida.eliminatoria || !empate) && (placar.desempate || pen)) return ['Desempate só vale no mata-mata com placar empatado.'];
     if (partida.eliminatoria && empate && (finalizada || pen || placar.desempate)) {
       if (!pen) return ['No mata-mata, empate precisa do placar do desempate (pênaltis, tie-break...).'];
@@ -539,6 +551,8 @@ export interface ChaveamentoAdmin {
   sorteadoEm: string | null;
   sorteios: number;
   estrutura: EstruturaChave | null;
+  /** Prova por tempo ou baterias com notas, no lugar da chave. */
+  prova: Prova | null;
   placares: Placares;
   /** Hora e quadra de cada partida, lançadas no painel. */
   agenda: Agenda;
@@ -571,6 +585,8 @@ export interface ResumoChaveamento {
   presentes: number;
   situacao: SituacaoChaveamento;
   formato: FormatoChaveamento | null;
+  /** Prova em baterias (aí `formato` é null). */
+  prova?: 'tempo' | 'notas' | null;
   /** Na lista de espera do chaveamento. */
   espera: number;
   /** Partidas com placar parcial agora (em andamento, ainda não finalizadas). Hora marcada sozinha não conta. */

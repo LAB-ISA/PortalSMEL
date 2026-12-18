@@ -4,6 +4,7 @@ import {
   FORMATOS_CHAVEAMENTO,
   ROTULO_FORMATO_CHAVEAMENTO,
   montarChave,
+  ROTULO_TIPO_PROVA,
   partidasDoParticipante,
   textoDoPlacar,
   validarConfigSorteio,
@@ -14,6 +15,7 @@ import {
   type AlteracaoPlacar,
   type Placar,
   type RegistroPartida,
+  type RegrasSets,
 } from "@festival-de-verao/shared-types";
 import Link from "next/link";
 import { useMemo, useState, useTransition } from "react";
@@ -27,10 +29,14 @@ import {
   sortearChave,
   substituirParticipanteChave,
   type ResultadoAcaoChave,
+  salvarRegrasChave,
 } from "@/app/admin/(painel)/acoes-chaveamento";
 import { Icone } from "@/components/ui/Icone";
 import { botao, cx } from "@/lib/estilos";
 import { HistoricoPartida } from "@/components/admin/chaveamento/HistoricoPartida";
+import { CamposSets, placarDosCampos, textoDosSets } from "./CamposSets";
+import { FormaDeDisputa } from "./FormaDeDisputa";
+import { ProvaPainel } from "./ProvaPainel";
 import { VisaoChave } from "./VisaoChave";
 
 interface Props {
@@ -75,10 +81,16 @@ export function GestaoChaveamento({ inicial, telao, checkin, resultados, control
   const noSorteio = c.participantes.filter((p) => p.situacao === "NO_SORTEIO");
   const espera = c.participantes.filter((p) => p.situacao === "ESPERA");
   const desistentes = c.participantes.filter((p) => p.situacao === "DESISTENTE");
-  const sorteado = !!c.estrutura;
+  const sorteado = !!c.estrutura || !!c.prova;
+  // Antes do primeiro resultado dá para trocar entre chave de confrontos e prova em baterias.
+  const [modo, setModo] = useState<"chave" | "prova">(inicial.prova ? "prova" : "chave");
   const config = { formato, grupos, classificados };
   const errosConfig = validarConfigSorteio(noSorteio.length, config);
-  const podeSair = chave ? c.participantes.filter((p) => p.naChave && !partidasDoParticipante(chave, p.id).some((x) => x.placar)) : [];
+  const competiu = (id: string) =>
+    chave
+      ? partidasDoParticipante(chave, id).some((x) => x.placar)
+      : !!c.prova?.fases.some((f) => f.some((b) => b.participantes.includes(id) && b.estado !== "programada"));
+  const podeSair = sorteado ? c.participantes.filter((p) => p.naChave && !competiu(p.id)) : [];
 
   function executar(acao: () => Promise<ResultadoAcaoChave>, depois?: () => void) {
     iniciar(async () => {
@@ -127,7 +139,7 @@ export function GestaoChaveamento({ inicial, telao, checkin, resultados, control
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-center gap-2">
         <span className={cx("rounded-full px-3 py-1 text-sm font-bold", situacaoSelo(c).classe)}>{situacaoSelo(c).rotulo}</span>
-        {sorteado && <span className="text-sm text-tinta-2">{ROTULO_FORMATO_CHAVEAMENTO[c.estrutura!.formato]}</span>}
+        {sorteado && <span className="text-sm text-tinta-2">{c.estrutura ? ROTULO_FORMATO_CHAVEAMENTO[c.estrutura.formato] : ROTULO_TIPO_PROVA[c.prova!.regras.tipo]}</span>}
         <span className="flex-1" />
         <Link href={telao} target="_blank" className={botao("principal", "sm")}>
           <Icone nome="olho" tamanho={18} /> Abrir modo telão
@@ -153,7 +165,29 @@ export function GestaoChaveamento({ inicial, telao, checkin, resultados, control
         </p>
       )}
 
+      {!c.travado && (
+        <div role="radiogroup" aria-label="Como a categoria é disputada" className="flex flex-wrap gap-1 self-start rounded-2xl border border-marinho/10 bg-white p-1.5">
+          {(["chave", "prova"] as const).map((m) => (
+            <button
+              key={m}
+              type="button"
+              role="radio"
+              aria-checked={modo === m}
+              className={cx("min-h-11 rounded-xl px-4 text-sm font-semibold", modo === m ? "bg-marinho text-white" : "text-marinho hover:bg-nevoa")}
+              onClick={() => setModo(m)}
+            >
+              {m === "chave" ? "Confrontos (chave)" : "Tempo ou notas (baterias)"}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {modo === "prova" && (
+        <ProvaPainel c={c} nomes={nomes} ocupado={ocupado} executar={executar} resultados={resultados} ehAdmin={ehAdmin} />
+      )}
+
       {/* Sorteio */}
+      {modo === "chave" && (
       <section aria-labelledby="titulo-sorteio" className="cartao flex flex-col gap-4 p-4 sm:p-5">
         <h2 id="titulo-sorteio" className="text-lg font-bold text-marinho">
           Sorteio
@@ -223,6 +257,17 @@ export function GestaoChaveamento({ inicial, telao, checkin, resultados, control
           </>
         )}
       </section>
+      )}
+
+      {modo === "chave" && c.estrutura && (
+        <FormaDeDisputa
+          key={JSON.stringify(c.estrutura!.regras ?? null)}
+          regras={c.estrutura!.regras ?? null}
+          travado={c.travado}
+          ocupado={ocupado}
+          salvar={(regras) => executar(() => salvarRegrasChave(c.categoriaId, regras))}
+        />
+      )}
 
       {/* Participantes */}
       <section aria-labelledby="titulo-participantes" className="cartao flex flex-col gap-4 p-4 sm:p-5">
@@ -386,7 +431,7 @@ export function GestaoChaveamento({ inicial, telao, checkin, resultados, control
       )}
 
       {/* Chave */}
-      {chave ? (
+      {modo !== "chave" ? null : chave ? (
         <section aria-labelledby="titulo-chave" className="flex flex-col gap-3">
           <h2 id="titulo-chave" className="text-xl font-bold text-marinho">
             Chave e placares
@@ -414,6 +459,7 @@ export function GestaoChaveamento({ inicial, telao, checkin, resultados, control
                   controle={controle}
                   ocupado={ocupado}
                   salvar={(pl, versao, depois) => salvarPlacar(p.id, pl, versao, depois)}
+                  regras={c.estrutura?.regras ?? null}
                 />
                 <HistoricoPartida p={p} historico={historico} carregar={carregarHistorico} />
               </>
@@ -428,7 +474,7 @@ export function GestaoChaveamento({ inicial, telao, checkin, resultados, control
 }
 
 function situacaoSelo(c: ChaveamentoAdmin): { rotulo: string; classe: string } {
-  if (!c.estrutura) return { rotulo: "Sem sorteio", classe: "bg-nevoa text-tinta-3" };
+  if (!c.estrutura && !c.prova) return { rotulo: "Sem sorteio", classe: "bg-nevoa text-tinta-3" };
   if (!c.travado) return { rotulo: c.sorteios > 1 ? "Sorteio refeito" : "Sorteado", classe: "bg-azul-claro text-azul-escuro" };
   return { rotulo: "Em andamento · travado", classe: "bg-amarelo-claro text-amarelo-profundo" };
 }
@@ -536,7 +582,9 @@ function EditorPlacar({
   controle,
   ocupado,
   salvar,
+  regras,
 }: {
+  regras: RegrasSets | null;
   p: PartidaChave;
   registro: RegistroPartida | undefined;
   ehAdmin: boolean;
@@ -545,6 +593,7 @@ function EditorPlacar({
   salvar: (placar: Placar | null, versao: number, depois?: () => void) => void;
 }) {
   const [aberto, setAberto] = useState(false);
+  const [sets, setSets] = useState(() => textoDosSets(p.placar?.sets));
   const [a, setA] = useState(p.placar ? String(p.placar.a) : "");
   const [b, setB] = useState(p.placar ? String(p.placar.b) : "");
   const [da, setDa] = useState(p.placar?.penaltis ? String(p.placar.penaltis.a) : "");
@@ -560,7 +609,13 @@ function EditorPlacar({
   const pedeDesempate = p.eliminatoria && valido && Number(a) === Number(b);
   const desempatePreenchido = inteiro(da) && inteiro(db) && Number(da) !== Number(db);
 
+  const emSets = regras ? placarDosCampos(regras, sets) : null;
+
   function enviar() {
+    if (regras) {
+      if (emSets) salvar(emSets, registro?.versao ?? 0, () => setAberto(false));
+      return;
+    }
     if (!valido || (pedeDesempate && !desempatePreenchido)) return;
     const penaltis = pedeDesempate ? { a: Number(da), b: Number(db) } : null;
     salvar(
@@ -580,6 +635,7 @@ A partida volta a ficar sem placar, sai do placar ao vivo e dos resultados. A ex
       setB("");
       setDa("");
       setDb("");
+      setSets([]);
       setAberto(false);
     });
   }
@@ -615,6 +671,9 @@ A partida volta a ficar sem placar, sai do placar ao vivo e dos resultados. A ex
         enviar();
       }}
     >
+      {regras ? (
+        <CamposSets regras={regras} nomes={{ a: p.a.nome, b: p.b.nome }} valor={sets} mudar={setSets} />
+      ) : (
       <div className="flex items-center gap-2">
         <input aria-label={`Placar de ${p.a.nome}`} type="number" min={0} max={999} className="campo w-20 text-center font-bold" value={a} onChange={(e) => setA(e.target.value)} />
         <span aria-hidden className="font-semibold text-tinta-3">
@@ -622,7 +681,8 @@ A partida volta a ficar sem placar, sai do placar ao vivo e dos resultados. A ex
         </span>
         <input aria-label={`Placar de ${p.b.nome}`} type="number" min={0} max={999} className="campo w-20 text-center font-bold" value={b} onChange={(e) => setB(e.target.value)} />
       </div>
-      {pedeDesempate && (
+      )}
+      {!regras && pedeDesempate && (
         <fieldset className="flex flex-col gap-1">
           <legend className="text-xs font-semibold text-tinta-2">Empate: placar do desempate (obrigatório)</legend>
           <div className="flex items-center gap-2">
@@ -633,7 +693,7 @@ A partida volta a ficar sem placar, sai do placar ao vivo e dos resultados. A ex
         </fieldset>
       )}
       <div className="flex flex-wrap gap-2">
-        <button type="submit" className={botao("principal", "sm")} disabled={ocupado || !valido || (pedeDesempate && !desempatePreenchido)}>
+        <button type="submit" className={botao("principal", "sm")} disabled={ocupado || (regras ? !emSets : !valido || (pedeDesempate && !desempatePreenchido))}>
           {encerrada ? "Salvar correção" : "Salvar resultado"}
         </button>
         {encerrada && (

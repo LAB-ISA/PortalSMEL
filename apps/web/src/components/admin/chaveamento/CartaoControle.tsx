@@ -1,4 +1,4 @@
-import { ROTULO_ESTADO_PARTIDA, type EstadoPartida, type PartidaChave } from "@festival-de-verao/shared-types";
+import { ROTULO_ESTADO_PARTIDA, type EstadoPartida, type PartidaChave, numerosDoPlacar, resumoDosSets } from "@festival-de-verao/shared-types";
 import Link from "next/link";
 import { Icone } from "@/components/ui/Icone";
 import { cx } from "@/lib/estilos";
@@ -62,7 +62,7 @@ export function CartaoControle({ href, partida: p, estado, modalidade, categoria
               </span>
               {p.placar && (
                 <span className={cx("shrink-0 font-bold leading-none tabular-nums text-marinho", rolando ? "text-4xl" : "text-2xl")}>
-                  {p.placar[lado]}
+                  {numerosDoPlacar(p.placar)[lado]}
                   {p.placar.penaltis && <span className="ml-1 text-sm">({p.placar.penaltis[lado]})</span>}
                 </span>
               )}
@@ -70,6 +70,8 @@ export function CartaoControle({ href, partida: p, estado, modalidade, categoria
           );
         })}
       </span>
+
+      {p.placar && resumoDosSets(p.placar) && <span className="-mt-1 text-sm font-semibold tabular-nums text-tinta-2">{resumoDosSets(p.placar)}</span>}
 
       <span className="mt-auto flex items-center justify-between gap-3">
         <span className="min-w-0 truncate text-xs text-tinta-2">{rolando && responsavel ? `Com ${responsavel}` : ""}</span>

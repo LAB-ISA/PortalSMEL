@@ -12,6 +12,9 @@ import {
   MaxLength,
   Min,
   ValidateNested,
+  ArrayMaxSize,
+  IsArray,
+  IsNumber,
 } from 'class-validator';
 import {
   FORMATOS_CHAVEAMENTO,
@@ -20,6 +23,11 @@ import {
   type FormatoChaveamento,
   ACOES_PARTIDA,
   type AcaoPartida,
+  FORA_DA_PROVA,
+  MAX_ONDAS_NA_BATERIA,
+  TIPOS_PROVA,
+  type ForaDaProva,
+  type TipoProva,
 } from '@festival-de-verao/shared-types';
 
 export class ListarChaveamentosQueryDto {
@@ -71,6 +79,51 @@ export class AtualizarParticipanteChaveDto {
   situacao?: 'NO_SORTEIO' | 'ESPERA';
 }
 
+export class PontosSetDto {
+  @ApiProperty({ example: 21 })
+  @IsInt({ message: 'Os pontos do set precisam ser um número inteiro.' })
+  @Min(0, { message: 'Os pontos do set não podem ser negativos.' })
+  @Max(999, { message: 'Os pontos do set vão até 999.' })
+  a!: number;
+
+  @ApiProperty({ example: 18 })
+  @IsInt({ message: 'Os pontos do set precisam ser um número inteiro.' })
+  @Min(0, { message: 'Os pontos do set não podem ser negativos.' })
+  @Max(999, { message: 'Os pontos do set vão até 999.' })
+  b!: number;
+}
+
+export class RegrasSetsDto {
+  @ApiProperty({ description: 'False = pontos corridos (os outros campos são ignorados).' })
+  @IsBoolean({ message: 'Informe se a partida é em sets.' })
+  emSets!: boolean;
+
+  @ApiPropertyOptional({ example: 3 })
+  @IsOptional()
+  @IsInt({ message: 'Número de sets inválido.' })
+  melhorDe?: number;
+
+  @ApiPropertyOptional({ example: 21 })
+  @IsOptional()
+  @IsInt({ message: 'Pontos do set inválidos.' })
+  pontos?: number;
+
+  @ApiPropertyOptional({ example: 15 })
+  @IsOptional()
+  @IsInt({ message: 'Pontos do set decisivo inválidos.' })
+  pontosDecisivo?: number;
+
+  @ApiPropertyOptional({ example: 2 })
+  @IsOptional()
+  @IsInt({ message: 'Vantagem inválida.' })
+  vantagem?: number;
+
+  @ApiPropertyOptional({ example: 7, nullable: true })
+  @IsOptional()
+  @IsInt({ message: 'Teto inválido.' })
+  teto?: number | null;
+}
+
 export class PlacarDto {
   @ApiProperty({ example: 2 })
   @IsInt({ message: 'O placar precisa ser um número inteiro.' })
@@ -107,6 +160,20 @@ export class PlacarDto {
   @IsOptional()
   @IsBoolean({ message: 'Informe se a partida foi finalizada.' })
   finalizada?: boolean;
+
+  @ApiPropertyOptional({ type: [PontosSetDto], description: 'Sets encerrados (categorias com sets).' })
+  @IsOptional()
+  @IsArray({ message: 'Sets inválidos.' })
+  @ArrayMaxSize(5, { message: 'São no máximo 5 sets.' })
+  @ValidateNested({ each: true })
+  @Type(() => PontosSetDto)
+  sets?: PontosSetDto[];
+
+  @ApiPropertyOptional({ type: PontosSetDto, nullable: true, description: 'Set em disputa.' })
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => PontosSetDto)
+  atual?: PontosSetDto | null;
 
   @ApiPropertyOptional({ example: 2, description: 'Versão da partida que estava na tela. Diferente da atual (ou ausente) = 409.' })
   @IsOptional()
@@ -171,6 +238,69 @@ export class AgendaPartidaDto {
   quadra?: string | null;
 }
 
+export class RegrasProvaDto {
+  @ApiProperty({ enum: TIPOS_PROVA })
+  @IsIn([...TIPOS_PROVA], { message: 'Escolha o tipo de prova.' })
+  tipo!: TipoProva;
+
+  @ApiProperty({ example: 4 })
+  @IsInt({ message: 'Atletas por bateria inválido.' })
+  porBateria!: number;
+
+  @ApiProperty({ example: 2 })
+  @IsInt({ message: 'Quantidade que passa inválida.' })
+  avancam!: number;
+
+  @ApiProperty({ example: 2 })
+  @IsInt({ message: 'Quantidade de ondas inválida.' })
+  ondas!: number;
+
+  @ApiProperty({ example: 2 })
+  @IsInt({ message: 'Casas do tempo inválidas.' })
+  casas!: number;
+}
+
+export class MarcaDto {
+  @ApiProperty()
+  @IsUUID('all', { message: 'Identificador inválido.' })
+  participanteId!: string;
+
+  @ApiPropertyOptional({ description: 'Tempo em milésimos de segundo.' })
+  @IsOptional()
+  @IsInt({ message: 'Tempo inválido.' })
+  tempo?: number | null;
+
+  @ApiPropertyOptional({ type: [Number], description: 'Notas das ondas, de 0 a 10.' })
+  @IsOptional()
+  @IsArray({ message: 'Notas inválidas.' })
+  @ArrayMaxSize(MAX_ONDAS_NA_BATERIA, { message: 'Há ondas demais.' })
+  @IsNumber({ maxDecimalPlaces: 2 }, { each: true, message: 'As notas têm até 2 casas.' })
+  ondas?: number[];
+
+  @ApiPropertyOptional({ enum: FORA_DA_PROVA, nullable: true })
+  @IsOptional()
+  @IsIn([...FORA_DA_PROVA, null], { message: 'Situação inválida.' })
+  fora?: ForaDaProva | null;
+}
+
+export class SalvarBateriaDto {
+  @ApiProperty({ example: 0 })
+  @IsInt({ message: 'Versão inválida.' })
+  @Min(0, { message: 'Versão inválida.' })
+  versao!: number;
+
+  @ApiProperty()
+  @IsBoolean({ message: 'Informe se a bateria foi finalizada.' })
+  finalizar!: boolean;
+
+  @ApiProperty({ type: [MarcaDto] })
+  @IsArray({ message: 'Resultados inválidos.' })
+  @ArrayMaxSize(40, { message: 'Resultados demais.' })
+  @ValidateNested({ each: true })
+  @Type(() => MarcaDto)
+  marcas!: MarcaDto[];
+}
+
 export class SubstituirParticipanteDto {
   @ApiProperty({ description: 'Quem desistiu' })
   @IsUUID('all', { message: 'Identificador inválido.' })
@@ -182,7 +312,7 @@ export class SubstituirParticipanteDto {
 }
 
 /** Id de partida montado pelas regras (g0-r1-p2, m1-0). */
-export const PARTIDA_ID = /^(g\d{1,2}-r\d{1,3}-p\d{1,3}|m\d{1,2}-\d{1,3})$/;
+export const PARTIDA_ID = /^(g\d{1,2}-r\d{1,3}-p\d{1,3}|m\d{1,2}-\d{1,3}|f\d{1,2}-b\d{1,3})$/;
 export function partidaIdValido(id: string): boolean {
   return PARTIDA_ID.test(id);
 }

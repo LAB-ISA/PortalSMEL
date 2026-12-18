@@ -11,6 +11,8 @@ const RAIZ = join(__dirname, "..");
 const CONFERIDOS: Record<string, string> = {
   // SVG do QR gerado no servidor pelo pacote qrcode a partir do id da inscrição (sem texto de usuário).
   "app/(impressao)/minha-conta/inscricoes/[id]/comprovante/page.tsx": "dangerouslySetInnerHTML",
+  // SVG do QR gerado no servidor a partir do endereço do próprio site e do slug do evento e da modalidade.
+  "app/admin/(impressao)/qr-placar/[evento]/page.tsx": "dangerouslySetInnerHTML",
   // Script fixo da abertura animada (constante no próprio arquivo).
   "components/site/inicio/AberturaInicio.tsx": "dangerouslySetInnerHTML",
 };
@@ -27,7 +29,7 @@ function arquivos(pasta: string): string[] {
 describe("sem HTML cru no site", () => {
   it("só os arquivos conferidos usam HTML cru, eval ou new Function", () => {
     const achados = arquivos(RAIZ).flatMap((caminho) => {
-      const rel = relative(RAIZ, caminho);
+      const rel = relative(RAIZ, caminho).replaceAll("\\", "/"); // no Windows o separador é a barra invertida
       const texto = readFileSync(caminho, "utf8");
       return PERIGOSOS.filter((p) => p.test(texto))
         .filter((p) => CONFERIDOS[rel] !== p.source)

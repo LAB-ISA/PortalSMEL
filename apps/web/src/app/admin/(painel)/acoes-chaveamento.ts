@@ -1,6 +1,7 @@
 "use server";
 
-import { ACOES_PARTIDA, type AcaoPartida, type AlteracaoPlacar, type ChaveamentoAdmin, type ConfigSorteio, type Placar } from "@festival-de-verao/shared-types";
+import { ACOES_PARTIDA, type AcaoPartida, type AlteracaoPlacar, type ChaveamentoAdmin, type ConfigSorteio, type Placar, type RegrasSets } from "@festival-de-verao/shared-types";
+import { BATERIA_ID, type ForaDaProva, type RegrasProva } from "@festival-de-verao/shared-types";
 import { exigirAdmin } from "@/lib/api/admin";
 import { api, ErroApi } from "@/lib/api/cliente";
 
@@ -11,6 +12,8 @@ export interface ResultadoAcaoChave {
   chave?: ChaveamentoAdmin;
   /** Outra pessoa mexeu antes (409): a tela troca pelo que está valendo. */
   conflito?: boolean;
+  /** O servidor não pôde responder agora (API fora do ar ou erro dela): o toque vale a pena tentar de novo depois. */
+  temporario?: boolean;
 }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -21,9 +24,9 @@ async function chamar(caminho: `/${string}`, metodo: "POST" | "PATCH" | "PUT" | 
     const chave = await api<ChaveamentoAdmin>(caminho, { metodo, token, ...(corpo === undefined ? {} : { corpo }) });
     return { ok: true, chave, mensagem };
   } catch (e) {
-    if (e instanceof ErroApi) return { ok: false, erro: e.message, conflito: e.status === 409 };
+    if (e instanceof ErroApi) return { ok: false, erro: e.message, conflito: e.status === 409, ...(e.status >= 500 ? { temporario: true } : {}) };
     console.error("[chaveamento]", e instanceof Error ? e.message : "Erro inesperado");
-    return { ok: false, erro: "Não foi possível concluir a operação. Tente novamente." };
+    return { ok: false, erro: "Não foi possível concluir a operação. Tente novamente.", temporario: true };
   }
 }
 
@@ -67,6 +70,7 @@ function corpoDoPlacar(placar: Placar) {
     a: placar.a,
     b: placar.b,
     finalizada: placar.finalizada ?? true,
+    ...(placar.sets || placar.atual ? { sets: placar.sets ?? [], atual: placar.atual ?? null } : {}),
     ...(placar.penaltis ? { desempateA: placar.penaltis.a, desempateB: placar.penaltis.b } : { desempate: placar.desempate }),
   };
 }
@@ -174,6 +178,41 @@ export async function historicoPlacarChave(categoriaId: string): Promise<{ ok: b
 export async function substituirParticipanteChave(categoriaId: string, saiId: string, entraId: string): Promise<ResultadoAcaoChave> {
   if (!UUID.test(categoriaId) || !UUID.test(saiId) || !UUID.test(entraId)) return invalido;
   return chamar(`${categoria(categoriaId)}/substituicao`, "POST", { saiId, entraId }, "Substituição feita.");
+}
+
+/** Sets ou pontos corridos (null). Só antes do primeiro placar. */
+export async function salvarRegrasChave(categoriaId: string, regras: RegrasSets | null): Promise<ResultadoAcaoChave> {
+  if (!UUID.test(categoriaId)) return invalido;
+  return chamar(`${categoria(categoriaId)}/regras`, "PUT", regras ? { emSets: true, ...regras } : { emSets: false }, "Forma de disputa salva.");
+}
+
+export interface MarcaEnviada {
+  participanteId: string;
+  tempo?: number;
+  ondas?: number[];
+  fora?: ForaDaProva;
+}
+
+/** Sorteia (ou sorteia de novo) as baterias de uma prova. */
+export async function montarProvaChave(categoriaId: string, regras: RegrasProva): Promise<ResultadoAcaoChave> {
+  if (!UUID.test(categoriaId)) return invalido;
+  const { tipo, porBateria, avancam, ondas, casas } = regras;
+  return chamar(`${categoria(categoriaId)}/prova`, "POST", { tipo, porBateria, avancam, ondas, casas }, "Baterias sorteadas.");
+}
+
+export async function salvarBateriaChave(
+  categoriaId: string,
+  bateriaId: string,
+  pedido: { versao: number; finalizar: boolean; marcas: MarcaEnviada[] },
+): Promise<ResultadoAcaoChave> {
+  if (!UUID.test(categoriaId) || !BATERIA_ID.test(bateriaId)) return invalido;
+  const r = await chamar(
+    `${categoria(categoriaId)}/prova/baterias/${bateriaId}`,
+    "PUT",
+    pedido,
+    pedido.finalizar ? "Bateria finalizada." : "Resultado parcial salvo.",
+  );
+  return comChaveAtual(r, categoriaId);
 }
 
 /** Hora e lugar de uma partida (os dois vazios tiram). Aparecem na "Minha chave", no placar ao vivo e no telão. */

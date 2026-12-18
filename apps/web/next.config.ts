@@ -15,6 +15,14 @@ const nextConfig: NextConfig = {
   // origem); isso barra clickjacking no painel e na conta.
   async headers() {
     return [
+      // O serviço do painel mora na raiz mas só age em /admin/: o navegador precisa deste aviso para aceitar o escopo.
+      {
+        source: "/admin-sw.js",
+        headers: [
+          { key: "Service-Worker-Allowed", value: "/admin/" },
+          { key: "Cache-Control", value: "no-cache" },
+        ],
+      },
       {
         source: "/:path*",
         headers: [

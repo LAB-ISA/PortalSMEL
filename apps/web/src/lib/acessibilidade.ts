@@ -18,7 +18,8 @@ export const MENSAGEM_DICA_LIBRAS =
 
 /** O menu não aparece no painel administrativo (/admin e subrotas). */
 export function rotaSemMenu(pathname: string): boolean {
-  return pathname === "/admin" || pathname.startsWith("/admin/");
+  // O telão público também não: é uma TV, sem ninguém para tocar.
+  return pathname === "/admin" || pathname.startsWith("/admin/") || pathname.startsWith("/telao/");
 }
 
 // ---------------------------------------------------------------------------

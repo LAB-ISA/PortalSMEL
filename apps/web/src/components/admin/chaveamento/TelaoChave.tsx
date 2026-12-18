@@ -7,12 +7,15 @@ import {
   type FaseMontada,
   type GrupoMontado,
   type PartidaChave,
+  numerosDoPlacar,
+  resumoDosSets,
 } from "@festival-de-verao/shared-types";
 import { useEffect, useMemo, useRef } from "react";
 import { Icone } from "@/components/ui/Icone";
 import { quandoOnde } from "@/lib/chave-texto";
 import { cx } from "@/lib/estilos";
 import { BotaoTelaCheia } from "./BotaoTelaCheia";
+import { TelaoProva } from "./TelaoProva";
 import { useTelao } from "./useTelao";
 
 /** Quantas partidas cabem na faixa de cima. */
@@ -42,7 +45,7 @@ function Lado({ p, lado, grande, compacto }: { p: PartidaChave; lado: "a" | "b";
         {compacto && !p[lado].participanteId && p.situacao !== "folga" ? "A definir" : p[lado].nome}
       </span>
       <span className={cx("shrink-0 font-bold leading-none tabular-nums", grande ? "text-[clamp(1.75rem,5vh,3.5rem)]" : "text-3xl")}>
-        {p.placar ? p.placar[lado] : ""}
+        {p.placar ? numerosDoPlacar(p.placar)[lado] : ""}
         {p.placar?.penaltis && <span className="ml-2 text-[0.5em]">({p.placar.penaltis[lado]})</span>}
       </span>
     </div>
@@ -64,7 +67,7 @@ function Jogo({ p, c, grande, compacto }: { p: PartidaChave; c: ChaveamentoAdmin
     >
       {/* Chave grande: o nome da fase já está no alto da coluna; a linha só aparece com o jogo acontecendo. */}
       <span className={cx("flex items-center justify-between gap-3 text-sm font-semibold text-azul-claro", compacto && !aoVivo && "sr-only")}>
-        <span className="truncate">{[p.rotulo, quando, p.situacao === "folga" ? "folga, avança direto" : ""].filter(Boolean).join(" · ")}</span>
+        <span className="truncate">{[p.rotulo, quando, p.placar ? resumoDosSets(p.placar) : "", p.situacao === "folga" ? "folga, avança direto" : ""].filter(Boolean).join(" · ")}</span>
         {aoVivo && (
           <span
             className={cx(
@@ -143,7 +146,7 @@ function Placar({ p, c, dois }: { p: PartidaChave; c: ChaveamentoAdmin; dois: bo
         dois ? "text-[clamp(3rem,10vh,7.5rem)]" : "text-[clamp(4rem,17vh,13rem)]",
       )}
     >
-      {p.placar ? p.placar[lado] : "–"}
+      {p.placar ? numerosDoPlacar(p.placar)[lado] : "–"}
     </span>
   );
   return (
@@ -167,6 +170,9 @@ function Placar({ p, c, dois }: { p: PartidaChave; c: ChaveamentoAdmin; dois: bo
         </span>
         {nome("b")}
       </div>
+      {p.placar && resumoDosSets(p.placar) && (
+        <p className="text-center text-[clamp(1rem,3vh,2.25rem)] font-bold tabular-nums text-amarelo">{resumoDosSets(p.placar)}</p>
+      )}
     </div>
   );
 }
@@ -266,7 +272,9 @@ export function TelaoChave({ inicial, evento, children }: Props) {
         </section>
       )}
 
-      <div ref={area} className="relative min-h-0 flex-1">
+      {c.prova && <TelaoProva prova={c.prova} nomes={Object.fromEntries(c.participantes.map((p) => [p.id, p.nome]))} />}
+
+      <div ref={area} className={cx("relative min-h-0 flex-1", c.prova && "hidden")}>
         <div ref={conteudo} className="absolute left-1/2 top-1/2 flex w-max origin-center items-stretch gap-8">
           {!chave ? (
             <section aria-labelledby="telao-espera" className="flex w-[70rem] flex-col gap-4">

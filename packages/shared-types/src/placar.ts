@@ -1,4 +1,5 @@
 import type { Placar, Placares } from './chaveamento';
+import type { PontosSet } from './sets';
 
 /**
  * Registro de cada partida do placar: estado, versão (contra sobrescrita entre duas pessoas), hora de finalização e o
@@ -162,9 +163,13 @@ export function placarFinal(p: Placar | null | undefined): boolean {
 export function textoDoPlacar(p: Placar | null | undefined): string {
   if (!p) return 'sem placar';
   const base = `${p.a} x ${p.b}`;
-  const comDesempate = p.penaltis ? `${base} (desempate ${p.penaltis.a} x ${p.penaltis.b})` : base;
+  const sets = [...(p.sets ?? []), ...(p.atual ? [p.atual] : [])].map((s) => `${s.a}-${s.b}`).join(', ');
+  const comSets = sets ? `${base} (${sets})` : base;
+  const comDesempate = p.penaltis ? `${comSets} (desempate ${p.penaltis.a} x ${p.penaltis.b})` : comSets;
   return placarFinal(p) ? comDesempate : `${comDesempate} (parcial)`;
 }
+
+const setsIguais = (x: PontosSet | null | undefined, y: PontosSet | null | undefined) => (x?.a ?? null) === (y?.a ?? null) && (x?.b ?? null) === (y?.b ?? null);
 
 export function placaresIguais(x: Placar | null | undefined, y: Placar | null | undefined): boolean {
   if (!x || !y) return !x && !y;
@@ -175,6 +180,9 @@ export function placaresIguais(x: Placar | null | undefined, y: Placar | null | 
     x.b === y.b &&
     placarFinal(x) === placarFinal(y) &&
     (x.desempate ?? null) === (y.desempate ?? null) &&
+    (x.sets?.length ?? 0) === (y.sets?.length ?? 0) &&
+    (x.sets ?? []).every((s, i) => setsIguais(s, y.sets?.[i])) &&
+    setsIguais(x.atual, y.atual) &&
     (px === null ? py === null : py !== null && px.a === py.a && px.b === py.b)
   );
 }

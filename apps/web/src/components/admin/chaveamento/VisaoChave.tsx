@@ -1,4 +1,5 @@
 import type { Agenda, ChaveMontada, GrupoMontado, PartidaChave, RegistrosPartidas } from "@festival-de-verao/shared-types";
+import { numerosDoPlacar, resumoDosSets } from "@festival-de-verao/shared-types";
 import { Icone } from "@/components/ui/Icone";
 import { quandoOnde } from "@/lib/chave-texto";
 import { cx } from "@/lib/estilos";
@@ -17,7 +18,7 @@ interface Props {
   acaoPartida?: (p: PartidaChave) => React.ReactNode;
 }
 
-const placarTexto = (p: PartidaChave, lado: "a" | "b") => (p.placar ? String(p.placar[lado]) : "");
+const placarTexto = (p: PartidaChave, lado: "a" | "b") => (p.placar ? String(numerosDoPlacar(p.placar)[lado]) : "");
 
 function Lado({ p, lado, escala }: { p: PartidaChave; lado: "a" | "b"; escala: Escala }) {
   const info = p[lado];
@@ -89,6 +90,7 @@ export function CartaoPartida({
       <Lado p={p} lado="a" escala={escala} />
       <div className="h-px bg-marinho/10" />
       <Lado p={p} lado="b" escala={escala} />
+      {p.placar && resumoDosSets(p.placar) && <span className="text-xs font-semibold tabular-nums text-tinta-3">{resumoDosSets(p.placar)}</span>}
       {acao}
     </div>
   );
@@ -130,7 +132,7 @@ export function TabelaGrupo({ g, escala = "painel" }: { g: GrupoMontado; escala?
       {g.classificados > 0 && (
         <p className={cx("mt-2 text-tinta-3", telao ? "text-base" : "text-xs")}>
           Em destaque, quem passa ({g.classificados} {g.classificados === 1 ? "classificado" : "classificados"}). Critérios: pontos (vitória 3, empate 1),
-          vitórias, saldo e pontos marcados.
+          vitórias, saldo e pontos marcados (em partidas de sets, contam os sets).
         </p>
       )}
     </div>

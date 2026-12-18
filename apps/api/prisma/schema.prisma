@@ -619,8 +619,23 @@ model Chaveamento {
   categoria     Categoria           @relation(fields: [categoriaId], references: [id], onDelete: Cascade)
   participantes ParticipanteChave[]
   partidas      PartidaPlacar[]
+  prova         Prova?
 
   @@map("chaveamentos")
+}
+
+/// Prova por tempo ou baterias com notas (no lugar do sorteio de confrontos): `dados` é a Prova de shared-types, com
+/// as regras, as baterias de cada fase, as marcas e a versão de cada bateria.
+model Prova {
+  id            String   @id @default(uuid())
+  chaveamentoId String   @unique @map("chaveamento_id")
+  dados         Json
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  chaveamento Chaveamento @relation(fields: [chaveamentoId], references: [id], onDelete: Cascade)
+
+  @@map("provas")
 }
 
 /// Quem entra no chaveamento: vem do check-in (inscrição confirmada e presente) ou é cadastrado à mão no painel.
