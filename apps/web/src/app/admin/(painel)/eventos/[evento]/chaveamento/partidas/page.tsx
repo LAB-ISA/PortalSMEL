@@ -1,16 +1,27 @@
 import { bateriaDaVez, provaEncerrada, ROTULO_ESTADO_BATERIA, rotuloDaBateria, estadoAtual, montarChave, partidasDaChave, ROTULO_ESTADO_PARTIDA, type EstadoPartida } from "@festival-de-verao/shared-types";
 import type { Metadata } from "next";
+import { connection } from "next/server";
 import Link from "next/link";
 import { CabecalhoAdmin, SemDados } from "@/components/admin/CabecalhoAdmin";
 import { eventoDaRota } from "@/components/admin/areaEvento";
 import { CartaoControle } from "@/components/admin/chaveamento/CartaoControle";
 import { FiltrosPartidas } from "@/components/admin/chaveamento/FiltrosPartidas";
+import { GuardarParaOffline } from "@/components/admin/chaveamento/GuardarParaOffline";
 import { Icone } from "@/components/ui/Icone";
 import { AtualizarAoVivo } from "@/components/site/eventos/AtualizarAoVivo";
 import { buscarChaveamento, listarChaveamentos } from "@/lib/api/chaveamento";
 import { botao, cx } from "@/lib/estilos";
 
-export const metadata: Metadata = { title: "Controle de Partidas" };
+// O manifesto deixa o celular instalar o painel como app, já abrindo nesta lista.
+export async function generateMetadata({ params }: PageProps<"/admin/eventos/[evento]/chaveamento/partidas">): Promise<Metadata> {
+  await connection();
+  const { evento } = await params;
+  return {
+    title: "Controle de Partidas",
+    manifest: `/controle.webmanifest?evento=${encodeURIComponent(evento)}`,
+    appleWebApp: { capable: true, title: "Partidas", statusBarStyle: "default" },
+  };
+}
 
 const FILTROS: (EstadoPartida | "todas")[] = ["todas", "em_andamento", "pausada", "programada", "em_revisao", "finalizada"];
 const ORDEM: Record<EstadoPartida, number> = { em_andamento: 0, pausada: 1, em_revisao: 2, programada: 3, finalizada: 4 };
@@ -84,6 +95,7 @@ export default async function PaginaPartidas({ params, searchParams }: PageProps
         }
       />
       <AtualizarAoVivo intervaloMs={20_000} />
+      <GuardarParaOffline hrefs={partidas.filter((x) => x.estado !== "finalizada").map((x) => `${base}/chaveamento/${x.c.categoriaId}/partidas/${x.p.id}`)} />
       {/* Uma barra só: o nome e a quantidade na mesma linha, com a cor do estado. No celular, duas colunas. */}
       <nav aria-label="Filtrar por estado" className="grid grid-cols-2 gap-1 rounded-2xl border border-marinho/10 bg-white p-1.5 sm:grid-cols-3 xl:flex">
         {FILTROS.map((f) => {

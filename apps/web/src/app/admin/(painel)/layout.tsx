@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { AvisoCodigoDesligado } from "@/components/admin/AvisoCodigoDesligado";
 import { BarraLateralBase } from "@/components/admin/BarraLateral";
 import { MenuPainel } from "@/components/admin/MenuPainel";
+import { SincronizadorDoPainel } from "@/components/admin/SincronizadorDoPainel";
 import { UsuarioPainelCarregando } from "@/components/admin/UsuarioPainel";
 
 export const metadata: Metadata = {
@@ -33,6 +34,10 @@ export default function LayoutPainel({ children }: { children: React.ReactNode }
           {children}
         </div>
       </main>
+      {/* Envia os toques do Controle de Partidas guardados sem sinal e mostra o estado. Lê a sessão: no Suspense. */}
+      <Suspense fallback={null}>
+        <SincronizadorDoPainel />
+      </Suspense>
     </div>
   );
 }

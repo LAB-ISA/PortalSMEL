@@ -12,6 +12,8 @@ export interface ResultadoAcaoChave {
   chave?: ChaveamentoAdmin;
   /** Outra pessoa mexeu antes (409): a tela troca pelo que está valendo. */
   conflito?: boolean;
+  /** O servidor não pôde responder agora (API fora do ar ou erro dela): o toque vale a pena tentar de novo depois. */
+  temporario?: boolean;
 }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -22,9 +24,9 @@ async function chamar(caminho: `/${string}`, metodo: "POST" | "PATCH" | "PUT" | 
     const chave = await api<ChaveamentoAdmin>(caminho, { metodo, token, ...(corpo === undefined ? {} : { corpo }) });
     return { ok: true, chave, mensagem };
   } catch (e) {
-    if (e instanceof ErroApi) return { ok: false, erro: e.message, conflito: e.status === 409 };
+    if (e instanceof ErroApi) return { ok: false, erro: e.message, conflito: e.status === 409, ...(e.status >= 500 ? { temporario: true } : {}) };
     console.error("[chaveamento]", e instanceof Error ? e.message : "Erro inesperado");
-    return { ok: false, erro: "Não foi possível concluir a operação. Tente novamente." };
+    return { ok: false, erro: "Não foi possível concluir a operação. Tente novamente.", temporario: true };
   }
 }
 

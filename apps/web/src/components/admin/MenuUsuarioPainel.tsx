@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { sairAdmin, sairDeTodosAdmin } from "@/app/admin/acoes";
 import { Icone } from "@/components/ui/Icone";
 import { cx } from "@/lib/estilos";
+import { limparGuardadoOffline } from "@/lib/limparOffline";
 import type { UsuarioBarra } from "@/lib/painel-usuario";
 
 /** Itens do menu: ícone e texto alinhados à esquerda, numa linha só, com 44 px de altura. */
@@ -61,12 +62,12 @@ export function MenuUsuarioPainel({ usuario: u }: { usuario: UsuarioBarra }) {
             </Link>
           )}
           <span aria-hidden className="mx-3 my-1 border-t border-linha" />
-          <form action={sairDeTodosAdmin}>
+          <form action={sairDeTodosAdmin} onSubmit={() => void limparGuardadoOffline()}>
             <button type="submit" className={item} title="Encerra o painel em todos os computadores e celulares, inclusive este">
               <Icone nome="sair" tamanho={18} /> Sair de todos os aparelhos
             </button>
           </form>
-          <form action={sairAdmin}>
+          <form action={sairAdmin} onSubmit={() => void limparGuardadoOffline()}>
             <button type="submit" className={cx(item, "text-pink-profundo")}>
               <Icone nome="sair" tamanho={18} /> Sair
             </button>
